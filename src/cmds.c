@@ -1,7 +1,8 @@
 /* ****************************************************************************
  *  v32dos-cmds.c -- the V32DOS commands (V32DOS 1.1), included by v32dos.c.
  *
- *  Everything the user can type except EDIT (in v32dos-edit.c): DIR CD MD
+ *  Everything the user can type except EDIT (in v32dos-edit.c) and
+ *  BASIC (in v32dos-basic.c): DIR CD MD
  *  RD TYPE COPY DEL REN FREE FORMAT FDISK CLS DATE TIME ECHO KBD VER HELP,
  *  working on the devices MEM: (memory card), R: (RAM disk) and C: (the
  *  read-only install disk in the cartridge) through the file layer of
@@ -723,6 +724,7 @@ static void cmd_help(void)
     printf("  RD      Remove an empty directory\n");
     printf("  TYPE    Show a text file:  TYPE README.TXT\n");
     printf("  EDIT    Edit a text file:  EDIT MEM:\\NOTES.TXT\n");
+    printf("  BASIC   Run a BASIC program:  BASIC SNAKE.BAS\n");
     printf("  COPY    Copy a file:  COPY C:\\README.TXT MEM:\n");
     printf("  DEL     Delete files (wildcards allowed)\n");
     printf("  REN     Rename a file:  REN old new\n");
@@ -736,10 +738,10 @@ static void cmd_help(void)
     printf("  VER     Show the V32DOS version\n");
     printf("  EXIT    Restart the cartridge\n");
     printf("\nDevices:\n");
-    printf("  M:   MEM/CARD:  the memory card, kept between sessions\n");
-    printf("  R:   RAM:       the RAM disk, emptied at power off\n");
-    printf("  C:   CART:      this install disk (read-only)\n");
-    printf("  B:   BIOS:      the console BIOS (not mounted)\n");
+    printf("  M:   MEM/CARD:   the memory card, kept between sessions\n");
+    printf("  R:   RAM:        the RAM disk, emptied at power off\n");
+    printf("  C:   CART:       this install disk (read-only)\n");
+    printf("  B:   BIOS:       the console BIOS (not mounted)\n");
     printf("A device name typed alone switches devices.\n");
     printf("The up arrow recalls the previous command.\n");
 }

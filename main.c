@@ -26,14 +26,14 @@
  *      and the card can take over once the user has copied the starter
  *      files across.
  *
- *  Commands: CLS DIR CD MD RD TYPE EDIT COPY DEL REN FREE FORMAT FDISK
- *            DATE TIME ECHO KBD VER HELP EXIT (the up arrow recalls
- *            command history; a device name typed alone switches
- *            devices).
+ *  Commands: CLS DIR CD MD RD TYPE EDIT BASIC COPY DEL REN FREE FORMAT
+ *            FDISK DATE TIME ECHO KBD VER HELP EXIT (the up arrow
+ *            recalls command history; a device name typed alone
+ *            switches devices; BASIC runs a .BAS program).
  *
  *  Build: one translation unit, in C, through v32c++'s C mode. v32c++
- *  expands the program's own #include lines, so the four v32dos-*.c
- *  files below must sit in the same directory as this file:
+ *  expands the program's own #include lines, so the src/*.c files
+ *  below must sit in a src directory next to this file:
  *
  *      v32c++ -I <v32c++>/libc v32dos.c
  *
@@ -48,6 +48,16 @@
  *  v32kbd device; see the v32io project.
  * ****************************************************************************/
 
+/* The SDK's own math.h brings sin, cos, tan, sqrt, atan2... (needed by the
+ * BASIC interpreter). v32c++ does not expand SDK headers: the line below is
+ * a pass-through, resolved by the Vircon32 C compiler when it compiles the
+ * generated program. math.h also defines abs, and so does v32libc.c (next
+ * line): v32libc.c skips its own copy when MATH_H -- math.h's include
+ * guard -- is defined, so Make.sh passes -D MATH_H to v32c. The guard must
+ * NOT be defined with a #define line here: v32c++ passes #define lines
+ * through to the generated program, and a MATH_H arriving before math.h
+ * would make the Vircon32 C preprocessor skip math.h entirely. */
+#include "math.h"
 #include <v32libc.c>
 
 /* ---- configuration ------------------------------------------------------ */
@@ -238,6 +248,7 @@ static int wild_match(char *pat, char *name)
 #include "src/io.c"      /* the v32kbd keyboard and the OSK fallback */
 #include "src/fs.c"      /* the devices, directories, files */
 #include "src/edit.c"    /* the screen editor */
+#include "src/basic.c"   /* the BASIC interpreter */
 #include "src/cmds.c"    /* the commands */
 
 /* ---- command line reading, with history ---------------------------------- */
@@ -406,6 +417,8 @@ static void execute_line(char *line)
         cmd_echo(tail);
     else if (streq(cmd, "KBD"))
         cmd_kbd(tail);
+    else if (streq(cmd, "BASIC"))
+        cmd_basic(tail);
     else if (tail[0] == '\0' && cmd[0] != '\0' &&
              cmd[slen(cmd) - 1] == ':') {
         /* a bare device name (MEM:, C:, CART:...) switches devices */
