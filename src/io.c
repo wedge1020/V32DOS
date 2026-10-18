@@ -1,0 +1,237 @@
+/* ****************************************************************************
+ *  v32dos-io.c -- V32DOS keyboard input (V32DOS 1.1).
+ *
+ *  The v32io keyboard (a v32kbd device): a USB keyboard the console sees
+ *  as an ordinary gamepad. Its 11 controls are data bits, packed by
+ *  kbd_scan() exactly as the v32io C library does (bit n = INP port
+ *  0x402 + n):
+ *
+ *    bits 0-1  strobe: Left on the 1st event, Right on the 2nd, ...
+ *              a NEW event is a side different from the last one seen
+ *    bit  2    Up:     the key was pressed
+ *    bit  3    Down:   the key was released
+ *    bits 4-10 the 7-bit key code (Start = bit 0 of the code ... R = bit 6)
+ *
+ *  At most one event per frame, held until the next one, so the device
+ *  is read on EVERY frame (kbd_update() polls once per frame, guarded by
+ *  the frame counter; every key reader loops v32term_frame + kbd_update).
+ *
+ *  Key codes: the unshifted US-layout character for keys that have one
+ *  ('a'-'z', '0'-'9', space and ` - = [ ] \ ; ' , . /), and for the rest:
+ *  1 up, 2 down, 3 left, 4 right, 5 caps lock, 6/7 left/right shift,
+ *  8 backspace, 9 tab, 10/11 left/right ctrl, 12 left alt, 13 enter,
+ *  14-25 F1-F12, 26 right alt, 27 escape, 28/29 left/right gui,
+ *  127 delete.
+ *
+ *  With no v32kbd device in the port, dos_raw_key() falls back to the
+ *  gamepad on-screen keyboard (v32osk_getkey), so the shell works with
+ *  a plain controller too.
+ *
+ *  This file is #included by v32dos.c: it needs the configuration
+ *  defines (DOS_KBD_PORT, DOS_KBD_QUEUE) and v32libc (v32term, OSK).
+ * ****************************************************************************/
+
+static int kbd_port = DOS_KBD_PORT;
+static int kbd_strobe = 0;          /* last strobe side seen (0/1/2) */
+static int kbd_polled = -1;         /* frame of the last poll (-1: none) */
+static int kbd_shift = 0;           /* shift keys currently held */
+static int kbd_caps = 0;            /* caps lock state */
+static int kbd_ctrl = 0;            /* ctrl keys currently held */
+static int kbd_queue[DOS_KBD_QUEUE];
+static int kbd_qhead = 0;
+static int kbd_qcount = 0;
+
+static char *unshifted_keys = "`1234567890-=[]\\;',./";
+static char *shifted_keys   = "~!@#$%^&*()_+{}|:\"<>?";
+
+static int kbd_frame_counter(void)
+{
+    asm { "in R0, TIM_FrameCounter" }
+}
+
+/* Every control of the keyboard's gamepad as one packed word.
+ * The program's selected gamepad (0) is selected again afterwards. */
+static int kbd_scan(void)
+{
+    int word = 0;
+
+    select_gamepad(kbd_port);
+    if (gamepad_left() > 0)         word |= 1;      /* bit 0: strobe side 1 */
+    if (gamepad_right() > 0)        word |= 2;      /* bit 1: strobe side 2 */
+    if (gamepad_up() > 0)           word |= 4;      /* bit 2: pressed */
+    if (gamepad_down() > 0)         word |= 8;      /* bit 3: released */
+    if (gamepad_button_start() > 0) word |= 16;     /* bit 4: code bit 0 */
+    if (gamepad_button_a() > 0)     word |= 32;
+    if (gamepad_button_b() > 0)     word |= 64;
+    if (gamepad_button_x() > 0)     word |= 128;
+    if (gamepad_button_y() > 0)     word |= 256;
+    if (gamepad_button_l() > 0)     word |= 512;
+    if (gamepad_button_r() > 0)     word |= 1024;   /* bit 10: code bit 6 */
+    select_gamepad(0);
+    return word;
+}
+
+/* Is any gamepad (a v32kbd device looks like one) plugged into the port? */
+static int kbd_connected(void)
+{
+    int r;
+
+    select_gamepad(kbd_port);
+    r = gamepad_is_connected();
+    select_gamepad(0);
+    return r;
+}
+
+/* Point the keyboard at another gamepad port, starting over: the side the
+ * device shows now becomes the baseline, so its last event from before is
+ * not taken as new. */
+static void kbd_reset(int port)
+{
+    kbd_port = port;
+    kbd_qhead = 0;
+    kbd_qcount = 0;
+    kbd_shift = 0;
+    kbd_caps = 0;
+    kbd_ctrl = 0;
+    kbd_polled = -1;
+    kbd_strobe = kbd_scan() & 3;
+}
+
+/* Read the device, once per frame at most: decode a new event if any. */
+static void kbd_update(void)
+{
+    int frame, word, side, code, pressed;
+
+    frame = kbd_frame_counter();
+    if (frame == kbd_polled)
+        return;
+    kbd_polled = frame;
+
+    word = kbd_scan();
+    side = word & 3;
+    if (side == 0)
+        return;                     /* no event since power on */
+    if (side == kbd_strobe)
+        return;                     /* same side: no new event */
+    kbd_strobe = side;
+
+    code = (word >> 4) & 127;
+    if (code == 0)
+        return;                     /* code 0 is never sent */
+    pressed = (word & 4) != 0;
+
+    /* modifiers are state, not events */
+    if (code == 5) {                /* caps lock */
+        if (pressed)
+            kbd_caps = !kbd_caps;
+        return;
+    }
+    if (code == 6 || code == 7) {   /* shift */
+        if (pressed)
+            kbd_shift++;
+        else if (kbd_shift > 0)
+            kbd_shift--;
+        return;
+    }
+    if (code == 10 || code == 11) { /* ctrl */
+        if (pressed)
+            kbd_ctrl++;
+        else if (kbd_ctrl > 0)
+            kbd_ctrl--;
+        return;
+    }
+    if (code == 12 || code == 26 || code == 28 || code == 29)
+        return;                     /* alt and gui keys are tracked nowhere */
+
+    if (kbd_qcount < DOS_KBD_QUEUE) {
+        int ev;
+
+        ev = code;
+        if (pressed)
+            ev += 256;
+        kbd_queue[(kbd_qhead + kbd_qcount) % DOS_KBD_QUEUE] = ev;
+        kbd_qcount++;
+    }
+    /* a full queue drops new events, as the v32lua runtime does */
+}
+
+static int kbd_pop(void)
+{
+    int ev;
+
+    if (kbd_qcount == 0)
+        return 0;
+    ev = kbd_queue[kbd_qhead];
+    kbd_qhead = (kbd_qhead + 1) % DOS_KBD_QUEUE;
+    kbd_qcount--;
+    return ev;
+}
+
+/* The character a pressed key types, shift and caps lock applied
+ * (US layout, as the v32io keyboards report). -1: not a typable key. */
+static int kbd_char(int code)
+{
+    int i;
+
+    if (code < 32 || code > 126)
+        return -1;
+    if (code >= 'a' && code <= 'z') {
+        if ((kbd_shift > 0) != (kbd_caps > 0))
+            return code - 32;
+        return code;
+    }
+    if (kbd_shift > 0) {
+        for (i = 0; unshifted_keys[i] != '\0'; i++)
+            if (unshifted_keys[i] == code)
+                return shifted_keys[i];
+    }
+    return code;
+}
+
+/* The next key press, as a code: arrows are 1 up, 2 down, 3 left,
+ * 4 right; 8 backspace, 9 tab, 13 enter, 14-25 F1-F12, 27 escape,
+ * 127 delete; typable keys are the character they type. Waits for the
+ * next frame between polls so the device is read every frame. With no
+ * device in the port, falls back to the gamepad on-screen keyboard
+ * (which returns characters, plus ESC/backspace/enter from its B, X
+ * and START buttons). */
+static int dos_raw_key(void)
+{
+    int ev, code, c;
+
+    if (!kbd_connected())
+        return v32osk_getkey();
+    for (;;) {
+        v32term_frame();
+        kbd_update();
+        while (kbd_qcount > 0) {
+            ev = kbd_pop();
+            code = ev & 255;
+            if (!(ev & 256))
+                continue;                   /* releases are not typed */
+            if (code >= 32 && code <= 126) {
+                c = kbd_char(code);
+                if (c >= 32)
+                    return c;
+                continue;
+            }
+            return code;                     /* a special key, as a code */
+        }
+    }
+}
+
+/* The v32term key source: characters for getchar()/fgets(), with the
+ * navigation and function keys filtered out. */
+int v32dos_getkey(void)
+{
+    int c;
+
+    for (;;) {
+        c = dos_raw_key();
+        if (c >= 1 && c <= 4)
+            continue;                       /* arrows */
+        if (c >= 14 && c <= 25)
+            continue;                       /* F1-F12 */
+        return c;
+    }
+}

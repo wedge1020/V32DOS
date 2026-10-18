@@ -1,0 +1,1096 @@
+/* ****************************************************************************
+ *  v32dos-fs.c -- the V32DOS file system, included by v32dos.c.
+ *
+ *  Devices (all names case-insensitive, aliases in brackets):
+ *
+ *    M:   [MEM:, MEMCARD:]  the memory card, kept between sessions
+ *    R:   [RAM:]            the RAM disk, DOS_RAMDISK_WORDS words of plain
+ *                           RAM, emptied every time the console is on
+ *    C:   [CART:]           the cartridge: V32DOS's install disk, files
+ *                           baked into the ROM, read-only
+ *    B:   [BIOS:]           the console's BIOS, not mounted (a later
+ *                           version may put DOS files there)
+ *
+ *  MEM: and R: share one directory format (V32DFS), the on-disk layout
+ *  (words), written by dfs_format():
+ *
+ *    0..19    the game signature, "V32DOS DISK V1" zero-padded: the first
+ *             20 words of a card say whose data it is, as every Vircon32
+ *             game writes
+ *    20, 21   magic ("V3DF") and format version
+ *    22, 23   reserved
+ *    24..     DFS_ENTRIES directory entries of DFS_ENTRY_WORDS words:
+ *             the file's full path (DOS_MAX_PATH words, NUL padded),
+ *             its start word and its size in words. size -1 is a
+ *             directory (directories hold no data). An empty path is a
+ *             free entry.
+ *    then     the files, each one contiguous run of words, placed by
+ *             first fit when it is written back, so files may grow or
+ *             shrink freely from one save to the next
+ *
+ *  CART: has no such on-disk directory: dfs_mount_cart() builds its
+ *  directory in RAM from the cart_files[] table baked into the program,
+ *  and open files read straight from that ROM data (borrowed, not
+ *  malloc'd, and never written to).
+ *
+ *  Files are held whole in RAM while open (malloc), like v32libc's
+ *  v32file.c; sizes are in words and one word is one "byte".
+ *
+ *  Paths: DOS style. Backslash (forward slash accepted too) separators,
+ *  case-insensitive (stored upper case), "." and ".." resolved, device
+ *  prefixes as above. "" is the root: cd \, DIR \. Every directory a
+ *  file lives in is created automatically (mkdir -p semantics), so MD
+ *  is only needed for empty directories.
+ * ****************************************************************************/
+
+/* one directory entry: the file's full path, its start word and its
+ * size in words. size -1 is a directory; an empty path is a free
+ * entry. DFS_ENTRY_WORDS must stay sizeof(struct dfs_entry). */
+struct dfs_entry {
+    char path[DOS_MAX_PATH];
+    int start;
+    int size;
+};
+
+/* a file open whole in RAM. handle 0..DOS_MAX_OPEN-1 into dos_files. */
+struct dos_file {
+    int used;              /* the slot is taken */
+    int drive;
+    char path[DOS_MAX_PATH];
+    int writing;           /* 0: reading, 1: being built for close */
+    int pos;                /* read/write position, in words */
+    int size;               /* words of data so far */
+    int dirty;              /* writing: not yet committed */
+    int borrowed;           /* data is the cartridge's ROM, not malloc'd */
+    int *data;              /* the whole file */
+    int capacity;           /* words allocated at data */
+};
+
+/* the devices' mounted state */
+static int dfs_state[DOS_DEVICES];    /* DOS_ST_* per device */
+static struct dfs_entry dfs_dir[DOS_DEVICES][DFS_ENTRIES];
+static int ram_r[DOS_RAMDISK_WORDS];  /* device R: the whole RAM disk */
+
+static int dos_drive = DOS_DEV_MEM;   /* the current device */
+static int dos_boot_dev = DOS_DEV_MEM;/* where this session booted from */
+static char dos_cwd[DOS_DEVICES][DOS_MAX_PATH];   /* "" = root */
+static int dos_errno;
+
+#define DFS_MAGIC   0x56334446         /* "V3DF" */
+#define DFS_VERSION 1
+
+/* ---- device names -------------------------------------------------------- */
+
+static char *dfs_devname(int device)
+{
+    if (device == DOS_DEV_MEM)
+        return "MEM:";
+    if (device == DOS_DEV_RAM)
+        return "RAM:";
+    if (device == DOS_DEV_CART)
+        return "CART:";
+    return "BIOS:";
+}
+
+/* A device alias, upper case, without the colon. -1: no such device. */
+static int dos_dev_by_name(char *name)
+{
+    if (streq(name, "M") || streq(name, "MEM") || streq(name, "MEMCARD"))
+        return DOS_DEV_MEM;
+    if (streq(name, "R") || streq(name, "RAM"))
+        return DOS_DEV_RAM;
+    if (streq(name, "C") || streq(name, "CART"))
+        return DOS_DEV_CART;
+    if (streq(name, "B") || streq(name, "BIOS"))
+        return DOS_DEV_BIOS;
+    return -1;
+}
+
+/* what DIR shows as the volume label */
+static char *dfs_volume(int device)
+{
+    if (device == DOS_DEV_RAM)
+        return "V32DOS RAM DISK";
+    if (device == DOS_DEV_CART)
+        return "V32DOS INSTALL DISK";
+    return "V32DOS DISK V1";
+}
+
+/* ---- raw access to a device's storage ------------------------------------- */
+
+static int dfs_total(int device)
+{
+    if (device == DOS_DEV_MEM)
+        return DOS_CARD_WORDS;
+    return DOS_RAMDISK_WORDS;
+}
+
+static void dfs_read(int device, char *buf, int off, int n)
+{
+    if (n <= 0)
+        return;
+    if (device == DOS_DEV_MEM)
+        card_read_data(buf, off, n);
+    else if (device == DOS_DEV_RAM)
+        memcpy(buf, (char *)&ram_r[off], n);
+    /* CART: is read through cart_data[], BIOS: is not mounted */
+}
+
+static void dfs_write(int device, char *buf, int off, int n)
+{
+    if (n <= 0)
+        return;
+    if (device == DOS_DEV_MEM) {
+        if (card_is_connected())
+            card_write_data(buf, off, n);
+        return;
+    }
+    if (device == DOS_DEV_RAM)
+        memcpy((char *)&ram_r[off], buf, n);
+    /* CART: is read-only, BIOS: is not mounted */
+}
+
+static void dfs_write_dir(int device)
+{
+    dfs_write(device, (char *)dfs_dir[device], DFS_DIR_START,
+              DFS_ENTRIES * DFS_ENTRY_WORDS);
+}
+
+static char *dfs_signature = "V32DOS DISK V1";
+
+/* Read the card's signature and directory into dfs_dir[MEM:]. Leaves
+ * DOS_ST_ state, with the directory cleared when it is not readable.
+ * Called again (by FDISK) to pick up a card inserted meanwhile. */
+static void dfs_mount(int device)
+{
+    char sig[20];
+    int header[2];
+    int i, ended, expected, blank, ours;
+
+    for (i = 0; i < DFS_ENTRIES; i++) {
+        dfs_dir[device][i].path[0] = '\0';
+        dfs_dir[device][i].start = 0;
+        dfs_dir[device][i].size = 0;
+    }
+    if (device != DOS_DEV_MEM) {
+        dfs_state[device] = DOS_ST_ABSENT;
+        return;
+    }
+    if (!card_is_connected()) {
+        dfs_state[device] = DOS_ST_NOCARD;
+        return;
+    }
+    dfs_read(device, sig, 0, 20);
+    blank = 1;
+    ours = 1;
+    ended = 0;
+    for (i = 0; i < 20; i++) {
+        expected = 0;
+        if (!ended) {
+            expected = dfs_signature[i];
+            if (expected == '\0')
+                ended = 1;
+        }
+        if (sig[i] != 0)
+            blank = 0;
+        if (sig[i] != expected)
+            ours = 0;
+    }
+    if (blank) {
+        dfs_state[device] = DOS_ST_BLANK;
+        return;
+    }
+    if (!ours) {
+        dfs_state[device] = DOS_ST_FOREIGN;
+        return;
+    }
+    dfs_read(device, (char *)header, 20, 2);
+    if (header[0] != DFS_MAGIC || header[1] != DFS_VERSION) {
+        dfs_state[device] = DOS_ST_BLANK;   /* ours, wrong format: start over */
+        return;
+    }
+    dfs_read(device, (char *)dfs_dir[device], DFS_DIR_START,
+             DFS_ENTRIES * DFS_ENTRY_WORDS);
+    dfs_state[device] = DOS_ST_READY;
+}
+
+static void dfs_format(int device)
+{
+    char sig[20];
+    int header[2];
+    int i, ended;
+
+    if (device == DOS_DEV_CART) {
+        dos_errno = DOS_ERR_RDONLY;
+        return;
+    }
+    if (device != DOS_DEV_MEM && device != DOS_DEV_RAM) {
+        dos_errno = DOS_ERR_ABSENT;
+        return;
+    }
+    if (device == DOS_DEV_MEM && !card_is_connected()) {
+        dfs_state[device] = DOS_ST_NOCARD;
+        dos_errno = DOS_ERR_NOCARD;
+        return;
+    }
+    ended = 0;
+    for (i = 0; i < 20; i++) {
+        sig[i] = 0;
+        if (!ended) {
+            sig[i] = dfs_signature[i];
+            if (dfs_signature[i] == '\0')
+                ended = 1;
+        }
+    }
+    header[0] = DFS_MAGIC;
+    header[1] = DFS_VERSION;
+    for (i = 0; i < DFS_ENTRIES; i++) {
+        dfs_dir[device][i].path[0] = '\0';
+        dfs_dir[device][i].start = 0;
+        dfs_dir[device][i].size = 0;
+    }
+    dfs_write(device, sig, 0, 20);
+    dfs_write(device, (char *)header, 20, 2);
+    dfs_write_dir(device);
+    dfs_state[device] = DOS_ST_READY;
+    dos_cwd[device][0] = '\0';
+}
+
+/* ---- the cartridge: the install disk, baked into the ROM ----------------- */
+
+#define DOS_CART_FILES 4
+
+static char *cart_names[DOS_CART_FILES] = {
+    "README.TXT",
+    "HELP.TXT",
+    "CONFIG.SYS",
+    "AUTOEXEC.BAT"
+};
+
+static char *cart_readme =
+    "V32DOS 1.1 -- a DOS for the Vircon32 fantasy console\n"
+    "\n"
+    "DEVICES\n"
+    "  M: (MEM:, MEMCARD:)  the memory card, kept between sessions\n"
+    "  R: (RAM:)            the RAM disk, emptied at power off\n"
+    "  C: (CART:)           this install disk, read-only\n"
+    "  B: (BIOS:)           the console BIOS, not mounted\n"
+    "\n"
+    "GETTING STARTED\n"
+    "  1. Insert a memory card.\n"
+    "  2. Run FDISK and prepare MEM: (this erases the card).\n"
+    "  3. Copy the starter files onto it:\n"
+    "       COPY C:\\AUTOEXEC.BAT MEM:\n"
+    "       COPY C:\\CONFIG.SYS MEM:\n"
+    "  4. Edit them to taste:  EDIT MEM:\\AUTOEXEC.BAT\n"
+    "  5. Restart. V32DOS now boots from MEM:.\n"
+    "\n"
+    "Without a formatted card in the slot V32DOS boots from CART:\n"
+    "and runs the AUTOEXEC.BAT found here.\n"
+    "\n"
+    "Type HELP for the command list.\n";
+
+static char *cart_helptxt =
+    "V32DOS 1.1 command reference\n"
+    "\n"
+    "CLS     Clear the screen\n"
+    "DIR     List a directory:  DIR RAM:  DIR \\NOTES  DIR *.TXT\n"
+    "CD      Show or change directory:  CD \\NOTES\n"
+    "MD      Create a directory:  MD \\NOTES\n"
+    "RD      Remove an empty directory\n"
+    "TYPE    Show a text file:  TYPE README.TXT\n"
+    "EDIT    Edit a text file:  EDIT MEM:\\NOTES.TXT\n"
+    "COPY    Copy a file:  COPY C:\\README.TXT MEM:\n"
+    "DEL     Delete files (wildcards allowed)\n"
+    "REN     Rename a file:  REN old new\n"
+    "FREE    Show free space on the current device\n"
+    "FORMAT  Prepare a device:  FORMAT MEM:\n"
+    "FDISK   Show the devices, prepare MEM: or RAM:\n"
+    "DATE    Show the current date\n"
+    "TIME    Show the current time\n"
+    "ECHO    Print text\n"
+    "KBD     Show or set the keyboard's gamepad port\n"
+    "VER     Show the V32DOS version\n"
+    "EXIT    Restart the cartridge\n"
+    "\n"
+    "A device name typed alone switches devices.\n"
+    "The up arrow recalls the previous command.\n";
+
+static char *cart_configsys =
+    "REM V32DOS configuration, read at a future boot.\n"
+    "REM Copy this file to MEM:\\ and edit it there.\n"
+    "REM\n"
+    "REM DEVICE names the default device after boot:\n"
+    "DEVICE=MEM:\n";
+
+static char *cart_autoexec =
+    "ECHO V32DOS booted from CART: (no formatted memory card).\n"
+    "ECHO Run FDISK to prepare MEM:, then restart to boot from it.\n"
+    "ECHO See C:\\README.TXT for the full story.\n"
+    "DATE\n"
+    "TIME\n";
+
+static char *cart_data[DOS_CART_FILES] = {
+    cart_readme,
+    cart_helptxt,
+    cart_configsys,
+    cart_autoexec
+};
+
+/* Build CART:'s directory in RAM from the baked-in table. */
+static void dfs_mount_cart(void)
+{
+    int i;
+
+    for (i = 0; i < DFS_ENTRIES; i++) {
+        dfs_dir[DOS_DEV_CART][i].path[0] = '\0';
+        dfs_dir[DOS_DEV_CART][i].start = 0;
+        dfs_dir[DOS_DEV_CART][i].size = 0;
+    }
+    for (i = 0; i < DOS_CART_FILES; i++) {
+        dfs_dir[DOS_DEV_CART][i].path[0] = '\\';
+        scopy(dfs_dir[DOS_DEV_CART][i].path + 1, cart_names[i]);
+        dfs_dir[DOS_DEV_CART][i].start = i;   /* cart_data[] index */
+        dfs_dir[DOS_DEV_CART][i].size = slen(cart_data[i]);
+    }
+    dfs_state[DOS_DEV_CART] = DOS_ST_READY;
+}
+
+/* Bring up every device and choose the boot device: the memory card
+ * when it is ready, else the cartridge (the install disk). */
+static void dfs_init(void)
+{
+    int i;
+
+    for (i = 0; i < DOS_DEVICES; i++) {
+        dfs_state[i] = DOS_ST_ABSENT;
+        dos_cwd[i][0] = '\0';
+    }
+    dfs_format(DOS_DEV_RAM);        /* the RAM disk starts empty */
+    dfs_mount_cart();
+    dfs_mount(DOS_DEV_MEM);
+    dos_boot_dev = (dfs_state[DOS_DEV_MEM] == DOS_ST_READY) ?
+                   DOS_DEV_MEM : DOS_DEV_CART;
+    dos_drive = dos_boot_dev;
+}
+
+/* Can data be written to the device? 0 if not, dos_errno says why. */
+static int dfs_writable(int device)
+{
+    if (dfs_state[device] == DOS_ST_ABSENT) {
+        dos_errno = DOS_ERR_ABSENT;
+        return 0;
+    }
+    if (device == DOS_DEV_CART) {
+        dos_errno = DOS_ERR_RDONLY;
+        return 0;
+    }
+    if (dfs_state[device] == DOS_ST_NOCARD) {
+        dos_errno = DOS_ERR_NOCARD;
+        return 0;
+    }
+    if (dfs_state[device] == DOS_ST_BLANK) {
+        dfs_format(device);       /* a blank card is prepared on first write */
+        if (dfs_state[device] != DOS_ST_READY)
+            return 0;
+        return 1;
+    }
+    if (dfs_state[device] == DOS_ST_READY)
+        return 1;
+    dos_errno = DOS_ERR_FOREIGN;
+    return 0;
+}
+
+static int dfs_free_words(int device)
+{
+    int i, used = 0;
+
+    if (device == DOS_DEV_CART || device == DOS_DEV_BIOS)
+        return 0;                 /* read-only / not mounted */
+    if (dfs_state[device] != DOS_ST_READY)
+        return dfs_total(device) - DFS_DATA_START;
+    for (i = 0; i < DFS_ENTRIES; i++)
+        if (dfs_dir[device][i].path[0] != '\0' &&
+            dfs_dir[device][i].size > 0)
+            used += dfs_dir[device][i].size;
+    return dfs_total(device) - DFS_DATA_START - used;
+}
+
+/* ---- directory lookups ----------------------------------------------------- */
+
+static int dfs_find(int device, char *path)
+{
+    int i;
+
+    for (i = 0; i < DFS_ENTRIES; i++)
+        if (dfs_dir[device][i].path[0] != '\0' &&
+            streq(dfs_dir[device][i].path, path))
+            return i;
+    return -1;
+}
+
+static int dfs_free_slot(int device)
+{
+    int i;
+
+    for (i = 0; i < DFS_ENTRIES; i++)
+        if (dfs_dir[device][i].path[0] == '\0')
+            return i;
+    return -1;
+}
+
+/* Where `size` words fit on the device, not counting entry `skip`'s own
+ * room (its old data is about to be replaced). -1: nowhere. */
+static int dfs_find_room(int device, int size, int skip)
+{
+    struct dfs_entry *e;
+    int start = DFS_DATA_START;
+    int end, i, moved;
+
+    if (size <= 0)
+        return start;
+    do {
+        moved = 0;
+        for (i = 0; i < DFS_ENTRIES; i++) {
+            if (i == skip || dfs_dir[device][i].path[0] == '\0')
+                continue;
+            e = &dfs_dir[device][i];
+            if (e->size < 0)
+                continue;               /* directories hold no room */
+            end = e->start + e->size;
+            if (e->start >= start && e->start < start + size) {
+                start = end;
+                moved = 1;
+            }
+        }
+    } while (moved);
+    if (start + size > dfs_total(device))
+        return -1;
+    return start;
+}
+
+/* is `entry` inside directory `dirpath` (at any depth)? */
+static int path_child_of(char *entry, char *dirpath)
+{
+    int n = slen(dirpath);
+    int i;
+
+    for (i = 0; i < n; i++)
+        if (entry[i] != dirpath[i])
+            return 0;
+    return entry[n] == '\\';
+}
+
+/* The name of entry's direct child of `dirpath`, if it is one. */
+static int path_list_child(char *entry, char *dirpath, char *name)
+{
+    int n = slen(dirpath);
+    int i, j = 0;
+
+    for (i = 0; i < n; i++)
+        if (entry[i] != dirpath[i])
+            return 0;
+    if (entry[n] != '\\')
+        return 0;
+    i = n + 1;
+    while (entry[i] != '\0' && entry[i] != '\\') {
+        if (j >= DOS_MAX_PATH - 1)
+            return 0;
+        name[j] = entry[i];
+        j++;
+        i++;
+    }
+    if (entry[i] == '\\')
+        return 0;               /* deeper: a grandchild, not a child */
+    name[j] = '\0';
+    return 1;
+}
+
+/* the last path component, without the backslash */
+static void path_last(char *path, char *name)
+{
+    int n = slen(path);
+    int k = n;
+
+    while (k > 0 && path[k - 1] != '\\')
+        k--;
+    scopy(name, path + k);
+}
+
+/* Create directory entries for every parent of `path` (not path itself).
+ * The caller writes the directory back when it is done. */
+static int dfs_make_parents(int device, char *path)
+{
+    int i, n, slot;
+    char partial[DOS_MAX_PATH];
+
+    n = slen(path);
+    for (i = 1; i < n; i++) {
+        if (path[i] != '\\')
+            continue;
+        scopy(partial, path);
+        partial[i] = '\0';
+        if (dfs_find(device, partial) < 0) {
+            slot = dfs_free_slot(device);
+            if (slot < 0) {
+                dos_errno = DOS_ERR_DIRFULL;
+                return 0;
+            }
+            scopy(dfs_dir[device][slot].path, partial);
+            dfs_dir[device][slot].start = 0;
+            dfs_dir[device][slot].size = -1;
+        }
+    }
+    return 1;
+}
+
+/* ---- path parsing ----------------------------------------------------------
+ * "[device:][\]dir\name", the device as MEM:, M:, MEMCARD:, R:, RAM:,
+ * C:, CART:, B:, BIOS: (any case). Separators \ or /, ".." and "."
+ * resolved, upper case. out gets the canonical path: "" for the root,
+ * else "\A\B". *device_out starts as the current device; a device
+ * prefix changes it. A bare "MEM:" or "C:" yields that device's
+ * current directory.
+ * -------------------------------------------------------------------------- */
+
+static int dos_parse_path(char *out, int *device_out, char *given)
+{
+    int device = dos_drive;
+    int i = 0, j = 0, n, c, absolute;
+    char comp[DOS_MAX_PATH];
+    char dev[12];
+
+    out[0] = '\0';
+    /* a device prefix: letters, then ':', before anything else */
+    j = 0;
+    while (((given[i] >= 'A' && given[i] <= 'Z') ||
+            (given[i] >= 'a' && given[i] <= 'z')) && j < 11) {
+        dev[j] = upch(given[i]);
+        j++;
+        i++;
+    }
+    if (given[i] == ':' && j > 0) {
+        dev[j] = '\0';
+        device = dos_dev_by_name(dev);
+        if (device < 0) {
+            dos_errno = DOS_ERR_NODEV;
+            return 0;
+        }
+        i++;
+    } else {
+        device = dos_drive;
+        i = 0;
+    }
+    absolute = 0;
+    if (given[i] == '\\' || given[i] == '/') {
+        absolute = 1;
+        while (given[i] == '\\' || given[i] == '/')
+            i++;
+    }
+    if (!absolute)
+        scopy(out, dos_cwd[device]);
+    for (;;) {
+        j = 0;
+        while (given[i] != '\0' && given[i] != '\\' && given[i] != '/') {
+            c = upch(given[i]);
+            if (c < 33 || c > 126) {
+                dos_errno = DOS_ERR_PATH;
+                return 0;
+            }
+            if (j >= DOS_MAX_PATH - 1) {
+                dos_errno = DOS_ERR_PATH;
+                return 0;
+            }
+            comp[j] = c;
+            j++;
+            i++;
+        }
+        comp[j] = '\0';
+        if (comp[0] != '\0' && !streq(comp, ".")) {
+            if (streq(comp, "..")) {
+                n = slen(out);
+                while (n > 0 && out[n - 1] != '\\')
+                    n--;
+                if (n > 0)
+                    n--;
+                out[n] = '\0';
+            } else {
+                n = slen(out);
+                if (n + j + 1 >= DOS_MAX_PATH) {
+                    dos_errno = DOS_ERR_PATH;
+                    return 0;
+                }
+                out[n] = '\\';
+                scopy(out + n + 1, comp);
+            }
+        }
+        if (given[i] == '\0')
+            break;
+        i++;
+    }
+    *device_out = device;
+    return 1;
+}
+
+/* "MEM:\BIN" (root shown as "MEM:\"), the current device and directory. */
+static void dos_show_cwd(char *out)
+{
+    scopy(out, dfs_devname(dos_drive));
+    if (dos_cwd[dos_drive][0] == '\0')
+        sappend(out, "\\");
+    else
+        sappend(out, dos_cwd[dos_drive]);
+}
+
+static char *dos_errmsg(void)
+{
+    if (dos_errno == DOS_ERR_NOCARD)
+        return "No memory card in MEM:";
+    if (dos_errno == DOS_ERR_FOREIGN)
+        return "The card in MEM: belongs to another program";
+    if (dos_errno == DOS_ERR_NOTFOUND)
+        return "File not found";
+    if (dos_errno == DOS_ERR_EXISTS)
+        return "File already exists";
+    if (dos_errno == DOS_ERR_DIRFULL)
+        return "Directory full";
+    if (dos_errno == DOS_ERR_DISKFULL)
+        return "Disk full";
+    if (dos_errno == DOS_ERR_PATH)
+        return "Invalid path";
+    if (dos_errno == DOS_ERR_ISDIR)
+        return "That is a directory";
+    if (dos_errno == DOS_ERR_NOTDIR)
+        return "Not a directory";
+    if (dos_errno == DOS_ERR_OPEN)
+        return "Too many files open, or out of memory";
+    if (dos_errno == DOS_ERR_INUSE)
+        return "File is open";
+    if (dos_errno == DOS_ERR_NOTEMPTY)
+        return "Directory not empty";
+    if (dos_errno == DOS_ERR_NODEV)
+        return "No such device";
+    if (dos_errno == DOS_ERR_RDONLY)
+        return "Read-only device";
+    if (dos_errno == DOS_ERR_ABSENT)
+        return "Device not available";
+    return "Error";
+}
+
+/* ---- open files ------------------------------------------------------------ */
+
+static struct dos_file dos_files[DOS_MAX_OPEN];
+
+/* Returns a handle (0..DOS_MAX_OPEN-1) or -1 with dos_errno set.
+ * writing 0: read the file that must exist; writing 1: create/truncate. */
+static int dos_fopen(char *name, int writing)
+{
+    char path[DOS_MAX_PATH];
+    struct dos_file *f;
+    int device, i, h, idx;
+
+    if (!dos_parse_path(path, &device, name))
+        return -1;
+    if (dfs_state[device] == DOS_ST_ABSENT) {
+        dos_errno = DOS_ERR_ABSENT;
+        return -1;
+    }
+    if (dfs_state[device] == DOS_ST_NOCARD) {
+        dos_errno = DOS_ERR_NOCARD;
+        return -1;
+    }
+    if (dfs_state[device] == DOS_ST_FOREIGN) {
+        dos_errno = DOS_ERR_FOREIGN;
+        return -1;
+    }
+    idx = dfs_find(device, path);
+    if (!writing) {
+        if (idx < 0 || dfs_dir[device][idx].size < 0) {
+            dos_errno = DOS_ERR_NOTFOUND;
+            return -1;
+        }
+    } else {
+        if (idx >= 0 && dfs_dir[device][idx].size < 0) {
+            dos_errno = DOS_ERR_ISDIR;
+            return -1;
+        }
+        if (!dfs_writable(device))
+            return -1;
+    }
+    h = -1;
+    for (i = 0; i < DOS_MAX_OPEN; i++)
+        if (!dos_files[i].used) {
+            h = i;
+            break;
+        }
+    if (h < 0) {
+        dos_errno = DOS_ERR_OPEN;
+        return -1;
+    }
+    f = &dos_files[h];
+    f->used = 1;
+    f->drive = device;
+    scopy(f->path, path);
+    f->writing = writing;
+    f->pos = 0;
+    f->dirty = 0;
+    f->borrowed = 0;
+    f->data = NULL;
+    f->capacity = 0;
+    if (writing) {
+        f->size = 0;
+        f->dirty = 1;             /* it exists, empty, once closed */
+    } else {
+        f->size = dfs_dir[device][idx].size;
+        if (device == DOS_DEV_CART) {
+            /* read straight from the ROM, never malloc'd */
+            f->data = (int *)cart_data[dfs_dir[device][idx].start];
+            f->borrowed = 1;
+        } else if (f->size > 0) {
+            f->data = (int *)malloc(f->size);
+            if (f->data == NULL) {
+                f->used = 0;
+                dos_errno = DOS_ERR_OPEN;
+                return -1;
+            }
+            dfs_read(device, (char *)f->data, dfs_dir[device][idx].start,
+                     f->size);
+        }
+    }
+    return h;
+}
+
+/* one word, or -1 at the end of the file */
+static int dos_fgetc(int h)
+{
+    struct dos_file *f = &dos_files[h];
+
+    if (!f->used || f->writing)
+        return -1;
+    if (f->pos >= f->size)
+        return -1;
+    return f->data[f->pos++];
+}
+
+/* stores the whole word */
+static int dos_fputc(int h, int c)
+{
+    struct dos_file *f = &dos_files[h];
+    int *p, cap;
+
+    if (!f->used || !f->writing) {
+        dos_errno = DOS_ERR_OPEN;
+        return -1;
+    }
+    if (f->pos >= f->capacity) {
+        cap = 256;
+        if (f->capacity >= 256)
+            cap = f->capacity * 2;
+        p = (int *)realloc(f->data, cap);
+        if (p == NULL) {
+            dos_errno = DOS_ERR_OPEN;
+            return -1;
+        }
+        f->data = p;
+        f->capacity = cap;
+    }
+    f->data[f->pos] = c;
+    f->pos++;
+    if (f->pos > f->size)
+        f->size = f->pos;
+    f->dirty = 1;
+    return c;
+}
+
+/* closes, and for a file open for writing writes it back to its device
+ * (finding room for it, creating its parent directories). */
+static int dos_fclose(int h)
+{
+    struct dos_file *f;
+    int idx, start;
+
+    if (h < 0 || h >= DOS_MAX_OPEN || !dos_files[h].used)
+        return 0;
+    f = &dos_files[h];
+    if (f->writing && f->dirty) {
+        if (!dfs_writable(f->drive)) {
+            if (f->data != NULL && !f->borrowed)
+                free(f->data);
+            f->data = NULL;
+            f->used = 0;
+            return -1;
+        }
+        idx = dfs_find(f->drive, f->path);
+        if (idx < 0) {
+            idx = dfs_free_slot(f->drive);
+            if (idx < 0) {
+                if (f->data != NULL && !f->borrowed)
+                    free(f->data);
+                f->data = NULL;
+                f->used = 0;
+                dos_errno = DOS_ERR_DIRFULL;
+                return -1;
+            }
+            scopy(dfs_dir[f->drive][idx].path, f->path);
+        }
+        start = dfs_find_room(f->drive, f->size, idx);
+        if (start < 0) {
+            if (f->data != NULL && !f->borrowed)
+                free(f->data);
+            f->data = NULL;
+            f->used = 0;
+            dos_errno = DOS_ERR_DISKFULL;
+            return -1;
+        }
+        if (f->size > 0)
+            dfs_write(f->drive, (char *)f->data, start, f->size);
+        dfs_dir[f->drive][idx].start = start;
+        dfs_dir[f->drive][idx].size = f->size;
+        dfs_make_parents(f->drive, f->path);
+        dfs_write_dir(f->drive);
+    }
+    if (f->data != NULL && !f->borrowed)
+        free(f->data);
+    f->data = NULL;
+    f->used = 0;
+    return 0;
+}
+
+/* ---- single operations ------------------------------------------------------ */
+
+static int dos_delete(char *name)
+{
+    char path[DOS_MAX_PATH];
+    int device, idx, i;
+
+    if (!dos_parse_path(path, &device, name))
+        return -1;
+    if (dfs_state[device] == DOS_ST_ABSENT) {
+        dos_errno = DOS_ERR_ABSENT;
+        return -1;
+    }
+    if (dfs_state[device] == DOS_ST_NOCARD) {
+        dos_errno = DOS_ERR_NOCARD;
+        return -1;
+    }
+    if (dfs_state[device] == DOS_ST_FOREIGN) {
+        dos_errno = DOS_ERR_FOREIGN;
+        return -1;
+    }
+    idx = dfs_find(device, path);
+    if (idx < 0) {
+        dos_errno = DOS_ERR_NOTFOUND;
+        return -1;
+    }
+    if (dfs_dir[device][idx].size < 0) {
+        dos_errno = DOS_ERR_ISDIR;
+        return -1;
+    }
+    for (i = 0; i < DOS_MAX_OPEN; i++)
+        if (dos_files[i].used && dos_files[i].drive == device &&
+            streq(dos_files[i].path, path)) {
+            dos_errno = DOS_ERR_INUSE;
+            return -1;
+        }
+    if (!dfs_writable(device))
+        return -1;
+    dfs_dir[device][idx].path[0] = '\0';
+    dfs_write_dir(device);
+    return 0;
+}
+
+/* DOS REN: a bare new name renames within the old file's directory;
+ * a path moves the file (directories too, on the same device only). */
+static int dos_rename(char *oldname, char *newname)
+{
+    char p1[DOS_MAX_PATH];
+    char p2[DOS_MAX_PATH];
+    int d1, d2, i, k, n, idx;
+
+    if (!dos_parse_path(p1, &d1, oldname))
+        return -1;
+    i = 0;
+    while (newname[i] != '\0' && newname[i] != '\\' && newname[i] != '/' &&
+           newname[i] != ':')
+        i++;
+    if (newname[i] == '\0') {
+        /* bare name: parent of p1 + the new name */
+        n = slen(p1);
+        k = n;
+        while (k > 0 && p1[k - 1] != '\\')
+            k--;
+        for (i = 0; i < k; i++)
+            p2[i] = p1[i];
+        n = 0;
+        while (newname[n] != '\0' && k + n < DOS_MAX_PATH - 1) {
+            p2[k + n] = upch(newname[n]);
+            n++;
+        }
+        p2[k + n] = '\0';
+    } else {
+        if (!dos_parse_path(p2, &d2, newname))
+            return -1;
+        if (d2 != d1) {
+            /* a rename never moves data between devices */
+            dos_errno = DOS_ERR_PATH;
+            return -1;
+        }
+    }
+    if (dfs_state[d1] == DOS_ST_ABSENT) {
+        dos_errno = DOS_ERR_ABSENT;
+        return -1;
+    }
+    if (dfs_state[d1] == DOS_ST_NOCARD) {
+        dos_errno = DOS_ERR_NOCARD;
+        return -1;
+    }
+    if (dfs_state[d1] == DOS_ST_FOREIGN) {
+        dos_errno = DOS_ERR_FOREIGN;
+        return -1;
+    }
+    idx = dfs_find(d1, p1);
+    if (idx < 0) {
+        dos_errno = DOS_ERR_NOTFOUND;
+        return -1;
+    }
+    if (dfs_find(d1, p2) >= 0) {
+        dos_errno = DOS_ERR_EXISTS;
+        return -1;
+    }
+    /* a directory cannot move into itself */
+    if (dfs_dir[d1][idx].size < 0) {
+        n = slen(p1);
+        if (slen(p2) > n) {
+            k = 1;
+            for (i = 0; i < n; i++)
+                if (p1[i] != p2[i])
+                    k = 0;
+            if (k && p2[n] == '\\') {
+                dos_errno = DOS_ERR_PATH;
+                return -1;
+            }
+        }
+    }
+    if (!dfs_writable(d1))
+        return -1;
+    if (!dfs_make_parents(d1, p2))
+        return -1;
+    scopy(dfs_dir[d1][idx].path, p2);
+    dfs_write_dir(d1);
+    return 0;
+}
+
+static int dos_mkdir(char *name)
+{
+    char path[DOS_MAX_PATH];
+    int device, slot;
+
+    if (!dos_parse_path(path, &device, name))
+        return -1;
+    if (path[0] == '\0') {
+        dos_errno = DOS_ERR_EXISTS;
+        return -1;
+    }
+    if (dfs_state[device] == DOS_ST_ABSENT) {
+        dos_errno = DOS_ERR_ABSENT;
+        return -1;
+    }
+    if (dfs_state[device] == DOS_ST_NOCARD) {
+        dos_errno = DOS_ERR_NOCARD;
+        return -1;
+    }
+    if (dfs_state[device] == DOS_ST_FOREIGN) {
+        dos_errno = DOS_ERR_FOREIGN;
+        return -1;
+    }
+    if (dfs_find(device, path) >= 0) {
+        dos_errno = DOS_ERR_EXISTS;
+        return -1;
+    }
+    if (!dfs_writable(device))
+        return -1;
+    slot = dfs_free_slot(device);
+    if (slot < 0) {
+        dos_errno = DOS_ERR_DIRFULL;
+        return -1;
+    }
+    scopy(dfs_dir[device][slot].path, path);
+    dfs_dir[device][slot].start = 0;
+    dfs_dir[device][slot].size = -1;
+    dfs_make_parents(device, path);
+    dfs_write_dir(device);
+    return 0;
+}
+
+static int dos_rmdir(char *name)
+{
+    char path[DOS_MAX_PATH];
+    int device, idx, i;
+
+    if (!dos_parse_path(path, &device, name))
+        return -1;
+    if (dfs_state[device] == DOS_ST_ABSENT) {
+        dos_errno = DOS_ERR_ABSENT;
+        return -1;
+    }
+    if (dfs_state[device] == DOS_ST_NOCARD) {
+        dos_errno = DOS_ERR_NOCARD;
+        return -1;
+    }
+    if (dfs_state[device] == DOS_ST_FOREIGN) {
+        dos_errno = DOS_ERR_FOREIGN;
+        return -1;
+    }
+    idx = dfs_find(device, path);
+    if (idx < 0 || dfs_dir[device][idx].size >= 0) {
+        dos_errno = DOS_ERR_NOTDIR;
+        return -1;
+    }
+    for (i = 0; i < DFS_ENTRIES; i++) {
+        if (dfs_dir[device][i].path[0] == '\0')
+            continue;
+        if (path_child_of(dfs_dir[device][i].path, path)) {
+            dos_errno = DOS_ERR_NOTEMPTY;
+            return -1;
+        }
+    }
+    if (!dfs_writable(device))
+        return -1;
+    dfs_dir[device][idx].path[0] = '\0';
+    dfs_write_dir(device);
+    return 0;
+}
+
+static int dos_setcwd(char *name)
+{
+    char path[DOS_MAX_PATH];
+    int device, idx;
+
+    if (!dos_parse_path(path, &device, name))
+        return -1;
+    if (dfs_state[device] == DOS_ST_ABSENT) {
+        dos_errno = DOS_ERR_ABSENT;
+        return -1;
+    }
+    if (path[0] == '\0') {
+        dos_drive = device;
+        dos_cwd[device][0] = '\0';
+        return 0;
+    }
+    if (dfs_state[device] == DOS_ST_NOCARD) {
+        dos_errno = DOS_ERR_NOCARD;
+        return -1;
+    }
+    if (dfs_state[device] == DOS_ST_FOREIGN) {
+        dos_errno = DOS_ERR_FOREIGN;
+        return -1;
+    }
+    idx = dfs_find(device, path);
+    if (idx < 0 || dfs_dir[device][idx].size >= 0) {
+        dos_errno = DOS_ERR_NOTFOUND;
+        return -1;
+    }
+    dos_drive = device;
+    scopy(dos_cwd[device], path);
+    return 0;
+}
