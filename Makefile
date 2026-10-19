@@ -32,7 +32,7 @@ V32C_FLAGS :=
 CFLAGS     := -O2 -Wall -Wextra
 ARCHIVE    := $(PROJECT)-project.zip
 
-SOURCES := v32dos.c $(wildcard src/*.c)
+SOURCES := v32dos.c $(wildcard src/*.c) $(wildcard *.wav)
 TOOL_SRC := $(wildcard tools/*.c)
 TOOLS    := $(TOOL_SRC:tools/%.c=bin/%)
 

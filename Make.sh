@@ -20,6 +20,7 @@ need_tool v32c
 need_tool compile
 need_tool assemble
 need_tool packrom
+need_tool wav2vircon
 
 # the optimizer is optional: without it only the regular build is made
 HAVE_OPT=0
@@ -53,6 +54,11 @@ assemble obj/v32dos.asm -o obj/v32dos.vbin || abort_build
 if [ "$HAVE_OPT" = 1 ]; then
     assemble obj/v32dosOpt.asm -o obj/v32dosOpt.vbin || abort_build
 fi
+
+echo
+echo Convert the WAV sounds
+echo --------------------------
+wav2vircon assets/tone.wav -o obj/tone.vsnd || abort_build
 
 echo
 echo Pack the ROM

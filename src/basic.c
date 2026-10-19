@@ -32,11 +32,10 @@
  *  the start of the program.
  *
  *  Graphics (see gfx.c and basgfx.c): SCREEN 0/9, COLOR, PALETTE, PSET,
- *  POINT(), LINE (B, BF), CIRCLE (arcs, aspect), PAINT, GET, PUT. PLAY
- *  is parsed and silent.
+ *  POINT(), LINE (B, BF), CIRCLE (arcs, aspect), PAINT, GET, PUT.
+ *  Sound (snd.c): PLAY (the whole QBasic music language), SOUND, BEEP.
  *
- *  Not yet (the later phases): SUB/FUNCTION, real PLAY sound, file
- *  statements. The known divergences from QBasic:
+ *  Not yet (the later phases): SUB/FUNCTION, file statements. The known divergences from QBasic:
  *
  *    - arrays have ONE dimension for now; a second is an error,
  *    - ^ only takes whole number exponents,
@@ -170,7 +169,9 @@
 #define KW_GET       75
 #define KW_PUT       76
 #define KW_PLAY      77
-#define KW_COUNT      77
+#define KW_SOUND     78
+#define KW_BEEP      79
+#define KW_COUNT      79
 
 /* statement block constructs, as seen when scanning lines */
 #define BC_OTHER    0
@@ -230,7 +231,7 @@ static char *bas_kwnames[KW_COUNT + 1] = {
     "RND", "INT", "ABS", "SGN", "SIN", "COS", "TAN", "SQR", "ATN",
     "FIX", "LEN", "LEFT$", "RIGHT$", "MID$", "CHR$", "ASC", "VAL",
     "STR$", "UCASE$", "LCASE$", "SPACE$", "STRING$", "INSTR", "INKEY$",
-    "TIMER", "SCREEN", "COLOR", "PALETTE", "LINE", "CIRCLE", "PAINT", "PSET", "POINT", "GET", "PUT", "PLAY"
+    "TIMER", "SCREEN", "COLOR", "PALETTE", "LINE", "CIRCLE", "PAINT", "PSET", "POINT", "GET", "PUT", "PLAY", "SOUND", "BEEP"
 };
 
 /* the program: all line texts live in one malloc'd block */
@@ -3346,6 +3347,8 @@ static int bas_exec_stmt(int *tp)
     case KW_GET:
     case KW_PUT:
     case KW_PLAY:
+    case KW_SOUND:
+    case KW_BEEP:
         return bas_st_gfx(tp, k);
     case KW_PRINT:
         return bas_st_print(tp);
@@ -3455,6 +3458,7 @@ static void bas_run(void)
          * between long stretches of work (a game's animation) would miss
          * keys, so the device is read here, between lines: kbd_update()
          * does nothing when the frame was already read. */
+        snd_pump();                     /* the music goes on between lines */
         if (kbd_on)
             kbd_update();
         bas_lex(bas_lines[bas_pc].text);
@@ -3612,7 +3616,9 @@ static void cmd_basic(char *tail)
     }
     if (!bas_load(tail))
         return;
+    snd_stop();
     bas_run();
+    snd_stop();
     bas_cleanup();
     if (gfx_touched && gfx_mode == 9) {
         /* the picture stays up until a key is pressed, as in QBasic */

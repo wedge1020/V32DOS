@@ -24,6 +24,11 @@ if errorlevel 1 (
     echo ERROR: packrom is needed to build, but was not found in PATH
     goto :failed
 )
+where wav2vircon >nul 2>nul
+if errorlevel 1 (
+    echo ERROR: wav2vircon is needed to build, but was not found in PATH
+    goto :failed
+)
 
 REM the optimizer is optional: without it only the regular build is made
 set HAVE_OPT=0
@@ -51,6 +56,11 @@ echo Assemble the ASM code
 echo --------------------------
 assemble obj\v32dos.asm -o obj\v32dos.vbin || goto :failed
 if "%HAVE_OPT%"=="1" assemble obj\v32dosOpt.asm -o obj\v32dosOpt.vbin || goto :failed
+
+echo.
+echo Convert the WAV sounds
+echo --------------------------
+wav2vircon assets\tone.wav -o obj\tone.vsnd || goto :failed
 
 echo.
 echo Pack the ROM

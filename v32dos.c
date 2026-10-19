@@ -58,6 +58,9 @@
 #include "math.h"
 #include <v32libc.c>
 
+/* the one sound in the cart: a square wave that PLAY/SOUND/BEEP pitch (src/snd.c) */
+#sound SND_TONE "assets/tone.wav"
+
 /* ---- configuration ------------------------------------------------------ */
 
 #define DOS_VERSION        "2026.10.19"
@@ -247,6 +250,7 @@ static int wild_match(char *pat, char *name)
 #include "src/fs.c"      /* the devices, directories, files */
 #include "src/edit.c"    /* the screen editor */
 #include "src/gfx.c"     /* the pixel screen behind BASIC's graphics statements */
+#include "src/snd.c"     /* PLAY, SOUND, BEEP: the square-wave tone player */
 #include "src/basic.c"   /* the BASIC interpreter */
 #include "src/cmds.c"    /* the commands */
 

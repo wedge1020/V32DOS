@@ -407,9 +407,38 @@ static int bas_st_gfx(int *tp, int k)
             return BR_ERR;
         if (sv.type != BT_STR) {
             bas_error("Type mismatch");
+            bas_val_free(&sv);
             return BR_ERR;
         }
+        c = snd_play(sv.s);
         bas_val_free(&sv);
+        if (c) {
+            bas_error("Illegal function call");
+            return BR_ERR;
+        }
+        return BR_CONT;
+
+    case KW_SOUND:
+        r = bas_gnum(tp);               /* frequency in Hz */
+        if (bas_errmsg)
+            return BR_ERR;
+        if (!bas_tok_isop(*tp, ',')) {
+            bas_error("Syntax error");
+            return BR_ERR;
+        }
+        (*tp)++;
+        a0 = bas_gnum(tp);              /* duration in clock ticks */
+        if (bas_errmsg)
+            return BR_ERR;
+        if (r < 37 || r > 32767 || a0 < 0 || a0 > 65535) {
+            bas_error("Illegal function call");
+            return BR_ERR;
+        }
+        snd_tone(r, a0);
+        return BR_CONT;
+
+    case KW_BEEP:
+        snd_tone(800, 4.55);            /* a quarter of a second */
         return BR_CONT;
     }
     bas_error("Syntax error");
