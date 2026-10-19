@@ -31,8 +31,12 @@
  *  the frame rate, like the games expect. TIMER counts seconds from
  *  the start of the program.
  *
- *  Not yet (the later phases): SCREEN and all graphics, SUB/FUNCTION,
- *  PLAY and sound, file statements. The known divergences from QBasic:
+ *  Graphics (see gfx.c and basgfx.c): SCREEN 0/9, COLOR, PALETTE, PSET,
+ *  POINT(), LINE (B, BF), CIRCLE (arcs, aspect), PAINT, GET, PUT. PLAY
+ *  is parsed and silent.
+ *
+ *  Not yet (the later phases): SUB/FUNCTION, real PLAY sound, file
+ *  statements. The known divergences from QBasic:
  *
  *    - arrays have ONE dimension for now; a second is an error,
  *    - ^ only takes whole number exponents,
@@ -155,7 +159,18 @@
 #define KW_INSTR      64
 #define KW_INKEYS     65
 #define KW_TIMER      66
-#define KW_COUNT      66
+#define KW_SCREEN    67
+#define KW_COLOR     68
+#define KW_PALETTE   69
+#define KW_LINE      70
+#define KW_CIRCLE    71
+#define KW_PAINT     72
+#define KW_PSET      73
+#define KW_POINT     74
+#define KW_GET       75
+#define KW_PUT       76
+#define KW_PLAY      77
+#define KW_COUNT      77
 
 /* statement block constructs, as seen when scanning lines */
 #define BC_OTHER    0
@@ -215,7 +230,7 @@ static char *bas_kwnames[KW_COUNT + 1] = {
     "RND", "INT", "ABS", "SGN", "SIN", "COS", "TAN", "SQR", "ATN",
     "FIX", "LEN", "LEFT$", "RIGHT$", "MID$", "CHR$", "ASC", "VAL",
     "STR$", "UCASE$", "LCASE$", "SPACE$", "STRING$", "INSTR", "INKEY$",
-    "TIMER"
+    "TIMER", "SCREEN", "COLOR", "PALETTE", "LINE", "CIRCLE", "PAINT", "PSET", "POINT", "GET", "PUT", "PLAY"
 };
 
 /* the program: all line texts live in one malloc'd block */
@@ -646,7 +661,7 @@ static void bas_lex(char *text)
             word[j] = '\0';
             n = 0;
             for (j = 1; j <= KW_COUNT; j++)
-                if (streq(bas_kwnames[j], word))
+                if (bas_kwnames[j][0] == word[0] && streq(bas_kwnames[j], word))
                     n = j;
             if (n > 0) {
                 bas_toks[t].kind = TK_KW;
@@ -735,7 +750,8 @@ static struct basic_var *bas_var_find(char *name)
     int i;
 
     for (i = 0; i < bas_nvars; i++)
-        if (streq(bas_vars[i].name, name))
+        if (bas_vars[i].name[0] == name[0] && bas_vars[i].name[1] == name[1] &&
+            streq(bas_vars[i].name, name))
             return &bas_vars[i];
     return NULL;
 }
@@ -907,6 +923,7 @@ static void bas_expr_mul(int *tp, struct bas_val *out);
 static void bas_expr_unary(int *tp, struct bas_val *out);
 static void bas_expr_pow(int *tp, struct bas_val *out);
 static void bas_expr_atom(int *tp, struct bas_val *out);
+static void bas_gpointfn(int *tp, struct bas_val *out);   /* basgfx.c */
 
 static int bas_tok_isop(int p, int op)
 {
@@ -1405,6 +1422,12 @@ static void bas_expr_atom(int *tp, struct bas_val *out)
     k = bas_toks[p].ival;
     p++;
 
+    if (k == KW_POINT) {
+        bas_gpointfn(&p, out);
+        if (!bas_errmsg)
+            *tp = p;
+        return;
+    }
     if (k == KW_RND || k == KW_TIMER || k == KW_INKEYS) {
         if (bas_tok_isop(p, '(')) {
             p++;
@@ -3145,8 +3168,12 @@ static int bas_st_randomize(int *tp)
 static int bas_st_cls(int *tp)
 {
     (*tp)++;
-    v32term_clear();
-    v32term_goto(0, 0);
+    if (gfx_touched)
+        gfx_cls();              /* the colours and the picture, too */
+    else {
+        v32term_clear();
+        v32term_goto(0, 0);
+    }
     bas_col = 0;
     bas_row = 0;
     return BR_CONT;
@@ -3289,6 +3316,8 @@ static int bas_st_exit(int *tp)
     return bas_jump(rl, rp);
 }
 
+#include "basgfx.c"
+
 static int bas_exec_stmt(int *tp)
 {
     int k;
@@ -3307,6 +3336,17 @@ static int bas_exec_stmt(int *tp)
     }
     k = bas_toks[*tp].ival;
     switch (k) {
+    case KW_SCREEN:
+    case KW_COLOR:
+    case KW_PALETTE:
+    case KW_PSET:
+    case KW_LINE:
+    case KW_CIRCLE:
+    case KW_PAINT:
+    case KW_GET:
+    case KW_PUT:
+    case KW_PLAY:
+        return bas_st_gfx(tp, k);
     case KW_PRINT:
         return bas_st_print(tp);
     case KW_INPUT:
@@ -3399,16 +3439,24 @@ static int bas_exec_list(int pos)
 static void bas_run(void)
 {
     char nbuf[24];
-    int r, start;
+    int r, start, kbd_on;
 
     bas_pc = 0;
     bas_frame0 = kbd_frame_counter();
     start = 0;
+    kbd_on = kbd_connected();
     for (;;) {
         if (bas_errmsg)
             break;
         if (bas_pc >= bas_nlines)
             break;
+        /* The v32kbd device offers one key event per frame and must be read
+         * every frame or events are lost. A program that polls INKEY$ only
+         * between long stretches of work (a game's animation) would miss
+         * keys, so the device is read here, between lines: kbd_update()
+         * does nothing when the frame was already read. */
+        if (kbd_on)
+            kbd_update();
         bas_lex(bas_lines[bas_pc].text);
         r = bas_exec_list(start);
         start = 0;
@@ -3566,6 +3614,14 @@ static void cmd_basic(char *tail)
         return;
     bas_run();
     bas_cleanup();
+    if (gfx_touched && gfx_mode == 9) {
+        /* the picture stays up until a key is pressed, as in QBasic */
+        v32term_text(V32TERM_ROWS - 1, 0, "Press any key to continue",
+                     V32TERM_INK(15));
+        v32term_flush();
+        dos_raw_key();
+    }
+    gfx_exit();
     v32term_attr(0);
     if (bas_col != 0)
         v32term_putc('\n');

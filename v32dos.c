@@ -246,6 +246,7 @@ static int wild_match(char *pat, char *name)
 #include "src/io.c"      /* the v32kbd keyboard and the OSK fallback */
 #include "src/fs.c"      /* the devices, directories, files */
 #include "src/edit.c"    /* the screen editor */
+#include "src/gfx.c"     /* the pixel screen behind BASIC's graphics statements */
 #include "src/basic.c"   /* the BASIC interpreter */
 #include "src/cmds.c"    /* the commands */
 

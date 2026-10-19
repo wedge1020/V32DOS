@@ -25,6 +25,8 @@
  *  Build:   cc -O2 -o v32mem v32mem.c
  *
  *  Usage:
+ *    v32mem list                        list the memory cards in the cards
+ *                                       directory, with their state
  *    v32mem list    IMAGE [path]        list the card (or one directory)
  *    v32mem insert  IMAGE HOST DOS      put HOST on the card as DOS path
  *    v32mem extract IMAGE DOS HOST      copy a card file out to the host
@@ -38,6 +40,13 @@
  *  directories are created as needed (mkdir -p semantics), like V32DOS.
  *  The flag -b (anywhere) inserts raw bytes: no CR stripping.
  *
+ *  IMAGE may be a plain card name: it is looked up in the emulator's cards
+ *  directory, /usr/local/Vircon32/Emulator/cards (override it with the
+ *  environment variable V32MEM_CARDS), trying NAME and NAME.memc there, then
+ *  NAME in the current directory. An IMAGE with a path in it (./card.memc,
+ *  ~/cards/x.memc, C:\x.memc) is used exactly as given. `format` of a name
+ *  that does not exist yet creates NAME.memc in the cards directory.
+ *
  *  The card is edited offline: close the image in the emulator first.
  * ****************************************************************************/
 
@@ -46,6 +55,7 @@
 #include <string.h>
 #include <ctype.h>
 #include <stdint.h>
+#include <dirent.h>
 
 /* ---- the V32DOS on-card format, mirroring src/v32dos.c and src/fs.c ---- */
 
@@ -56,7 +66,7 @@
 #define PATH_CHARS   63                      /* DOS_MAX_PATH */
 #define ENTRY_WORDS (PATH_CHARS + 2)         /* DFS_ENTRY_WORDS */
 #define DATA_START   (DIR_START + (long)NENTRIES * ENTRY_WORDS)   /* 12504 */
-#define DFS_MAGIC    0x56333246u             /* "V3DF", little endian */
+#define DFS_MAGIC    0x56334446u             /* "V3DF": must equal DFS_MAGIC in src/fs.c */
 #define DFS_VERSION  1
 #define CARD_SIG     "V32DOS DISK V1"
 
@@ -704,18 +714,215 @@ static int cmd_delete(const char *dos)
     return 0;
 }
 
+/* ---- where the cards live ------------------------------------------------ */
+
+#define DEFAULT_CARDS_DIR "/usr/local/Vircon32/Emulator/cards"
+#define CARD_EXT          ".memc"
+
+static const char *cards_dir(void)
+{
+    const char *d = getenv("V32MEM_CARDS");
+
+    return (d != NULL && d[0] != '\0') ? d : DEFAULT_CARDS_DIR;
+}
+
+static int file_exists(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+
+    if (f == NULL)
+        return 0;
+    fclose(f);
+    return 1;
+}
+
+static int has_dir_part(const char *s)
+{
+    return strchr(s, '/') != NULL || strchr(s, '\\') != NULL ||
+           (s[0] != '\0' && s[1] == ':');
+}
+
+static int ends_with_ci(const char *s, const char *suffix)
+{
+    size_t ls = strlen(s), lx = strlen(suffix), i;
+
+    if (ls < lx)
+        return 0;
+    for (i = 0; i < lx; i++)
+        if (tolower((unsigned char)s[ls - lx + i]) !=
+            tolower((unsigned char)suffix[i]))
+            return 0;
+    return 1;
+}
+
+/* A path given with a directory part is used as is. A bare name is looked
+ * for in the cards directory (as given, then with .memc added), then in the
+ * current directory; when `create` is set and nothing exists yet, the name
+ * is placed in the cards directory (with .memc unless it has an extension). */
+static const char *resolve_image(const char *name, int create)
+{
+    static char path[1100];
+    int has_ext = strchr(name, '.') != NULL;
+
+    if (has_dir_part(name))
+        return name;
+    if (strlen(name) + strlen(cards_dir()) + 8 >= sizeof path)
+        die("card name '%s' is too long", name);
+    snprintf(path, sizeof path, "%s/%s", cards_dir(), name);
+    if (file_exists(path))
+        return path;
+    if (!has_ext) {
+        snprintf(path, sizeof path, "%s/%s%s", cards_dir(), name, CARD_EXT);
+        if (file_exists(path))
+            return path;
+    }
+    if (file_exists(name))
+        return name;
+    if (create) {
+        snprintf(path, sizeof path, "%s/%s%s", cards_dir(), name,
+                 has_ext ? "" : CARD_EXT);
+        return path;
+    }
+    snprintf(path, sizeof path, "%s/%s", cards_dir(), name);
+    return path;
+}
+
+/* One line of `v32mem list` with no image: what is in this file? */
+static void describe_card(const char *path, char *out, size_t outsz)
+{
+    FILE *f = fopen(path, "rb");
+    long fsz = -1;
+    unsigned char hdr[IMG_HDR], raw[(DIR_START + (long)NENTRIES * ENTRY_WORDS) * 4];
+    uint32_t w[DIR_START + (long)NENTRIES * ENTRY_WORDS];
+    long i, nwords, entries = 0;
+    int blank = 1, ours = 1, ended = 0;
+
+    if (f == NULL) {
+        snprintf(out, outsz, "cannot open");
+        return;
+    }
+    if (fseek(f, 0, SEEK_END) == 0)
+        fsz = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (fsz == IMG_HDR + IMG_BYTES) {
+        if (fread(hdr, 1, IMG_HDR, f) != (size_t)IMG_HDR ||
+            memcmp(hdr, IMG_MAGIC, IMG_HDR) != 0) {
+            fclose(f);
+            snprintf(out, outsz, "corrupt V32-MEMC header");
+            return;
+        }
+    } else if (fsz != IMG_BYTES) {
+        fclose(f);
+        snprintf(out, outsz, "not a memory card image (%ld bytes)", fsz);
+        return;
+    }
+    nwords = (long)(sizeof w / sizeof w[0]);
+    if (fread(raw, 1, sizeof raw, f) != sizeof raw) {
+        fclose(f);
+        snprintf(out, outsz, "truncated");
+        return;
+    }
+    fclose(f);
+    for (i = 0; i < nwords; i++)
+        w[i] = (uint32_t)raw[i * 4] | ((uint32_t)raw[i * 4 + 1] << 8) |
+               ((uint32_t)raw[i * 4 + 2] << 16) | ((uint32_t)raw[i * 4 + 3] << 24);
+    for (i = 0; i < SIG_WORDS; i++) {
+        uint32_t exp = 0;
+
+        if (!ended) {
+            exp = (uint8_t)CARD_SIG[i];
+            if (CARD_SIG[i] == '\0')
+                ended = 1;
+        }
+        if (w[i] != 0)
+            blank = 0;
+        if (w[i] != exp)
+            ours = 0;
+    }
+    if (blank) {
+        snprintf(out, outsz, "blank (run: v32mem format, or FDISK in V32DOS)");
+    } else if (!ours) {
+        char name[SIG_WORDS + 1];
+
+        for (i = 0; i < SIG_WORDS; i++)
+            name[i] = (w[i] >= 32 && w[i] < 127) ? (char)w[i] : '\0';
+        name[SIG_WORDS] = '\0';
+        snprintf(out, outsz, "another program's card (\"%s\")", name);
+    } else if (w[SIG_WORDS] != DFS_MAGIC || w[SIG_WORDS + 1] != DFS_VERSION) {
+        snprintf(out, outsz, "V32DOS signature, wrong format: needs v32mem format / FDISK");
+    } else {
+        for (i = 0; i < NENTRIES; i++)
+            if ((w[DIR_START + i * ENTRY_WORDS] & 0xFF) != 0)
+                entries++;
+        snprintf(out, outsz, "V32DOS disk, %ld %s", entries,
+                 entries == 1 ? "entry" : "entries");
+    }
+}
+
+static int name_cmp(const void *a, const void *b)
+{
+    return strcmp(*(char *const *)a, *(char *const *)b);
+}
+
+/* `v32mem list` with no image: the cards directory, one card per line. */
+static int cmd_list_cards(void)
+{
+    DIR *d = opendir(cards_dir());
+    struct dirent *e;
+    char **names = NULL;
+    int n = 0, i, width = 0;
+
+    if (d == NULL) {
+        fprintf(stderr, "v32mem: cannot read the cards directory '%s'\n"
+                        "        (set V32MEM_CARDS to where your *.memc files are)\n",
+                cards_dir());
+        return 1;
+    }
+    while ((e = readdir(d)) != NULL) {
+        if (!ends_with_ci(e->d_name, CARD_EXT) && !ends_with_ci(e->d_name, ".mem"))
+            continue;
+        names = (char **)realloc(names, sizeof(char *) * (size_t)(n + 1));
+        if (names == NULL)
+            die("out of memory", "");
+        names[n] = strdup(e->d_name);
+        if ((int)strlen(names[n]) > width)
+            width = (int)strlen(names[n]);
+        n++;
+    }
+    closedir(d);
+    qsort(names, (size_t)n, sizeof(char *), name_cmp);
+    printf("Memory cards in %s:\n", cards_dir());
+    if (n == 0)
+        printf("  (none: no *%s files)\n", CARD_EXT);
+    for (i = 0; i < n; i++) {
+        char full[1100], what[160];
+
+        snprintf(full, sizeof full, "%s/%s", cards_dir(), names[i]);
+        describe_card(full, what, sizeof what);
+        printf("  %-*s  %s\n", width, names[i], what);
+        free(names[i]);
+    }
+    free(names);
+    return 0;
+}
+
 /* ---- main ---------------------------------------------------------------- */
 
 static void usage(void)
 {
     fprintf(stderr,
-        "usage: v32mem list    IMAGE [path]\n"
+        "usage: v32mem list                       (the cards directory)\n"
+        "       v32mem list    IMAGE [path]\n"
         "       v32mem insert  IMAGE HOSTFILE DOSPATH [-b]\n"
         "       v32mem extract IMAGE DOSPATH HOSTFILE\n"
         "       v32mem delete  IMAGE DOSPATH\n"
         "       v32mem format  IMAGE\n"
         "\n"
-        "  -b  insert raw bytes (default strips CR: cards carry LF only)\n");
+        "  IMAGE: a card name (looked up in the cards directory, which is\n"
+        "         %s,\n"
+        "         or $V32MEM_CARDS) or a path to a card file.\n"
+        "  -b  insert raw bytes (default strips CR: cards carry LF only)\n",
+        cards_dir());
     exit(2);
 }
 
@@ -733,10 +940,12 @@ int main(int argc, char **argv)
             i--;
         }
     }
+    if (argc == 2 && strcmp(argv[1], "list") == 0)
+        return cmd_list_cards();
     if (argc < 3)
         usage();
     cmd = argv[1];
-    img_path = argv[2];
+    img_path = resolve_image(argv[2], strcmp(cmd, "format") == 0);
 
     if (strcmp(cmd, "format") == 0) {
         FILE *f;

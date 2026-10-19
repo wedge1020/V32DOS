@@ -36,7 +36,7 @@ mkdir -p obj
 echo
 echo Transpile to Vircon32 C
 echo --------------------------
-v32c -D MATH_H --no-build-scripts -o obj/v32dos.c v32dos.c || abort_build
+v32c --no-build-scripts -o obj/v32dos.c v32dos.c || abort_build
 
 echo
 echo Compile the C code

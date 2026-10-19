@@ -122,9 +122,12 @@
 1350 RETURN
 1360 '
 1400 ' Rest: pauses for RsT# seconds (times RestScale!)
-1410 RsEnd# = TIMER + RsT# * RestScale!
-1420 DO
-1430 LOOP UNTIL TIMER > RsEnd#
+1410 ' (waits shorter than 0.04 s are skipped: the interpreter itself is slower)
+1415 IF RsT# * RestScale! >= .04 THEN
+1420   RsEnd# = TIMER + RsT# * RestScale!
+1425   DO
+1430   LOOP UNTIL TIMER > RsEnd#
+1435 END IF
 1440 RETURN
 1450 '
 1500 ' Intro: displays the game introduction
