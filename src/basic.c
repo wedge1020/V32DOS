@@ -26,8 +26,9 @@
  *
  *  and the functions RND INT ABS SGN SIN COS TAN SQR ATN FIX LEN LEFT$
  *  RIGHT$ MID$ CHR$ ASC VAL STR$ UCASE$ LCASE$ SPACE$ STRING$ INSTR
- *  INKEY$ TIMER. INKEY$ returns the two character strings QBasic uses
- *  for the arrows (CHR$(0)+CHR$(72/80/75/77)) and paces the program to
+ *  INKEY$ TIMER. INKEY$ returns one character for each arrow key (up
+ *  CHR$(30), down 31, left 29, right 28: a string cannot hold the NUL of
+ *  QBasic's CHR$(0)+CHR$(72)) and paces the program to
  *  the frame rate, like the games expect. TIMER counts seconds from
  *  the start of the program.
  *
@@ -1289,11 +1290,11 @@ static void bas_inkey(struct bas_val *out)
             return;
         }
         if (code == 1 || code == 2 || code == 3 || code == 4) {
-            /* the arrows, as QBasic's two character codes */
-            buf[0] = 0;
-            buf[1] = code == 1 ? 72 : code == 2 ? 80 :
-                     code == 3 ? 75 : 77;
-            buf[2] = '\0';
+            /* the arrows: one control character each (QBasic's
+             * CHR$(0)+code cannot be a string here, it would end at the NUL) */
+            buf[0] = code == 1 ? 30 : code == 2 ? 31 :
+                     code == 3 ? 29 : 28;
+            buf[1] = '\0';
             out->s = buf;
             return;
         }

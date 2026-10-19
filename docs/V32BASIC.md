@@ -293,13 +293,13 @@ A note can only start on a frame boundary (1/60 s), so notes shorter than a fram
 
 - Typable keys give the one-character string (`"a"`, `"A"`, `"5"`, `" "`).
 - `CHR$(13)` is Enter, `CHR$(27)` Esc, `CHR$(8)` Backspace, `CHR$(9)` Tab.
-- The arrow keys give the two-character strings that QBasic uses: `CHR$(0) + CHR$(72)` up, `CHR$(80)` down, `CHR$(75)` left, `CHR$(77)` right.
+- The arrow keys give one control character each: `CHR$(30)` up, `CHR$(31)` down, `CHR$(29)` left, `CHR$(28)` right. (QBasic returns `CHR$(0)` plus a scan code, but a V32BASIC string ends at its first NUL, so that cannot be represented. Port with `K$ = CHR$(30)` etc.)
 
 ```basic
 DO
   K$ = INKEY$
-  IF K$ = CHR$(0) + CHR$(75) THEN X = X - 1
-  IF K$ = CHR$(0) + CHR$(77) THEN X = X + 1
+  IF K$ = CHR$(29) THEN X = X - 1
+  IF K$ = CHR$(28) THEN X = X + 1
 LOOP UNTIL K$ = CHR$(27)
 ```
 
@@ -450,10 +450,10 @@ Between lines, `bas_run` calls `snd_pump()` and `kbd_update()`, so the v32kbd de
 40 K$ = INKEY$
 50 IF K$ = "" THEN 40
 60 LINE (X, Y)-(X + 19, Y + 19), 0, BF
-70 IF K$ = CHR$(0) + CHR$(75) THEN X = X - 4
-80 IF K$ = CHR$(0) + CHR$(77) THEN X = X + 4
-90 IF K$ = CHR$(0) + CHR$(72) THEN Y = Y - 4
-100 IF K$ = CHR$(0) + CHR$(80) THEN Y = Y + 4
+70 IF K$ = CHR$(29) THEN X = X - 4
+80 IF K$ = CHR$(28) THEN X = X + 4
+90 IF K$ = CHR$(30) THEN Y = Y - 4
+100 IF K$ = CHR$(31) THEN Y = Y + 4
 110 IF K$ <> CHR$(27) THEN 30
 120 SCREEN 0
 ```

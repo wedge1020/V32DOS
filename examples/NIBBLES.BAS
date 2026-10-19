@@ -28,70 +28,71 @@
 280 '  - The number the snakes chase is drawn with line segments, not
 290 '    printed, for the same reason.
 300 '  - The message boxes use + - | instead of the IBM box characters,
-310 '    and the key symbols on the title screen are ^ v < >.
-320 '  - Ar() only holds "occupied" flags; colours are never read back.
-330 '    The wall rectangles are remembered so the screen can be redrawn
-340 '    after a message box (a box is text, and text can only be wiped
-350 '    off the graphics screen by a CLS).
-360 '  - Speed: QBasic timed an empty loop to calibrate its delay. That
-370 '    works out to (100 - skill) * 2 + 1 half milliseconds per step,
-380 '    which is Dly! here, waited out with TIMER. The interpreter cannot
-390 '    go faster than about one step per few frames, so the top skill
-400 '    levels all run at its limit.
-410 '  - "Increase game speed" now works (the original tested for "P"
-420 '    instead of "Y"). A dead snake no longer leaves stale entries
-430 '    in its body array.
-440 '  - Scores print in the original #,###,#00 format: the last two
-450 '    digits are literal zeros. Caps/Num/Scroll lock handling is gone.
-460 '
-470 ' ROUTINE INDEX
-480 '   Center 1010, Set 1110, SetColors 1210, Intro 1310
-490 '   SparklePause 1610, GetInputs 2010, DrawScreen 2410
-500 '   PlayNibbles 2510, Level 3210, Walls 3410, Starts 4010
-510 '   WallRect 4310, WallAdd 4430, FlagRect 4510
-520 '   DrawRect 4710
-530 '   PlaceNumber 4910, EraseSnake 5110, HandleKey 5210
-540 '   EatNumber 5410, PlayerDies 5710, MoveSnake 5810
-550 '   ClearNum 6010, DrawDigit 6110, SpacePause 6310
-560 '   PrintScore 6510, Format 6710, RedrawAll 6910
-570 '   StillWantsToPlay 7210
-580 '
-590 DEFINT A-Z
-600 ' Variables are looked up by a linear search, so the ones the game
-610 ' loop uses on every step are created first.
-620 a = 0: d = 0: Idx = 0: Hit = 0: Hd = 0: tail = 0: Bg = 0
-630 SxR = 0: SxC = 0: SxCol = 0: SxI = 0: SxX = 0: SxY1 = 0: SxY2 = 0
-640 NumPlayers = 1: NumRow = 0: NumCol = 0: SisRow = 0: Number = 1
-650 TRUE = -1: FALSE = 0: NoNum = TRUE: PlayerDied = FALSE
-660 K$ = "": U$ = "": Kc = 0: CurLevel = 1: NW = 0
-670 Dly! = 0.1: Spd! = 0.1: CurSpd! = 0.1: TNext! = 0
-680 STARTOVER = 1: SAMELEVEL = 2: NEXTLEVEL = 3: MAXLEN = 1000
-690 DIM Ct(1 TO 6)
-700 DIM Ar(1 TO 3680)
-710 DIM BodyR(0 TO 1999), BodyC(0 TO 1999)
-720 DIM SnHead(1 TO 2), SnLen(1 TO 2), SnRow(1 TO 2), SnCol(1 TO 2)
-730 DIM SnDir(1 TO 2), SnLives(1 TO 2), SnScore(1 TO 2), SnColor(1 TO 2)
-740 DIM SnAlive(1 TO 2)
-750 DIM WrR1(1 TO 300), WrC1(1 TO 300), WrR2(1 TO 300), WrC2(1 TO 300)
-760 DIM WrS(1 TO 300), WrK(1 TO 300)
-770 DIM DgMask(0 TO 9)
-780 DgMask(0) = 63: DgMask(1) = 6: DgMask(2) = 91: DgMask(3) = 79
-790 DgMask(4) = 102: DgMask(5) = 109: DgMask(6) = 125: DgMask(7) = 7
-800 DgMask(8) = 127: DgMask(9) = 111
-810 '
-820 GOSUB 1310
-830 GOSUB 2010
-840 GOSUB 1210
-850 RANDOMIZE
-860 GOSUB 2410
-870 DO
-880   GOSUB 2510
-890   GOSUB 7210
-900 LOOP WHILE SwAgain
-910 SCREEN 0
-920 COLOR 7, 0
-930 CLS
-940 END
+310 '    and the keys are the arrows or I J K L (see HandleKey). Arrows need
+320 '    basic-arrowkeys.patch; without it only I J K L work.
+330 '  - Ar() only holds "occupied" flags; colours are never read back.
+340 '    The wall rectangles are remembered so the screen can be redrawn
+350 '    after a message box (a box is text, and text can only be wiped
+360 '    off the graphics screen by a CLS).
+370 '  - Speed: QBasic timed an empty loop to calibrate its delay. That
+380 '    works out to (100 - skill) * 2 + 1 half milliseconds per step,
+390 '    which is Dly! here, waited out with TIMER. The interpreter cannot
+400 '    go faster than about one step per few frames, so the top skill
+410 '    levels all run at its limit.
+420 '  - "Increase game speed" now works (the original tested for "P"
+430 '    instead of "Y"). A dead snake no longer leaves stale entries
+440 '    in its body array.
+450 '  - Scores print in the original #,###,#00 format: the last two
+460 '    digits are literal zeros. Caps/Num/Scroll lock handling is gone.
+470 '
+480 ' ROUTINE INDEX
+490 '   Center 1010, Set 1110, SetColors 1210, Intro 1310
+500 '   SparklePause 1610, GetInputs 2010, DrawScreen 2410
+510 '   PlayNibbles 2510, Level 3210, Walls 3410, Starts 4010
+520 '   WallRect 4310, WallAdd 4430, FlagRect 4510
+530 '   DrawRect 4710
+540 '   PlaceNumber 4910, EraseSnake 5110, HandleKey 5240
+550 '   EatNumber 5510, PlayerDies 5810, MoveSnake 5910
+560 '   ClearNum 6110, DrawDigit 6210, SpacePause 6410
+570 '   PrintScore 6610, Format 6810, RedrawAll 7010
+580 '   StillWantsToPlay 7310
+590 '
+600 DEFINT A-Z
+610 ' Variables are looked up by a linear search, so the ones the game
+620 ' loop uses on every step are created first.
+630 a = 0: d = 0: Idx = 0: Hit = 0: Hd = 0: tail = 0: Bg = 0
+640 SxR = 0: SxC = 0: SxCol = 0: SxI = 0: SxX = 0: SxY1 = 0: SxY2 = 0
+650 NumPlayers = 1: NumRow = 0: NumCol = 0: SisRow = 0: Number = 1
+660 TRUE = -1: FALSE = 0: NoNum = TRUE: PlayerDied = FALSE
+670 K$ = "": U$ = "": Kc = 0: CurLevel = 1: NW = 0
+680 Dly! = 0.1: Spd! = 0.1: CurSpd! = 0.1: TNext! = 0
+690 STARTOVER = 1: SAMELEVEL = 2: NEXTLEVEL = 3: MAXLEN = 1000
+700 DIM Ct(1 TO 6)
+710 DIM Ar(1 TO 3680)
+720 DIM BodyR(0 TO 1999), BodyC(0 TO 1999)
+730 DIM SnHead(1 TO 2), SnLen(1 TO 2), SnRow(1 TO 2), SnCol(1 TO 2)
+740 DIM SnDir(1 TO 2), SnLives(1 TO 2), SnScore(1 TO 2), SnColor(1 TO 2)
+750 DIM SnAlive(1 TO 2)
+760 DIM WrR1(1 TO 300), WrC1(1 TO 300), WrR2(1 TO 300), WrC2(1 TO 300)
+770 DIM WrS(1 TO 300), WrK(1 TO 300)
+780 DIM DgMask(0 TO 9)
+790 DgMask(0) = 63: DgMask(1) = 6: DgMask(2) = 91: DgMask(3) = 79
+800 DgMask(4) = 102: DgMask(5) = 109: DgMask(6) = 125: DgMask(7) = 7
+810 DgMask(8) = 127: DgMask(9) = 111
+820 '
+830 GOSUB 1310
+840 GOSUB 2010
+850 GOSUB 1210
+860 RANDOMIZE
+870 GOSUB 2410
+880 DO
+890   GOSUB 2510
+900   GOSUB 7310
+910 LOOP WHILE SwAgain
+920 SCREEN 0
+930 COLOR 7, 0
+940 CLS
+950 END
 1000 ' Center: CtRow, CtText$ -- text centered on a row
 1010 LOCATE CtRow, (80 - LEN(CtText$)) \ 2 + 1
 1020 PRINT CtText$;
@@ -126,15 +127,16 @@
 1410 CtRow = 13: CtText$ = " Game Controls ": GOSUB 1010
 1420 CtRow = 15: CtText$ = "  General             Player 1               Player 2    ": GOSUB 1010
 1430 CtRow = 16: CtText$ = "                        (Up)                   (Up)      ": GOSUB 1010
-1440 CtRow = 17: CtText$ = "P - Pause                ^                      W       ": GOSUB 1010
-1450 CtRow = 18: CtText$ = "                     (Left) <   > (Right)   (Left) A   D (Right)  ": GOSUB 1010
-1460 CtRow = 19: CtText$ = "                         v                      S       ": GOSUB 1010
+1440 CtRow = 17: CtText$ = "P - Pause              Arrows or I                  W       ": GOSUB 1010
+1450 CtRow = 18: CtText$ = "                     (Left) J   L (Right)   (Left) A   D (Right)  ": GOSUB 1010
+1460 CtRow = 19: CtText$ = "                         K                      S       ": GOSUB 1010
 1470 CtRow = 20: CtText$ = "                       (Down)                 (Down)     ": GOSUB 1010
-1480 CtRow = 23: CtText$ = "V32BASIC edition": GOSUB 1010
-1490 CtRow = 24: CtText$ = "Press any key to continue": GOSUB 1010
-1500 PLAY "MBT160O1L8CDEDCDL4ECC"
-1510 GOSUB 1610
-1520 RETURN
+1480 CtRow = 21: CtText$ = "(one player: W A S D steer too)": GOSUB 1010
+1490 CtRow = 23: CtText$ = "V32BASIC edition": GOSUB 1010
+1500 CtRow = 24: CtText$ = "Press any key to continue": GOSUB 1010
+1510 PLAY "MBT160O1L8CDEDCDL4ECC"
+1520 GOSUB 1610
+1530 RETURN
 1600 ' SparklePause: flashing border for the intro screen
 1610 COLOR 4, 0
 1620 Sp$ = ""
@@ -222,11 +224,11 @@
 2600 Spd! = Dly!
 2610 CurSpd! = Spd!
 2620 SpText$ = "     Level" + STR$(CurLevel) + ",  Push Space"
-2630 GOSUB 6310
+2630 GOSUB 6410
 2640 DO
 2650   IF NumPlayers = 1 THEN SnRow(2) = 0
 2660   Number = 1: NoNum = TRUE: PlayerDied = FALSE
-2670   GOSUB 6510
+2670   GOSUB 6610
 2680   PLAY "T160O1>L20CDEDCDL10ECC"
 2690   DO
 2700     IF NoNum THEN GOSUB 4910
@@ -234,23 +236,23 @@
 2720     WHILE TIMER < TNext!
 2730     WEND
 2740     K$ = INKEY$
-2750     IF K$ <> "" THEN GOSUB 5210
+2750     IF K$ <> "" THEN GOSUB 5240
 2760     FOR a = 1 TO NumPlayers
 2770       d = SnDir(a)
 2780       IF d = 1 THEN SnRow(a) = SnRow(a) - 1
 2790       IF d = 2 THEN SnRow(a) = SnRow(a) + 1
 2800       IF d = 3 THEN SnCol(a) = SnCol(a) - 1
 2810       IF d = 4 THEN SnCol(a) = SnCol(a) + 1
-2820       IF NoNum = FALSE AND NumRow = (SnRow(a) + 1) \ 2 AND NumCol = SnCol(a) THEN GOSUB 5410
+2820       IF NoNum = FALSE AND NumRow = (SnRow(a) + 1) \ 2 AND NumCol = SnCol(a) THEN GOSUB 5510
 2830     NEXT a
 2840     FOR a = 1 TO NumPlayers
 2850       Idx = (SnRow(a) - 1) * 80 + SnCol(a)
 2860       Hit = Ar(Idx)
 2870       IF SnRow(1) = SnRow(2) AND SnCol(1) = SnCol(2) THEN Hit = 1
 2880       IF Hit <> 0 THEN
-2890         GOSUB 5710
+2890         GOSUB 5810
 2900       ELSE
-2910         GOSUB 5810
+2910         GOSUB 5910
 2920       END IF
 2930     NEXT a
 2940   LOOP UNTIL PlayerDied
@@ -260,13 +262,13 @@
 2980     GOSUB 5110
 2990     IF SnAlive(a) = FALSE THEN
 3000       SnScore(a) = SnScore(a) - 10
-3010       GOSUB 6510
+3010       GOSUB 6610
 3020       IF a = 1 THEN
 3030         SpText$ = " Sammy Dies! Push Space! --->"
 3040       ELSE
 3050         SpText$ = " <---- Jake Dies! Push Space "
 3060       END IF
-3070       GOSUB 6310
+3070       GOSUB 6410
 3080     END IF
 3090   NEXT a
 3100   LvWhat = SAMELEVEL
@@ -283,7 +285,7 @@
 3270   GOSUB 3410
 3280 END IF
 3290 GOSUB 4010
-3300 GOSUB 6910
+3300 GOSUB 7010
 3310 RETURN
 3400 ' Walls: forget the old walls, build the border and this level's walls
 3410 RFlag = 0
@@ -418,7 +420,7 @@
 4960 LOOP UNTIL Hit = 0
 4970 NumRow = (NumRow + 1) \ 2
 4980 NoNum = FALSE
-4990 GOSUB 6110
+4990 GOSUB 6210
 5000 RETURN
 5100 ' EraseSnake: EsNum -- erase a snake from the field
 5110 FOR Eb = 0 TO SnLen(EsNum)
@@ -430,163 +432,168 @@
 5170   END IF
 5180 NEXT Eb
 5190 RETURN
-5200 ' HandleKey: K$ -- steer, or pause
-5210 IF LEN(K$) = 2 THEN
-5220   Kc = ASC(MID$(K$, 2, 1))
-5230   IF Kc = 72 AND SnDir(1) <> 2 THEN SnDir(1) = 1
-5240   IF Kc = 80 AND SnDir(1) <> 1 THEN SnDir(1) = 2
-5250   IF Kc = 75 AND SnDir(1) <> 4 THEN SnDir(1) = 3
-5260   IF Kc = 77 AND SnDir(1) <> 3 THEN SnDir(1) = 4
-5270 ELSE
-5280   U$ = UCASE$(K$)
-5290   IF U$ = "W" AND SnDir(2) <> 2 THEN SnDir(2) = 1
-5300   IF U$ = "S" AND SnDir(2) <> 1 THEN SnDir(2) = 2
-5310   IF U$ = "A" AND SnDir(2) <> 4 THEN SnDir(2) = 3
-5320   IF U$ = "D" AND SnDir(2) <> 3 THEN SnDir(2) = 4
-5330   IF U$ = "P" THEN
-5340     SpText$ = " Game Paused ... Push Space  "
-5350     GOSUB 6310
-5360   END IF
-5370 END IF
-5380 RETURN
-5400 ' EatNumber: snake a has reached the number
-5410 PLAY "MBO0L16>CCCE"
-5420 IF SnLen(a) < MAXLEN - 30 THEN SnLen(a) = SnLen(a) + Number * 4
-5430 SnScore(a) = SnScore(a) + Number
-5440 GOSUB 6510
-5450 Number = Number + 1
-5460 GOSUB 6010
-5470 NoNum = TRUE
-5480 IF Number = 10 THEN
-5490   EsNum = 1
-5500   GOSUB 5110
-5510   EsNum = 2
-5520   GOSUB 5110
-5530   LvWhat = NEXTLEVEL
-5540   GOSUB 3210
-5550   GOSUB 6510
-5560   SpText$ = "     Level" + STR$(CurLevel) + ",  Push Space"
-5570   GOSUB 6310
-5580   IF NumPlayers = 1 THEN SnRow(2) = 0
-5590   Number = 1
-5600   IF Diff$ = "Y" THEN Spd! = Spd! - 0.005
-5610   IF Spd! < 0 THEN Spd! = 0
-5620   CurSpd! = Spd!
-5630 END IF
-5640 RETURN
-5700 ' PlayerDies: snake a has hit something
-5710 PLAY "MBO0L32EFGEFDC"
-5720 GOSUB 6010
-5730 NoNum = TRUE
-5740 PlayerDied = TRUE
-5750 SnAlive(a) = FALSE
-5760 SnLives(a) = SnLives(a) - 1
-5770 RETURN
-5800 ' MoveSnake: advance snake a, erase its tail
-5810 SnHead(a) = (SnHead(a) + 1) MOD MAXLEN
-5820 Hd = (a - 1) * 1000 + SnHead(a)
-5830 BodyR(Hd) = SnRow(a): BodyC(Hd) = SnCol(a)
-5840 tail = (a - 1) * 1000 + ((SnHead(a) + MAXLEN - SnLen(a)) MOD MAXLEN)
-5850 IF BodyR(tail) <> 0 THEN
-5860   SxR = BodyR(tail): SxC = BodyC(tail): SxCol = Bg
-5870   GOSUB 1110
-5880   BodyR(tail) = 0
-5890 END IF
-5900 SxR = SnRow(a): SxC = SnCol(a): SxCol = SnColor(a)
-5910 GOSUB 1110
-5920 RETURN
-6000 ' ClearNum: wipe the number's cell, if one is showing
-6010 IF NoNum = FALSE THEN
-6020   DgX = (NumCol - 1) * 8: DgY = (NumRow - 1) * 15
-6030   LINE (DgX, DgY)-(DgX + 7, DgY + 14), Bg, BF
-6040 END IF
-6050 RETURN
-6100 ' DrawDigit: draw Number at text cell NumRow, NumCol (seven segments)
-6110 DgX = (NumCol - 1) * 8: DgY = (NumRow - 1) * 15
-6120 DgM = DgMask(Number)
-6130 DgC = Ct(1)
-6140 IF (DgM AND 1) <> 0 THEN LINE (DgX + 1, DgY + 1)-(DgX + 6, DgY + 2), DgC, BF
-6150 IF (DgM AND 2) <> 0 THEN LINE (DgX + 5, DgY + 1)-(DgX + 6, DgY + 7), DgC, BF
-6160 IF (DgM AND 4) <> 0 THEN LINE (DgX + 5, DgY + 7)-(DgX + 6, DgY + 13), DgC, BF
-6170 IF (DgM AND 8) <> 0 THEN LINE (DgX + 1, DgY + 12)-(DgX + 6, DgY + 13), DgC, BF
-6180 IF (DgM AND 16) <> 0 THEN LINE (DgX + 1, DgY + 7)-(DgX + 2, DgY + 13), DgC, BF
-6190 IF (DgM AND 32) <> 0 THEN LINE (DgX + 1, DgY + 1)-(DgX + 2, DgY + 7), DgC, BF
-6200 IF (DgM AND 64) <> 0 THEN LINE (DgX + 1, DgY + 6)-(DgX + 6, DgY + 7), DgC, BF
-6210 RETURN
-6300 ' SpacePause: SpText$ -- message box, wait for the space bar
-6310 COLOR Ct(5), Ct(6)
-6320 CtRow = 11: CtText$ = "+-------------------------------+": GOSUB 1010
-6330 CtRow = 12: CtText$ = "| " + LEFT$(SpText$ + SPACE$(29), 29) + " |": GOSUB 1010
-6340 CtRow = 13: CtText$ = "+-------------------------------+": GOSUB 1010
-6350 WHILE INKEY$ <> ""
-6360 WEND
-6370 Sk$ = ""
-6380 WHILE Sk$ <> " "
-6390   Sk$ = INKEY$
-6400 WEND
-6410 GOSUB 6910
-6420 RETURN
-6500 ' PrintScore: scores and lives on the top line
-6510 COLOR 15, Bg
-6520 IF NumPlayers = 2 THEN
-6530   FmV = SnScore(2)
-6540   GOSUB 6710
-6550   LOCATE 1, 1
-6560   PRINT FmT$ + "  Lives: " + MID$(STR$(SnLives(2)), 2) + "  <--JAKE";
-6570 END IF
-6580 FmV = SnScore(1)
-6590 GOSUB 6710
-6600 LOCATE 1, 49
-6610 PRINT "SAMMY-->  Lives: " + MID$(STR$(SnLives(1)), 2) + "     " + FmT$;
-6620 RETURN
-6700 ' Format: FmV -> FmT$ like PRINT USING "#,###,#00"
-6710 FmN$ = MID$(STR$(ABS(FmV)), 2)
-6720 FmT$ = ""
-6730 WHILE LEN(FmN$) > 3
-6740   FmT$ = "," + RIGHT$(FmN$, 3) + FmT$
-6750   FmN$ = LEFT$(FmN$, LEN(FmN$) - 3)
-6760 WEND
-6770 FmT$ = FmN$ + FmT$
-6780 IF FmV < 0 THEN FmT$ = "-" + FmT$
-6790 IF LEN(FmT$) < 7 THEN FmT$ = SPACE$(7 - LEN(FmT$)) + FmT$
-6800 FmT$ = FmT$ + "00"
-6810 RETURN
-6900 ' RedrawAll: clear the screen, then walls, snakes, number and scores
-6910 COLOR 15, Bg
-6920 CLS
-6930 RCol = Ct(3)
-6940 FOR Rq = 1 TO NW
-6950   RA = WrR1(Rq): RB = WrC1(Rq): RC = WrR2(Rq): RD = WrC2(Rq)
-6960   RS = WrS(Rq): RK = WrK(Rq)
-6970   GOSUB 4710
-6980 NEXT Rq
-6990 FOR Rj = 1 TO 2
-7000   IF SnRow(Rj) <> 0 THEN
-7010     FOR Rm = 0 TO SnLen(Rj)
-7020       Hd = (Rj - 1) * 1000 + ((SnHead(Rj) + MAXLEN - Rm) MOD MAXLEN)
-7030       IF BodyR(Hd) <> 0 THEN
-7040         SxR = BodyR(Hd): SxC = BodyC(Hd): SxCol = SnColor(Rj)
-7050         GOSUB 1110
-7060       END IF
-7070     NEXT Rm
-7080   END IF
-7090 NEXT Rj
-7100 IF NoNum = FALSE THEN
-7110   GOSUB 6110
-7120 END IF
-7130 GOSUB 6510
-7140 RETURN
-7200 ' StillWantsToPlay: SwAgain = TRUE for another game
-7210 COLOR Ct(5), Ct(6)
-7220 CtRow = 10: CtText$ = "+-------------------------------+": GOSUB 1010
-7230 CtRow = 11: CtText$ = "|       G A M E   O V E R       |": GOSUB 1010
-7240 CtRow = 12: CtText$ = "|                               |": GOSUB 1010
-7250 CtRow = 13: CtText$ = "|      Play Again?   (Y/N)      |": GOSUB 1010
-7260 CtRow = 14: CtText$ = "+-------------------------------+": GOSUB 1010
-7270 WHILE INKEY$ <> ""
-7280 WEND
-7290 DO
-7300   U$ = UCASE$(INKEY$)
-7310 LOOP UNTIL U$ = "Y" OR U$ = "N"
-7320 SwAgain = (U$ = "Y")
-7330 RETURN
+5200 ' HandleKey: K$ -- steer, or pause. Player 1: the arrow keys (INKEY$ returns
+5210 ' CHR$(30) up, 31 down, 29 left, 28 right; needs basic-arrowkeys.patch) or
+5220 ' I J K L, which work on any build. Player 2: W A S D. With one player, W A S D
+5230 ' steer that snake as well.
+5240 U$ = UCASE$(K$)
+5250 IF U$ = CHR$(30) THEN U$ = "I"
+5260 IF U$ = CHR$(31) THEN U$ = "K"
+5270 IF U$ = CHR$(29) THEN U$ = "J"
+5280 IF U$ = CHR$(28) THEN U$ = "L"
+5290 IF U$ = "I" AND SnDir(1) <> 2 THEN SnDir(1) = 1
+5300 IF U$ = "K" AND SnDir(1) <> 1 THEN SnDir(1) = 2
+5310 IF U$ = "J" AND SnDir(1) <> 4 THEN SnDir(1) = 3
+5320 IF U$ = "L" AND SnDir(1) <> 3 THEN SnDir(1) = 4
+5330 Kp = 2
+5340 IF NumPlayers = 1 THEN Kp = 1
+5350 IF U$ = "W" AND SnDir(Kp) <> 2 THEN SnDir(Kp) = 1
+5360 IF U$ = "S" AND SnDir(Kp) <> 1 THEN SnDir(Kp) = 2
+5370 IF U$ = "A" AND SnDir(Kp) <> 4 THEN SnDir(Kp) = 3
+5380 IF U$ = "D" AND SnDir(Kp) <> 3 THEN SnDir(Kp) = 4
+5390 IF U$ = "P" THEN
+5400   SpText$ = " Game Paused ... Push Space  "
+5410   GOSUB 6410
+5420 END IF
+5430 RETURN
+5500 ' EatNumber: snake a has reached the number
+5510 PLAY "MBO0L16>CCCE"
+5520 IF SnLen(a) < MAXLEN - 30 THEN SnLen(a) = SnLen(a) + Number * 4
+5530 SnScore(a) = SnScore(a) + Number
+5540 GOSUB 6610
+5550 Number = Number + 1
+5560 GOSUB 6110
+5570 NoNum = TRUE
+5580 IF Number = 10 THEN
+5590   EsNum = 1
+5600   GOSUB 5110
+5610   EsNum = 2
+5620   GOSUB 5110
+5630   LvWhat = NEXTLEVEL
+5640   GOSUB 3210
+5650   GOSUB 6610
+5660   SpText$ = "     Level" + STR$(CurLevel) + ",  Push Space"
+5670   GOSUB 6410
+5680   IF NumPlayers = 1 THEN SnRow(2) = 0
+5690   Number = 1
+5700   IF Diff$ = "Y" THEN Spd! = Spd! - 0.005
+5710   IF Spd! < 0 THEN Spd! = 0
+5720   CurSpd! = Spd!
+5730 END IF
+5740 RETURN
+5800 ' PlayerDies: snake a has hit something
+5810 PLAY "MBO0L32EFGEFDC"
+5820 GOSUB 6110
+5830 NoNum = TRUE
+5840 PlayerDied = TRUE
+5850 SnAlive(a) = FALSE
+5860 SnLives(a) = SnLives(a) - 1
+5870 RETURN
+5900 ' MoveSnake: advance snake a, erase its tail
+5910 SnHead(a) = (SnHead(a) + 1) MOD MAXLEN
+5920 Hd = (a - 1) * 1000 + SnHead(a)
+5930 BodyR(Hd) = SnRow(a): BodyC(Hd) = SnCol(a)
+5940 tail = (a - 1) * 1000 + ((SnHead(a) + MAXLEN - SnLen(a)) MOD MAXLEN)
+5950 IF BodyR(tail) <> 0 THEN
+5960   SxR = BodyR(tail): SxC = BodyC(tail): SxCol = Bg
+5970   GOSUB 1110
+5980   BodyR(tail) = 0
+5990 END IF
+6000 SxR = SnRow(a): SxC = SnCol(a): SxCol = SnColor(a)
+6010 GOSUB 1110
+6020 RETURN
+6100 ' ClearNum: wipe the number's cell, if one is showing
+6110 IF NoNum = FALSE THEN
+6120   DgX = (NumCol - 1) * 8: DgY = (NumRow - 1) * 15
+6130   LINE (DgX, DgY)-(DgX + 7, DgY + 14), Bg, BF
+6140 END IF
+6150 RETURN
+6200 ' DrawDigit: draw Number at text cell NumRow, NumCol (seven segments)
+6210 DgX = (NumCol - 1) * 8: DgY = (NumRow - 1) * 15
+6220 DgM = DgMask(Number)
+6230 DgC = Ct(1)
+6240 IF (DgM AND 1) <> 0 THEN LINE (DgX + 1, DgY + 1)-(DgX + 6, DgY + 2), DgC, BF
+6250 IF (DgM AND 2) <> 0 THEN LINE (DgX + 5, DgY + 1)-(DgX + 6, DgY + 7), DgC, BF
+6260 IF (DgM AND 4) <> 0 THEN LINE (DgX + 5, DgY + 7)-(DgX + 6, DgY + 13), DgC, BF
+6270 IF (DgM AND 8) <> 0 THEN LINE (DgX + 1, DgY + 12)-(DgX + 6, DgY + 13), DgC, BF
+6280 IF (DgM AND 16) <> 0 THEN LINE (DgX + 1, DgY + 7)-(DgX + 2, DgY + 13), DgC, BF
+6290 IF (DgM AND 32) <> 0 THEN LINE (DgX + 1, DgY + 1)-(DgX + 2, DgY + 7), DgC, BF
+6300 IF (DgM AND 64) <> 0 THEN LINE (DgX + 1, DgY + 6)-(DgX + 6, DgY + 7), DgC, BF
+6310 RETURN
+6400 ' SpacePause: SpText$ -- message box, wait for the space bar
+6410 COLOR Ct(5), Ct(6)
+6420 CtRow = 11: CtText$ = "+-------------------------------+": GOSUB 1010
+6430 CtRow = 12: CtText$ = "| " + LEFT$(SpText$ + SPACE$(29), 29) + " |": GOSUB 1010
+6440 CtRow = 13: CtText$ = "+-------------------------------+": GOSUB 1010
+6450 WHILE INKEY$ <> ""
+6460 WEND
+6470 Sk$ = ""
+6480 WHILE Sk$ <> " "
+6490   Sk$ = INKEY$
+6500 WEND
+6510 GOSUB 7010
+6520 RETURN
+6600 ' PrintScore: scores and lives on the top line
+6610 COLOR 15, Bg
+6620 IF NumPlayers = 2 THEN
+6630   FmV = SnScore(2)
+6640   GOSUB 6810
+6650   LOCATE 1, 1
+6660   PRINT FmT$ + "  Lives: " + MID$(STR$(SnLives(2)), 2) + "  <--JAKE";
+6670 END IF
+6680 FmV = SnScore(1)
+6690 GOSUB 6810
+6700 LOCATE 1, 49
+6710 PRINT "SAMMY-->  Lives: " + MID$(STR$(SnLives(1)), 2) + "     " + FmT$;
+6720 RETURN
+6800 ' Format: FmV -> FmT$ like PRINT USING "#,###,#00"
+6810 FmN$ = MID$(STR$(ABS(FmV)), 2)
+6820 FmT$ = ""
+6830 WHILE LEN(FmN$) > 3
+6840   FmT$ = "," + RIGHT$(FmN$, 3) + FmT$
+6850   FmN$ = LEFT$(FmN$, LEN(FmN$) - 3)
+6860 WEND
+6870 FmT$ = FmN$ + FmT$
+6880 IF FmV < 0 THEN FmT$ = "-" + FmT$
+6890 IF LEN(FmT$) < 7 THEN FmT$ = SPACE$(7 - LEN(FmT$)) + FmT$
+6900 FmT$ = FmT$ + "00"
+6910 RETURN
+7000 ' RedrawAll: clear the screen, then walls, snakes, number and scores
+7010 COLOR 15, Bg
+7020 CLS
+7030 RCol = Ct(3)
+7040 FOR Rq = 1 TO NW
+7050   RA = WrR1(Rq): RB = WrC1(Rq): RC = WrR2(Rq): RD = WrC2(Rq)
+7060   RS = WrS(Rq): RK = WrK(Rq)
+7070   GOSUB 4710
+7080 NEXT Rq
+7090 FOR Rj = 1 TO 2
+7100   IF SnRow(Rj) <> 0 THEN
+7110     FOR Rm = 0 TO SnLen(Rj)
+7120       Hd = (Rj - 1) * 1000 + ((SnHead(Rj) + MAXLEN - Rm) MOD MAXLEN)
+7130       IF BodyR(Hd) <> 0 THEN
+7140         SxR = BodyR(Hd): SxC = BodyC(Hd): SxCol = SnColor(Rj)
+7150         GOSUB 1110
+7160       END IF
+7170     NEXT Rm
+7180   END IF
+7190 NEXT Rj
+7200 IF NoNum = FALSE THEN
+7210   GOSUB 6210
+7220 END IF
+7230 GOSUB 6610
+7240 RETURN
+7300 ' StillWantsToPlay: SwAgain = TRUE for another game
+7310 COLOR Ct(5), Ct(6)
+7320 CtRow = 10: CtText$ = "+-------------------------------+": GOSUB 1010
+7330 CtRow = 11: CtText$ = "|       G A M E   O V E R       |": GOSUB 1010
+7340 CtRow = 12: CtText$ = "|                               |": GOSUB 1010
+7350 CtRow = 13: CtText$ = "|      Play Again?   (Y/N)      |": GOSUB 1010
+7360 CtRow = 14: CtText$ = "+-------------------------------+": GOSUB 1010
+7370 WHILE INKEY$ <> ""
+7380 WEND
+7390 DO
+7400   U$ = UCASE$(INKEY$)
+7410 LOOP UNTIL U$ = "Y" OR U$ = "N"
+7420 SwAgain = (U$ = "Y")
+7430 RETURN
