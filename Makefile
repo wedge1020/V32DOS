@@ -27,11 +27,7 @@ PROJECT    := v32dos
 CART       := bin/$(PROJECT).v32
 
 V32C       := v32c
-# MATH_H: keeps v32c++'s bundled libc from defining its own abs() while the
-# SDK's math.h is included -- without it sin/cos/tan/sqrt/atan2 come out
-# undeclared. It is baked into Make.sh when v32c generates it from this
-# command line, so it must be on the init call too.
-V32C_FLAGS := -D MATH_H
+V32C_FLAGS :=
 
 CFLAGS     := -O2 -Wall -Wextra
 ARCHIVE    := $(PROJECT)-project.zip

@@ -51,12 +51,10 @@
 /* The SDK's own math.h brings sin, cos, tan, sqrt, atan2... (needed by the
  * BASIC interpreter). v32c++ does not expand SDK headers: the line below is
  * a pass-through, resolved by the Vircon32 C compiler when it compiles the
- * generated program. math.h also defines abs, and so does v32libc.c (next
- * line): v32libc.c skips its own copy when MATH_H -- math.h's include
- * guard -- is defined, so Make.sh passes -D MATH_H to v32c. The guard must
- * NOT be defined with a #define line here: v32c++ passes #define lines
- * through to the generated program, and a MATH_H arriving before math.h
- * would make the Vircon32 C preprocessor skip math.h entirely. */
+ * generated program. Nothing else is needed: v32libc.c's abs() is a macro
+ * for its own v32_abs(), so it does not collide with the SDK's. (Do not
+ * build with -D MATH_H: v32c++ writes -D definitions ahead of the
+ * generated program's #includes, and math.h would then skip itself.) */
 #include "math.h"
 #include <v32libc.c>
 
