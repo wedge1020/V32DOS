@@ -692,7 +692,7 @@ static void bas_lex(char *text)
             continue;
         }
         if (c == '=' || c == '<' || c == '>' || c == '+' || c == '-' ||
-            c == '*' || c == '/' || c == '\\' || c == '(' || c == ')' ||
+            c == '*' || c == '/' || c == '\\' || c == '^' || c == '(' || c == ')' ||
             c == ',' || c == ';' || c == ':') {
             bas_toks[t].kind = TK_OP;
             bas_toks[t].ival = c;
@@ -1769,7 +1769,7 @@ static void bas_expr_atom(int *tp, struct bas_val *out)
         bas_expr(&p, &a1);
         if (bas_errmsg)
             return;
-        if (bas_tok_isop(p, ',')) {
+        if (bas_tok_isop(p, ',') && bas_isnum(&a1)) {
             /* INSTR(start, big, small) */
             if (!bas_isnum(&a1)) {
                 bas_error("Type mismatch");
@@ -2698,13 +2698,14 @@ static int bas_st_wend(int *tp)
 static int bas_st_do(int *tp)
 {
     struct bas_val c;
-    int rl, rp, L, P, untilflag, pass;
+    int rl, rp, L, P, untilflag, pass, dopos;
     int targets[1], opens[1], closes[1];
 
     targets[0] = BC_LOOP;
     opens[0] = BC_DO;
     closes[0] = BC_LOOP;
 
+    dopos = *tp;                        /* LOOP comes back to the DO itself */
     (*tp)++;
     untilflag = 0;
     pass = 1;
@@ -2728,8 +2729,8 @@ static int bas_st_do(int *tp)
             bas_error("Too many nested DO");
             return BR_ERR;
         }
-        bas_dos[bas_ndo][0] = rl;
-        bas_dos[bas_ndo][1] = rp;
+        bas_dos[bas_ndo][0] = bas_pc;
+        bas_dos[bas_ndo][1] = dopos;
         bas_ndo++;
         return BR_CONT;
     }
@@ -2764,10 +2765,9 @@ static int bas_st_loop(int *tp)
             return BR_ERR;
         }
         pass = untilflag ? (c.f == 0) : (c.f != 0);
-        if (pass)
-            return bas_jump(bas_dos[bas_ndo - 1][0],
-                            bas_dos[bas_ndo - 1][1]);
         bas_ndo--;
+        if (pass)                       /* the DO runs again and pushes again */
+            return bas_jump(bas_dos[bas_ndo][0], bas_dos[bas_ndo][1]);
         return BR_CONT;
     }
     bas_ndo--;
@@ -2954,6 +2954,10 @@ static int bas_st_case(int *tp)
     }
     if (match) {
         s->matched = 1;
+        /* a match in the middle of CASE 1, 3, 5: skip the rest of the list */
+        while (*tp < bas_ntoks && bas_toks[*tp].kind != TK_EOL &&
+               !bas_tok_isop(*tp, ':'))
+            (*tp)++;
         return BR_CONT;
     }
     if (bas_scan(bas_pc, *tp, targets, 2, opens, 1, closes, 1, &L, &P)) {
@@ -3040,10 +3044,11 @@ static int bas_st_dim(int *tp)
                 bas_error("Type mismatch");
                 return BR_ERR;
             }
-            lo = (int)e.f;
-            hi = lo;
+            lo = 0;                     /* DIM A(n) is 0 TO n */
+            hi = (int)e.f;
             if (*tp < bas_ntoks && bas_toks[*tp].kind == TK_KW &&
                 bas_toks[*tp].ival == KW_TO) {
+                lo = hi;
                 (*tp)++;
                 bas_val_init(&e);
                 bas_expr(tp, &e);

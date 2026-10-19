@@ -92,6 +92,8 @@ archive:
 # (outside tools/, which is copied whole), and all of tools/
 put:
 	@mkdir -p          put
+	@cp    -v v32dos.c put/
+	@cp    -v src/*.c  put/
 	@cp    -v Makefile put/Makefile.txt
 	@cp    -v *.md     put/
 	@cp    -v tools/*  put/
