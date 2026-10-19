@@ -22,6 +22,13 @@
  *  insert/extract convert between host bytes and card words (by default
  *  insert also strips CR characters: cards carry LF only).
  *
+ *  A card prepared with V32DOS's BYTEADDR.SYS driver is "version 2" (header
+ *  word 21 = 2): four bytes to a word, the directory packed too (18 words
+ *  per entry: the path in 16, then start and size), start and size counted
+ *  in BYTES, the data area beginning at byte 4 * (24 + 192 * 18). v32mem
+ *  recognizes either version by itself; `format --byteaddr` makes a
+ *  version 2 card (plain `format` still makes the word-addressed kind).
+ *
  *  Build:   cc -O2 -o v32mem v32mem.c
  *
  *  Usage:
@@ -31,7 +38,8 @@
  *    v32mem insert  IMAGE HOST DOS      put HOST on the card as DOS path
  *    v32mem extract IMAGE DOS HOST      copy a card file out to the host
  *    v32mem delete  IMAGE DOS           remove a file (or an empty dir)
- *    v32mem format  IMAGE               blank card as a fresh V32DOS disk
+ *    v32mem format  IMAGE [--byteaddr]  blank card as a fresh V32DOS disk
+ *                                       (--byteaddr: four bytes to a word)
  *
  *  Paths are DOS style, case-insensitive, stored upper case: \BASIC\X.BAS.
  *  A leading M:, MEM: or MEMCARD: is accepted and ignored; a trailing
@@ -68,6 +76,9 @@
 #define DATA_START   (DIR_START + (long)NENTRIES * ENTRY_WORDS)   /* 12504 */
 #define DFS_MAGIC    0x56334446u             /* "V3DF": must equal DFS_MAGIC in src/fs.c */
 #define DFS_VERSION  1
+#define DFS_VERSION_BYTE 2                   /* BYTEADDR.SYS */
+#define BENTRY_WORDS 18                      /* DFS_BENTRY_WORDS: 16 of path, start, size */
+#define BDATA_START  (DIR_START + (long)NENTRIES * BENTRY_WORDS)  /* in words: 3480 */
 #define CARD_SIG     "V32DOS DISK V1"
 
 /* ---- the host image file ---- */
@@ -79,6 +90,28 @@
 static uint32_t card[CARD_WORDS];
 static const char *img_path;
 static int had_header;                      /* image had the 8-byte header */
+static int bmode;                           /* the card is version 2 (bytes) */
+
+/* the units start, size and the data area are counted in: words on a
+ * version 1 card, bytes on a version 2 one */
+static long data_start(void) { return bmode ? BDATA_START * 4 : DATA_START; }
+static long total_units(void) { return bmode ? CARD_WORDS * 4 : CARD_WORDS; }
+static char unit_letter(void) { return bmode ? 'b' : 'w'; }
+
+static uint32_t get_unit(long u)
+{
+    return bmode ? (card[u >> 2] >> ((u & 3) * 8)) & 0xFF : card[u];
+}
+
+static void put_unit(long u, uint32_t v)
+{
+    if (!bmode) {
+        card[u] = v;
+        return;
+    }
+    card[u >> 2] = (card[u >> 2] & ~(0xFFu << ((u & 3) * 8))) |
+                   ((v & 0xFF) << ((u & 3) * 8));
+}
 
 static void die(const char *msg, const char *arg)
 {
@@ -92,7 +125,13 @@ static void die(const char *msg, const char *arg)
 
 static long ent_base(int i)
 {
-    return DIR_START + (long)i * ENTRY_WORDS;
+    return DIR_START + (long)i * (bmode ? BENTRY_WORDS : ENTRY_WORDS);
+}
+
+/* where the start and size words of entry i are (after the path) */
+static long ent_tail(int i)
+{
+    return ent_base(i) + (bmode ? 16 : PATH_CHARS);
 }
 
 static void get_path(int i, char *out)
@@ -101,7 +140,8 @@ static void get_path(int i, char *out)
     int k;
 
     for (k = 0; k < PATH_CHARS; k++) {
-        uint32_t c = card[w + k] & 0xFF;
+        uint32_t c = bmode ? (card[w + (k >> 2)] >> ((k & 3) * 8)) & 0xFF
+                           : card[w + k] & 0xFF;
         if (c == 0)
             break;
         out[k] = (char)c;
@@ -117,24 +157,31 @@ static void set_path(int i, const char *s)
 
     if (len > PATH_CHARS - 1)
         len = PATH_CHARS - 1;               /* cannot happen: canon guards */
+    if (bmode) {
+        for (k = 0; k < 16; k++)
+            card[w + k] = 0;
+        for (k = 0; k < (int)len; k++)
+            card[w + (k >> 2)] |= (uint32_t)(uint8_t)s[k] << ((k & 3) * 8);
+        return;
+    }
     for (k = 0; k < PATH_CHARS; k++)
         card[w + k] = (k < (int)len) ? (uint8_t)s[k] : 0;
 }
 
 static int ent_start(int i)
 {
-    return (int)card[ent_base(i) + PATH_CHARS];
+    return (int)card[ent_tail(i)];
 }
 
 static int ent_size(int i)
 {
-    return (int)card[ent_base(i) + PATH_CHARS + 1];
+    return (int)card[ent_tail(i) + 1];
 }
 
 static void set_ent(int i, int start, int size)
 {
-    card[ent_base(i) + PATH_CHARS] = (uint32_t)start;
-    card[ent_base(i) + PATH_CHARS + 1] = (uint32_t)size;
+    card[ent_tail(i)] = (uint32_t)start;
+    card[ent_tail(i) + 1] = (uint32_t)size;
 }
 
 static int free_entry(int i)
@@ -275,11 +322,14 @@ static int disk_ok(void)
                         "refusing to touch it\n");
         return 0;
     }
-    if (card[SIG_WORDS] != DFS_MAGIC || card[SIG_WORDS + 1] != DFS_VERSION) {
+    if (card[SIG_WORDS] != DFS_MAGIC ||
+        (card[SIG_WORDS + 1] != DFS_VERSION &&
+         card[SIG_WORDS + 1] != DFS_VERSION_BYTE)) {
         fprintf(stderr, "v32mem: not a V32DOS disk (magic/version mismatch); "
                         "run: v32mem format <image>\n");
         return 0;
     }
+    bmode = (card[SIG_WORDS + 1] == DFS_VERSION_BYTE);
     return 1;
 }
 
@@ -432,10 +482,11 @@ static int make_parents(const char *path)
 
 /* ---- commands ------------------------------------------------------------ */
 
-static int cmd_format(void)
+static int cmd_format(int byteaddr)
 {
     int i, ended;
 
+    bmode = byteaddr;
     for (i = 0; i < CARD_WORDS; i++)
         card[i] = 0;
     ended = 0;
@@ -449,11 +500,12 @@ static int cmd_format(void)
         }
     }
     card[SIG_WORDS] = DFS_MAGIC;
-    card[SIG_WORDS + 1] = DFS_VERSION;
+    card[SIG_WORDS + 1] = byteaddr ? DFS_VERSION_BYTE : DFS_VERSION;
     /* words 22, 23 stay reserved (zero); the directory is empty */
     save_image();
-    printf("Formatted %s as a V32DOS disk: %ld free words\n",
-           img_path, CARD_WORDS - DATA_START);
+    printf("Formatted %s as a V32DOS disk (%s-addressed): %ld free %ss\n",
+           img_path, byteaddr ? "byte" : "word",
+           total_units() - data_start(), byteaddr ? "byte" : "word");
     return 0;
 }
 
@@ -484,25 +536,27 @@ static int cmd_list(const char *prefixarg)
             printf("   <DIR>  %s\n", path);
             dirs++;
         } else {
-            printf("%7dw  %s\n", ent_size(i), path);
+            printf("%7d%c  %s\n", ent_size(i), unit_letter(), path);
             files++;
             used += ent_size(i);
         }
     }
-    printf("\n%d file(s), %d dir(s), %ld words used, %ld free "
-           "of %ld usable words\n",
-           files, dirs, used,
-           CARD_WORDS - DATA_START - used, CARD_WORDS - DATA_START);
+    printf("\n%d file(s), %d dir(s), %ld %ss used, %ld free "
+           "of %ld usable %ss (%s-addressed)\n",
+           files, dirs, used, bmode ? "byte" : "word",
+           total_units() - data_start() - used,
+           total_units() - data_start(), bmode ? "byte" : "word",
+           bmode ? "byte" : "word");
     return 0;
 }
 
-/* repack every file contiguously from DATA_START, in directory order, with
- * skip's data dropped and extra (extra_n words) appended last -- the same
+/* repack every file contiguously from data_start(), in directory order, with
+ * skip's data dropped and extra (extra_n units) appended last -- the same
  * invariant V32DOS keeps: no overlaps, no gaps */
 static void repack(int skip, const uint32_t *extra, long extra_n)
 {
     uint32_t *buf;
-    long off = 0, total = extra_n;
+    long off = 0, total = extra_n, k;
     int i;
 
     for (i = 0; i < NENTRIES; i++)
@@ -519,20 +573,23 @@ static void repack(int skip, const uint32_t *extra, long extra_n)
             continue;
         n = ent_size(i);
         if (n <= 0) {
-            set_ent(i, (int)DATA_START, n);
+            set_ent(i, (int)data_start(), n);
             continue;
         }
-        memcpy(buf + off, &card[ent_start(i)], (size_t)n * 4);
-        set_ent(i, (int)(DATA_START + off), n);
+        for (k = 0; k < n; k++)
+            buf[off + k] = get_unit(ent_start(i) + k);
+        set_ent(i, (int)(data_start() + off), n);
         off += n;
     }
     if (extra_n > 0) {
         memcpy(buf + off, extra, (size_t)extra_n * 4);
         off += extra_n;
     }
-    memset(&card[DATA_START], 0, (size_t)(CARD_WORDS - DATA_START) * 4);
-    if (off > 0)
-        memcpy(&card[DATA_START], buf, (size_t)off * 4);
+    /* the data area starts on a word boundary on either kind of card */
+    memset(&card[bmode ? BDATA_START : DATA_START], 0,
+           (size_t)(CARD_WORDS - (bmode ? BDATA_START : DATA_START)) * 4);
+    for (k = 0; k < off; k++)
+        put_unit(data_start() + k, buf[k]);
     free(buf);
 }
 
@@ -605,10 +662,11 @@ static int cmd_insert(const char *hostf, const char *dosarg, int binary)
     used = words_used();
     if (idx >= 0 && ent_size(idx) > 0)
         used -= ent_size(idx);
-    if (n > CARD_WORDS - DATA_START - used) {
+    if (n > total_units() - data_start() - used) {
         fprintf(stderr, "v32mem: '%s' does not fit on the card "
-                        "(%ld words free)\n",
-                hostf, CARD_WORDS - DATA_START - used);
+                        "(%ld %ss free)\n",
+                hostf, total_units() - data_start() - used,
+                bmode ? "byte" : "word");
         return 1;
     }
 
@@ -629,7 +687,8 @@ static int cmd_insert(const char *hostf, const char *dosarg, int binary)
         }
     }
 
-    /* the new file's words: one byte per word, zero extended */
+    /* the new file's units: one byte each, zero extended (a word per byte on
+     * a version 1 card; repack() packs them four to a word on version 2) */
     words = (uint32_t *)malloc((size_t)(n > 0 ? n : 1) * 4);
     if (words == NULL)
         die("out of memory", "");
@@ -643,10 +702,10 @@ static int cmd_insert(const char *hostf, const char *dosarg, int binary)
     for (i = 0; i < NENTRIES; i++)
         if (!free_entry(i) && i != slot && ent_size(i) > 0)
             used += ent_size(i);
-    set_ent(slot, (int)(DATA_START + used), (int)n);
+    set_ent(slot, (int)(data_start() + used), (int)n);
 
     save_image();
-    printf("%s -> %s: %ld words\n", hostf, path, n);
+    printf("%s -> %s: %ld %ss\n", hostf, path, n, bmode ? "byte" : "word");
     free(words);
     return 0;
 }
@@ -674,10 +733,11 @@ static int cmd_extract(const char *dos, const char *hostf)
     if (f == NULL)
         die("cannot write '%s'", hostf);
     for (k = 0; k < ent_size(i); k++)
-        fputc((int)(card[ent_start(i) + k] & 0xFF), f);
+        fputc((int)(get_unit(ent_start(i) + k) & 0xFF), f);
     if (fclose(f) != 0)
         die("write error on '%s'", hostf);
-    printf("%s -> %s: %d words\n", path, hostf, ent_size(i));
+    printf("%s -> %s: %d %ss\n", path, hostf, ent_size(i),
+           bmode ? "byte" : "word");
     return 0;
 }
 
@@ -848,13 +908,18 @@ static void describe_card(const char *path, char *out, size_t outsz)
             name[i] = (w[i] >= 32 && w[i] < 127) ? (char)w[i] : '\0';
         name[SIG_WORDS] = '\0';
         snprintf(out, outsz, "another program's card (\"%s\")", name);
-    } else if (w[SIG_WORDS] != DFS_MAGIC || w[SIG_WORDS + 1] != DFS_VERSION) {
+    } else if (w[SIG_WORDS] != DFS_MAGIC ||
+               (w[SIG_WORDS + 1] != DFS_VERSION &&
+                w[SIG_WORDS + 1] != DFS_VERSION_BYTE)) {
         snprintf(out, outsz, "V32DOS signature, wrong format: needs v32mem format / FDISK");
     } else {
+        int stride = (w[SIG_WORDS + 1] == DFS_VERSION_BYTE) ? BENTRY_WORDS : ENTRY_WORDS;
+
         for (i = 0; i < NENTRIES; i++)
-            if ((w[DIR_START + i * ENTRY_WORDS] & 0xFF) != 0)
+            if ((w[DIR_START + i * stride] & 0xFF) != 0)
                 entries++;
-        snprintf(out, outsz, "V32DOS disk, %ld %s", entries,
+        snprintf(out, outsz, "V32DOS disk (%s-addressed), %ld %s",
+                 stride == BENTRY_WORDS ? "byte" : "word", entries,
                  entries == 1 ? "entry" : "entries");
     }
 }
@@ -916,12 +981,15 @@ static void usage(void)
         "       v32mem insert  IMAGE HOSTFILE DOSPATH [-b]\n"
         "       v32mem extract IMAGE DOSPATH HOSTFILE\n"
         "       v32mem delete  IMAGE DOSPATH\n"
-        "       v32mem format  IMAGE\n"
+        "       v32mem format  IMAGE [--byteaddr]\n"
         "\n"
         "  IMAGE: a card name (looked up in the cards directory, which is\n"
         "         %s,\n"
         "         or $V32MEM_CARDS) or a path to a card file.\n"
-        "  -b  insert raw bytes (default strips CR: cards carry LF only)\n",
+        "  -b  insert raw bytes (default strips CR: cards carry LF only)\n"
+        "  --byteaddr  format as a byte-addressed card (V32DOS's BYTEADDR.SYS):\n"
+        "         four bytes to a word, four times the room. list/insert/\n"
+        "         extract/delete recognize either kind by themselves.\n",
         cards_dir());
     exit(2);
 }
@@ -929,10 +997,16 @@ static void usage(void)
 int main(int argc, char **argv)
 {
     char *cmd;
-    int i, j, binary = 0;
+    int i, j, binary = 0, byteaddr = 0;
 
     for (i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "-b") == 0) {
+        if (strcmp(argv[i], "--byteaddr") == 0) {
+            byteaddr = 1;
+            for (j = i; j + 1 < argc; j++)
+                argv[j] = argv[j + 1];
+            argc--;
+            i--;
+        } else if (strcmp(argv[i], "-b") == 0) {
             binary = 1;
             for (j = i; j + 1 < argc; j++)
                 argv[j] = argv[j + 1];
@@ -961,9 +1035,11 @@ int main(int argc, char **argv)
             fclose(f);
         }
         had_header = (fsz != IMG_BYTES);
-        return cmd_format();
+        return cmd_format(byteaddr);
     }
 
+    if (byteaddr)
+        usage();                            /* only `format` takes it */
     load_image(img_path);
 
     if (strcmp(cmd, "list") == 0) {

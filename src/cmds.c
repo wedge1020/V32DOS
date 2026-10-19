@@ -3,7 +3,8 @@
  *
  *  Everything the user can type except EDIT (in v32dos-edit.c) and
  *  BASIC (in v32dos-basic.c): DIR CD MD
- *  RD TYPE COPY DEL REN FREE FORMAT FDISK CLS DATE TIME ECHO KBD VER HELP,
+ *  RD TYPE COPY DEL REN FREE FORMAT FDISK CLS DATE TIME ECHO KBD VER HELP
+ *  (BYTEADDR is in v32dos-byteaddr.c),
  *  working on the devices MEM: (memory card), R: (RAM disk) and C: (the
  *  read-only install disk in the cartridge) through the file layer of
  *  v32dos-fs.c. BIOS: is recognized but not mounted.
@@ -128,6 +129,11 @@ static int dos_drive_usable(int device)
     }
     if (dfs_state[device] == DOS_ST_BLANK) {
         printf("Card in %s is blank (use FDISK to prepare it)\n",
+               dfs_devname(device));
+        return 0;
+    }
+    if (dfs_state[device] == DOS_ST_FOREIGN && dfs_locked[device]) {
+        printf("%s is byte-addressed: BYTEADDR.SYS is not loaded\n",
                dfs_devname(device));
         return 0;
     }
@@ -260,7 +266,7 @@ static void cmd_dir(char *tail)
         ljust(disp, name, 20);
         comma_num(dfs_dir[device][single].size, num);
         rjust(num9, num, 9);
-        printf("%s%s words\n", disp, num9);
+        printf("%s%s %ss\n", disp, num9, dfs_unit(device));
         files = 1;
         words = dfs_dir[device][single].size;
     } else {
@@ -287,7 +293,7 @@ static void cmd_dir(char *tail)
                 ljust(disp, name, 20);
                 comma_num(dfs_dir[device][i].size, num);
                 rjust(num9, num, 9);
-                printf("%s%s words\n", disp, num9);
+                printf("%s%s %ss\n", disp, num9, dfs_unit(device));
                 files++;
                 words += dfs_dir[device][i].size;
             }
@@ -300,10 +306,10 @@ static void cmd_dir(char *tail)
 
     printf("\n     %d file(s)", files);
     comma_num(words, num);
-    printf(" %s words\n", num);
+    printf(" %s %ss\n", num, dfs_unit(device));
     printf("     %d dir(s)\n", dirs);
     comma_num(dfs_free_words(device), num);
-    printf("     %s words free\n", num);
+    printf("     %s %ss free\n", num, dfs_unit(device));
 }
 
 static void cmd_cd(char *tail)
@@ -427,7 +433,7 @@ static void cmd_copy(char *tail)
         dos_print_error();
         return;
     }
-    printf("    %d word(s) copied\n", n);
+    printf("    %d byte(s) copied\n", n);
 }
 
 static void cmd_del(char *name)
@@ -512,17 +518,47 @@ static void cmd_free(void)
         return;
     }
     comma_num(dfs_free_words(device), num);
-    printf("    %s words free on %s\n", num, dfs_devname(device));
-    comma_num(dfs_total(device) - DFS_DATA_START, num);
-    printf("    of %s words usable\n", num);
+    printf("    %s %ss free on %s\n", num, dfs_unit(device),
+           dfs_devname(device));
+    comma_num(dfs_total(device) - dfs_dstart(device), num);
+    printf("    of %s %ss usable\n", num, dfs_unit(device));
+}
+
+/* Take /B and /W out of a FORMAT command line: tail loses the switches.
+ * Returns 1 for /B (byte-addressed), 0 for /W (word-addressed), -1 for
+ * neither, -2 for a switch it does not know. */
+static int format_switch(char *tail)
+{
+    char rest[DOS_LINE_MAX];
+    int i = 0, j = 0, mode = -1;
+
+    while (tail[i] != '\0') {
+        if (tail[i] == '/') {
+            if ((upch(tail[i + 1]) == 'B' || upch(tail[i + 1]) == 'W') &&
+                (tail[i + 2] == '\0' || tail[i + 2] == ' ' ||
+                 tail[i + 2] == '\t'))
+                mode = upch(tail[i + 1]) == 'B';
+            else
+                return -2;
+            i += 2;
+            continue;
+        }
+        rest[j] = tail[i];
+        j++;
+        i++;
+    }
+    rest[j] = '\0';
+    scopy(tail, rest);
+    return mode;
 }
 
 static void cmd_format(char *tail)
 {
-    int device, c;
+    int device, c, mode;
 
-    if (!parse_device_arg(tail, &device)) {
-        printf("Usage: FORMAT MEM: or FORMAT RAM:\n");
+    mode = format_switch(tail);
+    if (mode == -2 || !parse_device_arg(tail, &device)) {
+        printf("Usage: FORMAT MEM: [/B | /W]  or  FORMAT RAM: [/B | /W]\n");
         return;
     }
     if (dfs_state[device] == DOS_ST_ABSENT) {
@@ -537,14 +573,21 @@ static void cmd_format(char *tail)
         printf("No memory card in %s\n", dfs_devname(device));
         return;
     }
+    if (mode == 1 && !bya_active(device)) {
+        printf("BYTEADDR.SYS is not loaded for %s (see C:\\BYTEADDR.SYS)\n",
+               dfs_devname(device));
+        return;
+    }
     printf("\nAll data on %s will be lost!\n", dfs_devname(device));
     printf("Proceed with format (Y/N)? ");
     v32term_flush();
     c = v32dos_getkey();
     if (c == 'y' || c == 'Y') {
-        printf("Y\n\nFormat complete.\n");
+        dfs_format_mode = mode;
         dfs_format(device);
+        dfs_format_mode = -1;
         dos_cwd[device][0] = '\0';
+        printf("Y\n\nFormat complete (%s-addressed).\n", dfs_unit(device));
     } else {
         printf("N\nFormat cancelled.\n");
     }
@@ -571,20 +614,23 @@ static void fdisk_status(int device)
     }
     if (device == DOS_DEV_RAM) {
         comma_num(dfs_free_words(device), num);
-        printf("%s RAM disk, %s words free, lost at power off\n",
-               disp, num);
+        printf("%s RAM disk, %s %ss free, lost at power off\n",
+               disp, num, dfs_unit(device));
         return;
     }
     /* MEM: */
     if (dfs_state[device] == DOS_ST_READY) {
         comma_num(dfs_free_words(device), num);
-        printf("%s memory card, %s words free\n", disp, num);
+        printf("%s memory card, %s %ss free\n", disp, num,
+               dfs_unit(device));
         return;
     }
     if (dfs_state[device] == DOS_ST_NOCARD)
         printf("%s no memory card\n", disp);
     else if (dfs_state[device] == DOS_ST_BLANK)
         printf("%s blank card (prepare it here)\n", disp);
+    else if (dfs_locked[device])
+        printf("%s byte-addressed card (needs BYTEADDR.SYS)\n", disp);
     else
         printf("%s another program's card\n", disp);
 }
@@ -629,7 +675,8 @@ static void cmd_fdisk(void)
             printf("Y\n");
             dfs_format(device);
             dos_cwd[device][0] = '\0';
-            printf("%s prepared.\n", dfs_devname(device));
+            printf("%s prepared (%s-addressed).\n", dfs_devname(device),
+                   dfs_unit(device));
         } else {
             printf("N\nFormat cancelled.\n");
         }
@@ -729,8 +776,9 @@ static void cmd_help(void)
     printf("  DEL     Delete files (wildcards allowed)\n");
     printf("  REN     Rename a file:  REN old new\n");
     printf("  FREE    Show free space on the current device\n");
-    printf("  FORMAT  Prepare a device:  FORMAT MEM:\n");
+    printf("  FORMAT  Prepare a device:  FORMAT MEM: [/B or /W]\n");
     printf("  FDISK   Show the devices, prepare MEM: or RAM:\n");
+    printf("  BYTEADDR  Byte addressing, 4x the room:  BYTEADDR ON\n");
     printf("  DATE    Show the current date\n");
     printf("  TIME    Show the current time\n");
     printf("  ECHO    Print text\n");

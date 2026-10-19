@@ -26,8 +26,12 @@
  *      and the card can take over once the user has copied the starter
  *      files across.
  *
+ *  Boot: CONFIG.SYS in the boot device's root is read first (src/config.c);
+ *  its DEVICE=BYTEADDR.SYS line switches on byte addressing (src/byteaddr.c):
+ *  MEM: and RAM: volumes prepared from then on store four bytes to a word.
+ *
  *  Commands: CLS DIR CD MD RD TYPE EDIT BASIC COPY DEL REN FREE FORMAT
- *            FDISK DATE TIME ECHO KBD VER HELP EXIT (the up arrow
+ *            FDISK BYTEADDR DATE TIME ECHO KBD VER HELP EXIT (the up arrow
  *            recalls command history; a device name typed alone
  *            switches devices; BASIC runs a .BAS program).
  *
@@ -79,6 +83,13 @@
 #define DFS_DIR_START      24      /* first directory word */
 #define DFS_ENTRY_WORDS    (DOS_MAX_PATH + 2)    /* words per entry */
 #define DFS_DATA_START     (DFS_DIR_START + DFS_ENTRIES * DFS_ENTRY_WORDS)
+/* byte-addressed volumes (V32DFS version 2, see src/byteaddr.c): four
+ * bytes to a word. The directory entry packs to DFS_BENTRY_WORDS words
+ * (the path in 16, then start and size) and the data area begins at
+ * byte DFS_BDATA_START * 4; start and size count BYTES. */
+#define DFS_BENTRY_WORDS   18
+#define DFS_BDATA_START    (DFS_DIR_START + DFS_ENTRIES * DFS_BENTRY_WORDS)
+#define CFG_MAX            1536    /* longest CONFIG.SYS, in characters */
 #define DOS_CARD_WORDS     262144  /* memory card size, in words */
 #define DOS_RAMDISK_WORDS  131072  /* RAM disk size, in words */
 #define DOS_ST_NOCARD      0       /* device states */
@@ -102,6 +113,7 @@
 #define DOS_ERR_NODEV      13      /* no device with that name */
 #define DOS_ERR_RDONLY     14      /* the device cannot be written */
 #define DOS_ERR_ABSENT     15      /* the device is not mounted */
+#define DOS_ERR_BADMODE    16      /* FORMAT /B without BYTEADDR.SYS loaded */
 #define ED_MAX             16384   /* editor buffer, in words */
 #define ED_ROWS            23      /* editor text rows (24th is the bar) */
 
@@ -248,6 +260,8 @@ static int wild_match(char *pat, char *name)
 
 #include "src/io.c"      /* the v32kbd keyboard and the OSK fallback */
 #include "src/fs.c"      /* the devices, directories, files */
+#include "src/byteaddr.c" /* BYTEADDR.SYS: four bytes to a word on MEM: and RAM: */
+#include "src/config.c"  /* CONFIG.SYS: read at boot, loads the drivers */
 #include "src/edit.c"    /* the screen editor */
 #include "src/gfx.c"     /* the pixel screen behind BASIC's graphics statements */
 #include "src/snd.c"     /* PLAY, SOUND, BEEP: the square-wave tone player */
@@ -420,6 +434,8 @@ static void execute_line(char *line)
         cmd_echo(tail);
     else if (streq(cmd, "KBD"))
         cmd_kbd(tail);
+    else if (streq(cmd, "BYTEADDR"))
+        cmd_byteaddr(tail);
     else if (streq(cmd, "BASIC"))
         cmd_basic(tail);
     else if (tail[0] == '\0' && cmd[0] != '\0' &&
@@ -484,6 +500,7 @@ static void dos_banner(void)
 {
     printf("\nV32DOS Version %s\n", DOS_VERSION);
     printf("A DOS for the Vircon32 fantasy console\n");
+    run_config();                    /* CONFIG.SYS: drivers, default device */
     printf("Boot device: %s\n\n", dfs_devname(dos_boot_dev));
     fdisk_status(DOS_DEV_MEM);
     fdisk_status(DOS_DEV_RAM);
@@ -495,6 +512,10 @@ static void dos_banner(void)
     else
         printf("No v32io keyboard: the gamepad on-screen keyboard will be used\n");
     printf("\n");
+    if (dfs_locked[DOS_DEV_MEM]) {
+        printf("MEM: is byte-addressed: put DEVICE=BYTEADDR.SYS in\n");
+        printf("CONFIG.SYS, or type BYTEADDR ON, to use it.\n\n");
+    }
     run_autoexec();
 }
 

@@ -34,7 +34,22 @@
  *  malloc'd, and never written to).
  *
  *  Files are held whole in RAM while open (malloc), like v32libc's
- *  v32file.c; sizes are in words and one word is one "byte".
+ *  v32file.c; in RAM a file is one character per word.
+ *
+ *  Two on-media formats (the header's version word says which):
+ *
+ *    version 1  word-addressed, as above: one character per word, start and
+ *               size count WORDS, so three quarters of every word is waste
+ *    version 2  byte-addressed (the BYTEADDR.SYS driver, src/byteaddr.c):
+ *               four characters to a word, start and size count BYTES, the
+ *               directory packed too (DFS_BENTRY_WORDS per entry), a card
+ *               holds four times the files. A volume of this kind is
+ *               "locked" until CONFIG.SYS (or the BYTEADDR command) turns
+ *               the driver on.
+ *
+ *  Everything above this layer keeps seeing one character per word: only
+ *  dfs_read/dfs_write/the directory transfers know which format a device
+ *  has (dfs_bmode[]), and a "unit" below is a word or a byte accordingly.
  *
  *  Paths: DOS style. Backslash (forward slash accepted too) separators,
  *  case-insensitive (stored upper case), "." and ".." resolved, device
@@ -71,13 +86,25 @@ static int dfs_state[DOS_DEVICES];    /* DOS_ST_* per device */
 static struct dfs_entry dfs_dir[DOS_DEVICES][DFS_ENTRIES];
 static int ram_r[DOS_RAMDISK_WORDS];  /* device R: the whole RAM disk */
 
+static int dfs_bmode[DOS_DEVICES];    /* 1: byte-addressed (version 2) */
+static int dfs_locked[DOS_DEVICES];   /* version 2 volume, driver not on */
+static int dfs_format_mode = -1;      /* FORMAT /W (0) or /B (1); -1: driver's choice */
+
 static int dos_drive = DOS_DEV_MEM;   /* the current device */
 static int dos_boot_dev = DOS_DEV_MEM;/* where this session booted from */
 static char dos_cwd[DOS_DEVICES][DOS_MAX_PATH];   /* "" = root */
 static int dos_errno;
 
 #define DFS_MAGIC   0x56334446         /* "V3DF" */
-#define DFS_VERSION 1
+#define DFS_VERSION 1                  /* word-addressed */
+#define DFS_VERSION_BYTE 2             /* byte-addressed (BYTEADDR.SYS) */
+
+/* src/byteaddr.c, included after this file */
+static int  bya_active(int device);
+static void bya_read(int device, int *dst, int boff, int n);
+static void bya_write(int device, int *src, int boff, int n);
+static void bya_read_dir(int device);
+static void bya_write_dir(int device);
 
 /* ---- device names -------------------------------------------------------- */
 
@@ -118,14 +145,36 @@ static char *dfs_volume(int device)
 
 /* ---- raw access to a device's storage ------------------------------------- */
 
+/* the device's size and the start of its data area, in units: words, or
+ * bytes on a byte-addressed volume */
 static int dfs_total(int device)
 {
+    int words = DOS_RAMDISK_WORDS;
+
     if (device == DOS_DEV_MEM)
-        return DOS_CARD_WORDS;
-    return DOS_RAMDISK_WORDS;
+        words = DOS_CARD_WORDS;
+    if (dfs_bmode[device])
+        return words * 4;
+    return words;
 }
 
-static void dfs_read(int device, char *buf, int off, int n)
+static int dfs_dstart(int device)
+{
+    if (dfs_bmode[device])
+        return DFS_BDATA_START * 4;
+    return DFS_DATA_START;
+}
+
+/* "word" or "byte", for messages */
+static char *dfs_unit(int device)
+{
+    if (dfs_bmode[device])
+        return "byte";
+    return "word";
+}
+
+/* raw words of the device: the signature, the header, packed structures */
+static void dfs_wread(int device, char *buf, int off, int n)
 {
     if (n <= 0)
         return;
@@ -136,7 +185,7 @@ static void dfs_read(int device, char *buf, int off, int n)
     /* CART: is read through cart_data[], BIOS: is not mounted */
 }
 
-static void dfs_write(int device, char *buf, int off, int n)
+static void dfs_wwrite(int device, char *buf, int off, int n)
 {
     if (n <= 0)
         return;
@@ -150,10 +199,30 @@ static void dfs_write(int device, char *buf, int off, int n)
     /* CART: is read-only, BIOS: is not mounted */
 }
 
+/* file data, `off` and `n` in units; buf holds one character per word */
+static void dfs_read(int device, char *buf, int off, int n)
+{
+    if (dfs_bmode[device])
+        bya_read(device, (int *)buf, off, n);
+    else
+        dfs_wread(device, buf, off, n);
+}
+
+static void dfs_write(int device, char *buf, int off, int n)
+{
+    if (dfs_bmode[device])
+        bya_write(device, (int *)buf, off, n);
+    else
+        dfs_wwrite(device, buf, off, n);
+}
+
 static void dfs_write_dir(int device)
 {
-    dfs_write(device, (char *)dfs_dir[device], DFS_DIR_START,
-              DFS_ENTRIES * DFS_ENTRY_WORDS);
+    if (dfs_bmode[device])
+        bya_write_dir(device);
+    else
+        dfs_wwrite(device, (char *)dfs_dir[device], DFS_DIR_START,
+                   DFS_ENTRIES * DFS_ENTRY_WORDS);
 }
 
 static char *dfs_signature = "V32DOS DISK V1";
@@ -172,6 +241,8 @@ static void dfs_mount(int device)
         dfs_dir[device][i].start = 0;
         dfs_dir[device][i].size = 0;
     }
+    dfs_bmode[device] = 0;
+    dfs_locked[device] = 0;
     if (device != DOS_DEV_MEM) {
         dfs_state[device] = DOS_ST_ABSENT;
         return;
@@ -180,7 +251,7 @@ static void dfs_mount(int device)
         dfs_state[device] = DOS_ST_NOCARD;
         return;
     }
-    dfs_read(device, sig, 0, 20);
+    dfs_wread(device, sig, 0, 20);
     blank = 1;
     ours = 1;
     ended = 0;
@@ -204,13 +275,28 @@ static void dfs_mount(int device)
         dfs_state[device] = DOS_ST_FOREIGN;
         return;
     }
-    dfs_read(device, (char *)header, 20, 2);
-    if (header[0] != DFS_MAGIC || header[1] != DFS_VERSION) {
+    dfs_wread(device, (char *)header, 20, 2);
+    if (header[0] != DFS_MAGIC ||
+        (header[1] != DFS_VERSION && header[1] != DFS_VERSION_BYTE)) {
         dfs_state[device] = DOS_ST_BLANK;   /* ours, wrong format: start over */
         return;
     }
-    dfs_read(device, (char *)dfs_dir[device], DFS_DIR_START,
-             DFS_ENTRIES * DFS_ENTRY_WORDS);
+    if (header[1] == DFS_VERSION_BYTE) {
+        /* byte-addressed: usable only while BYTEADDR.SYS serves the device;
+         * until then it is "locked" (its directory is read all the same,
+         * so that CONFIG.SYS can be fetched from the boot device) */
+        dfs_bmode[device] = 1;
+        bya_read_dir(device);
+        if (bya_active(device)) {
+            dfs_state[device] = DOS_ST_READY;
+        } else {
+            dfs_locked[device] = 1;
+            dfs_state[device] = DOS_ST_FOREIGN;
+        }
+        return;
+    }
+    dfs_wread(device, (char *)dfs_dir[device], DFS_DIR_START,
+              DFS_ENTRIES * DFS_ENTRY_WORDS);
     dfs_state[device] = DOS_ST_READY;
 }
 
@@ -233,6 +319,19 @@ static void dfs_format(int device)
         dos_errno = DOS_ERR_NOCARD;
         return;
     }
+    /* word- or byte-addressed? FORMAT /W and /B decide; otherwise the
+     * driver does: a device BYTEADDR.SYS serves is formatted by bytes */
+    dfs_bmode[device] = bya_active(device);
+    if (dfs_format_mode == 0)
+        dfs_bmode[device] = 0;
+    else if (dfs_format_mode == 1) {
+        if (!bya_active(device)) {
+            dos_errno = DOS_ERR_BADMODE;
+            return;
+        }
+        dfs_bmode[device] = 1;
+    }
+    dfs_locked[device] = 0;
     ended = 0;
     for (i = 0; i < 20; i++) {
         sig[i] = 0;
@@ -243,14 +342,14 @@ static void dfs_format(int device)
         }
     }
     header[0] = DFS_MAGIC;
-    header[1] = DFS_VERSION;
+    header[1] = dfs_bmode[device] ? DFS_VERSION_BYTE : DFS_VERSION;
     for (i = 0; i < DFS_ENTRIES; i++) {
         dfs_dir[device][i].path[0] = '\0';
         dfs_dir[device][i].start = 0;
         dfs_dir[device][i].size = 0;
     }
-    dfs_write(device, sig, 0, 20);
-    dfs_write(device, (char *)header, 20, 2);
+    dfs_wwrite(device, sig, 0, 20);
+    dfs_wwrite(device, (char *)header, 20, 2);
     dfs_write_dir(device);
     dfs_state[device] = DOS_ST_READY;
     dos_cwd[device][0] = '\0';
@@ -258,13 +357,14 @@ static void dfs_format(int device)
 
 /* ---- the cartridge: the install disk, baked into the ROM ----------------- */
 
-#define DOS_CART_FILES 4
+#define DOS_CART_FILES 5
 
 static char *cart_names[DOS_CART_FILES] = {
     "README.TXT",
     "HELP.TXT",
     "CONFIG.SYS",
-    "AUTOEXEC.BAT"
+    "AUTOEXEC.BAT",
+    "BYTEADDR.SYS"
 };
 
 static char *cart_readme =
@@ -284,6 +384,13 @@ static char *cart_readme =
     "       COPY C:\\CONFIG.SYS MEM:\n"
     "  4. Edit them to taste:  EDIT MEM:\\AUTOEXEC.BAT\n"
     "  5. Restart. V32DOS now boots from MEM:.\n"
+    "\n"
+    "BYTE ADDRESSING\n"
+    "  CONFIG.SYS is read at every boot. With the line\n"
+    "       DEVICE=BYTEADDR.SYS\n"
+    "  in it, MEM: and RAM: are prepared four bytes to a word: four times\n"
+    "  the room. FDISK or FORMAT then make byte-addressed volumes; cards\n"
+    "  prepared before keep working as they were. Read C:\\BYTEADDR.SYS.\n"
     "\n"
     "Without a formatted card in the slot V32DOS boots from CART:\n"
     "and runs the AUTOEXEC.BAT found here.\n"
@@ -306,6 +413,7 @@ static char *cart_helptxt =
     "FREE    Show free space on the current device\n"
     "FORMAT  Prepare a device:  FORMAT MEM:\n"
     "FDISK   Show the devices, prepare MEM: or RAM:\n"
+    "BYTEADDR  Show or turn on byte addressing:  BYTEADDR ON\n"
     "DATE    Show the current date\n"
     "TIME    Show the current time\n"
     "ECHO    Print text\n"
@@ -317,11 +425,46 @@ static char *cart_helptxt =
     "The up arrow recalls the previous command.\n";
 
 static char *cart_configsys =
-    "REM V32DOS configuration, read at a future boot.\n"
+    "REM V32DOS configuration, read at every boot from the boot device.\n"
     "REM Copy this file to MEM:\\ and edit it there.\n"
     "REM\n"
-    "REM DEVICE names the default device after boot:\n"
-    "DEVICE=MEM:\n";
+    "REM DEVICE=<device>: names the default device after boot:\n"
+    "DEVICE=MEM:\n"
+    "REM\n"
+    "REM DEVICE=BYTEADDR.SYS turns on byte addressing (four bytes to a\n"
+    "REM word, four times the room) for devices prepared from now on.\n"
+    "REM Add /MEM or /RAM to serve only one of them. See C:\\BYTEADDR.SYS.\n"
+    "DEVICE=BYTEADDR.SYS\n";
+
+/* BYTEADDR.SYS is built into the cartridge: Vircon32 cannot load code, so
+ * what CONFIG.SYS's DEVICE= line does is switch the driver on. This file is
+ * its manual, so that the line has a file to name. */
+static char *cart_byteaddr =
+    "BYTEADDR.SYS -- byte addressing for V32DOS\n"
+    "\n"
+    "A Vircon32 memory card and the RAM are made of 32-bit words, and V32DOS\n"
+    "stores one character per word: three bytes in four are wasted. This\n"
+    "driver stores four characters to a word instead (V32DFS version 2), and\n"
+    "addresses files by the byte, so a card holds four times as much.\n"
+    "\n"
+    "USE\n"
+    "  In CONFIG.SYS, on the boot device:\n"
+    "       DEVICE=BYTEADDR.SYS            MEM: and RAM:\n"
+    "       DEVICE=BYTEADDR.SYS /MEM       only the memory card\n"
+    "       DEVICE=BYTEADDR.SYS /RAM       only the RAM disk\n"
+    "  or, at the prompt:   BYTEADDR ON [/MEM] [/RAM]\n"
+    "\n"
+    "  With the driver on, FDISK and FORMAT prepare byte-addressed volumes.\n"
+    "       FORMAT MEM: /B     byte-addressed (the driver's default)\n"
+    "       FORMAT MEM: /W     word-addressed, readable without the driver\n"
+    "\n"
+    "NOTES\n"
+    "  - A volume prepared before keeps its format and keeps working. To\n"
+    "    convert one: COPY its files to RAM:, FORMAT it, COPY them back.\n"
+    "  - A byte-addressed card is locked while the driver is off. CONFIG.SYS\n"
+    "    can still be read from it, to find the DEVICE= line.\n"
+    "  - Files hold bytes (0-255). Characters above that are stored mod 256.\n"
+    "  - Sizes, FREE and DIR then count bytes, not words.\n";
 
 static char *cart_autoexec =
     "ECHO V32DOS booted from CART: (no formatted memory card).\n"
@@ -334,7 +477,8 @@ static char *cart_data[DOS_CART_FILES] = {
     cart_readme,
     cart_helptxt,
     cart_configsys,
-    cart_autoexec
+    cart_autoexec,
+    cart_byteaddr
 };
 
 /* Build CART:'s directory in RAM from the baked-in table. */
@@ -369,9 +513,27 @@ static void dfs_init(void)
     dfs_format(DOS_DEV_RAM);        /* the RAM disk starts empty */
     dfs_mount_cart();
     dfs_mount(DOS_DEV_MEM);
-    dos_boot_dev = (dfs_state[DOS_DEV_MEM] == DOS_ST_READY) ?
-                   DOS_DEV_MEM : DOS_DEV_CART;
+    /* a locked (byte-addressed) card is the boot device too: CONFIG.SYS
+     * on it is read first, and may be what unlocks it */
+    dos_boot_dev = (dfs_state[DOS_DEV_MEM] == DOS_ST_READY ||
+                    dfs_locked[DOS_DEV_MEM]) ? DOS_DEV_MEM : DOS_DEV_CART;
     dos_drive = dos_boot_dev;
+}
+
+/* BYTEADDR.SYS was switched on (or its devices changed): unlock the card,
+ * and, at boot (RAM: is empty), make RAM: byte-addressed too. RAM: with
+ * files on it is left alone; FORMAT RAM: converts it. */
+static void dfs_driver_changed(int at_boot)
+{
+    int keep = dos_boot_dev;
+
+    if (dfs_state[DOS_DEV_MEM] != DOS_ST_NOCARD)
+        dfs_mount(DOS_DEV_MEM);
+    if (at_boot && bya_active(DOS_DEV_RAM)) {
+        dfs_format(DOS_DEV_RAM);
+        dos_cwd[DOS_DEV_RAM][0] = '\0';
+    }
+    dos_boot_dev = keep;
 }
 
 /* Can data be written to the device? 0 if not, dos_errno says why. */
@@ -401,6 +563,7 @@ static int dfs_writable(int device)
     return 0;
 }
 
+/* free room, in units (bytes on a byte-addressed volume) */
 static int dfs_free_words(int device)
 {
     int i, used = 0;
@@ -408,12 +571,12 @@ static int dfs_free_words(int device)
     if (device == DOS_DEV_CART || device == DOS_DEV_BIOS)
         return 0;                 /* read-only / not mounted */
     if (dfs_state[device] != DOS_ST_READY)
-        return dfs_total(device) - DFS_DATA_START;
+        return dfs_total(device) - dfs_dstart(device);
     for (i = 0; i < DFS_ENTRIES; i++)
         if (dfs_dir[device][i].path[0] != '\0' &&
             dfs_dir[device][i].size > 0)
             used += dfs_dir[device][i].size;
-    return dfs_total(device) - DFS_DATA_START - used;
+    return dfs_total(device) - dfs_dstart(device) - used;
 }
 
 /* ---- directory lookups ----------------------------------------------------- */
@@ -444,7 +607,7 @@ static int dfs_free_slot(int device)
 static int dfs_find_room(int device, int size, int skip)
 {
     struct dfs_entry *e;
-    int start = DFS_DATA_START;
+    int start = dfs_dstart(device);
     int end, i, moved;
 
     if (size <= 0)
@@ -455,8 +618,8 @@ static int dfs_find_room(int device, int size, int skip)
             if (i == skip || dfs_dir[device][i].path[0] == '\0')
                 continue;
             e = &dfs_dir[device][i];
-            if (e->size < 0)
-                continue;               /* directories hold no room */
+            if (e->size <= 0)
+                continue;               /* directories and empty files hold no room */
             end = e->start + e->size;
             if (e->start >= start && e->start < start + size) {
                 start = end;
@@ -646,8 +809,12 @@ static char *dos_errmsg(void)
 {
     if (dos_errno == DOS_ERR_NOCARD)
         return "No memory card in MEM:";
+    if (dos_errno == DOS_ERR_FOREIGN && dfs_locked[DOS_DEV_MEM])
+        return "MEM: is byte-addressed: BYTEADDR.SYS is not loaded";
     if (dos_errno == DOS_ERR_FOREIGN)
         return "The card in MEM: belongs to another program";
+    if (dos_errno == DOS_ERR_BADMODE)
+        return "BYTEADDR.SYS is not loaded for that device";
     if (dos_errno == DOS_ERR_NOTFOUND)
         return "File not found";
     if (dos_errno == DOS_ERR_EXISTS)
