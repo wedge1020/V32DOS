@@ -27,7 +27,7 @@
  *      files across.
  *
  *  Boot: CONFIG.SYS in the boot device's root is read first (src/config.c);
- *  its DEVICE=BYTEADDR.SYS line switches on byte addressing (src/byteaddr.c):
+ *  its DEVICE=BYTEADDR.SYS line loads the byte addressing driver (mod/byteaddr.c):
  *  MEM: and RAM: volumes prepared from then on store four bytes to a word.
  *
  *  The prompt is COMMAND.COM (src/shell.c). Every command but CD, PATH
@@ -70,36 +70,18 @@
 
 /* ---- configuration ------------------------------------------------------ */
 
+/* the constants and structures shared with loadable modules: devices, the
+ * directory layout, the driver and the API table (mod/dosapi.h) */
+#include "mod/dosapi.h"
+
 #define DOS_VERSION        "2026.10.19"
 #define DOS_KBD_PORT       2       /* default v32kbd gamepad port (0-3) */
 #define DOS_KBD_QUEUE      64      /* queued key events */
-#define DOS_LINE_MAX       96      /* longest command line */
 #define DOS_HISTORY        16      /* remembered commands */
-#define DOS_MAX_PATH       63      /* longest full path, in characters */
 #define DOS_MAX_OPEN       4       /* files open at once */
-#define DOS_DEVICES        4       /* MEM: RAM: CART: BIOS: */
-#define DOS_DEV_MEM        0       /* the memory card */
-#define DOS_DEV_RAM        1       /* the RAM disk */
-#define DOS_DEV_CART       2       /* the cartridge (read-only) */
-#define DOS_DEV_BIOS       3       /* the BIOS area (not mounted) */
-#define DFS_ENTRIES        192     /* directory entries per device */
-#define DFS_DIR_START      24      /* first directory word */
-#define DFS_ENTRY_WORDS    (DOS_MAX_PATH + 2)    /* words per entry */
-#define DFS_DATA_START     (DFS_DIR_START + DFS_ENTRIES * DFS_ENTRY_WORDS)
-/* byte-addressed volumes (V32DFS version 2, see src/byteaddr.c): four
- * bytes to a word. The directory entry packs to DFS_BENTRY_WORDS words
- * (the path in 16, then start and size) and the data area begins at
- * byte DFS_BDATA_START * 4; start and size count BYTES. */
-#define DFS_BENTRY_WORDS   18
-#define DFS_BDATA_START    (DFS_DIR_START + DFS_ENTRIES * DFS_BENTRY_WORDS)
 #define CFG_MAX            1536    /* longest CONFIG.SYS, in characters */
 #define DOS_CARD_WORDS     262144  /* memory card size, in words */
 #define DOS_RAMDISK_WORDS  131072  /* RAM disk size, in words */
-#define DOS_ST_NOCARD      0       /* device states */
-#define DOS_ST_READY       1
-#define DOS_ST_BLANK       2
-#define DOS_ST_FOREIGN     3
-#define DOS_ST_ABSENT      4       /* nothing behind the name */
 #define DOS_ERR_NONE       0       /* what dos_errno can hold */
 #define DOS_ERR_NOCARD     1
 #define DOS_ERR_FOREIGN    2
@@ -262,10 +244,11 @@ static int wild_match(char *pat, char *name)
 /* ---- the rest of V32DOS, in one translation unit -------------------------- */
 
 #include "src/io.c"      /* the v32kbd keyboard and the OSK fallback */
+#include "mod/modfiles.h" /* the modules baked into the cartridge as files */
 #include "src/driver.c"  /* the driver table: storage drivers register here */
 #include "src/cmdtab.c"  /* C:\DOS\*.COM: one file for each command */
 #include "src/fs.c"      /* the devices, directories, files */
-#include "src/byteaddr.c" /* BYTEADDR.SYS: four bytes to a word on MEM: and RAM: */
+#include "src/bootrd.c"   /* the placeholder BYTEADDR.SYS: reads byte-addressed volumes */
 #include "src/config.c"  /* CONFIG.SYS: read at boot, loads the drivers */
 #include "src/edit.c"    /* the screen editor */
 #include "src/gfx.c"     /* the pixel screen behind BASIC's graphics statements */
@@ -273,6 +256,7 @@ static int wild_match(char *pat, char *name)
 #include "src/basic.c"   /* the BASIC interpreter */
 #include "src/cmds.c"    /* the commands */
 #include "src/shell.c"   /* COMMAND.COM: finds and runs the command files */
+#include "src/loader.c"  /* loads modules (drivers, programs) from files */
 
 /* ---- command line reading, with history ---------------------------------- */
 
@@ -420,6 +404,7 @@ void main(void)
     kbd_reset(DOS_KBD_PORT);
     drv_register_all();              /* the drivers built into the cartridge */
     sh_register();                   /* the built-in commands, PATH */
+    mod_api_init();                  /* the table loaded modules call through */
     dfs_init();                      /* RAM:, CART:, MEM:, boot device */
 
     dos_banner();

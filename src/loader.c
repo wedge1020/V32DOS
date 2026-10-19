@@ -1,0 +1,312 @@
+/* ****************************************************************************
+ *  loader.c -- the module loader. Included by v32dos.c after shell.c.
+ *
+ *  V32DOS can run code that is not in the cartridge's program: a DRIVER
+ *  (C:\BYTEADDR.SYS, found by a DEVICE= line or by its command) or a PROGRAM
+ *  (a .COM file that starts with the module magic, run like any command).
+ *  Both are MODULES: files built by the host tool tools/v32mod from a C
+ *  source (see mod/dosmod.h for how one is written, tools/v32mod.c for the
+ *  file format and why it can be moved).
+ *
+ *  Why this works: the Vircon32 CPU runs code from RAM as readily as from
+ *  the cartridge (the BIOS and v32io rely on it), and a module is built so
+ *  that every word of it that is an address is on a list. Loading one is:
+ *
+ *    1. read the file's header; check it; malloc the image (code and the
+ *       constants the compiler placed in it) and the data (the globals);
+ *    2. read the image, then fix each listed code address by the distance
+ *       between where the image was built to run (0x20000000, the
+ *       cartridge) and where it is now, and each listed data address by the
+ *       data block's address;
+ *    3. call the module's global initializer (word 1 of the image is the
+ *       address of the "call init" the compiler writes at the start), set
+ *       the module's `os` (word 0 of its data) to the API table below, and
+ *       call main (word 3 of the image).
+ *
+ *  A DRIVER's main registers its struct dos_driver and returns; the memory
+ *  stays. A PROGRAM's main is the command; its memory is freed afterwards.
+ *  A module runs on the caller's stack, in the same address space as V32DOS:
+ *  it is trusted code, not a sandboxed one.
+ *
+ *  Since a module cannot name a V32DOS function, the table `mod_api` is
+ *  everything it can reach (mod/dosapi.h). It is built at boot.
+ * ****************************************************************************/
+
+static struct dos_api mod_api;
+
+/* ---- the API table ---------------------------------------------------------- */
+
+static void api_puts(char *s)
+{
+    v32term_puts(s);
+}
+
+static void api_putc(int c)
+{
+    v32term_putc(c);
+}
+
+static void api_putd(int n)
+{
+    printf("%d", n);
+}
+
+static void *api_malloc(int words)
+{
+    return malloc(words);
+}
+
+static void api_free(void *p)
+{
+    free(p);
+}
+
+static int api_driver_register(struct dos_driver *d)
+{
+    int ok = dos_driver_register(d);
+
+    if (ok)
+        mod_last_driver = d;
+    return ok;
+}
+
+static void api_flush(void)
+{
+    v32term_flush();
+}
+
+static void mod_api_init(void)
+{
+    int i;
+
+    mod_api.version = DOSAPI_VERSION;
+    mod_api.args = "";
+    mod_api.puts = api_puts;
+    mod_api.putc = api_putc;
+    mod_api.putd = api_putd;
+    mod_api.malloc = api_malloc;
+    mod_api.free = api_free;
+    mod_api.upch = upch;
+    mod_api.streq = streq;
+    mod_api.slen = slen;
+    mod_api.scopy = scopy;
+    mod_api.sappend = sappend;
+    mod_api.dfs_wread = dfs_wread;
+    mod_api.dfs_wwrite = dfs_wwrite;
+    mod_api.dfs_devname = dfs_devname;
+    mod_api.dfs_unit = dfs_unit;
+    mod_api.dfs_driver_changed = dfs_driver_changed;
+    mod_api.dos_dev_by_name = dos_dev_by_name;
+    mod_api.state = dfs_state;
+    mod_api.locked = dfs_locked;
+    for (i = 0; i < DOS_DEVICES; i++)
+        mod_api.dir[i] = dfs_dir[i];
+    mod_api.driver_register = api_driver_register;
+    mod_api.driver_load = dos_driver_load;
+    mod_api.fopen = dos_fopen;
+    mod_api.fgetc = dos_fgetc;
+    mod_api.fputc = dos_fputc;
+    mod_api.fclose = dos_fclose;
+    mod_api.print_error = dos_print_error;
+    mod_api.flush = api_flush;
+}
+
+/* ---- reading a module file ---------------------------------------------------- */
+
+/* the next 32-bit word of the file (4 bytes, low first); -1 in *bad at the end */
+static int mod_rdword(int h, int *bad)
+{
+    int i, c, w = 0;
+
+    for (i = 0; i < 4; i++) {
+        c = dos_fgetc(h);
+        if (c < 0) {
+            *bad = 1;
+            return 0;
+        }
+        w |= (c & 255) << (i * 8);
+    }
+    return w;
+}
+
+/* Is the file a module (does it begin with the magic)? */
+static int mod_is_module(char *path)
+{
+    int h, bad = 0, w;
+
+    h = dos_fopen(path, 0);
+    if (h < 0)
+        return 0;
+    w = mod_rdword(h, &bad);
+    dos_fclose(h);
+    return !bad && w == MOD_MAGIC;
+}
+
+/* Read, fix and start a module. `kind` is what the caller needs (a driver
+ * or a program); `tail` is a program's command tail. On success a driver
+ * stays and 1 is returned; a program has run and is gone. 0 with a message
+ * when it fails. */
+static int mod_run(char *path, int kind, char *tail)
+{
+    int h, bad = 0, i, w, sum, delta;
+    int version, filekind, nimage, ndata, ncode, ndatar, checksum;
+    int *code, *data;
+    void (*fn)(void);
+
+    h = dos_fopen(path, 0);
+    if (h < 0) {
+        dos_print_error();
+        return 0;
+    }
+    w = mod_rdword(h, &bad);
+    if (bad || w != MOD_MAGIC) {
+        dos_fclose(h);
+        printf("%s is not a module file\n", path);
+        return 0;
+    }
+    version = mod_rdword(h, &bad);
+    filekind = mod_rdword(h, &bad);
+    w = mod_rdword(h, &bad);                    /* the API version it wants */
+    nimage = mod_rdword(h, &bad);
+    ndata = mod_rdword(h, &bad);
+    ncode = mod_rdword(h, &bad);
+    ndatar = mod_rdword(h, &bad);
+    checksum = mod_rdword(h, &bad);
+    if (bad || version != MOD_FORMAT || nimage < 5 || nimage > 65536 ||
+        ndata < 1 || ndata > 65536 || ncode < 0 || ncode > nimage ||
+        ndatar < 0 || ndatar > nimage) {
+        dos_fclose(h);
+        printf("%s: bad module header\n", path);
+        return 0;
+    }
+    if (w > DOSAPI_VERSION) {
+        dos_fclose(h);
+        printf("%s needs a newer V32DOS (module API %d)\n", path, w);
+        return 0;
+    }
+    if (filekind != kind) {
+        dos_fclose(h);
+        if (kind == MOD_KIND_DRIVER)
+            printf("%s is a program, not a driver\n", path);
+        else
+            printf("%s is a driver, not a program (use DEVICE=)\n", path);
+        return 0;
+    }
+    code = (int *)malloc(nimage);
+    data = (int *)malloc(ndata);
+    if (code == NULL || data == NULL) {
+        if (code != NULL)
+            free(code);
+        if (data != NULL)
+            free(data);
+        dos_fclose(h);
+        printf("Not enough memory to load %s\n", path);
+        return 0;
+    }
+    sum = 0;
+    for (i = 0; i < nimage; i++) {
+        code[i] = mod_rdword(h, &bad);
+        sum += code[i];
+    }
+    for (i = 0; i < ndata; i++)
+        data[i] = 0;
+    /* the address lists: fixed as they come, the checksum covers them too */
+    delta = (int)code - 0x20000000;
+    for (i = 0; i < ncode && !bad; i++) {
+        w = mod_rdword(h, &bad);
+        sum += w;
+        if (w < 0 || w >= nimage)
+            bad = 1;
+        else
+            code[w] += delta;
+    }
+    for (i = 0; i < ndatar && !bad; i++) {
+        w = mod_rdword(h, &bad);
+        sum += w;
+        if (w < 0 || w >= nimage)
+            bad = 1;
+        else
+            code[w] += (int)data;
+    }
+    dos_fclose(h);
+    if (bad || sum != checksum) {
+        free(code);
+        free(data);
+        printf("%s: damaged module file\n", path);
+        return 0;
+    }
+
+    mod_api.args = tail;
+    mod_last_driver = 0;
+    fn = (void (*)(void))code[1];       /* the global initializer */
+    fn();
+    data[0] = (int)&mod_api;            /* `os` */
+    fn = (void (*)(void))code[3];       /* main */
+    fn();
+    mod_api.args = "";
+    if (kind == MOD_KIND_PROGRAM) {
+        free(code);
+        free(data);
+        return 1;
+    }
+    if (mod_last_driver == 0) {         /* a driver that registered nothing */
+        free(code);
+        free(data);
+        printf("%s did not register a driver\n", path);
+        return 0;
+    }
+    return 1;
+}
+
+/* ---- the commands and the drivers that use it ----------------------------------- */
+
+/* Run a program module (a command file that begins with the magic). */
+static void mod_run_program(char *path, char *tail)
+{
+    mod_run(path, MOD_KIND_PROGRAM, tail);
+}
+
+/* Where is the driver file `name`? A name with a path or a device is taken
+ * as it is; a bare name is looked for in the root of the boot device (when
+ * it can be read), then C:\ and C:\DOS. 1 and `found` if there is a file. */
+static int mod_find_driver(char *name, char *found)
+{
+    int i, qualified = 0;
+
+    for (i = 0; name[i] != '\0'; i++)
+        if (name[i] == '\\' || name[i] == '/' || name[i] == ':')
+            qualified = 1;
+    if (qualified) {
+        scopy(found, name);
+        if (sh_exists(found))
+            return 1;
+        return 0;
+    }
+    if (dfs_state[dos_boot_dev] == DOS_ST_READY) {
+        scopy(found, dfs_devname(dos_boot_dev));
+        sappend(found, "\\");
+        sappend(found, name);
+        if (sh_exists(found))
+            return 1;
+    }
+    scopy(found, "C:\\");
+    sappend(found, name);
+    if (sh_exists(found))
+        return 1;
+    scopy(found, "C:\\DOS\\");
+    sappend(found, name);
+    return sh_exists(found);
+}
+
+/* Load a driver module: `name` is a file name (with or without a path). The
+ * driver registers itself and is left in mod_last_driver. 1 on success. */
+static int mod_load_driver(char *name)
+{
+    char path[DOS_MAX_PATH + 16];
+
+    if (!mod_find_driver(name, path)) {
+        printf("Bad or missing driver: %s\n", name);
+        return 0;
+    }
+    return mod_run(path, MOD_KIND_DRIVER, "");
+}

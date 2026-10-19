@@ -112,10 +112,18 @@ static int cfg_device(char *val, char *defdev)
             base = k + 1;
     }
     d = dos_driver_find(name + base);
-    if (d != 0)
-        return dos_driver_load(d, val + i);
-    printf("Bad or missing driver: %s\n", name);
-    return 0;
+    if (d == 0 || !d->present) {
+        /* a driver that is a file: load it now (the path as written, so
+         * DEVICE=M:\DRIVERS\FOO.SYS finds it where it is) */
+        if (!mod_load_driver(name))
+            return 0;
+        d = dos_driver_find(name + base);
+        if (d == 0 && mod_last_driver != 0)
+            d = mod_last_driver;
+        if (d == 0)
+            return 0;
+    }
+    return dos_driver_load(d, val + i);
 }
 
 /* Read and carry out CONFIG.SYS. */

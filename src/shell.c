@@ -14,9 +14,11 @@
  *      one with an extension is looked for only as written.
  *   3. A .BAT file runs line by line. A .COM file starts with a line
  *      "V32COM <kind> ...": BUILTIN <name> runs the built-in command <name>
- *      (the commands of C:\DOS are all stubs of this kind, cmdtab.c); SHELL
- *      marks COMMAND.COM itself. Any other kind is refused for now: this is
- *      where code loaded from a file would be started.
+ *      (the commands of C:\DOS are all stubs of this kind, cmdtab.c); DRIVER
+ *      <file> runs the command of a driver module, loading its file first if
+ *      need be (BYTEADDR.COM); SHELL marks COMMAND.COM itself. A .COM file
+ *      that does not begin with that line but with the module magic is a
+ *      PROGRAM: code, loaded and run by the loader (loader.c).
  *
  *  At boot the shell is itself a file. CONFIG.SYS may say SHELL=<file>;
  *  without it COMMAND.COM in the root of the boot device is used, and
@@ -40,6 +42,12 @@ static char dos_path[DOS_LINE_MAX];     /* PATH: directories, separated by ; */
 static int sh_batch_depth = 0;
 static int sh_have_shell = 0;           /* a COMMAND.COM was found at boot */
 static char *sh_exts[2] = { ".COM", ".BAT" };
+
+/* the loader (loader.c) */
+static int mod_is_module(char *path);
+static void mod_run_program(char *path, char *tail);
+static int mod_load_driver(char *name);
+static void bi_byteaddr(char *tail);
 
 /* ---- the built-in commands ---------------------------------------------- */
 
@@ -84,6 +92,7 @@ static void sh_register(void)
     sh_add("KBD", cmd_kbd);
     sh_add("VER", bi_ver);
     sh_add("BASIC", cmd_basic);
+    sh_add("BYTEADDR", bi_byteaddr);
     scopy(dos_path, "M:\\DOS;C:\\DOS");
     dos_shell_path[0] = '\0';
 }
@@ -292,6 +301,29 @@ static void sh_word(char *line, int *pos, char *word, int max)
     *pos = i;
 }
 
+/* A command that belongs to a driver file: run `tail` as the driver's
+ * command, loading the driver's file first if it is not in memory yet. */
+static void sh_run_driver(char *name, char *tail)
+{
+    struct dos_driver *d = dos_driver_find(name);
+
+    if (d == 0 || !d->present) {
+        if (!mod_load_driver(name))
+            return;
+        d = dos_driver_find(name);
+    }
+    if (d == 0 || d->run == 0) {
+        printf("%s has no command\n", name);
+        return;
+    }
+    d->run(tail);
+}
+
+static void bi_byteaddr(char *tail)
+{
+    sh_run_driver("BYTEADDR.SYS", tail);
+}
+
 /* Run a command file found by sh_find. */
 static void sh_exec_file(char *path, char *tail)
 {
@@ -304,6 +336,10 @@ static void sh_exec_file(char *path, char *tail)
     n = slen(path);
     if (n > 4 && streq(path + n - 4, ".BAT")) {
         run_batch(path);
+        return;
+    }
+    if (mod_is_module(path)) {          /* a program: code, not a stub */
+        mod_run_program(path, tail);
         return;
     }
     if (!sh_read_line(path, line, DOS_LINE_MAX)) {
@@ -320,6 +356,9 @@ static void sh_exec_file(char *path, char *tail)
         sh_word(line, &p, name, 32);
         if (!sh_run_builtin(name, tail))
             printf("%s: the built-in command %s is missing\n", path, name);
+    } else if (streq(kind, "DRIVER")) {
+        sh_word(line, &p, name, 32);
+        sh_run_driver(name, tail);
     } else if (streq(kind, "SHELL")) {
         printf("COMMAND.COM is already running\n");
     } else {

@@ -1,0 +1,172 @@
+# Loadable modules — code that arrives as a file
+
+A Vircon32 cartridge is one program, but the CPU runs code from RAM exactly as
+it runs it from the cartridge (the BIOS and v32io rely on it). What was missing
+was a way to *build* code that can be moved, and a loader. Both exist now:
+`tools/v32mod` builds a **module**, `src/loader.c` runs it.
+
+A module is one of two things:
+
+| kind | what `main()` does | afterwards |
+|------|--------------------|------------|
+| **driver** (`v32mod -d`) | fills in a `struct dos_driver` and calls `os->driver_register()` | stays in memory |
+| **program** (`v32mod -p`) | *is* the command; its arguments are in `os->args` | freed |
+
+`C:\BYTEADDR.SYS` is a driver (`mod/byteaddr.c`); `C:\DOS\HELLO.COM` is a
+program (`mod/hello.c`). They are ordinary files: `DIR` lists them, `COPY`
+copies them, and one on the memory card that comes earlier in `PATH` replaces
+the one on the install disk.
+
+## Running one
+
+* A **program** is run by typing its name. The shell finds `NAME.COM` as usual,
+  sees that the file begins with the module magic instead of a `V32COM` line,
+  and calls the loader.
+* A **driver** is loaded by `DEVICE=file` in `CONFIG.SYS`, or by its own command
+  (a stub such as `C:\DOS\BYTEADDR.COM`, `V32COM DRIVER BYTEADDR.SYS`).
+  `DEVICE=` with a bare name looks in the root of the boot device, then `C:\`,
+  then `C:\DOS`; with a path it looks only there.
+
+The loader checks the header, the sizes and a checksum, refuses a driver run as
+a program and vice versa, and refuses a module built for a newer API than
+V32DOS has. Messages: `... is not a module file`, `bad module header`,
+`damaged module file`, `needs a newer V32DOS`, `Not enough memory to load ...`,
+`Bad or missing driver: NAME`.
+
+## Writing one
+
+A module is a C file for v32c, with **no libc**. (The libc has state of its own,
+the terminal and the allocator among it; a second copy inside the module would
+not share it with V32DOS. `v32mod` builds the module as a program of its own,
+so a stray `printf` simply will not link.) The first line is
+
+```c
+#include "dosmod.h"
+```
+
+which declares the module's one important global, `os`, and a set of macros that
+let code written for V32DOS itself (`dfs_wread`, `dfs_dir`, `upch`, `streq`...)
+compile unchanged against the API table. Then:
+
+```c
+void main(void)
+{
+    os->puts("Hello\n");
+}
+```
+
+Rules:
+
+* `os` is the first global, i.e. word 0 of the module's data. The loader sets it
+  **after** the module's globals are initialized and **before** `main`. Do not
+  use `os` in a global initializer.
+* Globals and string literals work (they are initialized by code, which runs
+  from the loaded image). So do function pointers, structs and arrays.
+* A driver's functions are called by V32DOS later, through the pointers it
+  registered, on the caller's stack.
+* A module is trusted code in V32DOS's address space, not a sandbox.
+
+### The API table (`mod/dosapi.h`, `struct dos_api`)
+
+| member | what |
+|--------|------|
+| `version`, `args` | the API version; a program's command tail |
+| `puts`, `putc`, `putd` | write a string, a character, a decimal number to the screen |
+| `malloc`, `free` | memory (sizes are in words) |
+| `upch`, `streq`, `slen`, `scopy`, `sappend` | the string helpers |
+| `dfs_wread`, `dfs_wwrite` | raw words of a device |
+| `dfs_devname`, `dfs_unit`, `dfs_driver_changed`, `dos_dev_by_name` | device names and units |
+| `state`, `locked`, `dir[d]` | `dfs_state[]`, `dfs_locked[]`, `dfs_dir[d]` |
+| `driver_register`, `driver_load` | the driver table |
+| `fopen`, `fgetc`, `fputc`, `fclose`, `print_error` | files, as `dos_fopen` etc. |
+| `flush` | make the screen current |
+
+The table only ever grows at its end, and `version` says how much of it there
+is, so a module built for version N runs on any later V32DOS. There is no
+variadic `printf` in it: v32c cannot declare a pointer to a variadic function,
+and `puts`/`putd` cover the need.
+
+## Building
+
+```
+make mods          # every module, then mod/modfiles.h for the cartridge
+v32mod -d -o BYTEADDR.SYS mod/byteaddr.c
+v32mod -p -o HELLO.COM    mod/hello.c
+```
+
+`v32mod` (`tools/v32mod.c`, a host program) runs `v32c`, `compile` and
+`assemble`, so those must be in `PATH`. Options: `-d`/`-p` kind, `-I dir`
+include path (the source's own directory is always searched), `-w dir` for the
+intermediate files (kept for inspection), `-O` to run `v32opt -O3` on each
+variant (about 3 % smaller), `-c name file.h` to also write the module as a C
+array, which is how a module is baked into the cartridge as one of its files.
+`mod/build.sh` does exactly this for every module and writes `mod/modfiles.h`,
+which is kept in the tree so that building the cartridge alone still works;
+rerun it when a module or `mod/dosapi.h` changes.
+
+On the install disk a module is a binary file (`DIR` shows its size in bytes or
+words like any file). Every byte is a plain 0–255 character, so a module
+survives any volume, byte- or word-addressed.
+
+## How it works
+
+**Vircon32 code addresses are absolute** (`0x20000000 + word`; globals are RAM
+addresses from 0), so code can only be moved if it knows which of its words are
+addresses. The compiler does not say. But the instruction set has fixed-length
+instructions with a full extra word for every immediate, so `v32mod` asks the
+toolchain three times and compares, word by word:
+
+* **A** — the module as it is;
+* **B** — the same, with 7 padding words in front of the assembly: every code
+  address is larger by 7;
+* **C** — the same, with a 16-word array of globals in front of the source:
+  every global address is larger by 16.
+
+A word is a *code relocation* if B has it larger by exactly 7 (and it is a code
+address), a *data relocation* if C has it larger by exactly 16; every other word
+must be identical in all three or the tool stops. Nothing is guessed, and no
+instruction is decoded. A sentinel global, appended last, gives the size of the
+module's data.
+
+**The module file** is 32-bit words, each stored as 4 bytes, low first:
+
+| word | |
+|------|-|
+| 0 | magic `V32M` |
+| 1 | file format (1) |
+| 2 | kind: 1 driver, 2 program |
+| 3 | API version it was built for |
+| 4 | image words · 5 data words · 6 code relocations · 7 data relocations |
+| 8 | checksum of everything after the header |
+| 9… | the image, then the code relocation indices, then the data relocation indices |
+
+**Loading**: `malloc` the image and the data; read the image; add
+`(address of image) − 0x20000000` to each listed code word and the address of
+the data block to each listed data word; then call the global initializer
+(image word 1 is its address, from the start section `call init / call main /
+hlt` the compiler writes), set `os` (data word 0), and call `main` (image
+word 3).
+
+## Things that are still missing
+
+* **No unload.** A driver stays until reset; a program is freed when it returns.
+* **No overlap protection.** A module shares the stack and the address space.
+* A byte-addressed card cannot hold the driver that unlocks it (see
+  [BYTEADDR.md](BYTEADDR.md)); the install disk can.
+* The built-in commands of `C:\DOS` are still stubs for code in the cartridge.
+  Each can become a module (a program using the table above); the shell does
+  not need to change.
+
+## In the source
+
+| file | what |
+|------|------|
+| `mod/dosapi.h` | the constants, `struct dfs_entry`, `struct dos_driver` and `struct dos_api` shared by V32DOS and modules |
+| `mod/dosmod.h` | the module side: `os` and the macros |
+| `mod/byteaddr.c`, `mod/bya_read.h` | the BYTEADDR.SYS driver |
+| `mod/hello.c` | the example program |
+| `mod/build.sh`, `mod/modfiles.h` | build every module; the generated header the cartridge includes |
+| `tools/v32mod.c` | the host tool |
+| `src/loader.c` | the loader and the API table |
+| `src/bootrd.c` | the placeholder for BYTEADDR.SYS |
+| `src/driver.c`, `src/shell.c`, `src/config.c`, `src/cmdtab.c`, `src/fs.c` | placeholders and `present`; `V32COM DRIVER`, program files; `DEVICE=` loading files; the stub and program tables; the install disk's new files |

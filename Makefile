@@ -12,6 +12,11 @@
 # *  Targets:
 # *    all       (default) the CARTs in bin/ and every tool in tools/
 # *    cart      the console build only (via Make.sh / Make.bat)
+# *    mods      the loadable modules (mod/*.c) rebuilt with tools/v32mod and
+# *              baked into mod/modfiles.h, which the cart includes; needs
+# *              v32c, compile and assemble in PATH. The generated header is
+# *              kept in the tree, so `cart` works without this step until a
+# *              module or mod/dosapi.h changes.
 # *    tools     every tools/*.c, built into bin/ with the host compiler
 # *    clean     remove bin/ obj/ put/ and any .zip files
 # *    archive   a zip of the project; its paths are relative, so it
@@ -32,16 +37,28 @@ V32C_FLAGS :=
 CFLAGS     := -O2 -Wall -Wextra
 ARCHIVE    := $(PROJECT)-project.zip
 
-SOURCES := v32dos.c $(wildcard src/*.c) $(wildcard *.wav)
+MOD_SRC  := $(wildcard mod/*.c) mod/dosapi.h mod/dosmod.h mod/bya_read.h \
+            mod/build.sh
+SOURCES := v32dos.c $(wildcard src/*.c) $(wildcard *.wav) \
+           $(wildcard mod/*.h)
 TOOL_SRC := $(wildcard tools/*.c)
 TOOLS    := $(TOOL_SRC:tools/%.c=bin/%)
 
 .DEFAULT_GOAL := all
-.PHONY: all cart tools clean archive put
+.PHONY: all cart mods tools clean archive put
 
 all: cart tools
 
 cart: $(CART)
+
+# the modules, baked into the header the cart includes: the module tool
+# first, then mod/build.sh (the cart rebuilds when the header changes)
+mods: mod/modfiles.h
+
+mod/modfiles.h: $(MOD_SRC) tools/v32mod.c
+	@mkdir -p bin
+	$(CC) $(CFLAGS) -o bin/v32mod tools/v32mod.c
+	sh mod/build.sh bin/v32mod
 
 # The console build: call the existing script. If there is none, run the
 # step-1 transpiler once -- it writes Make.sh and Make.bat -- then call
@@ -90,6 +107,7 @@ put:
 	@mkdir -p          put
 	@cp    -v v32dos.c put/
 	@cp    -v src/*.c  put/
+	@cp    -v mod/*.c mod/*.h mod/build.sh put/
 	@cp    -v Makefile put/Makefile.txt
 	@cp    -v *.md     put/
 	@cp    -v tools/*  put/

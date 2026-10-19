@@ -26,15 +26,19 @@ change the shell's own state, so they have no file.
 
 ```
 V32COM BUILTIN DIR       run the command built into the cartridge named DIR
+V32COM DRIVER BYTEADDR.SYS   run the command of a driver module, loading its file first
 V32COM SHELL             this file is a command interpreter (COMMAND.COM)
 ```
 
 Any other `V32COM` kind prints `program type ... is not supported`; a file
-without the `V32COM` word prints `... is not a V32DOS program`. The `.COM`
-files of `C:\DOS` are the `BUILTIN` kind: the code is still in the cartridge,
-the file says which of it to run. That is what makes the next step possible —
-the same first line will name code read from the file — without changing how
-the shell finds things.
+without the `V32COM` word prints `... is not a V32DOS program`.
+
+A `.COM` file that does not begin with a line at all but with the **module
+magic** (the bytes `V32M`) is a *program*: real code, read into RAM by the
+loader, run, and freed ([MODULES.md](MODULES.md)). `C:\DOS\HELLO.COM` is one.
+Most commands of `C:\DOS` are still stubs of the `BUILTIN` kind (the code is in
+the cartridge, the file says which of it to run), so a built-in can be turned
+into a program file one at a time without changing how the shell finds things.
 
 ## PATH
 
@@ -73,8 +77,13 @@ directly and the prompt still works. Then `AUTOEXEC.BAT` runs.
 | `src/shell.c` (new) | built-in command table, `PATH`, file search, `.BAT`/`.COM` execution, shell check; `execute_line` moved here |
 | `src/fs.c` | `C:` gets `\COMMAND.COM`, the directory `\DOS` and its stubs |
 | `src/config.c` | `SHELL=` |
+| `src/loader.c` | module loader (see MODULES.md); the shell calls it for program files and `DRIVER` stubs |
 | `v32dos.c` | calls `sh_register` and `sh_load_shell`; `run_autoexec` is a short wrapper over `run_batch` |
 
 **Also fixed:** `DIR`/`DEL` with a wildcard behind a path split the argument at the
 *first* separator, so `DEL M:\TMP\*.BAK` looked for `\TMP\*.BAK` in the root and
 `DIR C:\` failed. It now splits at the last one, as its comment always said.
+
+`DIR C:\DOS` (a named path) also failed with `File not found`: `cmd_dir` joined a
+name under the root without its leading backslash (the original had the same
+fault: `DIR \README.TXT`). It builds the full path properly now.

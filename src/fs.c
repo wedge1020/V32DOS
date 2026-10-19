@@ -40,7 +40,7 @@
  *
  *    version 1  word-addressed, as above: one character per word, start and
  *               size count WORDS, so three quarters of every word is waste
- *    version 2  byte-addressed (the BYTEADDR.SYS driver, src/byteaddr.c):
+ *    version 2  byte-addressed (the BYTEADDR.SYS driver, mod/byteaddr.c):
  *               four characters to a word, start and size count BYTES, the
  *               directory packed too (DFS_BENTRY_WORDS per entry), a card
  *               holds four times the files. A volume of this kind is
@@ -58,14 +58,10 @@
  *  is only needed for empty directories.
  * ****************************************************************************/
 
-/* one directory entry: the file's full path, its start word and its
- * size in words. size -1 is a directory; an empty path is a free
- * entry. DFS_ENTRY_WORDS must stay sizeof(struct dfs_entry). */
-struct dfs_entry {
-    char path[DOS_MAX_PATH];
-    int start;
-    int size;
-};
+/* (struct dfs_entry, the one directory entry, is in mod/dosapi.h: the
+ * file's full path, its start and its size in the volume's units; size -1
+ * is a directory; an empty path is a free entry. DFS_ENTRY_WORDS must stay
+ * sizeof(struct dfs_entry).) */
 
 /* a file open whole in RAM. handle 0..DOS_MAX_OPEN-1 into dos_files. */
 struct dos_file {
@@ -95,10 +91,6 @@ static int dos_drive = DOS_DEV_MEM;   /* the current device */
 static int dos_boot_dev = DOS_DEV_MEM;/* where this session booted from */
 static char dos_cwd[DOS_DEVICES][DOS_MAX_PATH];   /* "" = root */
 static int dos_errno;
-
-#define DFS_MAGIC   0x56334446         /* "V3DF" */
-#define DFS_VERSION 1                  /* word-addressed */
-#define DFS_VERSION_BYTE 2             /* byte-addressed (BYTEADDR.SYS) */
 
 /* ---- device names -------------------------------------------------------- */
 
@@ -357,7 +349,7 @@ static void dfs_format(int device)
 
 /* ---- the cartridge: the install disk, baked into the ROM ----------------- */
 
-#define DOS_CART_FILES 6               /* the files in the root */
+#define DOS_CART_FILES 7               /* the files in the root */
 
 static char *cart_names[DOS_CART_FILES] = {
     "README.TXT",
@@ -365,7 +357,8 @@ static char *cart_names[DOS_CART_FILES] = {
     "CONFIG.SYS",
     "AUTOEXEC.BAT",
     "BYTEADDR.SYS",
-    "COMMAND.COM"
+    "COMMAND.COM",
+    "BYTEADDR.TXT"
 };
 
 /* ...and C:\DOS\*.COM, one command each (cmdtab.c) */
@@ -395,7 +388,7 @@ static char *cart_readme =
     "       DEVICE=BYTEADDR.SYS\n"
     "  in it, MEM: and RAM: are prepared four bytes to a word: four times\n"
     "  the room. FDISK or FORMAT then make byte-addressed volumes; cards\n"
-    "  prepared before keep working as they were. Read C:\\BYTEADDR.SYS.\n"
+    "  prepared before keep working as they were. Read C:\\BYTEADDR.TXT.\n"
     "\n"
     "Without a formatted card in the slot V32DOS boots from CART:\n"
     "and runs the AUTOEXEC.BAT found here.\n"
@@ -450,13 +443,13 @@ static char *cart_configsys =
     "REM\n"
     "REM DEVICE=BYTEADDR.SYS turns on byte addressing (four bytes to a\n"
     "REM word, four times the room) for devices prepared from now on.\n"
-    "REM Add /MEM or /RAM to serve only one of them. See C:\\BYTEADDR.SYS.\n"
+    "REM Add /MEM or /RAM to serve only one of them. See C:\\BYTEADDR.TXT.\n"
     "DEVICE=BYTEADDR.SYS\n";
 
-/* BYTEADDR.SYS is built into the cartridge and registered in the driver
- * table (src/driver.c): there is no loader for driver files yet, so what
- * CONFIG.SYS's DEVICE= line does is switch the driver on. This file is its
- * manual, so that the line has a file to name. */
+/* BYTEADDR.SYS is a real driver file on the install disk: a loadable module
+ * (mod/byteaddr.c, built by tools/v32mod, baked in as mod/modfiles.h). What
+ * CONFIG.SYS's DEVICE= line does is load it from here and switch it on.
+ * This file is its manual. */
 static char *cart_byteaddr =
     "BYTEADDR.SYS -- byte addressing for V32DOS\n"
     "\n"
@@ -482,7 +475,15 @@ static char *cart_byteaddr =
     "  - A byte-addressed card is locked while the driver is off. CONFIG.SYS\n"
     "    can still be read from it, to find the DEVICE= line.\n"
     "  - Files hold bytes (0-255). Characters above that are stored mod 256.\n"
-    "  - Sizes, FREE and DIR then count bytes, not words.\n";
+    "  - Sizes, FREE and DIR then count bytes, not words.\n"
+    "\n"
+    "THE FILE\n"
+    "  C:\\BYTEADDR.SYS is a real driver: a program module that V32DOS reads\n"
+    "  into memory, relocates and runs when DEVICE= or BYTEADDR asks for it.\n"
+    "  A bare name is looked for in the root of the boot device, then on C:\\\n"
+    "  and C:\\DOS. A byte-addressed card cannot be read before the driver is\n"
+    "  in, so keep the driver on C: (or a word-addressed volume); the card's\n"
+    "  CONFIG.SYS can still be read, and may say DEVICE=C:\\BYTEADDR.SYS.\n";
 
 static char *cart_autoexec =
     "ECHO V32DOS booted from CART: (no formatted memory card).\n"
@@ -492,7 +493,7 @@ static char *cart_autoexec =
     "TIME\n";
 
 /* the file contents: the files of the root, then the command stubs */
-static char *cart_data[DOS_CART_FILES + DOS_STUBS];
+static char *cart_data[DOS_CART_FILES + DOS_STUBS + DOS_PROGS];
 
 /* Build CART:'s directory in RAM from the baked-in tables. */
 static void dfs_mount_cart(void)
@@ -503,8 +504,9 @@ static void dfs_mount_cart(void)
     cart_data[1] = cart_helptxt;
     cart_data[2] = cart_configsys;
     cart_data[3] = cart_autoexec;
-    cart_data[4] = cart_byteaddr;
+    cart_data[4] = modfile_byteaddr;          /* a binary file */
     cart_data[5] = cart_command;
+    cart_data[6] = cart_byteaddr;
     stub_make();
 
     for (i = 0; i < DFS_ENTRIES; i++) {
@@ -517,6 +519,8 @@ static void dfs_mount_cart(void)
         scopy(dfs_dir[DOS_DEV_CART][i].path + 1, cart_names[i]);
         dfs_dir[DOS_DEV_CART][i].start = i;   /* cart_data[] index */
         dfs_dir[DOS_DEV_CART][i].size = slen(cart_data[i]);
+        if (i == 4)                         /* the module is not text */
+            dfs_dir[DOS_DEV_CART][i].size = MODFILE_BYTEADDR_SIZE;
     }
     /* the directory C:\DOS and the command stubs in it */
     n = DOS_CART_FILES;
@@ -530,6 +534,14 @@ static void dfs_mount_cart(void)
         sappend(dfs_dir[DOS_DEV_CART][n].path, stub_file[i]);
         dfs_dir[DOS_DEV_CART][n].start = DOS_CART_FILES + i;   /* cart_data[] */
         dfs_dir[DOS_DEV_CART][n].size = slen(stub_text[i]);
+        n++;
+    }
+    for (i = 0; i < DOS_PROGS; i++) {       /* ...and the program modules */
+        cart_data[DOS_CART_FILES + DOS_STUBS + i] = prog_data[i];
+        scopy(dfs_dir[DOS_DEV_CART][n].path, "\\DOS\\");
+        sappend(dfs_dir[DOS_DEV_CART][n].path, prog_file[i]);
+        dfs_dir[DOS_DEV_CART][n].start = DOS_CART_FILES + DOS_STUBS + i;
+        dfs_dir[DOS_DEV_CART][n].size = prog_size[i];
         n++;
     }
     dfs_state[DOS_DEV_CART] = DOS_ST_READY;

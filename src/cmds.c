@@ -190,11 +190,12 @@ static void cmd_dir(char *tail)
         /* a name without wildcards: a file, or a directory to list */
         n = slen(dirpath);
         if (n == 0) {
-            if (slen(comp) >= DOS_MAX_PATH) {
+            if (slen(comp) + 1 >= DOS_MAX_PATH) {
                 printf("Invalid path\n");
                 return;
             }
-            scopy(full, comp);
+            full[0] = '\\';            /* paths are kept as \A\B */
+            scopy(full + 1, comp);
         } else {
             if (n + 1 + slen(comp) >= DOS_MAX_PATH) {
                 printf("Invalid path\n");
@@ -562,7 +563,7 @@ static void cmd_format(char *tail)
         return;
     }
     if (mode == 1 && dos_driver_serving(device) == 0) {
-        printf("BYTEADDR.SYS is not loaded for %s (see C:\\BYTEADDR.SYS)\n",
+        printf("BYTEADDR.SYS is not loaded for %s (see C:\\BYTEADDR.TXT)\n",
                dfs_devname(device));
         return;
     }

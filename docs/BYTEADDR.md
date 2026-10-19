@@ -56,11 +56,26 @@ A path may precede the driver (`DEVICE=C:\BYTEADDR.SYS`); the name is what
 counts. An unknown driver prints `Bad or missing driver`, any other line
 `Unrecognized command in CONFIG.SYS`, and the boot goes on.
 
-**The driver is built into the cartridge.** `DEVICE=BYTEADDR.SYS` switches the
-built-in driver on, like a DOS with its drivers compiled in. `C:\BYTEADDR.SYS`
-on the install disk is its manual, so the line has a file to name. (The
-console could run driver code read from a file, because RAM is executable; it
-is the toolchain that has no loader yet. See *The driver table* below.)
+**The driver is a file.** `C:\BYTEADDR.SYS` on the install disk is a real driver:
+a loadable module (see [MODULES.md](MODULES.md)) that v32DOS reads into RAM,
+relocates and runs when `DEVICE=` or the `BYTEADDR` command asks for it. Its
+manual is `C:\BYTEADDR.TXT`.
+
+* A **bare** name (`DEVICE=BYTEADDR.SYS`) is looked for in the root of the boot
+  device, then on `C:\`, then in `C:\DOS`. A name with a path or device
+  (`DEVICE=C:\BYTEADDR.SYS`, `DEVICE=M:\DRIVERS\FOO.SYS`) is taken as written.
+* **A byte-addressed card cannot be read before the driver is in**, so the
+  driver must be on `C:` or on a word-addressed volume. The card's own
+  `CONFIG.SYS` *can* be read first, which is why it can name the driver that
+  unlocks it: v32DOS keeps a small **placeholder** for BYTEADDR.SYS, enough to
+  mount a version 2 volume and read its directory and bytes
+  (`src/bootrd.c`, sharing `mod/bya_read.h` with the module). When the real
+  driver registers it takes the placeholder's place, in the table and in every
+  volume that was using it.
+* The `BYTEADDR` command is `C:\DOS\BYTEADDR.COM`, a stub that says
+  `V32COM DRIVER BYTEADDR.SYS`: running it loads the driver's file if it is not
+  in memory yet, then runs the driver's command.
+* There is no unload. A driver stays until the console is reset.
 
 ## Old cards, new cards, locked cards
 
@@ -121,8 +136,10 @@ Drivers are **registered** at boot (`drv_register_all`) and **loaded** by a
 * A driver's `command` (BYTEADDR) is run from the command line by
   `dos_driver_command`.
 
-A driver loaded from a file will fill in the same struct and call
-`dos_driver_register`. Behaviour is unchanged by this refactor.
+A driver loaded from a file fills in the same struct (`mod/byteaddr.c`, `main`)
+and calls `dos_driver_register` through the API table; a registration under the
+name of a placeholder (`present` = 0) replaces it. `DEVICE=` on a name that is
+not in the table at all loads the file anyway and uses whatever it registered.
 
 ## Host tool
 
@@ -133,11 +150,13 @@ A driver loaded from a file will fill in the same struct and call
 
 | file | change |
 |------|--------|
-| `src/byteaddr.c` (new) | packed read/write with read-modify-write at the edges, the packed directory, driver switches, `BYTEADDR` command |
-| `src/config.c` (new) | `CONFIG.SYS` reader and `DEVICE=` handling |
-| `src/fs.c` | per-device mode (`dfs_bmode`, `dfs_locked`), unit-aware `dfs_read`/`dfs_write`/`dfs_total`/free space, v2 mount/format, `BYTEADDR.SYS` on the install disk, boot with a locked card |
+| `mod/byteaddr.c` (new) | the driver, a loadable module: packed write, packed directory write, switches, the `BYTEADDR` command |
+| `mod/bya_read.h` (new) | packed read and directory read, one source shared by the module and V32DOS's placeholder |
+| `src/bootrd.c` (new) | the placeholder driver entry and `dfs_driver_replaced` |
+| `src/driver.c` | the table; `present`; registration replaces a placeholder; `dos_driver_load` loads a placeholder's file |
+| `src/config.c` | `CONFIG.SYS` reader and `DEVICE=` handling, now loading driver files |
+| `src/fs.c` | per-device driver (`dfs_drv`, `dfs_locked`), unit-aware `dfs_read`/`dfs_write`/`dfs_total`/free space, v2 mount/format, `BYTEADDR.SYS` (binary) and `BYTEADDR.TXT` on the install disk, boot with a locked card |
 | `src/cmds.c` | `FORMAT /B /W`, units in `DIR`/`FREE`/`FDISK`, lock messages, `HELP` |
-| `v32dos.c` | new constants, includes, `CONFIG.SYS` run before the banner, `BYTEADDR` command |
 | `tools/v32mem.c` | version 2 support |
 
 **Also fixed:** `dfs_find_room` looped forever when an *empty* file sat at the

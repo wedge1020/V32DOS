@@ -4,3 +4,5 @@ A Vircon32 DOS for fun and profit
 See [BYTEADDR.md](BYTEADDR.md) for `DEVICE=BYTEADDR.SYS` in `CONFIG.SYS`: byte addressing, four times the room.
 
 See [COMMAND.md](COMMAND.md) for COMMAND.COM: every command is a file in `C:\DOS`, found along `PATH`.
+
+See [MODULES.md](MODULES.md) for loadable modules: drivers and programs that are code read from a file at run time (`BYTEADDR.SYS` is one), and `tools/v32mod`, which builds them.

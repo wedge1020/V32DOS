@@ -1,12 +1,21 @@
 /* ****************************************************************************
  *  driver.c -- the V32DOS driver table. Included by v32dos.c before fs.c.
  *
- *  A driver is a struct of function pointers. The storage layer (fs.c) and
- *  CONFIG.SYS (config.c) reach a driver only through it, never by name, so
- *  a driver is something that is REGISTERED, not something fs.c knows about.
- *  At present every driver is built into the cartridge and registers itself
- *  at boot (drv_register_all, below); a driver that arrives at run time
- *  fills in the same struct and calls dos_driver_register() too.
+ *  A driver is a struct of function pointers (struct dos_driver, in
+ *  mod/dosapi.h). The storage layer (fs.c) and CONFIG.SYS (config.c) reach
+ *  a driver only through it, never by name, so a driver is something that is
+ *  REGISTERED, not something fs.c knows about.
+ *
+ *  A driver gets into the table in one of two ways:
+ *    - it is a LOADABLE MODULE, a file (BYTEADDR.SYS): DEVICE= or its
+ *      command has the loader (loader.c) read it into RAM, and its main()
+ *      fills in the struct and calls dos_driver_register();
+ *    - V32DOS keeps a PLACEHOLDER for a driver it must know about before the
+ *      file can be read (bootrd.c): enough to recognize and read a volume
+ *      of that driver's format, with `present` = 0. A card can then name
+ *      the driver that unlocks it in its own CONFIG.SYS. When the real
+ *      driver registers under the same name it takes the placeholder's
+ *      place in the table, and in every volume that was using it.
  *
  *  What a driver can be, today: a STORAGE driver. It owns one on-card format
  *  (`format`, the version word of the V32DFS header) and moves file data and
@@ -17,42 +26,33 @@
 
 #define DOS_MAX_DRIVERS 8
 
-struct dos_driver {
-    char *name;         /* its file name, as on a DEVICE= line: "BYTEADDR.SYS" */
-    char *command;      /* the prompt command that talks to it, "" for none */
-    char *unit;         /* what a unit of the volume is called, for messages */
-    int   format;       /* the V32DFS version word it reads and writes */
-    int   per_word;     /* units in a word of the device */
-    int   data_start;   /* first unit of the data area */
-    int   loaded;       /* DEVICE= or its command switched it on */
-
-    /* DEVICE=name args: switch it on. 1 if done, 0 if the arguments were bad */
-    int  (*load)(char *args);
-    /* is it serving this device (MEM:, RAM:) now? */
-    int  (*serves)(int device);
-    /* file data: n units from unit `off` of the device, one per word of dst */
-    void (*read)(int device, int *dst, int off, int n);
-    void (*write)(int device, int *src, int off, int n);
-    /* the whole directory <-> dfs_dir[device] */
-    void (*read_dir)(int device);
-    void (*write_dir)(int device);
-    /* "is loaded for ..." line, for boot and for the command */
-    void (*show)(void);
-    /* the command `command`, given what follows it on the line */
-    void (*run)(char *tail);
-};
-
-/* the drivers built into the cartridge; each registers itself */
-static void bya_register(void);         /* byteaddr.c */
+/* the placeholders built into V32DOS (bootrd.c), and the loader (loader.c) */
+static void bya_register_placeholder(void);
+static int mod_load_driver(char *name);
+static void dfs_driver_replaced(struct dos_driver *old, struct dos_driver *d);
 
 static struct dos_driver *dos_drivers[DOS_MAX_DRIVERS];
 static int dos_driver_count = 0;
+static struct dos_driver *mod_last_driver;  /* what the last loaded module registered */
 
-/* Add a driver to the table. 0 when the table is full. */
+/* Add a driver to the table. A driver of the same name that is only a
+ * placeholder is replaced by it. 0 when the table is full. */
 static int dos_driver_register(struct dos_driver *d)
 {
+    int i;
+
+    for (i = 0; i < dos_driver_count; i++)
+        if (streq(dos_drivers[i]->name, d->name)) {
+            if (dos_drivers[i]->present)
+                return 0;               /* it is here already */
+            d->present = 1;
+            dfs_driver_replaced(dos_drivers[i], d);
+            dos_drivers[i] = d;
+            return 1;
+        }
     if (dos_driver_count >= DOS_MAX_DRIVERS)
         return 0;
+    d->present = 1;
     dos_drivers[dos_driver_count] = d;
     dos_driver_count++;
     return 1;
@@ -110,9 +110,20 @@ static struct dos_driver *dos_driver_serving(int device)
     return 0;
 }
 
-/* Switch a driver on (DEVICE= line or its command). 1 when it is on. */
+/* Switch a driver on (DEVICE= line or its command). A placeholder is first
+ * made real: its file is loaded (loader.c). 1 when it is on. */
 static int dos_driver_load(struct dos_driver *d, char *args)
 {
+    char name[32];
+
+    if (!d->present) {
+        scopy(name, d->name);
+        if (!mod_load_driver(name))
+            return 0;
+        d = dos_driver_find(name);
+        if (d == 0 || !d->present)
+            return 0;
+    }
     if (d->load != 0 && !d->load(args))
         return 0;
     d->loaded = 1;
@@ -144,10 +155,10 @@ static void dos_driver_show_all(void)
             dos_drivers[i]->show();
 }
 
-/* Boot: put every driver built into the cartridge in the table. They are
- * registered, not loaded: a DEVICE= line (or a driver's command) loads them. */
+/* Boot: put the placeholders in the table. The drivers themselves are
+ * files: a DEVICE= line (or a driver's command) loads them. */
 static void drv_register_all(void)
 {
     dos_driver_count = 0;
-    bya_register();
+    bya_register_placeholder();
 }
