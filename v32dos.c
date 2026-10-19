@@ -62,7 +62,7 @@
 
 /* ---- configuration ------------------------------------------------------ */
 
-#define DOS_VERSION        "1.1"
+#define DOS_VERSION        "2026.10.19"
 #define DOS_KBD_PORT       2       /* default v32kbd gamepad port (0-3) */
 #define DOS_KBD_QUEUE      64      /* queued key events */
 #define DOS_LINE_MAX       96      /* longest command line */

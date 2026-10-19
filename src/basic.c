@@ -3188,9 +3188,9 @@ static int bas_st_locate(int *tp)
 static int bas_st_swap(int *tp)
 {
     struct basic_var *v1, *v2;
-    struct bas_val t1, t2;
-    int h1, h2, i1, i2, f;
-    char *s;
+    int h1, h2, i1, i2, p1, p2;
+    float f1, f2;
+    char *s, **ta, **tb;
 
     (*tp)++;
     if (!bas_lvalue(tp, &v1, &h1, &i1))
@@ -3203,34 +3203,40 @@ static int bas_st_swap(int *tp)
         bas_error("Type mismatch");
         return BR_ERR;
     }
-    if (!h1 && !h2) {
-        if (v1->type == BT_STR) {
-            s = v1->s;
-            v1->s = v2->s;
-            v2->s = s;
-        } else {
-            f = (int)v1->f;
-            v1->f = v2->f;
-            v2->f = f;
-        }
+    p1 = 0;
+    if (h1) {
+        p1 = bas_idx(v1, i1);
+        if (p1 < 0)
+            return BR_ERR;
+    }
+    p2 = 0;
+    if (h2) {
+        p2 = bas_idx(v2, i2);
+        if (p2 < 0)
+            return BR_ERR;
+    }
+    if (v1->type == BT_STR) {
+        /* strings: swap the pointers themselves; each slot owns its
+         * string, so nothing is copied and nothing is freed while
+         * another value still points into it */
+        ta = h1 ? &v1->sa[p1] : &v1->s;
+        tb = h2 ? &v2->sa[p2] : &v2->s;
+        s = *ta;
+        *ta = *tb;
+        *tb = s;
         return BR_CONT;
     }
-    /* array elements: read both, write both back */
-    bas_read(v1, h1, i1, &t1);
-    bas_read(v2, h2, i2, &t2);
-    if (v1->type == BT_STR) {
-        s = t1.s;
-        t1.s = t2.s;
-        t2.s = s;
-    } else {
-        f = (int)t1.f;
-        t1.f = t2.f;
-        t2.f = f;
-    }
-    bas_assign(v1, h1, i1, &t2);
-    bas_assign(v2, h2, i2, &t1);
-    if (bas_errmsg)
-        return BR_ERR;
+    /* numbers: swap the stored values (as float, never truncated) */
+    f1 = h1 ? v1->fa[p1] : v1->f;
+    f2 = h2 ? v2->fa[p2] : v2->f;
+    if (h1)
+        v1->fa[p1] = (v1->type == BT_INT) ? bas_round(f2) : f2;
+    else
+        v1->f = (v1->type == BT_INT) ? bas_round(f2) : f2;
+    if (h2)
+        v2->fa[p2] = (v2->type == BT_INT) ? bas_round(f1) : f1;
+    else
+        v2->f = (v2->type == BT_INT) ? bas_round(f1) : f1;
     return BR_CONT;
 }
 
