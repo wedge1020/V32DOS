@@ -23,6 +23,7 @@
  * ****************************************************************************/
 
 static char cfg_buf[CFG_MAX + 1];
+static char dos_shell_path[DOS_LINE_MAX];   /* SHELL=, or "" for COMMAND.COM */
 
 /* CONFIG.SYS of the boot device into cfg_buf. Returns its length, -1 when
  * there is none. */
@@ -158,6 +159,19 @@ static void run_config(void)
             if (line[i] == '=') {
                 if (cfg_device(line + i + 1, defdev))
                     loaded = 1;
+                continue;
+            }
+        }
+        k = cfg_keyword(line + i, "SHELL");
+        if (k >= 0) {
+            i += k;
+            while (line[i] == ' ' || line[i] == '\t')
+                i++;
+            if (line[i] == '=') {
+                i++;
+                while (line[i] == ' ' || line[i] == '\t')
+                    i++;
+                scopy(dos_shell_path, line + i);
                 continue;
             }
         }

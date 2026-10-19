@@ -30,8 +30,11 @@
  *  its DEVICE=BYTEADDR.SYS line switches on byte addressing (src/byteaddr.c):
  *  MEM: and RAM: volumes prepared from then on store four bytes to a word.
  *
+ *  The prompt is COMMAND.COM (src/shell.c). Every command but CD, PATH
+ *  and EXIT is a file in C:\DOS (src/cmdtab.c) found along PATH.
+ *
  *  Commands: CLS DIR CD MD RD TYPE EDIT BASIC COPY DEL REN FREE FORMAT
- *            FDISK BYTEADDR DATE TIME ECHO KBD VER HELP EXIT (the up arrow
+ *            FDISK BYTEADDR DATE TIME ECHO KBD VER HELP PATH EXIT (the up arrow
  *            recalls command history; a device name typed alone
  *            switches devices; BASIC runs a .BAS program).
  *
@@ -260,6 +263,7 @@ static int wild_match(char *pat, char *name)
 
 #include "src/io.c"      /* the v32kbd keyboard and the OSK fallback */
 #include "src/driver.c"  /* the driver table: storage drivers register here */
+#include "src/cmdtab.c"  /* C:\DOS\*.COM: one file for each command */
 #include "src/fs.c"      /* the devices, directories, files */
 #include "src/byteaddr.c" /* BYTEADDR.SYS: four bytes to a word on MEM: and RAM: */
 #include "src/config.c"  /* CONFIG.SYS: read at boot, loads the drivers */
@@ -268,6 +272,7 @@ static int wild_match(char *pat, char *name)
 #include "src/snd.c"     /* PLAY, SOUND, BEEP: the square-wave tone player */
 #include "src/basic.c"   /* the BASIC interpreter */
 #include "src/cmds.c"    /* the commands */
+#include "src/shell.c"   /* COMMAND.COM: finds and runs the command files */
 
 /* ---- command line reading, with history ---------------------------------- */
 
@@ -367,142 +372,23 @@ static void dos_print_prompt(void)
     v32term_puts(">");
 }
 
-/* ---- the command dispatcher ---------------------------------------------- */
-
-static void execute_line(char *line)
-{
-    char cmd[32];
-    char tail[DOS_LINE_MAX];
-    int i, j;
-
-    i = 0;
-    while (line[i] == ' ' || line[i] == '\t')
-        i++;
-    if (line[i] == '\0')
-        return;
-    j = 0;
-    while (line[i] != '\0' && line[i] != ' ' && line[i] != '\t' && j < 31) {
-        cmd[j] = upch(line[i]);
-        j++;
-        i++;
-    }
-    cmd[j] = '\0';
-    while (line[i] == ' ' || line[i] == '\t')
-        i++;
-    j = 0;
-    while (line[i] != '\0' && j < DOS_LINE_MAX - 1) {
-        tail[j] = line[i];
-        j++;
-        i++;
-    }
-    tail[j] = '\0';
-
-    if (streq(cmd, "HELP") || streq(cmd, "?"))
-        cmd_help();
-    else if (streq(cmd, "CLS"))
-        cmd_cls();
-    else if (streq(cmd, "DIR"))
-        cmd_dir(tail);
-    else if (streq(cmd, "CD") || streq(cmd, "CHDIR"))
-        cmd_cd(tail);
-    else if (streq(cmd, "MD") || streq(cmd, "MKDIR"))
-        cmd_md(tail);
-    else if (streq(cmd, "RD") || streq(cmd, "RMDIR"))
-        cmd_rd(tail);
-    else if (streq(cmd, "TYPE"))
-        cmd_type(tail);
-    else if (streq(cmd, "COPY"))
-        cmd_copy(tail);
-    else if (streq(cmd, "DEL") || streq(cmd, "ERASE"))
-        cmd_del(tail);
-    else if (streq(cmd, "REN"))
-        cmd_ren(tail);
-    else if (streq(cmd, "EDIT"))
-        cmd_edit(tail);
-    else if (streq(cmd, "FREE"))
-        cmd_free();
-    else if (streq(cmd, "FORMAT"))
-        cmd_format(tail);
-    else if (streq(cmd, "FDISK"))
-        cmd_fdisk();
-    else if (streq(cmd, "DATE"))
-        cmd_date();
-    else if (streq(cmd, "TIME"))
-        cmd_time();
-    else if (streq(cmd, "VER"))
-        cmd_ver();
-    else if (streq(cmd, "ECHO"))
-        cmd_echo(tail);
-    else if (streq(cmd, "KBD"))
-        cmd_kbd(tail);
-    else if (dos_driver_command(cmd, tail)) {
-        /* a driver's own command (BYTEADDR): done */
-    }
-    else if (streq(cmd, "BASIC"))
-        cmd_basic(tail);
-    else if (tail[0] == '\0' && cmd[0] != '\0' &&
-             cmd[slen(cmd) - 1] == ':') {
-        /* a bare device name (MEM:, C:, CART:...) switches devices */
-        if (dos_setcwd(cmd) < 0)
-            dos_print_error();
-    } else if (streq(cmd, "EXIT")) {
-        printf("Leaving V32DOS...\n");
-        v32term_flush();
-        exit(0);
-    } else
-        printf("Bad command or file name\n");
-}
-
-/* An AUTOEXEC.BAT in the boot device's root is run at boot, its lines
- * echoed and executed as if typed. */
+/* AUTOEXEC.BAT in the root of the boot device is run at boot by the
+ * shell (src/shell.c), its lines echoed and executed as if typed. */
 static void run_autoexec(void)
 {
     char path[DOS_MAX_PATH + 16];
-    char line[DOS_LINE_MAX];
-    int h, c, i = 0;
 
     scopy(path, dfs_devname(dos_boot_dev));
     sappend(path, "\\AUTOEXEC.BAT");
-    h = dos_fopen(path, 0);
-    if (h < 0)
-        return;
-    for (;;) {
-        c = dos_fgetc(h);
-        if (c < 0) {
-            line[i] = '\0';
-            if (i > 0) {
-                v32term_puts(line);
-                v32term_putc('\n');
-                v32term_flush();
-                execute_line(line);
-            }
-            break;
-        }
-        c &= 255;
-        if (c == 13)
-            continue;
-        if (c == 10) {
-            line[i] = '\0';
-            if (i > 0) {
-                v32term_puts(line);
-                v32term_putc('\n');
-                v32term_flush();
-                execute_line(line);
-            }
-            i = 0;
-        } else if (i < DOS_LINE_MAX - 1) {
-            line[i] = c;
-            i++;
-        }
-    }
-    dos_fclose(h);
+    if (sh_exists(path))
+        run_batch(path);
 }
 
 static void dos_banner(void)
 {
     printf("\nV32DOS Version %s\n", DOS_VERSION);
     printf("A DOS for the Vircon32 fantasy console\n");
-    run_config();                    /* CONFIG.SYS: drivers, default device */
+    run_config();                    /* CONFIG.SYS: drivers, shell, default device */
     printf("Boot device: %s\n\n", dfs_devname(dos_boot_dev));
     fdisk_status(DOS_DEV_MEM);
     fdisk_status(DOS_DEV_RAM);
@@ -513,6 +399,7 @@ static void dos_banner(void)
         printf("Keyboard: v32kbd device on gamepad port %d\n", kbd_port);
     else
         printf("No v32io keyboard: the gamepad on-screen keyboard will be used\n");
+    sh_load_shell();                 /* COMMAND.COM */
     printf("\n");
     if (dfs_locked[DOS_DEV_MEM]) {
         printf("MEM: is %s-addressed: put DEVICE=%s in\n",
@@ -532,6 +419,7 @@ void main(void)
     v32term_init();
     kbd_reset(DOS_KBD_PORT);
     drv_register_all();              /* the drivers built into the cartridge */
+    sh_register();                   /* the built-in commands, PATH */
     dfs_init();                      /* RAM:, CART:, MEM:, boot device */
 
     dos_banner();

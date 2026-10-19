@@ -357,15 +357,20 @@ static void dfs_format(int device)
 
 /* ---- the cartridge: the install disk, baked into the ROM ----------------- */
 
-#define DOS_CART_FILES 5
+#define DOS_CART_FILES 6               /* the files in the root */
 
 static char *cart_names[DOS_CART_FILES] = {
     "README.TXT",
     "HELP.TXT",
     "CONFIG.SYS",
     "AUTOEXEC.BAT",
-    "BYTEADDR.SYS"
+    "BYTEADDR.SYS",
+    "COMMAND.COM"
 };
+
+/* ...and C:\DOS\*.COM, one command each (cmdtab.c) */
+static char *cart_command =
+    "V32COM SHELL\n";
 
 static char *cart_readme =
     "V32DOS 1.1 -- a DOS for the Vircon32 fantasy console\n"
@@ -395,6 +400,14 @@ static char *cart_readme =
     "Without a formatted card in the slot V32DOS boots from CART:\n"
     "and runs the AUTOEXEC.BAT found here.\n"
     "\n"
+    "COMMANDS ARE FILES\n"
+    "  C:\\COMMAND.COM is the command interpreter, and each command is a\n"
+    "  small file in C:\\DOS (DIR C:\\DOS). Typing a name looks for NAME.COM\n"
+    "  and then NAME.BAT in the current directory, then along PATH (see\n"
+    "  PATH; the default is M:\\DOS;C:\\DOS). A file of your own on the card\n"
+    "  in M:\\DOS comes before the one here, and CONFIG.SYS can name another\n"
+    "  interpreter with SHELL=.\n"
+    "\n"
     "Type HELP for the command list.\n";
 
 static char *cart_helptxt =
@@ -419,8 +432,10 @@ static char *cart_helptxt =
     "ECHO    Print text\n"
     "KBD     Show or set the keyboard's gamepad port\n"
     "VER     Show the V32DOS version\n"
+    "PATH    Show or set the directories searched for commands\n"
     "EXIT    Restart the cartridge\n"
     "\n"
+    "Every command but CD, PATH and EXIT is a file in C:\\DOS (DIR C:\\DOS).\n"
     "A device name typed alone switches devices.\n"
     "The up arrow recalls the previous command.\n";
 
@@ -430,6 +445,8 @@ static char *cart_configsys =
     "REM\n"
     "REM DEVICE=<device>: names the default device after boot:\n"
     "DEVICE=MEM:\n"
+    "REM\n"
+    "REM SHELL=<file> names the command interpreter (default COMMAND.COM).\n"
     "REM\n"
     "REM DEVICE=BYTEADDR.SYS turns on byte addressing (four bytes to a\n"
     "REM word, four times the room) for devices prepared from now on.\n"
@@ -474,18 +491,21 @@ static char *cart_autoexec =
     "DATE\n"
     "TIME\n";
 
-static char *cart_data[DOS_CART_FILES] = {
-    cart_readme,
-    cart_helptxt,
-    cart_configsys,
-    cart_autoexec,
-    cart_byteaddr
-};
+/* the file contents: the files of the root, then the command stubs */
+static char *cart_data[DOS_CART_FILES + DOS_STUBS];
 
-/* Build CART:'s directory in RAM from the baked-in table. */
+/* Build CART:'s directory in RAM from the baked-in tables. */
 static void dfs_mount_cart(void)
 {
-    int i;
+    int i, n;
+
+    cart_data[0] = cart_readme;
+    cart_data[1] = cart_helptxt;
+    cart_data[2] = cart_configsys;
+    cart_data[3] = cart_autoexec;
+    cart_data[4] = cart_byteaddr;
+    cart_data[5] = cart_command;
+    stub_make();
 
     for (i = 0; i < DFS_ENTRIES; i++) {
         dfs_dir[DOS_DEV_CART][i].path[0] = '\0';
@@ -497,6 +517,20 @@ static void dfs_mount_cart(void)
         scopy(dfs_dir[DOS_DEV_CART][i].path + 1, cart_names[i]);
         dfs_dir[DOS_DEV_CART][i].start = i;   /* cart_data[] index */
         dfs_dir[DOS_DEV_CART][i].size = slen(cart_data[i]);
+    }
+    /* the directory C:\DOS and the command stubs in it */
+    n = DOS_CART_FILES;
+    scopy(dfs_dir[DOS_DEV_CART][n].path, "\\DOS");
+    dfs_dir[DOS_DEV_CART][n].start = 0;
+    dfs_dir[DOS_DEV_CART][n].size = -1;
+    n++;
+    for (i = 0; i < DOS_STUBS; i++) {
+        cart_data[DOS_CART_FILES + i] = stub_text[i];
+        scopy(dfs_dir[DOS_DEV_CART][n].path, "\\DOS\\");
+        sappend(dfs_dir[DOS_DEV_CART][n].path, stub_file[i]);
+        dfs_dir[DOS_DEV_CART][n].start = DOS_CART_FILES + i;   /* cart_data[] */
+        dfs_dir[DOS_DEV_CART][n].size = slen(stub_text[i]);
+        n++;
     }
     dfs_state[DOS_DEV_CART] = DOS_ST_READY;
 }

@@ -4,7 +4,8 @@
  *  Everything the user can type except EDIT (in v32dos-edit.c) and
  *  BASIC (in v32dos-basic.c): DIR CD MD
  *  RD TYPE COPY DEL REN FREE FORMAT FDISK CLS DATE TIME ECHO KBD VER HELP
- *  (BYTEADDR is in v32dos-byteaddr.c),
+ *  (BYTEADDR is in v32dos-byteaddr.c). The shell (shell.c) runs them as
+ *  files, C:\\DOS\\*.COM, whose stubs name these functions (cmdtab.c),
  *  working on the devices MEM: (memory card), R: (RAM disk) and C: (the
  *  read-only install disk in the cartridge) through the file layer of
  *  v32dos-fs.c. BIOS: is recognized but not mounted.
@@ -27,31 +28,17 @@ static void dos_print_error(void)
  * parts come out upper case, like the directory entries are stored. */
 static void dos_split_wild(char *tail, char *dirpart, char *comp)
 {
-    int i, j, colon, slash;
+    int i, j, sep;
 
-    colon = -1;
-    slash = -1;
-    for (i = 0; tail[i] != '\0'; i++) {
-        if (tail[i] == ':')
-            colon = i;
-        if ((tail[i] == '\\' || tail[i] == '/') && slash < 0)
-            slash = i;
-    }
-    i = 0;
-    if (colon >= 0 && (slash < 0 || colon < slash)) {
-        /* a device prefix stays with the dir part */
-        for (i = 0; i <= colon; i++)
-            dirpart[i] = upch(tail[i]);
-        dirpart[i] = '\0';
-        i = colon + 1;
-    } else if (slash >= 0) {
-        for (i = 0; i <= slash; i++)
-            dirpart[i] = upch(tail[i]);
-        dirpart[i] = '\0';
-        i = slash + 1;
-    } else {
-        dirpart[0] = '\0';
-    }
+    /* the last ':' '\' or '/' ends the directory part */
+    sep = -1;
+    for (i = 0; tail[i] != '\0'; i++)
+        if (tail[i] == ':' || tail[i] == '\\' || tail[i] == '/')
+            sep = i;
+    for (i = 0; i <= sep; i++)
+        dirpart[i] = upch(tail[i]);
+    dirpart[i] = '\0';
+    i = sep + 1;
     j = 0;
     while (tail[i] != '\0' && j < DOS_LINE_MAX - 1) {
         comp[j] = upch(tail[i]);
@@ -786,7 +773,9 @@ static void cmd_help(void)
     printf("  ECHO    Print text\n");
     printf("  KBD     Show or set the keyboard's gamepad port\n");
     printf("  VER     Show the V32DOS version\n");
+    printf("  PATH    Show or set where commands are looked for\n");
     printf("  EXIT    Restart the cartridge\n");
+    printf("\nEach command is a file: DIR C:\\DOS lists them.\n");
     printf("\nDevices:\n");
     printf("  M:   MEM/CARD:   the memory card, kept between sessions\n");
     printf("  R:   RAM:        the RAM disk, emptied at power off\n");

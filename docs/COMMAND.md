@@ -1,0 +1,80 @@
+# COMMAND.COM — commands are files
+
+The V32DOS prompt is a command interpreter, `C:\COMMAND.COM`, and every
+command except three is a **file** you can list, copy and replace. `DIR C:\DOS`:
+
+```
+HELP.COM   CLS.COM    DIR.COM    MD.COM     MKDIR.COM  RD.COM     RMDIR.COM
+TYPE.COM   COPY.COM   DEL.COM    ERASE.COM  REN.COM    EDIT.COM   FREE.COM
+FORMAT.COM FDISK.COM  BYTEADDR.COM  DATE.COM  TIME.COM  ECHO.COM  KBD.COM
+VER.COM    BASIC.COM
+```
+
+Only `CD`, `PATH`, `EXIT` and a bare device name (`M:`) are **internal**: they
+change the shell's own state, so they have no file.
+
+## How a line is run
+
+1. An internal command runs.
+2. Otherwise the first word is a file. `NAME.COM`, then `NAME.BAT`, is looked
+   for in the current directory, then in each directory of `PATH`, and last of
+   all in `C:\DOS` (so a `PATH` set to nothing cannot lose every command).
+   A word with a path or drive (`M:\TOOLS\ZAP`) is looked for only there; one
+   with an extension (`HI.BAT`) only as written.
+3. A `.BAT` file runs line by line (nesting is limited to 4).
+   A `.COM` file is read for its **first line**:
+
+```
+V32COM BUILTIN DIR       run the command built into the cartridge named DIR
+V32COM SHELL             this file is a command interpreter (COMMAND.COM)
+```
+
+Any other `V32COM` kind prints `program type ... is not supported`; a file
+without the `V32COM` word prints `... is not a V32DOS program`. The `.COM`
+files of `C:\DOS` are the `BUILTIN` kind: the code is still in the cartridge,
+the file says which of it to run. That is what makes the next step possible —
+the same first line will name code read from the file — without changing how
+the shell finds things.
+
+## PATH
+
+`PATH` shows it, `PATH a;b` (or `PATH=a;b`) sets it, `PATH ;` clears it.
+Default: `M:\DOS;C:\DOS`, the memory card first, so a file of yours there wins.
+
+```
+MD M:\DOS
+COPY C:\DOS\DIR.COM M:\DOS\LS.COM        LS now does what DIR does
+EDIT M:\DOS\LL.BAT                       a batch file as a command
+```
+
+## Replacing, aliasing, hiding
+
+* A stub that says `V32COM BUILTIN DEL` is `DEL`, whatever it is called:
+  `ERASE.COM` is exactly that.
+* A file in `M:\DOS` with the name of a command is found first, and
+  replaces it. Deleting it brings the cartridge's back.
+* Commands on `C:` cannot be deleted; `PATH` can leave them out of the search
+  (except for the last-resort `C:\DOS`).
+
+## Startup
+
+After `CONFIG.SYS` is read the shell is found and checked: `SHELL=<file>` if
+`CONFIG.SYS` has one, else `COMMAND.COM` in the root of the boot device, else
+`C:\COMMAND.COM`. It must begin with `V32COM SHELL`. If a `SHELL=` file is bad,
+`Bad or missing Command Interpreter: <file>` is printed and `C:\COMMAND.COM`
+is used. Should even that be missing, the built-in commands are called
+directly and the prompt still works. Then `AUTOEXEC.BAT` runs.
+
+## In the source
+
+| file | what |
+|------|------|
+| `src/cmdtab.c` (new) | the `C:\DOS` file table; the stub text is generated at boot |
+| `src/shell.c` (new) | built-in command table, `PATH`, file search, `.BAT`/`.COM` execution, shell check; `execute_line` moved here |
+| `src/fs.c` | `C:` gets `\COMMAND.COM`, the directory `\DOS` and its stubs |
+| `src/config.c` | `SHELL=` |
+| `v32dos.c` | calls `sh_register` and `sh_load_shell`; `run_autoexec` is a short wrapper over `run_batch` |
+
+**Also fixed:** `DIR`/`DEL` with a wildcard behind a path split the argument at the
+*first* separator, so `DEL M:\TMP\*.BAK` looked for `\TMP\*.BAK` in the root and
+`DIR C:\` failed. It now splits at the last one, as its comment always said.
