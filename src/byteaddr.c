@@ -26,10 +26,14 @@
  *  of V32DOS can recognize a card as its own, and tell a version 2 card from
  *  a version 1 card, without this driver.
  *
- *  THE DRIVER. The Vircon32 cannot load code at run time, so BYTEADDR.SYS is
- *  built into the cartridge, and what its DEVICE= line in CONFIG.SYS does is
- *  switch it on (like a DOS whose drivers are all built in). Switched on,
- *  for the devices it serves (MEM:, RAM:, or both):
+ *  THE DRIVER. BYTEADDR.SYS is built into the cartridge and registered in
+ *  the driver table (driver.c) at boot; what its DEVICE= line in CONFIG.SYS
+ *  does is switch it on (like a DOS whose drivers are all built in). The
+ *  console could run driver code loaded from a file, since RAM is
+ *  executable, but the toolchain has no loader yet. fs.c, config.c and the
+ *  BYTEADDR command reach this file only through the table's struct of
+ *  function pointers (bya_register, at the end). Switched on, for the
+ *  devices it serves (MEM:, RAM:, or both):
  *
  *    - FDISK, FORMAT, and the preparation of a blank card make version 2
  *      volumes (FORMAT /W still makes a version 1 volume),
@@ -51,14 +55,15 @@
 
 #define BYA_CHUNK 128                   /* words moved at a time */
 
-static int bya_loaded = 0;              /* BYTEADDR.SYS is on */
+static struct dos_driver bya_driver;    /* its entry in the driver table
+                                           (driver.c); .loaded: it is on */
 static int bya_on[DOS_DEVICES];         /* ...for this device */
 static int bya_wbuf[BYA_CHUNK + 1];     /* a chunk of raw words; +1 is a guard */
 
 /* does the driver serve this device? */
 static int bya_active(int device)
 {
-    return bya_loaded && bya_on[device];
+    return bya_driver.loaded && bya_on[device];
 }
 
 /* ---- bytes <-> words ------------------------------------------------------- */
@@ -246,7 +251,6 @@ static int bya_load(char *args)
         printf("BYTEADDR.SYS: invalid switch: %s\n", args);
         return 0;
     }
-    bya_loaded = 1;
     if (mem)
         bya_on[DOS_DEV_MEM] = 1;
     if (ram)
@@ -257,7 +261,7 @@ static int bya_load(char *args)
 /* which devices are served, for messages */
 static void bya_show(void)
 {
-    if (!bya_loaded) {
+    if (!bya_driver.loaded) {
         printf("BYTEADDR.SYS is not loaded.\n");
         return;
     }
@@ -291,7 +295,7 @@ static void cmd_byteaddr(char *tail)
             printf("Usage: BYTEADDR [ON [/MEM] [/RAM]]\n");
             return;
         }
-        if (!bya_load(tail + i))
+        if (!dos_driver_load(&bya_driver, tail + i))
             return;
         dfs_driver_changed(0);
     }
@@ -302,4 +306,29 @@ static void cmd_byteaddr(char *tail)
                    dfs_unit(device),
                    dfs_locked[device] ? " (locked: driver not loaded)" : "");
     }
+}
+
+/* ---- the driver table entry ---------------------------------------------------- */
+
+/* Fill in BYTEADDR.SYS's entry and put it in the table (drv_register_all).
+ * Function pointers are set here, at run time, the way a driver loaded from
+ * a file would set them. */
+static void bya_register(void)
+{
+    bya_driver.name = "BYTEADDR.SYS";
+    bya_driver.command = "BYTEADDR";
+    bya_driver.unit = "byte";
+    bya_driver.format = DFS_VERSION_BYTE;
+    bya_driver.per_word = 4;
+    bya_driver.data_start = DFS_BDATA_START * 4;
+    bya_driver.loaded = 0;
+    bya_driver.load = bya_load;
+    bya_driver.serves = bya_active;
+    bya_driver.read = bya_read;
+    bya_driver.write = bya_write;
+    bya_driver.read_dir = bya_read_dir;
+    bya_driver.write_dir = bya_write_dir;
+    bya_driver.show = bya_show;
+    bya_driver.run = cmd_byteaddr;
+    dos_driver_register(&bya_driver);
 }

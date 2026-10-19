@@ -259,6 +259,7 @@ static int wild_match(char *pat, char *name)
 /* ---- the rest of V32DOS, in one translation unit -------------------------- */
 
 #include "src/io.c"      /* the v32kbd keyboard and the OSK fallback */
+#include "src/driver.c"  /* the driver table: storage drivers register here */
 #include "src/fs.c"      /* the devices, directories, files */
 #include "src/byteaddr.c" /* BYTEADDR.SYS: four bytes to a word on MEM: and RAM: */
 #include "src/config.c"  /* CONFIG.SYS: read at boot, loads the drivers */
@@ -434,8 +435,9 @@ static void execute_line(char *line)
         cmd_echo(tail);
     else if (streq(cmd, "KBD"))
         cmd_kbd(tail);
-    else if (streq(cmd, "BYTEADDR"))
-        cmd_byteaddr(tail);
+    else if (dos_driver_command(cmd, tail)) {
+        /* a driver's own command (BYTEADDR): done */
+    }
     else if (streq(cmd, "BASIC"))
         cmd_basic(tail);
     else if (tail[0] == '\0' && cmd[0] != '\0' &&
@@ -513,8 +515,10 @@ static void dos_banner(void)
         printf("No v32io keyboard: the gamepad on-screen keyboard will be used\n");
     printf("\n");
     if (dfs_locked[DOS_DEV_MEM]) {
-        printf("MEM: is byte-addressed: put DEVICE=BYTEADDR.SYS in\n");
-        printf("CONFIG.SYS, or type BYTEADDR ON, to use it.\n\n");
+        printf("MEM: is %s-addressed: put DEVICE=%s in\n",
+               dfs_drv[DOS_DEV_MEM]->unit, dfs_drv[DOS_DEV_MEM]->name);
+        printf("CONFIG.SYS, or type %s ON, to use it.\n\n",
+               dfs_drv[DOS_DEV_MEM]->command);
     }
     run_autoexec();
 }
@@ -527,6 +531,7 @@ void main(void)
     v32term_key_source = v32dos_getkey;
     v32term_init();
     kbd_reset(DOS_KBD_PORT);
+    drv_register_all();              /* the drivers built into the cartridge */
     dfs_init();                      /* RAM:, CART:, MEM:, boot device */
 
     dos_banner();

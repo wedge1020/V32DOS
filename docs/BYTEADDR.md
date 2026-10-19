@@ -56,10 +56,11 @@ A path may precede the driver (`DEVICE=C:\BYTEADDR.SYS`); the name is what
 counts. An unknown driver prints `Bad or missing driver`, any other line
 `Unrecognized command in CONFIG.SYS`, and the boot goes on.
 
-**The driver is built into the cartridge.** A Vircon32 cannot load code at run
-time, so `DEVICE=BYTEADDR.SYS` switches the built-in driver on, like a DOS
-with its drivers compiled in. `C:\BYTEADDR.SYS` on the install disk is its
-manual, so the line has a file to name.
+**The driver is built into the cartridge.** `DEVICE=BYTEADDR.SYS` switches the
+built-in driver on, like a DOS with its drivers compiled in. `C:\BYTEADDR.SYS`
+on the install disk is its manual, so the line has a file to name. (The
+console could run driver code read from a file, because RAM is executable; it
+is the toolchain that has no loader yet. See *The driver table* below.)
 
 ## Old cards, new cards, locked cards
 
@@ -101,6 +102,27 @@ words 24..3479 192 directory entries of 18 words:
 from byte 13,920 (word 3,480): file data, each file one contiguous run of bytes
                (byte n lives in word n/4 at bits 8*(n%4)); first fit; no alignment
 ```
+
+## The driver table
+
+fs.c, config.c and the prompt no longer name BYTEADDR. A driver is a
+`struct dos_driver` (`src/driver.c`): its file name, its prompt command, its
+on-card `format` word, `per_word`/`data_start`/`unit`, and function pointers
+`load`, `serves`, `read`, `write`, `read_dir`, `write_dir`, `show`, `run`.
+Drivers are **registered** at boot (`drv_register_all`) and **loaded** by a
+`DEVICE=` line or their command. Then:
+
+* `DEVICE=NAME` finds the driver by file name (path and `.SYS` optional) and
+  calls `load`; an unknown name is still `Bad or missing driver`.
+* A volume's header version picks its driver, if any (`dos_driver_for_format`);
+  with that driver not loaded the volume is locked, as before.
+* `FORMAT`, `FDISK` and blank-card preparation use the loaded driver that
+  `serves` the device (`dos_driver_serving`).
+* A driver's `command` (BYTEADDR) is run from the command line by
+  `dos_driver_command`.
+
+A driver loaded from a file will fill in the same struct and call
+`dos_driver_register`. Behaviour is unchanged by this refactor.
 
 ## Host tool
 

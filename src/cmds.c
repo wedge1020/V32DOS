@@ -133,8 +133,9 @@ static int dos_drive_usable(int device)
         return 0;
     }
     if (dfs_state[device] == DOS_ST_FOREIGN && dfs_locked[device]) {
-        printf("%s is byte-addressed: BYTEADDR.SYS is not loaded\n",
-               dfs_devname(device));
+        printf("%s is %s-addressed: %s is not loaded\n",
+               dfs_devname(device), dfs_drv[device]->unit,
+               dfs_drv[device]->name);
         return 0;
     }
     if (dfs_state[device] == DOS_ST_FOREIGN) {
@@ -573,7 +574,7 @@ static void cmd_format(char *tail)
         printf("No memory card in %s\n", dfs_devname(device));
         return;
     }
-    if (mode == 1 && !bya_active(device)) {
+    if (mode == 1 && dos_driver_serving(device) == 0) {
         printf("BYTEADDR.SYS is not loaded for %s (see C:\\BYTEADDR.SYS)\n",
                dfs_devname(device));
         return;
@@ -630,7 +631,8 @@ static void fdisk_status(int device)
     else if (dfs_state[device] == DOS_ST_BLANK)
         printf("%s blank card (prepare it here)\n", disp);
     else if (dfs_locked[device])
-        printf("%s byte-addressed card (needs BYTEADDR.SYS)\n", disp);
+        printf("%s %s-addressed card (needs %s)\n", disp,
+               dfs_drv[device]->unit, dfs_drv[device]->name);
     else
         printf("%s another program's card\n", disp);
 }

@@ -83,6 +83,7 @@ static int cfg_device(char *val, char *defdev)
 {
     char name[DOS_LINE_MAX];
     int i = 0, j = 0, k, base;
+    struct dos_driver *d;
 
     while (val[i] == ' ' || val[i] == '\t')
         i++;
@@ -109,8 +110,9 @@ static int cfg_device(char *val, char *defdev)
         if (name[k] == '\\' || name[k] == '/' || name[k] == ':')
             base = k + 1;
     }
-    if (streq(name + base, "BYTEADDR.SYS") || streq(name + base, "BYTEADDR"))
-        return bya_load(val + i);
+    d = dos_driver_find(name + base);
+    if (d != 0)
+        return dos_driver_load(d, val + i);
     printf("Bad or missing driver: %s\n", name);
     return 0;
 }
@@ -163,7 +165,7 @@ static void run_config(void)
     }
     if (loaded) {
         dfs_driver_changed(1);
-        bya_show();
+        dos_driver_show_all();
     }
     if (defdev[0] != '\0') {
         i = dos_parse_path(line, &k, defdev);
