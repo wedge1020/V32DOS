@@ -112,6 +112,17 @@ On the install disk a module is a binary file (`DIR` shows its size in bytes or
 words like any file). Every byte is a plain 0–255 character, so a module
 survives any volume, byte- or word-addressed.
 
+**How a module is baked into the cartridge.** `-c` writes each module as a
+string literal of printable characters, five to every 32-bit word (base 85, like
+Ascii85; the alphabet is the characters 35–121 without `?` and `\`). A plain
+string literal is the one thing the Vircon32 compiler keeps as ROM *data*: a
+`char name[] = {...}` initializer becomes code (six words or so per element, run
+at every start and held in RAM), and a literal with a control character in it is
+turned into one as well. Packed, the thirteen modules cost about 37,500 words of
+ROM and no RAM; as arrays they cost about 180,000. `DIR` lists the module at its
+real size; opening it (`cart_decode` in `src/fs.c`) unpacks it into a block of
+memory that is freed at close, so a program is unpacked, run and dropped.
+
 ## How it works
 
 **Vircon32 code addresses are absolute** (`0x20000000 + word`; globals are RAM

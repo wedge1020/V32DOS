@@ -494,6 +494,42 @@ static char *cart_autoexec =
 
 /* the file contents: the files of the root, then the command stubs */
 static char *cart_data[DOS_CART_FILES + DOS_STUBS + DOS_PROGS];
+/* 1: cart_data[i] is a binary file packed as printable characters (a module,
+ * from mod/modfiles.h: five characters to a 32-bit word, base 85), which
+ * cart_decode unpacks when the file is opened */
+static int cart_packed[DOS_CART_FILES + DOS_STUBS + DOS_PROGS];
+
+/* The bytes of a packed file, one per word, in a malloc'd block of `size`
+ * words; NULL when memory is short. The alphabet is the characters 35..121
+ * except '?' and '\' (see tools/v32mod.c); a word is its 5 digits, most
+ * significant first, and its bytes go out low first. Arithmetic wraps
+ * modulo 2^32, which is what makes five digits enough. */
+static int *cart_decode(char *enc, int size)
+{
+    int *buf;
+    int w, k, j, c, d, v, nwords;
+
+    buf = (int *)malloc(size > 0 ? size : 1);
+    if (buf == NULL)
+        return NULL;
+    nwords = (size + 3) / 4;
+    for (w = 0; w < nwords; w++) {
+        v = 0;
+        for (k = 0; k < 5; k++) {
+            c = enc[w * 5 + k];
+            d = c - 35;
+            if (c > 63)
+                d--;
+            if (c > 92)
+                d--;
+            v = v * 85 + d;
+        }
+        for (j = 0; j < 4; j++)
+            if (w * 4 + j < size)
+                buf[w * 4 + j] = (v >> (8 * j)) & 255;
+    }
+    return buf;
+}
 
 /* Build CART:'s directory in RAM from the baked-in tables. */
 static void dfs_mount_cart(void)
@@ -504,7 +540,10 @@ static void dfs_mount_cart(void)
     cart_data[1] = cart_helptxt;
     cart_data[2] = cart_configsys;
     cart_data[3] = cart_autoexec;
+    for (i = 0; i < DOS_CART_FILES + DOS_STUBS + DOS_PROGS; i++)
+        cart_packed[i] = 0;
     cart_data[4] = modfile_byteaddr;          /* a binary file */
+    cart_packed[4] = 1;
     cart_data[5] = cart_command;
     cart_data[6] = cart_byteaddr;
     stub_make();
@@ -538,6 +577,7 @@ static void dfs_mount_cart(void)
     }
     for (i = 0; i < DOS_PROGS; i++) {       /* ...and the program modules */
         cart_data[DOS_CART_FILES + DOS_STUBS + i] = prog_data[i];
+        cart_packed[DOS_CART_FILES + DOS_STUBS + i] = 1;
         scopy(dfs_dir[DOS_DEV_CART][n].path, "\\DOS\\");
         sappend(dfs_dir[DOS_DEV_CART][n].path, prog_file[i]);
         dfs_dir[DOS_DEV_CART][n].start = DOS_CART_FILES + DOS_STUBS + i;
@@ -957,9 +997,20 @@ static int dos_fopen(char *name, int writing)
     } else {
         f->size = dfs_dir[device][idx].size;
         if (device == DOS_DEV_CART) {
-            /* read straight from the ROM, never malloc'd */
-            f->data = (int *)cart_data[dfs_dir[device][idx].start];
-            f->borrowed = 1;
+            if (cart_packed[dfs_dir[device][idx].start]) {
+                /* a packed binary file: unpacked into RAM, freed at close */
+                f->data = cart_decode(cart_data[dfs_dir[device][idx].start],
+                                      f->size);
+                if (f->data == NULL) {
+                    f->used = 0;
+                    dos_errno = DOS_ERR_OPEN;
+                    return -1;
+                }
+            } else {
+                /* read straight from the ROM, never malloc'd */
+                f->data = (int *)cart_data[dfs_dir[device][idx].start];
+                f->borrowed = 1;
+            }
         } else if (f->size > 0) {
             f->data = (int *)malloc(f->size);
             if (f->data == NULL) {
