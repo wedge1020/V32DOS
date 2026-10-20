@@ -1,0 +1,86 @@
+# V32BIOS
+
+A BIOS for the Vircon32 console that presents itself the way a PC BIOS of
+the Award era does:  a POST screen with a memory  check, `DEL` / `CTRL+S`
+for SETUP, `F8` /  `CTRL+B` for a boot menu, a blue  SETUP utility with a
+two-column menu,  and a boot-device order.  It is written in  C++ for the
+[v32c++](../v32cxx)  transpiler  (`-b`,  BIOS  mode); the  logo  and  the
+drawing style follow `debuggerBIOS-ng`.
+
+## What it does
+
+**POST** (`src/post.cpp`)
+
+1. The V32BIOS logo, name and the Vircon32 wordmark, alone for a moment.
+2. The **memory check**, 0 to 4096 kW, counted up on screen. It really tests RAM (`src/memtest.cpp`): patterns
+   `0x55555555` / `0xAAAAAAAA` over every 1 kW block, an address-in-address test in FULL mode, and every
+   block left zeroed. The BIOS's own storage (bottom 1 kW, top 4 kW) is tested without being destroyed.
+   `ESC` (or gamepad X/B) skips it. A failure is reported with the address, the expected and the found value,
+   gets its own beep and holds POST until `ENTER`.
+   While it runs, a **tick** sounds that speeds up into a **buzz** as the count rises.
+3. The device list, a line at a time: CART: (with ROM size, textures, sounds), MEM: (card label, or "blank"),
+   the four gamepad ports, the v32io keyboard, and the boot order.
+4. The **POST beep**, then the boot delay ("Booting from CART: in 1 ..."), then the handover.
+
+`DEL`,  `CTRL+S` or  gamepad  START  asks for  SETUP;  `F8`, `CTRL+B`  or
+gamepad Y for the boot menu. They can be pressed at any time during POST;
+they are acted on once the memory test is over (or skipped).
+
+**SETUP** (`src/setup.cpp`): cursor keys to  navigate; `ENTER` on a value
+opens  a list,  `LEFT`/`RIGHT` or  `+`/`-`  change it,  `ESC` goes  back,
+`F6`/`F7` load failsafe/optimized defaults, `F10` saves and exits.
+
+| page | contains |
+|------|----------|
+| Standard Features | the date and time (live; the console's clock is read only), date/time format, what is plugged in |
+| Advanced BIOS Features | quick POST, memory test (Full / Quick / Disabled), boot delay |
+| Boot Devices | first, second and third boot device: `CART:`, `MEM:` or none |
+| Sound Settings | volume, POST beep, memory test tick, startup chime |
+| Integrated Peripherals | v32io keyboard on/off and port, gamepad navigation, key repeat rate |
+| Hardware Monitor | CPU speed, cycles used this frame, uptime, RAM, cartridge, memory card, gamepads, date |
+| Input Device Test | the latest keyboard event and every control of the four gamepads |
+
+**Boot** (`src/boot.cpp`): the boot menu  lists CART: and MEM: (grey when
+empty) and "Enter  SETUP". The cartridge is started with  RAM zeroed, the
+sound channels and drawing  state reset, and SP/BP at the  top of RAM. If
+nothing boots, a "No bootable device" screen waits for a cartridge, which
+then starts by itself. **MEM: is a stub** for now: a card that is present
+reports "no boot sector" and the next device is tried. The planned layout
+is in `docs/BOOT.md`.
+
+**Error screen** (`src/error.cpp`): the  hardware error handler shows the
+error name and R0-R3.
+
+## Input
+
+The v32io  keyboard (`v32kbd`) is  read from  a gamepad port  (default 3,
+configurable); gamepads work  too (START = Enter/SETUP, A =  Enter, B/X =
+Esc, Y = boot menu, L/R = `-`/`+`). Held keys repeat at the SETUP rate.
+
+## Build
+
+    make            # bin/V32BIOS.v32  (uses the Make.sh/Make.bat that v32c++ writes)
+    make archive    # V32BIOS-project.zip
+
+Needs   `v32c++`,   `compile`,   `assemble`,   `packrom`,   `png2vircon`,
+`wav2vircon` in  the PATH. Optional debugging  hooks in `inc/config.hpp`:
+`MEMTEST_FAULT_AT` (pretend a word is bad to see the failure path).
+
+## Layout
+
+    V32BIOS.cpp        main file: #includes and main()
+    inc/               declarations (config, defines with all texture regions, settings, ...)
+    src/               definitions (POST, SETUP, boot, memtest, input, sound, ui, regions, error)
+    assets/            BiosTexture.png, BiosSound.wav (stock sound + added cells)
+    tools/             mksound.py (builds the sound), check_regions.py (verifies the regions),
+                       kbdscript.py (v32kbd events for v32shot)
+    docs/              TEXTURE.md, SOUND.md, BOOT.md
+    tests/             scripts and carts for the headless tools (see tests/README.md)
+
+## Notes and limits
+
+* A BIOS has **no safe globals** (the memory test wipes the bottom of RAM), so everything lives in one `Bios`
+  object on the stack, and string tables are `switch` statements.
+* **Settings are kept in RAM only**: they last until power-off. (`docs/BOOT.md` reserves a CMOS block on the memory card.)
+* The memory test takes about 3.5 s in FULL mode; QUICK takes about a second.
+* The sounds were designed from the numbers and could only be checked by their wave data here, not by ear.

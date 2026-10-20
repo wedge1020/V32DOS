@@ -1,0 +1,64 @@
+#pragma once
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// settings.hpp - what SETUP can change (the "CMOS")
+//
+// Every setting is a small number: an index into a list of choices. The names of the
+// settings, of their choices and their help texts are looked up by number (settings.cpp),
+// so SETUP's pages are just lists of setting numbers.
+//
+// The settings live in RAM only. The console has no battery-backed storage; the
+// memory card is the place they will be kept once the card has a boot block (see
+// docs/BOOT.md), so for now SETUP's "Save" keeps them until the console is reset.
+//
+////////////////////////////////////////////////////////////////////////////////////////
+
+#define  S_TIMEFMT               0     // 24 hour / 12 hour
+#define  S_DATEFMT               1     // MM/DD/YYYY, DD/MM/YYYY, YYYY-MM-DD
+#define  S_QUICKPOST             2     // Disabled / Enabled
+#define  S_MEMTEST               3     // Full / Quick / Disabled
+#define  S_BOOTDELAY             4     // 0 1 2 3 5 10 seconds
+#define  S_BOOT1                 5     // first boot device:  DEV_NONE / DEV_CART / DEV_MEM
+#define  S_BOOT2                 6
+#define  S_BOOT3                 7
+#define  S_KBD                   8     // v32io keyboard: Disabled / Enabled
+#define  S_KBDPORT               9     // Gamepad 1 ... 4
+#define  S_PADNAV                10    // navigate with a gamepad: Disabled / Enabled
+#define  S_REPEAT                11    // key repeat: Slow / Normal / Fast
+#define  S_BEEP                  12    // POST beep: Disabled / Enabled
+#define  S_TICK                  13    // memory test tick/buzz: Disabled / Enabled
+#define  S_VOLUME                14    // Off / 25% / 50% / 75% / 100%
+#define  S_CHIME                 15    // startup chime (the stock BIOS sound): Disabled / Enabled
+#define  NUM_SETTINGS            16
+
+#define  MEMTEST_FULL            0
+#define  MEMTEST_QUICK           1
+#define  MEMTEST_OFF             2
+
+#define  DEFAULTS_OPTIMIZED      0
+#define  DEFAULTS_FAILSAFE       1
+
+// names and texts, by setting number
+int  *setting_name         (int id);
+int   setting_choices      (int id);
+int  *setting_choice_text  (int id, int value);
+int  *setting_help         (int id);
+int   setting_default      (int id, int which);
+
+// what a choice means
+int   delay_seconds        (int choice);       // boot delay choice -> seconds
+int   repeat_frames        (int choice);       // key repeat choice -> frames between repeats
+float volume_level         (int choice);       // volume choice -> SPU global volume
+
+class Settings
+{
+    public:
+        int  v[NUM_SETTINGS];
+
+        void  load_defaults (int which);
+        int   get           (int id);
+        void  set           (int id, int value);
+        void  change        (int id, int direction);     // wraps around
+        void  copy_from     (Settings *other);
+        int   same_as       (Settings *other);
+};

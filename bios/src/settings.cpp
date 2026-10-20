@@ -1,0 +1,318 @@
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// settings.cpp - the settings' names, choices, help texts and defaults
+//
+// Everything here is a switch returning a string literal: the literals live in the
+// BIOS ROM. (A table of strings would be a global array, and global arrays live in
+// RAM, which the memory test wipes: see README.)
+//
+////////////////////////////////////////////////////////////////////////////////////////
+
+int *setting_name (int id)
+{
+    switch (id)
+    {
+        case S_TIMEFMT:    return "Time Format";
+        case S_DATEFMT:    return "Date Format";
+        case S_QUICKPOST:  return "Quick Power On Self Test";
+        case S_MEMTEST:    return "Memory Test";
+        case S_BOOTDELAY:  return "Boot Delay";
+        case S_BOOT1:      return "First Boot Device";
+        case S_BOOT2:      return "Second Boot Device";
+        case S_BOOT3:      return "Third Boot Device";
+        case S_KBD:        return "v32io Keyboard Support";
+        case S_KBDPORT:    return "Keyboard Port";
+        case S_PADNAV:     return "Gamepad Navigation";
+        case S_REPEAT:     return "Key Repeat Rate";
+        case S_BEEP:       return "POST Beep";
+        case S_TICK:       return "Memory Test Tick";
+        case S_VOLUME:     return "BIOS Sound Volume";
+        case S_CHIME:      return "Startup Chime";
+    }
+    return "";
+}
+
+int setting_choices (int id)
+{
+    switch (id)
+    {
+        case S_TIMEFMT:    return 2;
+        case S_DATEFMT:    return 3;
+        case S_QUICKPOST:  return 2;
+        case S_MEMTEST:    return 3;
+        case S_BOOTDELAY:  return 6;
+        case S_BOOT1:      return NUM_DEVICES;
+        case S_BOOT2:      return NUM_DEVICES;
+        case S_BOOT3:      return NUM_DEVICES;
+        case S_KBD:        return 2;
+        case S_KBDPORT:    return 4;
+        case S_PADNAV:     return 2;
+        case S_REPEAT:     return 3;
+        case S_BEEP:       return 2;
+        case S_TICK:       return 2;
+        case S_VOLUME:     return 5;
+        case S_CHIME:      return 2;
+    }
+    return 1;
+}
+
+static int *enabled_text (int value)
+{
+    if (value == 0)
+    {
+        return "Disabled";
+    }
+    return "Enabled";
+}
+
+int *setting_choice_text (int id, int value)
+{
+    switch (id)
+    {
+        case S_TIMEFMT:
+            if (value == 0) { return "24 hour"; }
+            return "12 hour";
+
+        case S_DATEFMT:
+            if (value == 0) { return "MM/DD/YYYY"; }
+            if (value == 1) { return "DD/MM/YYYY"; }
+            return "YYYY-MM-DD";
+
+        case S_MEMTEST:
+            if (value == MEMTEST_FULL)  { return "Full"; }
+            if (value == MEMTEST_QUICK) { return "Quick"; }
+            return "Disabled";
+
+        case S_BOOTDELAY:
+            if (value == 0) { return "0 sec"; }
+            if (value == 1) { return "1 sec"; }
+            if (value == 2) { return "2 sec"; }
+            if (value == 3) { return "3 sec"; }
+            if (value == 4) { return "5 sec"; }
+            return "10 sec";
+
+        case S_BOOT1:
+        case S_BOOT2:
+        case S_BOOT3:
+            if (value == DEV_CART) { return "CART:"; }
+            if (value == DEV_MEM)  { return "MEM:"; }
+            return "Disabled";
+
+        case S_KBDPORT:
+            if (value == 0) { return "Gamepad 1"; }
+            if (value == 1) { return "Gamepad 2"; }
+            if (value == 2) { return "Gamepad 3"; }
+            return "Gamepad 4";
+
+        case S_REPEAT:
+            if (value == 0) { return "Slow"; }
+            if (value == 1) { return "Normal"; }
+            return "Fast";
+
+        case S_VOLUME:
+            if (value == 0) { return "Off"; }
+            if (value == 1) { return "25%"; }
+            if (value == 2) { return "50%"; }
+            if (value == 3) { return "75%"; }
+            return "100%";
+    }
+
+    // everything left is a plain Disabled / Enabled
+    return enabled_text (value);
+}
+
+int *setting_help (int id)
+{
+    switch (id)
+    {
+        case S_TIMEFMT:
+            return "How the clock is shown. The console's clock is the host\n"
+                   "computer's: it can be shown here, but not set.";
+        case S_DATEFMT:
+            return "How the date is shown. The date is the host computer's\n"
+                   "and cannot be set from the console.";
+        case S_QUICKPOST:
+            return "Enabled: the POST screen does not pause between the lines\n"
+                   "of the device list.";
+        case S_MEMTEST:
+            return "Full: patterns and address test, 4096kW, ESC skips it.\n"
+                   "Quick: patterns only, much faster. Disabled: no test.";
+        case S_BOOTDELAY:
+            return "How long the finished POST screen waits for DEL or F8\n"
+                   "before booting.";
+        case S_BOOT1:
+        case S_BOOT2:
+        case S_BOOT3:
+            return "Where the BIOS looks for something to boot, in this order.\n"
+                   "CART: the cartridge. MEM: the memory card (boot sector).";
+        case S_KBD:
+            return "Enabled: read a v32io keyboard (v32kbd device or hardware\n"
+                   "adaptor) on the keyboard port, for DEL, F8 and menus.";
+        case S_KBDPORT:
+            return "The gamepad port the v32io keyboard is plugged into. Only\n"
+                   "a keyboard belongs there: a gamepad sends nonsense keys.";
+        case S_PADNAV:
+            return "Enabled: the gamepad can enter SETUP (START) and the boot\n"
+                   "menu (Y), and move through the menus.";
+        case S_REPEAT:
+            return "How fast a held key repeats. The keyboard device sends\n"
+                   "no repeat of its own, so the BIOS makes it.";
+        case S_BEEP:
+            return "Enabled: a short beep when POST completes without\n"
+                   "trouble; an error always gets its own beep.";
+        case S_TICK:
+            return "Enabled: the memory test ticks, and the ticking rises\n"
+                   "into a buzz as the count goes up.";
+        case S_VOLUME:
+            return "The volume of the BIOS's own sounds. The cartridge always\n"
+                   "starts with the console's normal volume.";
+        case S_CHIME:
+            return "Enabled: play the stock BIOS sound at power on.";
+    }
+    return "";
+}
+
+// which = DEFAULTS_OPTIMIZED or DEFAULTS_FAILSAFE (the slow, quiet and careful ones)
+int setting_default (int id, int which)
+{
+    int  safe      = (which == DEFAULTS_FAILSAFE);
+
+    switch (id)
+    {
+        case S_TIMEFMT:    return 0;
+        case S_DATEFMT:    return 0;
+        case S_QUICKPOST:  return safe;
+        case S_MEMTEST:    return MEMTEST_FULL;
+        case S_BOOTDELAY:
+            if (safe) { return 3; }
+            return 1;
+        case S_BOOT1:      return DEV_CART;
+        case S_BOOT2:
+            if (safe) { return DEV_NONE; }
+            return DEV_MEM;
+        case S_BOOT3:      return DEV_NONE;
+        case S_KBD:        return 1;
+        case S_KBDPORT:    return KEYBOARD_PORT_DEFAULT;
+        case S_PADNAV:     return 1;
+        case S_REPEAT:
+            if (safe) { return 0; }
+            return 1;
+        case S_BEEP:       return 1;
+        case S_TICK:
+            if (safe) { return 0; }
+            return 1;
+        case S_VOLUME:
+            if (safe) { return 2; }
+            return 4;
+        case S_CHIME:      return 0;
+    }
+    return 0;
+}
+
+int delay_seconds (int choice)
+{
+    switch (choice)
+    {
+        case 0:  return 0;
+        case 1:  return 1;
+        case 2:  return 2;
+        case 3:  return 3;
+        case 4:  return 5;
+    }
+    return 10;
+}
+
+int repeat_frames (int choice)
+{
+    if (choice == 0)
+    {
+        return REPEAT_RATE_SLOW;
+    }
+    if (choice == 1)
+    {
+        return REPEAT_RATE_NORMAL;
+    }
+    return REPEAT_RATE_FAST;
+}
+
+float volume_level (int choice)
+{
+    switch (choice)
+    {
+        case 0:  return 0.0;
+        case 1:  return 0.25;
+        case 2:  return 0.5;
+        case 3:  return 0.75;
+    }
+    return 1.0;
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// the Settings object
+//
+void Settings::load_defaults (int which)
+{
+    int  id        = 0;
+
+    for (id        = 0;
+         id       <  NUM_SETTINGS;
+         id        = id + 1)
+    {
+        v[id]      = setting_default (id, which);
+    }
+}
+
+int Settings::get (int id)
+{
+    return v[id];
+}
+
+void Settings::set (int id, int value)
+{
+    v[id]          = value;
+}
+
+void Settings::change (int id, int direction)
+{
+    int  count     = setting_choices (id);
+    int  value     = v[id] + direction;
+
+    if (value     <  0)
+    {
+        value      = count - 1;
+    }
+    if (value     >= count)
+    {
+        value      = 0;
+    }
+    v[id]          = value;
+}
+
+void Settings::copy_from (Settings *other)
+{
+    int  id        = 0;
+
+    for (id        = 0;
+         id       <  NUM_SETTINGS;
+         id        = id + 1)
+    {
+        v[id]      = other->v[id];
+    }
+}
+
+int Settings::same_as (Settings *other)
+{
+    int  id        = 0;
+
+    for (id        = 0;
+         id       <  NUM_SETTINGS;
+         id        = id + 1)
+    {
+        if (v[id] != other->v[id])
+        {
+            return FALSE;
+        }
+    }
+    return TRUE;
+}

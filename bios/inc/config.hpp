@@ -1,0 +1,72 @@
+#pragma once
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// config.hpp - build-time settings for V32BIOS
+//
+// Everything in here is a plain pre-processor value. The values the user can change
+// from the SETUP screen (and their defaults) are in settings.hpp, not here.
+//
+////////////////////////////////////////////////////////////////////////////////////////
+
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// identification, as shown on the POST screen and in SETUP
+//
+#define  BIOS_NAME               "V32BIOS"
+#define  BIOS_VERSION            "1.00"
+#define  BIOS_DATE               "10/20/2026"
+#define  BIOS_ID_STRING          "10/20/2026-V32-BIOS-1.00-0"
+#define  BIOS_COPYRIGHT          "Copyright (C) 2026 V32BIOS project"
+
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// the keyboard: a v32io keyboard (v32kbd device or hardware adaptor) on this gamepad
+// port (0-3) unless SETUP says otherwise. Same convention as debuggerBIOS-ng and
+// v32DOS: the third port, "Gamepad 3".
+//
+#define  KEYBOARD_PORT_DEFAULT   2
+
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// keys repeat while held (the v32kbd device sends one press and one release, nothing
+// in between, so the BIOS makes its own repeat): after this many frames, then every
+// so many frames. SETUP's "Key Repeat Rate" picks one of the rates.
+//
+#define  REPEAT_DELAY            20
+#define  REPEAT_RATE_SLOW        6
+#define  REPEAT_RATE_NORMAL      3
+#define  REPEAT_RATE_FAST        1
+
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// the memory test (see memtest.cpp)
+//
+//   MEMTEST_BLOCK        words per block (a power of two; the test's two pattern buffers
+//                        are this big and live on the BIOS stack)
+//   MEMTEST_FRAME_BUDGET 225000
+//   MEMTEST_QUICK_BLOCKS blocks per frame of the QUICK test, which would otherwise be
+//                        over before anyone could see it (block operations take one
+//                        cycle however long the block is)
+//
+#define  MEMTEST_BLOCK           1024
+#define  MEMTEST_FRAME_BUDGET 225000
+#define  MEMTEST_QUICK_BLOCKS    64
+
+// words kept out of the destructive test: the BIOS's own working storage. The bottom
+// window holds compiler globals, the top window the stack and the BIOS object. They
+// are tested word by word WITHOUT destroying them instead (see memtest.cpp).
+#define  MEMTEST_LOW_RESERVED    1024
+#define  MEMTEST_HIGH_RESERVED   4096
+
+// build with  -DMEMTEST_FAULT_AT=0x00012345  to pretend that word is bad, which
+// exercises the failure screen (tests/scripts/memfail)
+// #define MEMTEST_FAULT_AT      0x00012345
+
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// POST pacing, in frames (60 per second)
+//
+#define  POST_LOGO_FRAMES        24    // logo and header alone, before anything is tested
+#define  POST_LINE_FRAMES        14    // between the lines of the device list
+#define  POST_DONE_FRAMES        10    // after the last line, before the beep
+#define  POST_FLASH_FRAMES       30    // blink period of the key hints
