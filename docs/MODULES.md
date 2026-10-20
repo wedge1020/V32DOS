@@ -82,6 +82,7 @@ Rules:
 | `driver_register`, `driver_load` | the driver table |
 | `fopen`, `fgetc`, `fputc`, `fclose`, `print_error` | files, as `dos_fopen` etc. |
 | `flush` | make the screen current |
+| *version 3:* `parse_path`, `find`, `volume`, `path_last`, `path_list_child`, `wild_match`, `split_wild`, `ljust`, `rjust`, `writable`, `write_dir`, `delete` | paths, wildcards and directories (DIR, COPY, DEL) |
 | *version 2:* `dos_version`, `cls`, `get_time`, `mkdir`, `rmdir`, `rename`, `drive`, `drive_usable`, `free_units`, `total_units`, `data_start`, `comma_num` | what the simple commands need |
 
 The table only ever grows at its end, and `version` says how much of it there
@@ -152,19 +153,19 @@ word 3).
 
 ## Commands as programs
 
-Ten commands of `C:\DOS` are now program files, not stubs: `ECHO VER CLS DATE TIME
-TYPE MD RD REN FREE` (`mod/echo.c` ... `mod/free.c`), beside `HELLO.COM`. Each
+Thirteen commands of `C:\DOS` are now program files, not stubs: `ECHO VER CLS DATE TIME
+TYPE MD RD REN FREE DIR COPY DEL` (`mod/echo.c` ... `mod/del.c`), beside `HELLO.COM`. Each
 was ported by replacing `printf`/`dos_*` calls with the API table; the built-in
 code stays in the cartridge as well, as the fallback when there is no
 `COMMAND.COM`, and for the aliases that still say `V32COM BUILTIN` (`MKDIR`,
 `RMDIR`, `ERASE`). A command file earlier in `PATH` wins over either, so a
 replacement `TYPE.COM` on the memory card is picked up without any change.
-Sizes on the install disk run from 132 words (`CLS`) to 2,008 (`FREE`).
+Sizes on the install disk run from 132 words (`CLS`) to 7,380 (`DIR`).
 
-Commands still built in: `HELP DIR COPY DEL EDIT FORMAT FDISK KBD BASIC` (and the
-internal `CD PATH EXIT`). They need more of the system than the table offers
-(directory scanning, the editor, the BASIC interpreter); each will want a few
-more API members, which the version number allows.
+Commands still built in: `HELP EDIT FORMAT FDISK KBD BASIC` (and the internal
+`CD PATH EXIT`). They need more of the system than the table offers (the
+editor, the BASIC interpreter, device preparation); each will want more API
+members, which the version number allows.
 
 ## Things that are still missing
 

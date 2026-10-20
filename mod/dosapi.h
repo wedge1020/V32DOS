@@ -20,7 +20,7 @@
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     2
+#define DOSAPI_VERSION     3
 
 #define DOS_LINE_MAX       96      /* longest command line */
 #define DOS_MAX_PATH       63      /* longest full path, in characters */
@@ -145,6 +145,20 @@ struct dos_api {
     int  (*total_units)(int device);
     int  (*data_start)(int device);
     char *(*comma_num)(int n, char *out);   /* 1,234,567 */
+
+    /* version 3: paths, wildcards and directories, for DIR, COPY, DEL */
+    int  (*parse_path)(char *out, int *device, char *given);  /* 0 on error */
+    int  (*find)(int device, char *path);                     /* entry index, or -1 */
+    char *(*volume)(int device);                              /* the volume's name */
+    void (*path_last)(char *path, char *name);                /* last component */
+    int  (*path_list_child)(char *entry, char *dirpath, char *name);
+    int  (*wild_match)(char *pat, char *name);                /* * and ? */
+    void (*split_wild)(char *tail, char *dirpart, char *comp);
+    void (*ljust)(char *dst, char *src, int width);
+    void (*rjust)(char *dst, char *src, int width);
+    int  (*writable)(int device);                             /* 0: print_error says why */
+    void (*write_dir)(int device);                            /* commit dfs_dir[device] */
+    int  (*delete)(char *name);                               /* < 0 on error */
 };
 
 #endif

@@ -29,26 +29,24 @@
  *  CD, PATH, EXIT and the bare device name (see sh_internal).
  * ****************************************************************************/
 
-#define DOS_STUBS 13
+#define DOS_STUBS 10
 
 static char *stub_file[DOS_STUBS] = {
-    "HELP.COM",  "DIR.COM",   "MKDIR.COM",  "RMDIR.COM", "COPY.COM",
-    "DEL.COM",   "ERASE.COM", "EDIT.COM",   "FORMAT.COM", "FDISK.COM",
-    "BYTEADDR.COM", "KBD.COM", "BASIC.COM"
+    "HELP.COM",  "MKDIR.COM", "RMDIR.COM", "ERASE.COM", "EDIT.COM",
+    "FORMAT.COM", "FDISK.COM", "BYTEADDR.COM", "KBD.COM", "BASIC.COM"
 };
 
 /* the built-in command each file names */
 static char *stub_cmd[DOS_STUBS] = {
-    "HELP",  "DIR",   "MD",     "RD",    "COPY",
-    "DEL",   "DEL",   "EDIT",   "FORMAT", "FDISK",
-    "BYTEADDR", "KBD", "BASIC"
+    "HELP",  "MD",    "RD",     "DEL",   "EDIT",
+    "FORMAT", "FDISK", "BYTEADDR", "KBD", "BASIC"
 };
 
 static char stub_text[DOS_STUBS][32];   /* the file contents, made at boot */
 
 /* ...and the commands that are programs: loadable modules baked into the
  * cartridge as binary files (mod/modfiles.h, mod/build.sh) */
-#define DOS_PROGS 11
+#define DOS_PROGS 14
 
 static char *prog_file[DOS_PROGS] = {
     "HELLO.COM",
@@ -61,7 +59,10 @@ static char *prog_file[DOS_PROGS] = {
     "MD.COM",
     "RD.COM",
     "REN.COM",
-    "FREE.COM"
+    "FREE.COM",
+    "DIR.COM",
+    "COPY.COM",
+    "DEL.COM"
 };
 static char *prog_data[DOS_PROGS];
 static int prog_size[DOS_PROGS];
@@ -92,6 +93,12 @@ static void stub_make(void)
     prog_size[9] = MODFILE_REN_SIZE;
     prog_data[10] = modfile_free;
     prog_size[10] = MODFILE_FREE_SIZE;
+    prog_data[11] = modfile_dir;
+    prog_size[11] = MODFILE_DIR_SIZE;
+    prog_data[12] = modfile_copy;
+    prog_size[12] = MODFILE_COPY_SIZE;
+    prog_data[13] = modfile_del;
+    prog_size[13] = MODFILE_DEL_SIZE;
 
     for (i = 0; i < DOS_STUBS; i++) {
         if (streq(stub_cmd[i], "BYTEADDR")) {     /* a driver's command */

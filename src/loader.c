@@ -146,6 +146,18 @@ static void mod_api_init(void)
     mod_api.total_units = dfs_total;
     mod_api.data_start = dfs_dstart;
     mod_api.comma_num = comma_num;
+    mod_api.parse_path = dos_parse_path;
+    mod_api.find = dfs_find;
+    mod_api.volume = dfs_volume;
+    mod_api.path_last = path_last;
+    mod_api.path_list_child = path_list_child;
+    mod_api.wild_match = wild_match;
+    mod_api.split_wild = dos_split_wild;
+    mod_api.ljust = ljust;
+    mod_api.rjust = rjust;
+    mod_api.writable = dfs_writable;
+    mod_api.write_dir = dfs_write_dir;
+    mod_api.delete = dos_delete;
 }
 
 /* ---- reading a module file ---------------------------------------------------- */
