@@ -18,36 +18,51 @@
  *  the table below. A program that is code (a loadable module, src/loader.c)
  *  needs no stub: its .COM file is the program.
  *
+ *  Some commands are also PROGRAMS: loadable modules (mod/*.c) baked in as
+ *  binary files of the same directory (ECHO.COM, TYPE.COM...). They need no
+ *  stub; the code is in the file. The built-in code stays in the cartridge
+ *  as well, so that a broken card never leaves the prompt without commands
+ *  (shell.c, sh_have_shell), and a file of the same name earlier in PATH
+ *  wins over either.
+ *
  *  Commands that change the shell's own state are INTERNAL and have no file:
  *  CD, PATH, EXIT and the bare device name (see sh_internal).
  * ****************************************************************************/
 
-#define DOS_STUBS 23
+#define DOS_STUBS 13
 
 static char *stub_file[DOS_STUBS] = {
-    "HELP.COM",  "CLS.COM",   "DIR.COM",    "MD.COM",    "MKDIR.COM",
-    "RD.COM",    "RMDIR.COM", "TYPE.COM",   "COPY.COM",  "DEL.COM",
-    "ERASE.COM", "REN.COM",   "EDIT.COM",   "FREE.COM",  "FORMAT.COM",
-    "FDISK.COM", "BYTEADDR.COM", "DATE.COM", "TIME.COM", "ECHO.COM",
-    "KBD.COM",   "VER.COM",   "BASIC.COM"
+    "HELP.COM",  "DIR.COM",   "MKDIR.COM",  "RMDIR.COM", "COPY.COM",
+    "DEL.COM",   "ERASE.COM", "EDIT.COM",   "FORMAT.COM", "FDISK.COM",
+    "BYTEADDR.COM", "KBD.COM", "BASIC.COM"
 };
 
 /* the built-in command each file names */
 static char *stub_cmd[DOS_STUBS] = {
-    "HELP",  "CLS",   "DIR",    "MD",    "MD",
-    "RD",    "RD",    "TYPE",   "COPY",  "DEL",
-    "DEL",   "REN",   "EDIT",   "FREE",  "FORMAT",
-    "FDISK", "BYTEADDR", "DATE", "TIME", "ECHO",
-    "KBD",   "VER",   "BASIC"
+    "HELP",  "DIR",   "MD",     "RD",    "COPY",
+    "DEL",   "DEL",   "EDIT",   "FORMAT", "FDISK",
+    "BYTEADDR", "KBD", "BASIC"
 };
 
 static char stub_text[DOS_STUBS][32];   /* the file contents, made at boot */
 
 /* ...and the commands that are programs: loadable modules baked into the
  * cartridge as binary files (mod/modfiles.h, mod/build.sh) */
-#define DOS_PROGS 1
+#define DOS_PROGS 11
 
-static char *prog_file[DOS_PROGS] = { "HELLO.COM" };
+static char *prog_file[DOS_PROGS] = {
+    "HELLO.COM",
+    "ECHO.COM",
+    "VER.COM",
+    "CLS.COM",
+    "DATE.COM",
+    "TIME.COM",
+    "TYPE.COM",
+    "MD.COM",
+    "RD.COM",
+    "REN.COM",
+    "FREE.COM"
+};
 static char *prog_data[DOS_PROGS];
 static int prog_size[DOS_PROGS];
 
@@ -57,6 +72,26 @@ static void stub_make(void)
 
     prog_data[0] = modfile_hello;
     prog_size[0] = MODFILE_HELLO_SIZE;
+    prog_data[1] = modfile_echo;
+    prog_size[1] = MODFILE_ECHO_SIZE;
+    prog_data[2] = modfile_ver;
+    prog_size[2] = MODFILE_VER_SIZE;
+    prog_data[3] = modfile_cls;
+    prog_size[3] = MODFILE_CLS_SIZE;
+    prog_data[4] = modfile_date;
+    prog_size[4] = MODFILE_DATE_SIZE;
+    prog_data[5] = modfile_time;
+    prog_size[5] = MODFILE_TIME_SIZE;
+    prog_data[6] = modfile_type;
+    prog_size[6] = MODFILE_TYPE_SIZE;
+    prog_data[7] = modfile_md;
+    prog_size[7] = MODFILE_MD_SIZE;
+    prog_data[8] = modfile_rd;
+    prog_size[8] = MODFILE_RD_SIZE;
+    prog_data[9] = modfile_ren;
+    prog_size[9] = MODFILE_REN_SIZE;
+    prog_data[10] = modfile_free;
+    prog_size[10] = MODFILE_FREE_SIZE;
 
     for (i = 0; i < DOS_STUBS; i++) {
         if (streq(stub_cmd[i], "BYTEADDR")) {     /* a driver's command */

@@ -26,5 +26,7 @@ build() {                       # kind name
     cat obj/mod/$2.h >> $OUT
 }
 build -d byteaddr BYTEADDR.SYS
-build -p hello HELLO.COM
+for m in hello echo ver cls date time type md rd ren free; do
+    build -p $m $(echo $m | tr a-z A-Z).COM
+done
 echo "$OUT written"

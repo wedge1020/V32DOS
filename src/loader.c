@@ -75,6 +75,31 @@ static void api_flush(void)
     v32term_flush();
 }
 
+static void api_cls(void)
+{
+    cmd_cls();
+}
+
+static void api_get_time(int *tm)
+{
+    time_t t;
+    struct tm *now;
+
+    t = time(NULL);
+    now = localtime(&t);
+    tm[0] = now->tm_year + 1900;
+    tm[1] = now->tm_mon + 1;
+    tm[2] = now->tm_mday;
+    tm[3] = now->tm_hour;
+    tm[4] = now->tm_min;
+    tm[5] = now->tm_sec;
+}
+
+static int api_drive(void)
+{
+    return dos_drive;
+}
+
 static void mod_api_init(void)
 {
     int i;
@@ -109,6 +134,18 @@ static void mod_api_init(void)
     mod_api.fclose = dos_fclose;
     mod_api.print_error = dos_print_error;
     mod_api.flush = api_flush;
+    mod_api.dos_version = DOS_VERSION;
+    mod_api.cls = api_cls;
+    mod_api.get_time = api_get_time;
+    mod_api.mkdir = dos_mkdir;
+    mod_api.rmdir = dos_rmdir;
+    mod_api.rename = dos_rename;
+    mod_api.drive = api_drive;
+    mod_api.drive_usable = dos_drive_usable;
+    mod_api.free_units = dfs_free_words;
+    mod_api.total_units = dfs_total;
+    mod_api.data_start = dfs_dstart;
+    mod_api.comma_num = comma_num;
 }
 
 /* ---- reading a module file ---------------------------------------------------- */

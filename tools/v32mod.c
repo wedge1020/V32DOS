@@ -55,7 +55,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define DOSAPI_VERSION 1
 #define MOD_MAGIC      0x4D323356u
 #define CODE_BASE      0x20000000u
 #define PAD_CODE       7        /* words of padding in front of the assembly */
@@ -184,6 +183,35 @@ static int data_words(const char *work)
     return g;
 }
 
+/* The API version the module is built for: DOSAPI_VERSION in the dosapi.h
+ * found on the include path (the module's own directory first). */
+static int api_version(const char *incs)
+{
+    char list[2200], path[2400], *tok, *t, *p;
+    int v = 0;
+
+    snprintf(list, sizeof list, "%s", incs);
+    for (tok = strtok(list, " "); tok; tok = strtok(NULL, " ")) {
+        if (!strcmp(tok, "-I"))
+            continue;
+        snprintf(path, sizeof path, "%s/dosapi.h", tok);
+        {
+            FILE *f = fopen(path, "rb");
+            if (!f)
+                continue;
+            fclose(f);
+        }
+        t = slurp(path, NULL);
+        p = strstr(t, "#define DOSAPI_VERSION");
+        if (p)
+            v = atoi(p + strlen("#define DOSAPI_VERSION"));
+        free(t);
+        if (v)
+            return v;
+    }
+    return 1;
+}
+
 static void put32(FILE *f, u32 v)
 {
     fputc((int)(v & 255), f);
@@ -302,7 +330,7 @@ int main(int argc, char **argv)
     put32(f, MOD_MAGIC);
     put32(f, 1);
     put32(f, (u32)kind);
-    put32(f, DOSAPI_VERSION);
+    put32(f, (u32)api_version(incs));
     put32(f, (u32)na);
     put32(f, (u32)g);
     put32(f, (u32)ncode);

@@ -55,6 +55,8 @@ void main(void)
 }
 ```
 
+One trap: the names `dfs_wread`, `dfs_devname`, `dfs_unit`, `upch`, `streq`, `slen`, `scopy`, `sappend`, `dfs_state`, `dfs_locked`, `dfs_dir`, `dos_dev_by_name`, `dfs_driver_changed`, `dos_driver_register` and `dos_driver_load` are macros that already expand to `os->...`. Write `dfs_devname(d)`; writing `os->dfs_devname(d)` expands twice and fails to compile ("os is not a member"). Every other member is written `os->name`.
+
 Rules:
 
 * `os` is the first global, i.e. word 0 of the module's data. The loader sets it
@@ -80,6 +82,7 @@ Rules:
 | `driver_register`, `driver_load` | the driver table |
 | `fopen`, `fgetc`, `fputc`, `fclose`, `print_error` | files, as `dos_fopen` etc. |
 | `flush` | make the screen current |
+| *version 2:* `dos_version`, `cls`, `get_time`, `mkdir`, `rmdir`, `rename`, `drive`, `drive_usable`, `free_units`, `total_units`, `data_start`, `comma_num` | what the simple commands need |
 
 The table only ever grows at its end, and `version` says how much of it there
 is, so a module built for version N runs on any later V32DOS. There is no
@@ -147,15 +150,30 @@ the data block to each listed data word; then call the global initializer
 hlt` the compiler writes), set `os` (data word 0), and call `main` (image
 word 3).
 
+## Commands as programs
+
+Ten commands of `C:\DOS` are now program files, not stubs: `ECHO VER CLS DATE TIME
+TYPE MD RD REN FREE` (`mod/echo.c` ... `mod/free.c`), beside `HELLO.COM`. Each
+was ported by replacing `printf`/`dos_*` calls with the API table; the built-in
+code stays in the cartridge as well, as the fallback when there is no
+`COMMAND.COM`, and for the aliases that still say `V32COM BUILTIN` (`MKDIR`,
+`RMDIR`, `ERASE`). A command file earlier in `PATH` wins over either, so a
+replacement `TYPE.COM` on the memory card is picked up without any change.
+Sizes on the install disk run from 132 words (`CLS`) to 2,008 (`FREE`).
+
+Commands still built in: `HELP DIR COPY DEL EDIT FORMAT FDISK KBD BASIC` (and the
+internal `CD PATH EXIT`). They need more of the system than the table offers
+(directory scanning, the editor, the BASIC interpreter); each will want a few
+more API members, which the version number allows.
+
 ## Things that are still missing
 
 * **No unload.** A driver stays until reset; a program is freed when it returns.
 * **No overlap protection.** A module shares the stack and the address space.
 * A byte-addressed card cannot hold the driver that unlocks it (see
   [BYTEADDR.md](BYTEADDR.md)); the install disk can.
-* The built-in commands of `C:\DOS` are still stubs for code in the cartridge.
-  Each can become a module (a program using the table above); the shell does
-  not need to change.
+* The remaining built-in commands are still stubs for code in the cartridge
+  (see above).
 
 ## In the source
 

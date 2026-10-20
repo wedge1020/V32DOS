@@ -20,7 +20,7 @@
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     1
+#define DOSAPI_VERSION     2
 
 #define DOS_LINE_MAX       96      /* longest command line */
 #define DOS_MAX_PATH       63      /* longest full path, in characters */
@@ -131,6 +131,20 @@ struct dos_api {
     int  (*fclose)(int h);
     void (*print_error)(void);              /* say why the last call failed */
     void (*flush)(void);                    /* make the screen current */
+
+    /* version 2: what the simple commands need */
+    char *dos_version;                      /* "2026.10.19" */
+    void (*cls)(void);                      /* clear the screen */
+    void (*get_time)(int *tm);              /* year, month, day, hour, minute, second */
+    int  (*mkdir)(char *name);              /* < 0: failed (print_error says why) */
+    int  (*rmdir)(char *name);
+    int  (*rename)(char *oldname, char *newname);
+    int  (*drive)(void);                    /* the current device */
+    int  (*drive_usable)(int device);       /* 1, or 0 after saying why not */
+    int  (*free_units)(int device);         /* free words or bytes, as dfs_unit says */
+    int  (*total_units)(int device);
+    int  (*data_start)(int device);
+    char *(*comma_num)(int n, char *out);   /* 1,234,567 */
 };
 
 #endif

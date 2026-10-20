@@ -36,9 +36,10 @@ without the `V32COM` word prints `... is not a V32DOS program`.
 A `.COM` file that does not begin with a line at all but with the **module
 magic** (the bytes `V32M`) is a *program*: real code, read into RAM by the
 loader, run, and freed ([MODULES.md](MODULES.md)). `C:\DOS\HELLO.COM` is one.
-Most commands of `C:\DOS` are still stubs of the `BUILTIN` kind (the code is in
-the cartridge, the file says which of it to run), so a built-in can be turned
-into a program file one at a time without changing how the shell finds things.
+`ECHO VER CLS DATE TIME TYPE MD RD REN FREE` are program files of this kind; the
+others are still stubs of the `BUILTIN` kind (the code is in the cartridge, the
+file says which of it to run), so a built-in can be turned into a program file
+one at a time without changing how the shell finds things.
 
 ## PATH
 
