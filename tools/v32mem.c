@@ -55,22 +55,29 @@
  *  ~/cards/x.memc, C:\x.memc) is used exactly as given. `format` of a name
  *  that does not exist yet creates NAME.memc in the cards directory.
  *
- *  PARTITIONED CARDS (header version 3, FDISK's P in V32DOS; docs/BOOT.md):
- *  words 22 and 23 point at a boot sector, 24..4119, whose table lists up to
- *  four V32DFS volumes (MEM:, MEM2:, MEM3:, MEM4: in V32DOS) and which can
- *  carry a boot image for the BIOS. list/insert/extract/delete work on one
+ *  PARTITIONED CARDS (header version 4, FDISK's P in V32DOS; docs/BOOT.md):
+ *  the BIOS's settings block is words 24..87; words 22 and 23 point at a
+ *  boot sector, 88..4183, whose 16-entry table lists V32DFS volumes (the
+ *  first four become MEM:, MEM2:, MEM3:, MEM4: in V32DOS) and the v32dev
+ *  mailbox (the card's last 16384 words), and which can carry a boot image
+ *  for the BIOS. list/insert/extract/delete work on one
  *  volume, the first by default, another with -p N (1-4):
  *
  *    v32mem parts     IMAGE             the layout: partitions, boot image
  *    v32mem partition IMAGE N [--byteaddr]
+ *    v32mem partition IMAGE SIZE,SIZE.. [--byteaddr]
  *                                       N = 0: one plain volume, 1-4: a boot
- *                                       area and N equal volumes; all files
- *                                       are lost, a boot image is kept
+ *                                       area and N equal volumes. Or the size
+ *                                       of each volume: 64K,*,32K (K = 1024
+ *                                       words; * or nothing: an equal share of
+ *                                       the rest; at least 16K each). All
+ *                                       files are lost; a boot image and the
+ *                                       BIOS settings are kept
  *    v32mem sys       IMAGE BOOTFILE    install a boot image (v32mod -b)
  *    v32mem sys       IMAGE -r          remove it
  *    v32mem format    IMAGE -p N        format one volume of a partitioned card
  *
- *  The last 64 words of the card belong to the BIOS (docs/BOOT.md): never
+ *  The last 16384 words of the card belong to v32dev's mailbox: never
  *  written here.
  *
  *  The card is edited offline: close the image in the emulator first.
@@ -86,19 +93,25 @@
 /* ---- the V32DOS on-card format, mirroring src/v32dos.c and src/fs.c ---- */
 
 #define CARD_WORDS   262144L                 /* CARD_WORDS in mod/dosapi.h */
-#define CARD_CMOS    64L                     /* the BIOS's block at the end */
-#define CARD_USABLE  (CARD_WORDS - CARD_CMOS)
-#define DFS_VERSION_PART 3                   /* a partitioned card */
-#define BOOT_START   24
+#define CARD_V32DEV  16384L                  /* v32dev's mailbox at the end */
+#define CARD_USABLE  (CARD_WORDS - CARD_V32DEV)
+#define DFS_VERSION_PART 4                   /* a partitioned card */
+#define SET_START    24                      /* the BIOS's settings block */
+#define SET_WORDS    64
+#define SET_MAGIC    0x43323356u             /* "V32C" */
+#define BOOT_START   (SET_START + SET_WORDS)
 #define BOOT_AREA    4096
-#define BOOT_HEADER  40
+#define BOOT_HEADER  136
 #define BOOT_MAGIC   0x42323356u             /* "V32B" */
 #define BOOT_FIXED   1
 #define BOOT_RELOC   2
-#define BOOT_PARTS   4
+#define BOOT_PARTS   16
+#define DOS_VOLUMES  4                       /* V32DOS mounts this many */
 #define BOOT_PART_AT 8
 #define BOOT_PART_WORDS 8
 #define PART_DFS     1
+#define PART_V32DEV  2
+#define PART_MIN     16384L
 #define PART_FIRST   (BOOT_START + BOOT_AREA)
 #define MOD_MAGIC    0x4D323356u             /* a module file, "V32M" */
 #define MOD_KIND_BOOT 3
@@ -155,6 +168,14 @@ static void die(const char *msg, const char *arg)
 {
     fprintf(stderr, "v32mem: ");
     fprintf(stderr, msg, arg);
+    fprintf(stderr, "\n");
+    exit(1);
+}
+
+static void die_num(const char *msg, long n)
+{
+    fprintf(stderr, "v32mem: ");
+    fprintf(stderr, msg, n);
     fprintf(stderr, "\n");
     exit(1);
 }
@@ -665,6 +686,8 @@ static int cmd_parts(void)
         }
         base = (long)e[1];
         len = (long)e[2];
+        if (e[0] == PART_V32DEV)
+            dev = "(v32dev mailbox)";
         printf("  partition %d: type %u, words %ld..%ld (%ld words)  %s",
                p + 1, (unsigned)e[0], base, base + len - 1, len, dev);
         if (e[0] == PART_DFS && base + 22 < CARD_WORDS)
@@ -674,6 +697,7 @@ static int cmd_parts(void)
                    sig_ours(&full[base]) ? "" : ", not ours");
         printf("\n");
     }
+    printf("  BIOS settings: %s\n", full[SET_START] == SET_MAGIC ? "saved" : "none yet");
     if (bs[3] == 0)
         printf("  boot image: none\n");
     else
@@ -684,23 +708,42 @@ static int cmd_parts(void)
     return 0;
 }
 
-/* v32mem partition: lay the card out as N equal volumes (0: one plain
- * volume), format them, keep a boot image that is there */
-static int cmd_partition(int count, int byteaddr)
+/* v32mem partition: lay the card out as volumes (count 0: one plain volume),
+ * format them, keep a boot image and the settings that are there. size[i] is
+ * the volume's words, 0 for an equal share of what the sized ones leave. */
+static int cmd_partition(int count, const long *size, int byteaddr)
 {
     static uint32_t sec[BOOT_AREA];
-    long bootsz = BOOT_HEADER, each, i;
+    uint32_t settings[SET_WORDS];
+    long bootsz = BOOT_HEADER, each = 0, fixed = 0, autos = 0, at, len, i;
     int old = is_partitioned();
 
-    if (count < 0 || count > BOOT_PARTS)
+    if (count < 0 || count > DOS_VOLUMES)
         die("the number of partitions is 0 to %s", "4");
     if (count == 0) {
         part_n = 0;
         return cmd_format(byteaddr);
     }
+    for (i = 0; i < count; i++) {
+        if (size[i] == 0)
+            autos++;
+        else if (size[i] < PART_MIN)
+            die_num("a volume needs at least %ld words (16K)", PART_MIN);
+        else
+            fixed += size[i];
+    }
+    if (fixed > CARD_USABLE - PART_FIRST)
+        die_num("the sizes do not fit: %ld words are available", (long)(CARD_USABLE - PART_FIRST));
+    if (autos) {
+        each = (CARD_USABLE - PART_FIRST - fixed) / autos;
+        if (each < PART_MIN)
+            die_num("the sizes leave too little for the others (%ld words each)", each);
+    }
+    memset(settings, 0, sizeof settings);
     if (old) {
         bootsz = (long)full[23];
         memcpy(sec, &full[BOOT_START], (size_t)bootsz * 4);
+        memcpy(settings, &full[SET_START], sizeof settings);
     }
     sec[0] = BOOT_MAGIC;
     if (!old) {
@@ -710,25 +753,90 @@ static int cmd_partition(int count, int byteaddr)
     }
     for (i = 0; i < BOOT_PARTS * BOOT_PART_WORDS; i++)
         sec[BOOT_PART_AT + i] = 0;
-    each = (CARD_USABLE - PART_FIRST) / count;
+    at = PART_FIRST;
     for (i = 0; i < count; i++) {
+        len = size[i] ? size[i] : each;
         sec[BOOT_PART_AT + i * BOOT_PART_WORDS] = PART_DFS;
-        sec[BOOT_PART_AT + i * BOOT_PART_WORDS + 1] = (uint32_t)(PART_FIRST + i * each);
-        sec[BOOT_PART_AT + i * BOOT_PART_WORDS + 2] = (uint32_t)each;
+        sec[BOOT_PART_AT + i * BOOT_PART_WORDS + 1] = (uint32_t)at;
+        sec[BOOT_PART_AT + i * BOOT_PART_WORDS + 2] = (uint32_t)len;
+        at += len;
     }
-    memset(full, 0, (size_t)CARD_USABLE * 4);   /* the BIOS's block stays */
+    sec[BOOT_PART_AT + count * BOOT_PART_WORDS] = PART_V32DEV;
+    sec[BOOT_PART_AT + count * BOOT_PART_WORDS + 1] = (uint32_t)CARD_USABLE;
+    sec[BOOT_PART_AT + count * BOOT_PART_WORDS + 2] = (uint32_t)CARD_V32DEV;
+    memset(full, 0, (size_t)CARD_USABLE * 4);   /* the v32dev mailbox stays */
     put_header(full, DFS_VERSION_PART);
     full[22] = BOOT_START;
     full[23] = (uint32_t)bootsz;
+    memcpy(&full[SET_START], settings, sizeof settings);
     memcpy(&full[BOOT_START], sec, (size_t)bootsz * 4);
-    for (i = 0; i < count; i++)
-        put_header(&full[PART_FIRST + i * each], byteaddr ? DFS_VERSION_BYTE : DFS_VERSION);
+    at = PART_FIRST;
+    for (i = 0; i < count; i++) {
+        put_header(&full[at], byteaddr ? DFS_VERSION_BYTE : DFS_VERSION);
+        at += size[i] ? size[i] : each;
+    }
     window_active = 0;
     save_image();
-    printf("Partitioned %s: %d volume(s) of %ld words (%s-addressed)%s\n",
-           img_path, count, each, byteaddr ? "byte" : "word",
-           old && sec[3] ? ", boot image kept" : "");
+    printf("Partitioned %s: %d volume(s)", img_path, count);
+    at = PART_FIRST;
+    for (i = 0; i < count; i++) {
+        len = size[i] ? size[i] : each;
+        printf("%s %ld", i ? "," : ":", len);
+        at += len;
+    }
+    printf(" words (%s-addressed)%s%s\n", byteaddr ? "byte" : "word",
+           old && sec[3] ? ", boot image kept" : "",
+           old && settings[0] == SET_MAGIC ? ", settings kept" : "");
     return 0;
+}
+
+/* a partition argument: N (0-4, equal volumes) or SIZE,SIZE... (words, or K);
+ * the number of volumes, with the sizes in size[] (0 = an equal share) */
+static int parse_partitions(const char *s, long *size)
+{
+    char *end;
+    int n = 0;
+    long v;
+
+    v = strtol(s, &end, 10);
+    if (end != s && *end == '\0' && v >= 0 && v <= DOS_VOLUMES) {
+        for (n = 0; n < DOS_VOLUMES; n++)
+            size[n] = 0;
+        return (int)v;
+    }
+    for (;;) {
+        if (n >= DOS_VOLUMES)
+            die_num("at most %ld volumes", DOS_VOLUMES);
+        while (*s == ' ')
+            s++;
+        if (*s == '*' || *s == ',' || *s == '\0') {
+            v = 0;
+            if (*s == '*')
+                s++;
+        } else {
+            v = strtol(s, &end, 10);
+            if (end == s || v < 0)
+                die("bad size \"%s\"", s);
+            s = end;
+            if (*s == 'k' || *s == 'K') {
+                v *= 1024;
+                s++;
+            }
+        }
+        size[n++] = v;
+        while (*s == ' ')
+            s++;
+        if (*s == '\0')
+            break;
+        if (*s != ',')
+            die("bad size list at \"%s\"", s);
+        s++;
+        if (*s == '\0') {                 /* a trailing comma: one more equal share */
+            size[n++] = 0;
+            break;
+        }
+    }
+    return n;
 }
 
 static uint32_t file_word(FILE *f, int *bad)
@@ -1303,7 +1411,8 @@ static void usage(void)
         "       v32mem delete  IMAGE DOSPATH\n"
         "       v32mem format  IMAGE [--byteaddr] [-p N]\n"
         "       v32mem parts   IMAGE                (partitions and boot image)\n"
-        "       v32mem partition IMAGE N [--byteaddr]  (N = 0..4 volumes)\n"
+        "       v32mem partition IMAGE N|SIZES [--byteaddr]  (N = 0..4 equal volumes, or\n"
+        "                                          SIZES like 64K,*,32K: words, K = 1024, * = the rest)\n"
         "       v32mem sys     IMAGE BOOTFILE | -r  (install / remove a boot image)\n"
         "\n"
         "  IMAGE: a card name (looked up in the cards directory, which is\n"
@@ -1371,7 +1480,12 @@ int main(int argc, char **argv)
         if (fsz >= 0)
             load_image(img_path);          /* what is on it (a boot image, the BIOS's block) */
         if (strcmp(cmd, "partition") == 0)
-            return cmd_partition(atoi(argv[3]), byteaddr);
+        {
+            long psize[DOS_VOLUMES];
+            int pn = parse_partitions(argv[3], psize);
+
+            return cmd_partition(pn, psize, byteaddr);
+        }
         if (part_n) {
             if (fsz < 0)
                 die("no such card%s", "");

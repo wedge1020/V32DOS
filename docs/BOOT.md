@@ -1,12 +1,15 @@
-# Partitions and the boot sector
+# Partitions, settings and the boot sector (card layout v4)
 
 A V32DOS memory card is either **plain** (one volume, as before) or
-**partitioned**: a boot sector, which holds a partition table and optionally a
-**boot image** for the BIOS, and up to four volumes. This is the layout the
-V32BIOS `docs/BOOT.md` proposed (boot pointer in words 22–23, boot sector
-`V32B`, a four-entry partition table, the last 64 words kept for the BIOS's
-settings); this file fixes the details the proposal left open and says what
-V32DOS does with it.
+**partitioned**: a **settings block** for the BIOS, a boot sector, which holds a
+partition table and optionally a **boot image** for the BIOS, and volumes. This
+is the layout the V32BIOS `docs/BOOT.md` proposed (boot pointer in words 22–23,
+boot sector `V32B`, a partition table, a settings block); this file fixes the
+details and says what V32DOS does with it. **Layout v4** (header version 4)
+replaced version 3: the settings block moved from the card's end to word 24, the
+table grew from 4 to 16 entries, volumes have any size, and the card's last
+16384 words are reserved for v32dev. V32DOS is unreleased, so a version-3 card
+is simply not recognized (partition it again).
 
 `FDISK` (key **P**) lays a card out, `SYS` installs a boot image, `v32mem
 partition` / `v32mem sys` do the same from a host. `examples/bootsim.c` is the
@@ -17,21 +20,40 @@ BIOS side, as a cartridge you can run against a card image.
 | words | |
 |------:|-|
 | 0–19 | the signature `V32DOS DISK V1`, zero padded (every volume has its own) |
-| 20, 21 | magic `V3DF` (0x56334446), version: **1** word-addressed volume, **2** byte-addressed volume, **3** partitioned card |
-| 22, 23 | **boot pointer**: word offset of the boot sector, its size in words. **0, 0 on a plain card** |
-| 24 … | on a plain card the directory begins here; on a partitioned card the **boot sector** |
-| 24 … 4119 | the boot area: room for the boot sector, 4096 words at most |
-| 4120 … | the partitions (`PART_FIRST` = 24 + 4096) |
-| 262080 … 262143 | the **BIOS's block**: V32DOS never writes it (`CARD_CMOS_WORDS` = 64) |
+| 20, 21 | magic `V3DF` (0x56334446), version: **1** word-addressed volume, **2** byte-addressed volume, **4** partitioned card |
+| 22, 23 | **boot pointer**: word offset of the boot sector (88), its size in words. **0, 0 on a plain card** |
+| 24 … | on a plain card the directory begins here (no settings block: there is no room) |
+| 24 … 87 | on a partitioned card the BIOS's **settings block** (`SET_START`, `SET_WORDS` = 64), below |
+| 88 … 4183 | the boot area: room for the boot sector, 4096 words at most (`BOOT_START` = 88) |
+| 4184 … | the partitions (`PART_FIRST` = 88 + 4096) |
+| 245760 … 262143 | **v32dev's mailbox**, 16384 words (`CARD_V32DEV`): V32DOS never writes it, partitioned or not; a plain volume ends at word 245760 (`CARD_USABLE`) |
 
 A BIOS decides what it has with the header alone: words 20–21 must be
-`V3DF` / 3, word 22 = 24, word 23 between 40 and 4096, and the sector's first
+`V3DF` / 4, word 22 = 88, word 23 between 136 and 4096, and the sector's first
 word `V32B`. Anything else is "no boot sector" and the next device is tried.
 A plain card has pointer 0.
 
+## The settings block
+
+Words 24–87, BIOS-owned: V32DOS only keeps it (FDISK, SYS and `v32mem`
+preserve it; a card that was plain or damaged gets 64 zero words). It makes SETUP persistent
+once the BIOS reads it at boot and writes it on "Save".
+
+| word | meaning |
+|-----:|---------|
+| 0 | magic `V32C` (0x43323356); anything else: no settings saved, use the defaults |
+| 1 | version (1) |
+| 2 | `n`, the number of settings stored (at most 56) |
+| 3 … 3+n−1 | the settings, in the BIOS's own numbering (`S_TIMEFMT` … `S_CHIME`: an index into each setting's choices) |
+| 59–62 | reserved, 0 |
+| 63 | checksum: the sum (mod 2³²) of words 1–62; a block that fails it is ignored |
+
+Settings above `n` keep their defaults, so a newer BIOS can add settings without
+a new version.
+
 ## The boot sector
 
-As in the proposal, 40 header words and then the payload:
+8 header words, the partition table (16 entries of 8 words), then the payload:
 
 | word | meaning |
 |-----:|---------|
@@ -42,15 +64,21 @@ As in the proposal, 40 header words and then the payload:
 | 4 | entry: an absolute address in version 1, **an offset from the load address in version 2** (always 0 today) |
 | 5 | checksum: the sum (mod 2³²) of the payload words |
 | 6, 7 | reserved, 0 |
-| 8–39 | the partition table: 4 entries of 8 words |
-| 40 … | the payload |
+| 8–135 | the partition table: 16 entries of 8 words (`BOOT_PARTS`) |
+| 136 … | the payload (`BOOT_HEADER` = 136) |
 
-A table entry is `type, first word, length in words, flags, 4 reserved`. Type 0
-is an unused entry, **type 1 a V32DFS volume**. V32DOS makes the volumes
-`MEM:`, `MEM2:`, `MEM3:`, `MEM4:` out of the type-1 entries, **in table
-order** (so an unused first entry does not leave `MEM:` empty). A volume must lie
-between the end of the boot sector and word 262080. Flags are 0; other types are
-for other systems and V32DOS leaves them alone.
+A table entry is `type, first word, length in words, flags, 4 reserved`. Types:
+
+| type | |
+|-----:|-|
+| 0 | unused |
+| 1 | a V32DFS volume |
+| 2 | **v32dev's mailbox** (the card's last 16384 words; FDISK and `v32mem` enter it, so that any tool can see what is taken) |
+
+V32DOS makes the volumes `MEM:`, `MEM2:`, `MEM3:`, `MEM4:` out of the first four
+type-1 entries, **in table order** (so an unused first entry does not leave `MEM:` empty); further
+type-1 entries are left alone until the device table is dynamic. A volume must lie between the end of the boot sector and word 245760.
+Flags are 0; other types are for other systems and V32DOS leaves them alone.
 
 Each volume is a complete V32DFS volume that begins at its first word: its own
 signature, magic, version (1 or 2), reserved words (0), the 192-entry
@@ -58,8 +86,11 @@ directory and the data. Everything in `docs/BYTEADDR.md` holds for it, with
 word 0 meaning the volume's first word. A volume that is all zero is "blank"
 and is formatted on its first write, like a blank card.
 
-`FDISK` makes **equal** partitions, `(262080 − 4120) / N` words each. Nothing
-in the format needs them equal.
+**Sizes** are free: `FDISK` asks for the size of each volume (words, or `K` for
+1024 words, at least 16K; ENTER is an equal share of what the sized ones leave),
+and `v32mem partition card 64K,*,32K` does the same (`v32mem partition card 3` is
+three equal volumes). A card has 241,576 words between `PART_FIRST` and the
+mailbox.
 
 ## The boot image
 
@@ -87,7 +118,7 @@ built to run from the cartridge, `CODE_BASE` = 0x20000000.
 ### What the BIOS does
 
 1. Check the card header and the sector header as above; copy `payload length`
-   words from word 24 + 40 somewhere safe; check that their sum is word 5.
+   words from word 88 + 136 somewhere safe; check that their sum is word 5.
 2. Pick the **load address** `L` (word 2 if it is not 0): at least 0x1000, with
    room for `nimage + ndata` words below the stack. The globals go right behind
    the image: `D = L + nimage`.
@@ -129,7 +160,7 @@ call through it) came out right.
 
 ### Size
 
-The boot area holds 4096 words, 40 of them the header: **at most 4056 words
+The boot area holds 4096 words, 136 of them the header: **at most 3960 words
 of payload**, `nimage + ncode + ndatar + 4`. `SYS` says when an image does
 not fit. A typical module costs about its image plus 2 words per address in it.
 
@@ -148,8 +179,8 @@ image (the volumes stay).
 ## What V32DOS does with a card
 
 * **Mounting** (`dfs_mount_card`, at boot and when FDISK is run): a plain card is
-  `MEM:`, the whole card up to word 262080; a version-3 card is read through its
-  boot sector and each type-1 partition is mounted as a volume. A damaged boot
+  `MEM:`, the whole card up to word 245760; a version-4 card is read through its
+  boot sector and each of the first four type-1 partitions is mounted as a volume. A damaged boot
   sector makes `MEM:` "another program's card": nothing is written to it.
 * **Names**: `MEM:` (also `M:`, `MEMCARD:`), `MEM2:` (`M2:`), `MEM3:`, `MEM4:`.
   They work wherever a device does: `DIR MEM2:\`, `COPY X MEM3:\Y`, `MEM4:`,
@@ -157,22 +188,24 @@ image (the volumes stay).
 * **Byte addressing** is per card: `BYTEADDR.SYS` serves `MEM:` and so also
   `MEM2:`…`MEM4:`; each volume is word- or byte-addressed as it was formatted.
 * **FDISK**: `P` partitions the card (`0` = one plain volume with no boot area,
-  `1`–`4` = a boot sector and that many equal volumes), keeping a boot image that
-  is already there and losing every file. `M`, `2`, `3`, `4` and `R` format one volume.
+  `1`–`4` = a settings block, a boot sector and that many volumes of the sizes you
+  type, or equal shares), keeping a boot image and the BIOS settings that are
+  already there and losing every file. `M`, `2`, `3`, `4` and `R` format one volume.
   The cartridge's `CONFIG.SYS` with `DEVICE=BYTEADDR.SYS` makes a volume
   byte-addressed, as for any other FORMAT.
 * **FORMAT MEM2:** and the rest work on one volume. Formatting the first volume of
   a partitioned card leaves the table and the boot image alone.
-* The BIOS's block at the end of the card is never read or written by V32DOS
-  (`v32mem` too).
-* **A V32DOS from before partitions** does not know version 3: it takes the
-  card for blank and would format it on the first write. Do not use a
-  partitioned card with an older cartridge.
+* The v32dev mailbox at the end of the card is never written by V32DOS
+  (`v32mem` too); the settings block is only ever kept.
+* **An older V32DOS** does not know version 4: it takes the card for blank and
+  would format it on the first write. Do not use a partitioned card with an older
+  cartridge.
 
 ## From the host
 
 ```
 v32mem partition card 3 [--byteaddr]     # 3 equal volumes (0: one plain volume)
+v32mem partition card 64K,*,32K          # sizes: words or K; * = an equal share of the rest
 v32mem parts     card                    # partitions, boot image
 v32mem list      card -p 2               # a volume other than the first: -p N
 v32mem insert    card file '\X.TXT' -p 3

@@ -653,10 +653,13 @@ static void fdisk_status(int device)
 static void fdisk_boot_line(void)
 {
     int bs[BOOT_HEADER];
-    int bootsz;
+    int bootsz, magic;
 
     if (card_read_boot(bs, &bootsz) <= 0)
         return;
+    card_read_data((char *)&magic, SET_START, 1);
+    printf("         BIOS settings: %s; v32dev mailbox: last %d words\n",
+           magic == SET_MAGIC ? "saved" : "none yet", CARD_V32DEV);
     if (bs[3] <= 0)
         printf("         boot image: none (SYS file installs one)\n");
     else
@@ -681,20 +684,53 @@ static void fdisk_show_all(void)
     fdisk_status(DOS_DEV_BIOS);
 }
 
-/* FDISK's P: lay the card out as one plain volume or as 1-4 partitions */
+/* A size typed at FDISK: digits, then K (x 1024) or nothing (words); ENTER
+ * alone is 0, "an equal share". -1 if it is not a size. */
+static int fdisk_size(char *s)
+{
+    int n = 0, i = 0;
+
+    while (s[i] == ' ')
+        i++;
+    if (s[i] == '\0')
+        return 0;
+    if (s[i] < '0' || s[i] > '9')
+        return -1;
+    while (s[i] >= '0' && s[i] <= '9') {
+        n = n * 10 + (s[i] - '0');
+        if (n > 300000)
+            return -1;
+        i++;
+    }
+    if (s[i] == 'k' || s[i] == 'K') {
+        n *= 1024;
+        i++;
+    }
+    while (s[i] == ' ')
+        i++;
+    if (s[i] != '\0' || n > CARD_WORDS)
+        return -1;
+    return n;
+}
+
+/* FDISK's P: lay the card out as one plain volume or as 1-4 partitions,
+ * each of a size typed in or an equal share of what is left */
 static void fdisk_partition(void)
 {
-    int c, count;
+    int c, count, i, n;
+    int size[DOS_VOLUMES];
+    char line[24];
+    char num[24];
 
     if (dfs_state[DOS_DEV_MEM] == DOS_ST_NOCARD) {
         printf("No memory card in MEM:\n");
         return;
     }
     printf("\nPartition the memory card\n");
-    printf("  0      one plain volume, MEM:, no boot area\n");
-    printf("  1 - 4  a boot area and that many equal volumes:\n");
+    printf("  0      one plain volume, MEM:, no boot area and no settings\n");
+    printf("  1 - 4  a settings block, a boot area and that many volumes:\n");
     printf("         MEM:, MEM2:, MEM3:, MEM4:\n");
-    printf("A boot image (see SYS) is kept; all files are lost.\n");
+    printf("A boot image and the BIOS settings are kept; all files are lost.\n");
     printf("Number of partitions (0-4, ENTER to cancel)? ");
     v32term_flush();
     c = v32dos_getkey();
@@ -703,8 +739,27 @@ static void fdisk_partition(void)
         return;
     }
     count = c - '0';
-    printf("%d\nAll data on the memory card will be lost! Proceed (Y/N)? ",
-           count);
+    printf("%d\n", count);
+    for (i = 0; i < DOS_VOLUMES; i++)
+        size[i] = 0;
+    if (count > 0) {
+        comma_num(CARD_USABLE - PART_FIRST, num);
+        printf("The partitions share %s words. Type a size (words, or K for\n", num);
+        printf("1024 words; at least %d K) or ENTER for an equal share of the rest.\n",
+               PART_MIN / 1024);
+        for (i = 0; i < count; i++) {
+            printf("  %s ? ", dfs_devname(i == 0 ? DOS_DEV_MEM : DOS_DEV_MEM2 + i - 1));
+            v32term_flush();
+            dos_read_line(line, 24);
+            n = fdisk_size(line);
+            if (n < 0 || (n > 0 && n < PART_MIN)) {
+                printf("That is not a size. Cancelled.\n");
+                return;
+            }
+            size[i] = n;
+        }
+    }
+    printf("All data on the memory card will be lost! Proceed (Y/N)? ");
     v32term_flush();
     c = v32dos_getkey();
     if (c != 'y' && c != 'Y') {
@@ -712,7 +767,7 @@ static void fdisk_partition(void)
         return;
     }
     printf("Y\n");
-    if (card_partition(count)) {
+    if (card_partition(count, size)) {
         dos_cwd[DOS_DEV_MEM][0] = '\0';
         dos_cwd[DOS_DEV_MEM2][0] = '\0';
         dos_cwd[DOS_DEV_MEM3][0] = '\0';
@@ -721,7 +776,7 @@ static void fdisk_partition(void)
             dos_drive = DOS_DEV_MEM;
         printf("Card prepared: %d volume(s).\n", count == 0 ? 1 : count);
     } else {
-        printf("The card could not be prepared.\n");
+        printf("The card could not be prepared (the sizes do not fit?).\n");
     }
 }
 

@@ -64,27 +64,35 @@
 #define DFS_MAGIC          0x56334446      /* "V3DF" */
 #define DFS_VERSION        1               /* word-addressed */
 #define DFS_VERSION_BYTE   2               /* byte-addressed (BYTEADDR.SYS) */
-#define DFS_VERSION_PART   3               /* a partitioned card (see BOOT.md) */
+#define DFS_VERSION_PART   4               /* a partitioned card, layout v4 (see BOOT.md) */
 
-/* A partitioned memory card (header version 3; docs/BOOT.md): words 22, 23
- * of the header point at the BOOT SECTOR, which holds the partition table
- * and, optionally, a boot image for the BIOS. Each partition of type 1 is
- * a complete V32DFS volume (header, directory, files) that starts at the
- * partition's first word. */
+/* A partitioned memory card (header version 4; docs/BOOT.md): after the
+ * header come the BIOS's SETTINGS block, then the BOOT SECTOR (words 22, 23
+ * of the header point at it), which holds the partition table and,
+ * optionally, a boot image for the BIOS. Each partition of type 1 is a
+ * complete V32DFS volume (header, directory, files) that starts at the
+ * partition's first word. The card's last 16384 words belong to v32dev's
+ * mailbox (type 2): nothing of ours goes there, partitioned or not. */
 #define CARD_WORDS         262144          /* a memory card */
-#define CARD_CMOS_WORDS    64              /* the BIOS's block, at the card's end */
-#define CARD_USABLE        (CARD_WORDS - CARD_CMOS_WORDS)
-#define BOOT_START         24              /* the boot sector's first word */
+#define CARD_V32DEV        16384           /* the v32dev mailbox, at the card's end */
+#define CARD_USABLE        (CARD_WORDS - CARD_V32DEV)   /* where our words end */
+#define SET_START          24              /* the settings block (partitioned cards) */
+#define SET_WORDS          64
+#define SET_MAGIC          0x43323356      /* "V32C": the BIOS's settings */
+#define BOOT_START         (SET_START + SET_WORDS)      /* the boot sector's first word */
 #define BOOT_AREA          4096            /* words reserved for it, at most */
-#define BOOT_HEADER        40              /* words before the payload */
+#define BOOT_HEADER        136             /* words before the payload: 8 + the table */
 #define BOOT_MAGIC         0x42323356      /* "V32B" */
 #define BOOT_FIXED         1               /* boot sector version 1: load at word 2 */
 #define BOOT_RELOC         2               /* version 2: relocatable module body */
-#define BOOT_PARTS         4               /* entries in the partition table */
+#define BOOT_PARTS         16              /* entries in the partition table */
+#define DOS_VOLUMES        4               /* ...of which V32DOS mounts this many: MEM:, MEM2:..MEM4: */
 #define BOOT_PART_AT       8               /* ...which starts at this word */
 #define BOOT_PART_WORDS    8               /* ...8 words an entry */
 #define PART_NONE          0               /* partition types */
 #define PART_DFS           1               /* a V32DFS volume */
+#define PART_V32DEV        2               /* reserved for v32dev (nothing of ours) */
+#define PART_MIN           16384           /* the smallest volume FDISK makes */
 #define PART_FIRST         (BOOT_START + BOOT_AREA)   /* where partitions start */
 #define DOS_ST_NOCARD      0       /* device states */
 #define DOS_ST_READY       1

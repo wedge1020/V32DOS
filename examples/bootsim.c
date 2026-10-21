@@ -32,7 +32,7 @@ static void stop(void)
 
 void main(void)
 {
-    int hdr[4], bs[40];
+    int hdr[4], bs[136];
     int *pay = (int *)SCRATCH;
     int *code = (int *)LOAD;
     int *mail = (int *)MAILBOX;
@@ -44,17 +44,17 @@ void main(void)
         printf("no card\n");
         stop();
     }
-    /* the card header: ours, version 3 (partitioned), boot sector pointer */
+    /* the card header: ours, version 4 (partitioned), boot sector pointer */
     card_read_data((char *)hdr, 20, 4);
     printf("card header: magic %08x version %d boot sector at %d, %d words\n",
            hdr[0], hdr[1], hdr[2], hdr[3]);
-    if (hdr[0] != 0x56334446 || hdr[1] != 3 || hdr[2] < 24 || hdr[3] < 40 ||
+    if (hdr[0] != 0x56334446 || hdr[1] != 4 || hdr[2] != 88 || hdr[3] < 136 ||
         hdr[3] > 4096) {
         printf("BOOT_NO_SECTOR (no boot pointer)\n");
         stop();
     }
-    card_read_data((char *)bs, hdr[2], 40);
-    if (bs[0] != 0x42323356 || bs[3] <= 4 || bs[3] > hdr[3] - 40) {
+    card_read_data((char *)bs, hdr[2], 136);
+    if (bs[0] != 0x42323356 || bs[3] <= 4 || bs[3] > hdr[3] - 136) {
         printf("BOOT_NO_SECTOR (bad boot sector)\n");
         stop();
     }
@@ -64,7 +64,7 @@ void main(void)
         printf("(fixed-address images are not handled here)\n");
         stop();
     }
-    card_read_data((char *)pay, hdr[2] + 40, bs[3]);
+    card_read_data((char *)pay, hdr[2] + 136, bs[3]);
     sum = 0;
     for (i = 0; i < bs[3]; i++)
         sum += pay[i];

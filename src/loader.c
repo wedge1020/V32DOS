@@ -145,42 +145,7 @@ static int api_keyhit(void)
 
 static int api_getline(char *buf, int max)
 {
-    int i = 0, c;
-
-    if (max < 1)
-        return 0;
-    buf[0] = '\0';
-    for (;;) {
-        c = dos_raw_key();
-        if (c == 13 || c == 10)
-            break;
-        if (c == 8 || c == 127) {
-            if (i > 0) {
-                i--;
-                buf[i] = '\0';
-                v32term_puts("\b \b");
-            }
-            continue;
-        }
-        if (c == 27) {
-            while (i > 0) {
-                i--;
-                v32term_puts("\b \b");
-            }
-            buf[0] = '\0';
-            continue;
-        }
-        if (c == 9)
-            c = ' ';
-        if (c >= 32 && c < 127 && i < max - 1) {
-            buf[i] = c;
-            i++;
-            buf[i] = '\0';
-            v32term_putc(c);
-        }
-    }
-    v32term_putc('\n');
-    return i;
+    return dos_read_line(buf, max);
 }
 
 static void api_frame(void)

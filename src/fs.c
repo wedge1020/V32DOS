@@ -330,7 +330,7 @@ static void dfs_mount_vol(int device)
 
 /* Is the card partitioned? If so the boot sector's first BOOT_HEADER words
  * are left in bs[] and its size in words in *bootsz. The test is the card
- * header (ours, magic, version 3), a sane pointer and the boot sector's
+ * header (ours, magic, version 4), a sane pointer and the boot sector's
  * magic. -1: the header says "partitioned" but the sector is bad. */
 static int card_read_boot(int *bs, int *bootsz)
 {
@@ -355,9 +355,9 @@ static int card_read_boot(int *bs, int *bootsz)
 }
 
 /* Read the memory card's layout and mount its volumes: a plain card is one
- * volume, MEM:, the whole card (less the BIOS's settings block); a
- * partitioned one has up to four, in the order of the partition table:
- * MEM:, MEM2:, MEM3:, MEM4:. Called at boot, by FDISK to pick up a card
+ * volume, MEM:, the whole card (less the v32dev mailbox at its end); a
+ * partitioned one has up to four type-1 entries of its 16-entry table, in
+ * table order: MEM:, MEM2:, MEM3:, MEM4:. Called at boot, by FDISK to pick up a card
  * inserted meanwhile, and when a driver changes what the volumes are. */
 static void dfs_mount_card(void)
 {
@@ -396,6 +396,8 @@ static void dfs_mount_card(void)
         if (e[0] != PART_DFS || e[1] < BOOT_START + bootsz || e[2] <= 0 ||
             e[1] + e[2] > CARD_USABLE)
             continue;
+        if (k >= DOS_VOLUMES)
+            break;                 /* the rest wait for a dynamic device table */
         d = k == 0 ? DOS_DEV_MEM : DOS_DEV_MEM2 + k - 1;
         k++;
         dfs_base[d] = e[1];
@@ -479,23 +481,27 @@ static void dfs_format(int device)
 }
 
 /* Lay the memory card out again and format the volumes. count 0: one plain
- * volume, the whole card, no boot area; 1..BOOT_PARTS: a boot sector and
- * that many equal partitions (MEM:, MEM2:...). A boot image already on the
- * card stays; everything else on the card is lost. 1 if done, else 0 and
- * dos_errno. The BIOS's block at the end of the card is never touched. */
-static int card_partition(int count)
+ * volume, the whole card (less the v32dev mailbox), no boot area, no
+ * settings; 1..DOS_VOLUMES: a settings block, a boot sector and that many
+ * volumes (MEM:, MEM2:...), size[i] words each, or 0 for an equal share of
+ * what the sized ones leave (size NULL: all equal); the v32dev mailbox is
+ * entered in the table as type 2. A boot image and the settings already on
+ * the card stay; everything else on the card is lost. 1 if done, else 0 and
+ * dos_errno. The v32dev mailbox at the end of the card is never touched. */
+static int card_partition(int count, int *size)
 {
     char sig[20];
     int hdr[4];
     int bs[BOOT_HEADER];
     int *sec;
-    int bootsz = 0, i, ended, each, d, kind;
+    int *e;
+    int bootsz = 0, i, ended, each, d, kind, fixed, autos, at, len;
 
     if (!card_is_connected()) {
         dos_errno = DOS_ERR_NOCARD;
         return 0;
     }
-    if (count < 0 || count > BOOT_PARTS) {
+    if (count < 0 || count > DOS_VOLUMES) {
         dos_errno = DOS_ERR_BADMODE;
         return 0;
     }
@@ -513,6 +519,29 @@ static int card_partition(int count)
         dfs_span[DOS_DEV_MEM] = CARD_USABLE;
         dfs_format(DOS_DEV_MEM);
         return dfs_state[DOS_DEV_MEM] == DOS_ST_READY;
+    }
+    /* the sizes: what is asked for, and what is left for the equal shares */
+    fixed = 0;
+    autos = 0;
+    for (i = 0; i < count; i++) {
+        len = size == NULL ? 0 : size[i];
+        if (len == 0)
+            autos++;
+        else if (len < PART_MIN)
+            len = -1;
+        else
+            fixed += len;
+        if (len < 0) {
+            dos_errno = DOS_ERR_BADMODE;
+            return 0;
+        }
+    }
+    each = 0;
+    if (autos > 0)
+        each = (CARD_USABLE - PART_FIRST - fixed) / autos;
+    if (fixed > CARD_USABLE - PART_FIRST || (autos > 0 && each < PART_MIN)) {
+        dos_errno = DOS_ERR_DISKFULL;
+        return 0;
     }
     /* keep the boot sector there is */
     sec = (int *)malloc(BOOT_AREA);
@@ -535,12 +564,19 @@ static int card_partition(int count)
             sec[i] = 0;
     for (i = 0; i < BOOT_PARTS * BOOT_PART_WORDS; i++)
         sec[BOOT_PART_AT + i] = 0;
-    each = (CARD_USABLE - PART_FIRST) / count;
+    at = PART_FIRST;
     for (i = 0; i < count; i++) {
-        sec[BOOT_PART_AT + i * BOOT_PART_WORDS] = PART_DFS;
-        sec[BOOT_PART_AT + i * BOOT_PART_WORDS + 1] = PART_FIRST + i * each;
-        sec[BOOT_PART_AT + i * BOOT_PART_WORDS + 2] = each;
+        len = (size == NULL || size[i] == 0) ? each : size[i];
+        e = sec + BOOT_PART_AT + i * BOOT_PART_WORDS;
+        e[0] = PART_DFS;
+        e[1] = at;
+        e[2] = len;
+        at += len;
     }
+    e = sec + BOOT_PART_AT + count * BOOT_PART_WORDS;
+    e[0] = PART_V32DEV;
+    e[1] = CARD_USABLE;
+    e[2] = CARD_V32DEV;
     ended = 0;
     for (i = 0; i < 20; i++) {
         sig[i] = 0;
@@ -554,6 +590,11 @@ static int card_partition(int count)
     hdr[1] = DFS_VERSION_PART;
     hdr[2] = BOOT_START;
     hdr[3] = bootsz;
+    if (kind <= 0) {                       /* the settings: none yet */
+        for (i = 0; i < SET_WORDS; i++)
+            bs[i] = 0;
+        card_write_data((char *)bs, SET_START, SET_WORDS);
+    }
     card_write_data(sig, 0, 20);
     card_write_data((char *)hdr, 20, 4);
     card_write_data((char *)sec, BOOT_START, bootsz);
