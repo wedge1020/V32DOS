@@ -100,6 +100,37 @@ static int api_drive(void)
     return dos_drive;
 }
 
+static struct dfs_entry *api_dirs[DOS_DEVICES];   /* dfs_dir[device], any device */
+
+static int api_card_present(void)
+{
+    return card_is_connected();
+}
+
+/* words of the whole card, whatever its volumes: for SYS, FDISK-like tools */
+static void api_card_read(char *buf, int off, int n)
+{
+    if (off >= 0 && n > 0 && off + n <= CARD_WORDS && card_is_connected())
+        card_read_data(buf, off, n);
+}
+
+static void api_card_write(char *buf, int off, int n)
+{
+    /* the BIOS's block at the end of the card is never ours to write */
+    if (off >= 0 && n > 0 && off + n <= CARD_USABLE && card_is_connected())
+        card_write_data(buf, off, n);
+}
+
+static int api_part_base(int device)
+{
+    return dfs_base[device];
+}
+
+static int api_part_span(int device)
+{
+    return dfs_span[device];
+}
+
 static void mod_api_init(void)
 {
     int i;
@@ -124,8 +155,10 @@ static void mod_api_init(void)
     mod_api.dos_dev_by_name = dos_dev_by_name;
     mod_api.state = dfs_state;
     mod_api.locked = dfs_locked;
-    for (i = 0; i < DOS_DEVICES; i++)
+    for (i = 0; i < DOS_API_DIRS; i++)
         mod_api.dir[i] = dfs_dir[i];
+    for (i = 0; i < DOS_DEVICES; i++)
+        api_dirs[i] = dfs_dir[i];
     mod_api.driver_register = api_driver_register;
     mod_api.driver_load = dos_driver_load;
     mod_api.fopen = dos_fopen;
@@ -158,6 +191,13 @@ static void mod_api_init(void)
     mod_api.writable = dfs_writable;
     mod_api.write_dir = dfs_write_dir;
     mod_api.delete = dos_delete;
+    mod_api.dirs = api_dirs;
+    mod_api.card_present = api_card_present;
+    mod_api.card_read = api_card_read;
+    mod_api.card_write = api_card_write;
+    mod_api.part_base = api_part_base;
+    mod_api.part_span = api_part_span;
+    mod_api.remount = dfs_mount_card;
 }
 
 /* ---- reading a module file ---------------------------------------------------- */

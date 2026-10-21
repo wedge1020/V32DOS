@@ -70,6 +70,13 @@ After `CONFIG.SYS` is read the shell is found and checked: `SHELL=<file>` if
 is used. Should even that be missing, the built-in commands are called
 directly and the prompt still works. Then `AUTOEXEC.BAT` runs.
 
+## SYS and the partitions
+
+`SYS` is a command with no built-in twin: a program in `C:\DOS\SYS.COM` that installs
+a boot image in the memory card's boot sector (`SYS file`, `SYS` to look, `SYS /R` to
+remove). `FDISK` gained `P` to partition the card; the devices `MEM2:`..`MEM4:` are
+the other volumes. All in [BOOT.md](BOOT.md).
+
 ## In the source
 
 | file | what |

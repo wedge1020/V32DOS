@@ -62,6 +62,8 @@ static int bya_on[DOS_DEVICES];         /* ...for this device */
 /* does the driver serve this device? */
 static int bya_active(int device)
 {
+    if (device >= DOS_DEV_MEM2)         /* MEM2: ... are volumes of the same card */
+        device = DOS_DEV_MEM;
     return bya_driver.loaded && bya_on[device];
 }
 
@@ -243,7 +245,9 @@ static void cmd_byteaddr(char *tail)
         dfs_driver_changed(0);
     }
     bya_show();
-    for (device = 0; device < 2; device++) {
+    for (device = 0; device < DOS_DEVICES; device++) {
+        if (device == DOS_DEV_CART || device == DOS_DEV_BIOS)
+            continue;
         if (dfs_state[device] == DOS_ST_READY || dfs_locked[device]) {
             os->puts("  ");
             os->puts(dfs_devname(device));

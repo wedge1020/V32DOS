@@ -5,12 +5,13 @@ it runs it from the cartridge (the BIOS and v32io rely on it). What was missing
 was a way to *build* code that can be moved, and a loader. Both exist now:
 `tools/v32mod` builds a **module**, `src/loader.c` runs it.
 
-A module is one of two things:
+A module is one of three things:
 
 | kind | what `main()` does | afterwards |
 |------|--------------------|------------|
 | **driver** (`v32mod -d`) | fills in a `struct dos_driver` and calls `os->driver_register()` | stays in memory |
 | **program** (`v32mod -p`) | *is* the command; its arguments are in `os->args` | freed |
+| **boot image** (`v32mod -b`) | runs with nothing under it (no `os`); never loaded by V32DOS, installed by `SYS` for the BIOS | see [BOOT.md](BOOT.md) |
 
 `C:\BYTEADDR.SYS` is a driver (`mod/byteaddr.c`); `C:\DOS\HELLO.COM` is a
 program (`mod/hello.c`). They are ordinary files: `DIR` lists them, `COPY`
@@ -78,10 +79,11 @@ Rules:
 | `upch`, `streq`, `slen`, `scopy`, `sappend` | the string helpers |
 | `dfs_wread`, `dfs_wwrite` | raw words of a device |
 | `dfs_devname`, `dfs_unit`, `dfs_driver_changed`, `dos_dev_by_name` | device names and units |
-| `state`, `locked`, `dir[d]` | `dfs_state[]`, `dfs_locked[]`, `dfs_dir[d]` |
+| `state`, `locked`, `dirs[d]` | `dfs_state[]`, `dfs_locked[]`, `dfs_dir[d]` for every device (`dir[d]` still holds the first four, for modules built before version 4; the `dfs_dir` macro now means `os->dirs`) |
 | `driver_register`, `driver_load` | the driver table |
 | `fopen`, `fgetc`, `fputc`, `fclose`, `print_error` | files, as `dos_fopen` etc. |
 | `flush` | make the screen current |
+| *version 4:* `dirs`, `card_present`, `card_read`, `card_write`, `part_base`, `part_span`, `remount` | the seven devices (MEM: MEM2: MEM3: MEM4: RAM: CART: BIOS:), the raw card, a volume's place on it (SYS; see [BOOT.md](BOOT.md)) |
 | *version 3:* `parse_path`, `find`, `volume`, `path_last`, `path_list_child`, `wild_match`, `split_wild`, `ljust`, `rjust`, `writable`, `write_dir`, `delete` | paths, wildcards and directories (DIR, COPY, DEL) |
 | *version 2:* `dos_version`, `cls`, `get_time`, `mkdir`, `rmdir`, `rename`, `drive`, `drive_usable`, `free_units`, `total_units`, `data_start`, `comma_num` | what the simple commands need |
 
@@ -99,7 +101,7 @@ v32mod -p -o HELLO.COM    mod/hello.c
 ```
 
 `v32mod` (`tools/v32mod.c`, a host program) runs `v32c`, `compile` and
-`assemble`, so those must be in `PATH`. Options: `-d`/`-p` kind, `-I dir`
+`assemble`, so those must be in `PATH`. Options: `-d`/`-p`/`-b` kind, `-I dir`
 include path (the source's own directory is always searched), `-w dir` for the
 intermediate files (kept for inspection), `-O` to run `v32opt -O3` on each
 variant (about 3 % smaller), `-c name file.h` to also write the module as a C
@@ -143,13 +145,14 @@ must be identical in all three or the tool stops. Nothing is guessed, and no
 instruction is decoded. A sentinel global, appended last, gives the size of the
 module's data.
 
-**The module file** is 32-bit words, each stored as 4 bytes, low first:
+**The module file** is 32-bit words, each stored as 4 bytes, low first (a boot
+image has kind 3 and API version 0):
 
 | word | |
 |------|-|
 | 0 | magic `V32M` |
 | 1 | file format (1) |
-| 2 | kind: 1 driver, 2 program |
+| 2 | kind: 1 driver, 2 program, 3 boot image |
 | 3 | API version it was built for |
 | 4 | image words · 5 data words · 6 code relocations · 7 data relocations |
 | 8 | checksum of everything after the header |
@@ -164,14 +167,18 @@ word 3).
 
 ## Commands as programs
 
-Thirteen commands of `C:\DOS` are now program files, not stubs: `ECHO VER CLS DATE TIME
-TYPE MD RD REN FREE DIR COPY DEL` (`mod/echo.c` ... `mod/del.c`), beside `HELLO.COM`. Each
+Fourteen commands of `C:\DOS` are now program files, not stubs: `ECHO VER CLS DATE TIME
+TYPE MD RD REN FREE DIR COPY DEL SYS` (`mod/echo.c` ... `mod/sys.c`), beside `HELLO.COM`
+(and `BOOTDEMO.SYS`, a boot image). Each
 was ported by replacing `printf`/`dos_*` calls with the API table; the built-in
 code stays in the cartridge as well, as the fallback when there is no
 `COMMAND.COM`, and for the aliases that still say `V32COM BUILTIN` (`MKDIR`,
 `RMDIR`, `ERASE`). A command file earlier in `PATH` wins over either, so a
 replacement `TYPE.COM` on the memory card is picked up without any change.
-Sizes on the install disk run from 132 words (`CLS`) to 7,380 (`DIR`).
+Sizes on the install disk run from 132 words (`CLS`) to 8,228 (`SYS`).
+`SYS` exists only as a program: it is the first command with no built-in twin.
+`COPY` (both forms) now accepts a directory, or a device by itself, as the
+destination (`COPY C:\README.TXT MEM:`): the file keeps its name.
 
 Commands still built in: `HELP EDIT FORMAT FDISK KBD BASIC` (and the internal
 `CD PATH EXIT`). They need more of the system than the table offers (the
@@ -195,6 +202,7 @@ members, which the version number allows.
 | `mod/dosmod.h` | the module side: `os` and the macros |
 | `mod/byteaddr.c`, `mod/bya_read.h` | the BYTEADDR.SYS driver |
 | `mod/hello.c` | the example program |
+| `mod/sys.c`, `mod/bootdemo.c` | the SYS program; a boot image that checks its own relocation ([BOOT.md](BOOT.md)) |
 | `mod/build.sh`, `mod/modfiles.h` | build every module; the generated header the cartridge includes |
 | `tools/v32mod.c` | the host tool |
 | `src/loader.c` | the loader and the API table |

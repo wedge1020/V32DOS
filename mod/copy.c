@@ -8,7 +8,8 @@
 void main(void)
 {
     char src[DOS_LINE_MAX];
-    char dst[DOS_LINE_MAX];
+    char dst[DOS_LINE_MAX + 80];
+    char name[DOS_MAX_PATH];
     char p1[DOS_MAX_PATH];
     char p2[DOS_MAX_PATH];
     char *t = os->args;
@@ -45,6 +46,23 @@ void main(void)
     if (!os->parse_path(p2, &d2, dst)) {
         os->print_error();
         return;
+    }
+    /* a directory (or a device's root) as the destination: into it, under
+     * the source's own name */
+    i = p2[0] == '\0' ? 0 : os->find(d2, p2);
+    if (p2[0] == '\0' || (i >= 0 && dfs_dir[d2][i].size < 0)) {
+        os->path_last(p1, name);
+        scopy(dst, dfs_devname(d2));
+        sappend(dst, "\\");
+        if (p2[0] != '\0') {
+            sappend(dst, p2);
+            sappend(dst, "\\");
+        }
+        sappend(dst, name);
+        if (!os->parse_path(p2, &d2, dst)) {
+            os->print_error();
+            return;
+        }
     }
     if (d1 == d2 && streq(p1, p2)) {
         os->puts("File cannot be copied onto itself\n");

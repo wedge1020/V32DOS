@@ -2,13 +2,16 @@
  *  v32mod.c -- build a V32DOS module: a driver or program that is loaded
  *  from a file at run time. A host tool (plain C, any compiler).
  *
- *    v32mod [-d | -p] [-I dir] [-w workdir] [-O] [-o file.mod]
+ *    v32mod [-d | -p | -b] [-I dir] [-w workdir] [-O] [-o file.mod]
  *           [-c name file.h] source.c
  *
  *      -d  the module is a DRIVER: its main() registers it and returns, and
  *          it stays resident (the default)
  *      -p  the module is a PROGRAM: a command; its memory is freed when
  *          main() returns
+ *      -b  the module is a BOOT IMAGE: it runs on its own, from the memory
+ *          card's boot sector, with no V32DOS beneath it (no `os`, no
+ *          dosmod.h; the SYS command installs it). API version field 0.
  *      -I  add a directory to the include path (the source's own is always
  *          searched, so "dosmod.h" is found next to it)
  *      -w  where the intermediate files go (default: <output>.work)
@@ -43,7 +46,7 @@
  *
  *     0  magic 'V' '3' '2' 'M'          5  data words (globals)
  *     1  file format (1)                6  code relocations (count)
- *     2  kind: 1 driver, 2 program      7  data relocations (count)
+ *     2  kind: 1 driver, 2 program, 3 boot      7  data relocations (count)
  *     3  API version it was built for   8  checksum (sum of all that follows)
  *     4  image words (count)
  *     then the image, the code relocation indices, the data relocation indices
@@ -238,6 +241,8 @@ int main(int argc, char **argv)
             kind = 1;
         else if (!strcmp(argv[i], "-p"))
             kind = 2;
+        else if (!strcmp(argv[i], "-b"))
+            kind = 3;               /* a boot image: runs on its own, no API */
         else if (!strcmp(argv[i], "-O"))
             opt = 1;
         else if (!strcmp(argv[i], "-I") && i + 1 < argc) {
@@ -256,7 +261,7 @@ int main(int argc, char **argv)
             die("bad argument: %s", argv[i]);
     }
     if (!src) {
-        fprintf(stderr, "usage: v32mod [-d|-p] [-I dir] [-w workdir] [-O] "
+        fprintf(stderr, "usage: v32mod [-d|-p|-b] [-I dir] [-w workdir] [-O] "
                         "[-o file.mod] [-c name file.h] source.c\n");
         return 1;
     }
@@ -331,7 +336,7 @@ int main(int argc, char **argv)
     put32(f, MOD_MAGIC);
     put32(f, 1);
     put32(f, (u32)kind);
-    put32(f, (u32)api_version(incs));
+    put32(f, kind == 3 ? 0u : (u32)api_version(incs));
     put32(f, (u32)na);
     put32(f, (u32)g);
     put32(f, (u32)ncode);
@@ -345,7 +350,7 @@ int main(int argc, char **argv)
         put32(f, (u32)dr[i]);
     fclose(f);
     printf("%s: %s, %d image words, %d data words, %d code + %d data relocations, "
-           "%ld bytes\n", out, kind == 1 ? "driver" : "program", na, g, ncode,
+           "%ld bytes\n", out, kind == 1 ? "driver" : kind == 2 ? "program" : "boot image", na, g, ncode,
            ndata, 4L * (9 + na + ncode + ndata));
 
     if (carr) {

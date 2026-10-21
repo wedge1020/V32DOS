@@ -89,7 +89,8 @@ static int parse_device_arg(char *tail, int *device)
         return 1;
     }
     while (((tail[i] >= 'A' && tail[i] <= 'Z') ||
-            (tail[i] >= 'a' && tail[i] <= 'z')) && j < 11) {
+            (tail[i] >= 'a' && tail[i] <= 'z') ||
+            (j > 0 && tail[i] >= '0' && tail[i] <= '9')) && j < 11) {
         dev[j] = upch(tail[i]);
         j++;
         i++;
@@ -370,10 +371,11 @@ static void cmd_type(char *name)
 static void cmd_copy(char *tail)
 {
     char src[DOS_LINE_MAX];
-    char dst[DOS_LINE_MAX];
+    char dst[DOS_LINE_MAX + 80];
+    char name[DOS_MAX_PATH];
     char p1[DOS_MAX_PATH];
     char p2[DOS_MAX_PATH];
-    int d1, d2, h1, h2, c, n, fail;
+    int d1, d2, h1, h2, c, n, fail, i;
 
     split_args(tail, src, dst);
     if (src[0] == '\0' || dst[0] == '\0') {
@@ -387,6 +389,23 @@ static void cmd_copy(char *tail)
     if (!dos_parse_path(p2, &d2, dst)) {
         dos_print_error();
         return;
+    }
+    /* a directory (or a device's root) as the destination: into it, under
+     * the source's own name */
+    i = p2[0] == '\0' ? 0 : dfs_find(d2, p2);
+    if (p2[0] == '\0' || (i >= 0 && dfs_dir[d2][i].size < 0)) {
+        path_last(p1, name);
+        scopy(dst, dfs_devname(d2));
+        sappend(dst, "\\");
+        if (p2[0] != '\0') {
+            sappend(dst, p2);
+            sappend(dst, "\\");
+        }
+        sappend(dst, name);
+        if (!dos_parse_path(p2, &d2, dst)) {
+            dos_print_error();
+            return;
+        }
     }
     if (d1 == d2 && streq(p1, p2)) {
         printf("File cannot be copied onto itself\n");
@@ -607,22 +626,103 @@ static void fdisk_status(int device)
                disp, num, dfs_unit(device));
         return;
     }
-    /* MEM: */
+    /* a volume of the memory card */
     if (dfs_state[device] == DOS_ST_READY) {
         comma_num(dfs_free_words(device), num);
-        printf("%s memory card, %s %ss free\n", disp, num,
-               dfs_unit(device));
+        printf("%s memory card%s, %s %ss free\n", disp,
+               card_parted ? " partition" : "", num, dfs_unit(device));
         return;
     }
     if (dfs_state[device] == DOS_ST_NOCARD)
         printf("%s no memory card\n", disp);
     else if (dfs_state[device] == DOS_ST_BLANK)
-        printf("%s blank card (prepare it here)\n", disp);
+        printf("%s blank %s (prepare it here)\n", disp,
+               card_parted ? "partition" : "card");
     else if (dfs_locked[device])
         printf("%s %s-addressed card (needs %s)\n", disp,
                dfs_drv[device]->unit, dfs_drv[device]->name);
+    else if (dfs_state[device] == DOS_ST_ABSENT)
+        printf("%s partitioned card, no volume (partition it here)\n", disp);
+    else if (card_parted)
+        printf("%s partitioned card, boot sector damaged\n", disp);
     else
         printf("%s another program's card\n", disp);
+}
+
+/* The boot image on the card, one line (for a partitioned card). */
+static void fdisk_boot_line(void)
+{
+    int bs[BOOT_HEADER];
+    int bootsz;
+
+    if (card_read_boot(bs, &bootsz) <= 0)
+        return;
+    if (bs[3] <= 0)
+        printf("         boot image: none (SYS file installs one)\n");
+    else
+        printf("         boot image: %d words, %s\n", bs[3],
+               bs[1] == BOOT_RELOC ? "relocatable" : "fixed address");
+}
+
+/* every device, the way FDISK and the boot banner list them: the card's
+ * volumes, the RAM disk, the cartridge, the BIOS */
+static void fdisk_show_all(void)
+{
+    int d;
+
+    fdisk_status(DOS_DEV_MEM);
+    if (card_parted)
+        fdisk_boot_line();
+    for (d = DOS_DEV_MEM2; d < DOS_DEVICES; d++)
+        if (dfs_state[d] != DOS_ST_ABSENT)
+            fdisk_status(d);
+    fdisk_status(DOS_DEV_RAM);
+    fdisk_status(DOS_DEV_CART);
+    fdisk_status(DOS_DEV_BIOS);
+}
+
+/* FDISK's P: lay the card out as one plain volume or as 1-4 partitions */
+static void fdisk_partition(void)
+{
+    int c, count;
+
+    if (dfs_state[DOS_DEV_MEM] == DOS_ST_NOCARD) {
+        printf("No memory card in MEM:\n");
+        return;
+    }
+    printf("\nPartition the memory card\n");
+    printf("  0      one plain volume, MEM:, no boot area\n");
+    printf("  1 - 4  a boot area and that many equal volumes:\n");
+    printf("         MEM:, MEM2:, MEM3:, MEM4:\n");
+    printf("A boot image (see SYS) is kept; all files are lost.\n");
+    printf("Number of partitions (0-4, ENTER to cancel)? ");
+    v32term_flush();
+    c = v32dos_getkey();
+    if (c < '0' || c > '4') {
+        printf("\nCancelled.\n");
+        return;
+    }
+    count = c - '0';
+    printf("%d\nAll data on the memory card will be lost! Proceed (Y/N)? ",
+           count);
+    v32term_flush();
+    c = v32dos_getkey();
+    if (c != 'y' && c != 'Y') {
+        printf("N\nCancelled.\n");
+        return;
+    }
+    printf("Y\n");
+    if (card_partition(count)) {
+        dos_cwd[DOS_DEV_MEM][0] = '\0';
+        dos_cwd[DOS_DEV_MEM2][0] = '\0';
+        dos_cwd[DOS_DEV_MEM3][0] = '\0';
+        dos_cwd[DOS_DEV_MEM4][0] = '\0';
+        if (dfs_is_card(dos_drive) && dfs_state[dos_drive] == DOS_ST_ABSENT)
+            dos_drive = DOS_DEV_MEM;
+        printf("Card prepared: %d volume(s).\n", count == 0 ? 1 : count);
+    } else {
+        printf("The card could not be prepared.\n");
+    }
 }
 
 static void cmd_fdisk(void)
@@ -633,21 +733,30 @@ static void cmd_fdisk(void)
     for (;;) {
         dfs_mount(DOS_DEV_MEM);   /* pick up a card inserted meanwhile */
         printf("\n");
-        fdisk_status(DOS_DEV_MEM);
-        fdisk_status(DOS_DEV_RAM);
-        fdisk_status(DOS_DEV_CART);
-        fdisk_status(DOS_DEV_BIOS);
-        printf("\nPrepare which device (M=MEM: R=RAM:, ENTER to leave FDISK)? ");
+        fdisk_show_all();
+        printf("\nM,2-4,R = prepare MEM:/MEM2:..MEM4:/RAM:   P = partition the card\n");
+        printf("Which (ENTER to leave FDISK)? ");
         v32term_flush();
         c = v32dos_getkey();
         if (c == 13 || c == 10 || c == 27) {
             printf("\n");
             return;
         }
+        if (c == 'p' || c == 'P') {
+            printf("P\n");
+            fdisk_partition();
+            continue;
+        }
         if (c == 'm' || c == 'M')
             device = DOS_DEV_MEM;
         else if (c == 'r' || c == 'R')
             device = DOS_DEV_RAM;
+        else if (c == '2')
+            device = DOS_DEV_MEM2;
+        else if (c == '3')
+            device = DOS_DEV_MEM3;
+        else if (c == '4')
+            device = DOS_DEV_MEM4;
         else {
             printf("\n");
             continue;
@@ -655,6 +764,11 @@ static void cmd_fdisk(void)
         printf("%s\n", dfs_devname(device));
         if (dfs_state[device] == DOS_ST_NOCARD) {
             printf("No memory card in %s\n", dfs_devname(device));
+            continue;
+        }
+        if (dfs_state[device] == DOS_ST_ABSENT && device != DOS_DEV_RAM) {
+            printf("%s is not a volume of this card (P partitions the card)\n",
+                   dfs_devname(device));
             continue;
         }
         printf("All data on %s will be lost! Proceed (Y/N)? ",

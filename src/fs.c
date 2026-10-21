@@ -3,7 +3,9 @@
  *
  *  Devices (all names case-insensitive, aliases in brackets):
  *
- *    M:   [MEM:, MEMCARD:]  the memory card, kept between sessions
+ *    M:   [MEM:, MEMCARD:]  the memory card, kept between sessions. On a
+ *                           partitioned card (docs/BOOT.md) MEM: is the
+ *                           first volume, MEM2: MEM3: MEM4: the others
  *    R:   [RAM:]            the RAM disk, DOS_RAMDISK_WORDS words of plain
  *                           RAM, emptied every time the console is on
  *    C:   [CART:]           the cartridge: V32DOS's install disk, files
@@ -87,12 +89,22 @@ static struct dos_driver *dfs_drv[DOS_DEVICES];  /* the driver whose format the
 static int dfs_locked[DOS_DEVICES];   /* a driver's volume, driver not on */
 static int dfs_format_mode = -1;      /* FORMAT /W (0) or /B (1); -1: driver's choice */
 
+static int dfs_base[DOS_DEVICES];     /* a card volume: its first word on the card */
+static int dfs_span[DOS_DEVICES];     /* ...and its length in words (0: no volume) */
+static int card_parted;               /* the card has a boot sector and partitions */
+
 static int dos_drive = DOS_DEV_MEM;   /* the current device */
 static int dos_boot_dev = DOS_DEV_MEM;/* where this session booted from */
 static char dos_cwd[DOS_DEVICES][DOS_MAX_PATH];   /* "" = root */
 static int dos_errno;
 
 /* ---- device names -------------------------------------------------------- */
+
+/* a volume of the memory card: MEM:, MEM2:, MEM3:, MEM4: */
+static int dfs_is_card(int device)
+{
+    return device == DOS_DEV_MEM || device >= DOS_DEV_MEM2;
+}
 
 static char *dfs_devname(int device)
 {
@@ -102,6 +114,12 @@ static char *dfs_devname(int device)
         return "RAM:";
     if (device == DOS_DEV_CART)
         return "CART:";
+    if (device == DOS_DEV_MEM2)
+        return "MEM2:";
+    if (device == DOS_DEV_MEM3)
+        return "MEM3:";
+    if (device == DOS_DEV_MEM4)
+        return "MEM4:";
     return "BIOS:";
 }
 
@@ -116,6 +134,12 @@ static int dos_dev_by_name(char *name)
         return DOS_DEV_CART;
     if (streq(name, "B") || streq(name, "BIOS"))
         return DOS_DEV_BIOS;
+    if (streq(name, "M2") || streq(name, "MEM2") || streq(name, "MEMCARD2"))
+        return DOS_DEV_MEM2;
+    if (streq(name, "M3") || streq(name, "MEM3") || streq(name, "MEMCARD3"))
+        return DOS_DEV_MEM3;
+    if (streq(name, "M4") || streq(name, "MEM4") || streq(name, "MEMCARD4"))
+        return DOS_DEV_MEM4;
     return -1;
 }
 
@@ -137,8 +161,8 @@ static int dfs_total(int device)
 {
     int words = DOS_RAMDISK_WORDS;
 
-    if (device == DOS_DEV_MEM)
-        words = DOS_CARD_WORDS;
+    if (dfs_is_card(device))
+        words = dfs_span[device];
     if (dfs_drv[device] != 0)
         return words * dfs_drv[device]->per_word;
     return words;
@@ -164,9 +188,13 @@ static void dfs_wread(int device, char *buf, int off, int n)
 {
     if (n <= 0)
         return;
-    if (device == DOS_DEV_MEM)
-        card_read_data(buf, off, n);
-    else if (device == DOS_DEV_RAM)
+    if (dfs_is_card(device)) {
+        if (off < 0 || off >= dfs_span[device])
+            return;
+        if (off + n > dfs_span[device])
+            n = dfs_span[device] - off;      /* never past the volume */
+        card_read_data(buf, dfs_base[device] + off, n);
+    } else if (device == DOS_DEV_RAM)
         memcpy(buf, (char *)&ram_r[off], n);
     /* CART: is read through cart_data[], BIOS: is not mounted */
 }
@@ -175,9 +203,13 @@ static void dfs_wwrite(int device, char *buf, int off, int n)
 {
     if (n <= 0)
         return;
-    if (device == DOS_DEV_MEM) {
+    if (dfs_is_card(device)) {
+        if (off < 0 || off >= dfs_span[device])
+            return;
+        if (off + n > dfs_span[device])
+            n = dfs_span[device] - off;
         if (card_is_connected())
-            card_write_data(buf, off, n);
+            card_write_data(buf, dfs_base[device] + off, n);
         return;
     }
     if (device == DOS_DEV_RAM)
@@ -213,34 +245,12 @@ static void dfs_write_dir(int device)
 
 static char *dfs_signature = "V32DOS DISK V1";
 
-/* Read the card's signature and directory into dfs_dir[MEM:]. Leaves
- * DOS_ST_ state, with the directory cleared when it is not readable.
- * Called again (by FDISK) to pick up a card inserted meanwhile. */
-static void dfs_mount(int device)
+/* What the first 20 words of a volume say: DOS_ST_BLANK (all zero),
+ * DOS_ST_FOREIGN (another program's), or DOS_ST_READY (ours). */
+static int dfs_sig_kind(char *sig)
 {
-    char sig[20];
-    int header[2];
-    int i, ended, expected, blank, ours;
+    int i, ended = 0, expected, blank = 1, ours = 1;
 
-    for (i = 0; i < DFS_ENTRIES; i++) {
-        dfs_dir[device][i].path[0] = '\0';
-        dfs_dir[device][i].start = 0;
-        dfs_dir[device][i].size = 0;
-    }
-    dfs_drv[device] = 0;
-    dfs_locked[device] = 0;
-    if (device != DOS_DEV_MEM) {
-        dfs_state[device] = DOS_ST_ABSENT;
-        return;
-    }
-    if (!card_is_connected()) {
-        dfs_state[device] = DOS_ST_NOCARD;
-        return;
-    }
-    dfs_wread(device, sig, 0, 20);
-    blank = 1;
-    ours = 1;
-    ended = 0;
     for (i = 0; i < 20; i++) {
         expected = 0;
         if (!ended) {
@@ -253,12 +263,40 @@ static void dfs_mount(int device)
         if (sig[i] != expected)
             ours = 0;
     }
-    if (blank) {
-        dfs_state[device] = DOS_ST_BLANK;
-        return;
+    if (blank)
+        return DOS_ST_BLANK;
+    if (!ours)
+        return DOS_ST_FOREIGN;
+    return DOS_ST_READY;
+}
+
+/* forget a device's directory and state */
+static void dfs_clear(int device)
+{
+    int i;
+
+    for (i = 0; i < DFS_ENTRIES; i++) {
+        dfs_dir[device][i].path[0] = '\0';
+        dfs_dir[device][i].start = 0;
+        dfs_dir[device][i].size = 0;
     }
-    if (!ours) {
-        dfs_state[device] = DOS_ST_FOREIGN;
+    dfs_drv[device] = 0;
+    dfs_locked[device] = 0;
+}
+
+/* Read the signature and directory of the volume that device (base and
+ * span set) names, and leave a DOS_ST_ state. */
+static void dfs_mount_vol(int device)
+{
+    char sig[20];
+    int header[2];
+    int kind;
+
+    dfs_clear(device);
+    dfs_wread(device, sig, 0, 20);
+    kind = dfs_sig_kind(sig);
+    if (kind != DOS_ST_READY) {
+        dfs_state[device] = kind;
         return;
     }
     dfs_wread(device, (char *)header, 20, 2);
@@ -290,23 +328,114 @@ static void dfs_mount(int device)
     dfs_state[device] = DOS_ST_READY;
 }
 
+/* Is the card partitioned? If so the boot sector's first BOOT_HEADER words
+ * are left in bs[] and its size in words in *bootsz. The test is the card
+ * header (ours, magic, version 3), a sane pointer and the boot sector's
+ * magic. -1: the header says "partitioned" but the sector is bad. */
+static int card_read_boot(int *bs, int *bootsz)
+{
+    char sig[20];
+    int hdr[4];
+
+    if (!card_is_connected())
+        return 0;
+    card_read_data(sig, 0, 20);
+    if (dfs_sig_kind(sig) != DOS_ST_READY)
+        return 0;
+    card_read_data((char *)hdr, 20, 4);
+    if (hdr[0] != DFS_MAGIC || hdr[1] != DFS_VERSION_PART)
+        return 0;
+    if (hdr[2] != BOOT_START || hdr[3] < BOOT_HEADER || hdr[3] > BOOT_AREA)
+        return -1;
+    card_read_data((char *)bs, hdr[2], BOOT_HEADER);
+    if (bs[0] != BOOT_MAGIC)
+        return -1;
+    *bootsz = hdr[3];
+    return 1;
+}
+
+/* Read the memory card's layout and mount its volumes: a plain card is one
+ * volume, MEM:, the whole card (less the BIOS's settings block); a
+ * partitioned one has up to four, in the order of the partition table:
+ * MEM:, MEM2:, MEM3:, MEM4:. Called at boot, by FDISK to pick up a card
+ * inserted meanwhile, and when a driver changes what the volumes are. */
+static void dfs_mount_card(void)
+{
+    int bs[BOOT_HEADER];
+    int bootsz, kind, p, k, d;
+    int *e;
+
+    card_parted = 0;
+    for (d = 0; d < DOS_DEVICES; d++) {
+        if (!dfs_is_card(d))
+            continue;
+        dfs_clear(d);
+        dfs_state[d] = DOS_ST_ABSENT;
+        dfs_base[d] = 0;
+        dfs_span[d] = 0;
+    }
+    if (!card_is_connected()) {
+        dfs_state[DOS_DEV_MEM] = DOS_ST_NOCARD;
+        dfs_span[DOS_DEV_MEM] = CARD_USABLE;
+        return;
+    }
+    kind = card_read_boot(bs, &bootsz);
+    if (kind == 0) {
+        dfs_span[DOS_DEV_MEM] = CARD_USABLE;       /* one volume: the card */
+        dfs_mount_vol(DOS_DEV_MEM);
+        return;
+    }
+    card_parted = 1;
+    if (kind < 0) {                 /* partitioned, but the table is damaged */
+        dfs_state[DOS_DEV_MEM] = DOS_ST_FOREIGN;
+        return;
+    }
+    k = 0;
+    for (p = 0; p < BOOT_PARTS; p++) {
+        e = bs + BOOT_PART_AT + p * BOOT_PART_WORDS;
+        if (e[0] != PART_DFS || e[1] < BOOT_START + bootsz || e[2] <= 0 ||
+            e[1] + e[2] > CARD_USABLE)
+            continue;
+        d = k == 0 ? DOS_DEV_MEM : DOS_DEV_MEM2 + k - 1;
+        k++;
+        dfs_base[d] = e[1];
+        dfs_span[d] = e[2];
+        dfs_mount_vol(d);
+    }
+}
+
+/* (Re)mount a device. The volumes of the card are mounted together. */
+static void dfs_mount(int device)
+{
+    if (dfs_is_card(device)) {
+        dfs_mount_card();
+        return;
+    }
+    dfs_clear(device);
+    dfs_state[device] = DOS_ST_ABSENT;
+}
+
 static void dfs_format(int device)
 {
     char sig[20];
-    int header[2];
+    int header[4];
     int i, ended;
 
     if (device == DOS_DEV_CART) {
         dos_errno = DOS_ERR_RDONLY;
         return;
     }
-    if (device != DOS_DEV_MEM && device != DOS_DEV_RAM) {
+    if (device != DOS_DEV_RAM && !dfs_is_card(device)) {
         dos_errno = DOS_ERR_ABSENT;
         return;
     }
-    if (device == DOS_DEV_MEM && !card_is_connected()) {
+    if (dfs_is_card(device) && !card_is_connected()) {
         dfs_state[device] = DOS_ST_NOCARD;
         dos_errno = DOS_ERR_NOCARD;
+        return;
+    }
+    if (dfs_is_card(device) && dfs_span[device] <= 0) {
+        dos_errno = DOS_ERR_ABSENT;          /* no such volume on this card */
         return;
     }
     /* word- or byte-addressed? FORMAT /W and /B decide; otherwise the
@@ -333,6 +462,8 @@ static void dfs_format(int device)
     }
     header[0] = DFS_MAGIC;
     header[1] = DFS_VERSION;
+    header[2] = 0;                   /* no boot sector: this is a volume */
+    header[3] = 0;
     if (dfs_drv[device] != 0)
         header[1] = dfs_drv[device]->format;
     for (i = 0; i < DFS_ENTRIES; i++) {
@@ -341,10 +472,100 @@ static void dfs_format(int device)
         dfs_dir[device][i].size = 0;
     }
     dfs_wwrite(device, sig, 0, 20);
-    dfs_wwrite(device, (char *)header, 20, 2);
+    dfs_wwrite(device, (char *)header, 20, 4);
     dfs_write_dir(device);
     dfs_state[device] = DOS_ST_READY;
     dos_cwd[device][0] = '\0';
+}
+
+/* Lay the memory card out again and format the volumes. count 0: one plain
+ * volume, the whole card, no boot area; 1..BOOT_PARTS: a boot sector and
+ * that many equal partitions (MEM:, MEM2:...). A boot image already on the
+ * card stays; everything else on the card is lost. 1 if done, else 0 and
+ * dos_errno. The BIOS's block at the end of the card is never touched. */
+static int card_partition(int count)
+{
+    char sig[20];
+    int hdr[4];
+    int bs[BOOT_HEADER];
+    int *sec;
+    int bootsz = 0, i, ended, each, d, kind;
+
+    if (!card_is_connected()) {
+        dos_errno = DOS_ERR_NOCARD;
+        return 0;
+    }
+    if (count < 0 || count > BOOT_PARTS) {
+        dos_errno = DOS_ERR_BADMODE;
+        return 0;
+    }
+    if (count == 0) {
+        /* the plain layout: forget the partitions, format the whole card */
+        card_parted = 0;
+        for (d = 0; d < DOS_DEVICES; d++) {
+            if (!dfs_is_card(d))
+                continue;
+            dfs_clear(d);
+            dfs_state[d] = DOS_ST_ABSENT;
+            dfs_base[d] = 0;
+            dfs_span[d] = 0;
+        }
+        dfs_span[DOS_DEV_MEM] = CARD_USABLE;
+        dfs_format(DOS_DEV_MEM);
+        return dfs_state[DOS_DEV_MEM] == DOS_ST_READY;
+    }
+    /* keep the boot sector there is */
+    sec = (int *)malloc(BOOT_AREA);
+    if (sec == NULL) {
+        dos_errno = DOS_ERR_DISKFULL;
+        return 0;
+    }
+    for (i = 0; i < BOOT_AREA; i++)
+        sec[i] = 0;
+    kind = card_read_boot(bs, &bootsz);
+    if (kind > 0)
+        card_read_data((char *)sec, BOOT_START, bootsz);
+    else
+        bootsz = BOOT_HEADER;
+    sec[0] = BOOT_MAGIC;
+    if (kind <= 0 || sec[1] == 0)
+        sec[1] = BOOT_FIXED;
+    if (kind <= 0)
+        for (i = 2; i < BOOT_HEADER; i++)
+            sec[i] = 0;
+    for (i = 0; i < BOOT_PARTS * BOOT_PART_WORDS; i++)
+        sec[BOOT_PART_AT + i] = 0;
+    each = (CARD_USABLE - PART_FIRST) / count;
+    for (i = 0; i < count; i++) {
+        sec[BOOT_PART_AT + i * BOOT_PART_WORDS] = PART_DFS;
+        sec[BOOT_PART_AT + i * BOOT_PART_WORDS + 1] = PART_FIRST + i * each;
+        sec[BOOT_PART_AT + i * BOOT_PART_WORDS + 2] = each;
+    }
+    ended = 0;
+    for (i = 0; i < 20; i++) {
+        sig[i] = 0;
+        if (!ended) {
+            sig[i] = dfs_signature[i];
+            if (dfs_signature[i] == '\0')
+                ended = 1;
+        }
+    }
+    hdr[0] = DFS_MAGIC;
+    hdr[1] = DFS_VERSION_PART;
+    hdr[2] = BOOT_START;
+    hdr[3] = bootsz;
+    card_write_data(sig, 0, 20);
+    card_write_data((char *)hdr, 20, 4);
+    card_write_data((char *)sec, BOOT_START, bootsz);
+    free(sec);
+    dfs_mount_card();                      /* assigns MEM:, MEM2:... */
+    for (i = 0; i < count; i++) {
+        d = i == 0 ? DOS_DEV_MEM : DOS_DEV_MEM2 + i - 1;
+        dfs_format(d);
+        if (dfs_state[d] != DOS_ST_READY)
+            return 0;
+    }
+    return 1;
 }
 
 /* ---- the cartridge: the install disk, baked into the ROM ----------------- */
@@ -370,6 +591,7 @@ static char *cart_readme =
     "\n"
     "DEVICES\n"
     "  M: (MEM:, MEMCARD:)  the memory card, kept between sessions\n"
+    "  MEM2: MEM3: MEM4:    more volumes of a partitioned card (FDISK, P)\n"
     "  R: (RAM:)            the RAM disk, emptied at power off\n"
     "  C: (CART:)           this install disk, read-only\n"
     "  B: (BIOS:)           the console BIOS, not mounted\n"
@@ -418,7 +640,8 @@ static char *cart_helptxt =
     "REN     Rename a file:  REN old new\n"
     "FREE    Show free space on the current device\n"
     "FORMAT  Prepare a device:  FORMAT MEM:\n"
-    "FDISK   Show the devices, prepare MEM: or RAM:\n"
+    "FDISK   Show the devices, prepare MEM: or RAM:, partition the card (P)\n"
+    "SYS     Install a boot image in the card's boot sector:  SYS file | SYS /R\n"
     "BYTEADDR  Show or turn on byte addressing:  BYTEADDR ON\n"
     "DATE    Show the current date\n"
     "TIME    Show the current time\n"
@@ -814,7 +1037,8 @@ static int dos_parse_path(char *out, int *device_out, char *given)
     /* a device prefix: letters, then ':', before anything else */
     j = 0;
     while (((given[i] >= 'A' && given[i] <= 'Z') ||
-            (given[i] >= 'a' && given[i] <= 'z')) && j < 11) {
+            (given[i] >= 'a' && given[i] <= 'z') ||
+            (j > 0 && given[i] >= '0' && given[i] <= '9')) && j < 11) {
         dev[j] = upch(given[i]);
         j++;
         i++;

@@ -20,15 +20,19 @@
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     3
+#define DOSAPI_VERSION     4
 
 #define DOS_LINE_MAX       96      /* longest command line */
 #define DOS_MAX_PATH       63      /* longest full path, in characters */
-#define DOS_DEVICES        4       /* MEM: RAM: CART: BIOS: */
-#define DOS_DEV_MEM        0       /* the memory card */
+#define DOS_DEVICES        7       /* MEM: RAM: CART: BIOS: MEM2: MEM3: MEM4: */
+#define DOS_API_DIRS       4       /* struct dos_api.dir[]: the first four (API 1-3) */
+#define DOS_DEV_MEM        0       /* the memory card (its first volume) */
 #define DOS_DEV_RAM        1       /* the RAM disk */
 #define DOS_DEV_CART       2       /* the cartridge (read-only) */
 #define DOS_DEV_BIOS       3       /* the BIOS area (not mounted) */
+#define DOS_DEV_MEM2       4       /* the memory card's second volume */
+#define DOS_DEV_MEM3       5       /* ...third */
+#define DOS_DEV_MEM4       6       /* ...fourth */
 #define DFS_ENTRIES        192     /* directory entries per device */
 #define DFS_DIR_START      24      /* first directory word */
 #define DFS_ENTRY_WORDS    (DOS_MAX_PATH + 2)    /* words per entry */
@@ -42,6 +46,28 @@
 #define DFS_MAGIC          0x56334446      /* "V3DF" */
 #define DFS_VERSION        1               /* word-addressed */
 #define DFS_VERSION_BYTE   2               /* byte-addressed (BYTEADDR.SYS) */
+#define DFS_VERSION_PART   3               /* a partitioned card (see BOOT.md) */
+
+/* A partitioned memory card (header version 3; docs/BOOT.md): words 22, 23
+ * of the header point at the BOOT SECTOR, which holds the partition table
+ * and, optionally, a boot image for the BIOS. Each partition of type 1 is
+ * a complete V32DFS volume (header, directory, files) that starts at the
+ * partition's first word. */
+#define CARD_WORDS         262144          /* a memory card */
+#define CARD_CMOS_WORDS    64              /* the BIOS's block, at the card's end */
+#define CARD_USABLE        (CARD_WORDS - CARD_CMOS_WORDS)
+#define BOOT_START         24              /* the boot sector's first word */
+#define BOOT_AREA          4096            /* words reserved for it, at most */
+#define BOOT_HEADER        40              /* words before the payload */
+#define BOOT_MAGIC         0x42323356      /* "V32B" */
+#define BOOT_FIXED         1               /* boot sector version 1: load at word 2 */
+#define BOOT_RELOC         2               /* version 2: relocatable module body */
+#define BOOT_PARTS         4               /* entries in the partition table */
+#define BOOT_PART_AT       8               /* ...which starts at this word */
+#define BOOT_PART_WORDS    8               /* ...8 words an entry */
+#define PART_NONE          0               /* partition types */
+#define PART_DFS           1               /* a V32DFS volume */
+#define PART_FIRST         (BOOT_START + BOOT_AREA)   /* where partitions start */
 #define DOS_ST_NOCARD      0       /* device states */
 #define DOS_ST_READY       1
 #define DOS_ST_BLANK       2
@@ -54,6 +80,7 @@
 #define MOD_FORMAT         1
 #define MOD_KIND_DRIVER    1       /* main() registers a driver and returns */
 #define MOD_KIND_PROGRAM   2       /* main() is the program; os->args is its tail */
+#define MOD_KIND_BOOT      3       /* a boot image: runs on its own, no os (SYS) */
 
 /* one directory entry: the file's full path, its start and its size (in
  * the volume's units; -1 is a directory; an empty path is a free entry) */
@@ -159,6 +186,15 @@ struct dos_api {
     int  (*writable)(int device);                             /* 0: print_error says why */
     void (*write_dir)(int device);                            /* commit dfs_dir[device] */
     int  (*delete)(char *name);                               /* < 0 on error */
+
+    /* version 4: partitions, the boot sector, the raw card */
+    struct dfs_entry **dirs;                /* dirs[device]: any device (dir[] holds four) */
+    int  (*card_present)(void);             /* a memory card is in the slot */
+    void (*card_read)(char *buf, int off, int n);    /* words of the whole card, */
+    void (*card_write)(char *buf, int off, int n);   /* not of one volume        */
+    int  (*part_base)(int device);          /* first card word of the volume */
+    int  (*part_span)(int device);          /* its length in words */
+    void (*remount)(void);                  /* read the card's layout again */
 };
 
 #endif

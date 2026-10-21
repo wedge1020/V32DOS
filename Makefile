@@ -45,7 +45,7 @@ TOOL_SRC := $(wildcard tools/*.c)
 TOOLS    := $(TOOL_SRC:tools/%.c=bin/%)
 
 .DEFAULT_GOAL := all
-.PHONY: all cart mods tools clean archive put
+.PHONY: all cart mods tools clean archive put bootsim
 
 all: cart tools
 
@@ -59,6 +59,17 @@ mod/modfiles.h: $(MOD_SRC) tools/v32mod.c
 	@mkdir -p bin
 	$(CC) $(CFLAGS) -o bin/v32mod tools/v32mod.c
 	sh mod/build.sh bin/v32mod
+
+# examples/bootsim.c: the BIOS's side of the boot sector (docs/BOOT.md), a
+# cartridge to try against a card image:  V32SHOT_CARD=card.memc v32shot ...
+bootsim: bin/bootsim.v32
+
+bin/bootsim.v32: examples/bootsim.c
+	@mkdir -p obj/bootsim bin
+	$(V32C) --no-build-scripts -o obj/bootsim/bootsim.c examples/bootsim.c
+	compile obj/bootsim/bootsim.c -o obj/bootsim/bootsim.asm
+	assemble obj/bootsim/bootsim.asm -o obj/bootsim/bootsim.vbin
+	packrom obj/bootsim/bootsim.xml -o bin/bootsim.v32
 
 # The console build: call the existing script. If there is none, run the
 # step-1 transpiler once -- it writes Make.sh and Make.bat -- then call

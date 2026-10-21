@@ -36,7 +36,7 @@ struct dos_api *os;                     /* word 0: set by the loader */
 #define dos_driver_load     os->driver_load
 #define dfs_state           os->state
 #define dfs_locked          os->locked
-#define dfs_dir             os->dir
+#define dfs_dir             os->dirs
 #define upch                os->upch
 #define streq               os->streq
 #define slen                os->slen

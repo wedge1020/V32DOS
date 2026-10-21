@@ -80,7 +80,6 @@
 #define DOS_HISTORY        16      /* remembered commands */
 #define DOS_MAX_OPEN       4       /* files open at once */
 #define CFG_MAX            1536    /* longest CONFIG.SYS, in characters */
-#define DOS_CARD_WORDS     262144  /* memory card size, in words */
 #define DOS_RAMDISK_WORDS  131072  /* RAM disk size, in words */
 #define DOS_ERR_NONE       0       /* what dos_errno can hold */
 #define DOS_ERR_NOCARD     1
@@ -370,14 +369,13 @@ static void run_autoexec(void)
 
 static void dos_banner(void)
 {
+    int d;
+
     printf("\nV32DOS Version %s\n", DOS_VERSION);
     printf("A DOS for the Vircon32 fantasy console\n");
     run_config();                    /* CONFIG.SYS: drivers, shell, default device */
     printf("Boot device: %s\n\n", dfs_devname(dos_boot_dev));
-    fdisk_status(DOS_DEV_MEM);
-    fdisk_status(DOS_DEV_RAM);
-    fdisk_status(DOS_DEV_CART);
-    fdisk_status(DOS_DEV_BIOS);
+    fdisk_show_all();
     printf("\n");
     if (kbd_connected())
         printf("Keyboard: v32kbd device on gamepad port %d\n", kbd_port);
@@ -385,12 +383,14 @@ static void dos_banner(void)
         printf("No v32io keyboard: the gamepad on-screen keyboard will be used\n");
     sh_load_shell();                 /* COMMAND.COM */
     printf("\n");
-    if (dfs_locked[DOS_DEV_MEM]) {
-        printf("MEM: is %s-addressed: put DEVICE=%s in\n",
-               dfs_drv[DOS_DEV_MEM]->unit, dfs_drv[DOS_DEV_MEM]->name);
-        printf("CONFIG.SYS, or type %s ON, to use it.\n\n",
-               dfs_drv[DOS_DEV_MEM]->command);
-    }
+    for (d = 0; d < DOS_DEVICES; d++)
+        if (dfs_is_card(d) && dfs_locked[d]) {
+            printf("%s is %s-addressed: put DEVICE=%s in\n", dfs_devname(d),
+                   dfs_drv[d]->unit, dfs_drv[d]->name);
+            printf("CONFIG.SYS, or type %s ON, to use it.\n\n",
+                   dfs_drv[d]->command);
+            break;
+        }
     run_autoexec();
 }
 

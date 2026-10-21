@@ -93,6 +93,14 @@ manual is `C:\BYTEADDR.TXT`.
   simply made byte-addressed. `BYTEADDR ON /RAM` typed later leaves a RAM disk
   that has files on it alone until you `FORMAT RAM:`.
 
+## Partitioned cards
+
+On a partitioned card (see [BOOT.md](BOOT.md)) each volume, `MEM:` to `MEM4:`, is
+word- or byte-addressed as it was formatted, independently. The driver is on or
+off for the card as a whole: `BYTEADDR ON` (or `DEVICE=BYTEADDR.SYS`) serves
+`MEM:` and with it every volume of the card. Offsets inside a volume are relative
+to its first word, so nothing in the format changes.
+
 ## What is the same, and what is not
 
 * **Bytes are 0–255.** Characters above that are stored modulo 256. Nothing

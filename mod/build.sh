@@ -4,7 +4,7 @@
 #   sh mod/build.sh [path/to/v32mod]
 #
 # Builds the host tool first if it is not given, then runs it on each module
-# source below (drivers: -d; programs: -p), putting the module files in
+# source below (drivers: -d; programs: -p; boot images: -b), putting the module files in
 # obj/mod/ and ONE generated header, mod/modfiles.h, which v32dos.c includes:
 # each module as a `char modfile_<name>[]` array with a MODFILE_<NAME>_SIZE.
 # The header is kept in the source tree so that a build without the host tools
@@ -26,7 +26,8 @@ build() {                       # kind name
     cat obj/mod/$2.h >> $OUT
 }
 build -d byteaddr BYTEADDR.SYS
-for m in hello echo ver cls date time type md rd ren free dir copy del; do
+for m in hello echo ver cls date time type md rd ren free dir copy del sys; do
     build -p $m $(echo $m | tr a-z A-Z).COM
 done
+build -b bootdemo BOOTDEMO.SYS            # the boot image example (C:\DOS\BOOTDEMO.SYS)
 echo "$OUT written"
