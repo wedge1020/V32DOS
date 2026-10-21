@@ -111,6 +111,30 @@ scrolling text). `exists(path)` asks, quietly, whether a file is there.
 `KEYS.COM` (`mod/keys.c`) exercises every one of them: it shows the code of each key,
 and F1 reads a line.
 
+## ZM.COM: a runtime written as a module
+
+`ZM.COM` (`mod/zm.c`, about 1,000 lines) is a **Z-machine version 3 interpreter**: it plays Infocom-format
+story files (`.Z3`: Zork, Planetfall, Hitchhiker's, anything ZILF or Inform builds for version 3).
+
+```
+ZM M:\ZORK1.Z3
+```
+
+It is the worked example of a module that has a *runtime of its own*: it loads a data file through the file API
+(one byte per word, so a 90 KB story costs 90 K words of the console's 4 M), owns the keyboard and the screen
+through the version 5 calls, saves and restores games as files, and frees everything when it ends.
+Row 0 is a status line in reverse video (room, score and moves, or the time); rows 1-23 are the story's text,
+word-wrapped at 79 columns with a `[MORE]` pause after 21 lines. `SAVE` and `RESTORE` ask for a file name
+(default: the story's name with `.SAV`, in the current directory, so `MEM:` or a drive prefix if that is
+read-only): a save is a few hundred bytes, the changed bytes of dynamic memory and the call stack.
+`RESTART`, `VERIFY`, `QUIT` and the other version 3 opcodes are all there; sound, windows and timed
+input are not (they are not version 3).
+
+The module is not specific to Zork. The story file is *data*: the Zork I source was released under the MIT
+licence in 2025 (github.com/historicalsource/zork1, which also carries `COMPILED/zork1.z3`), so it can be put on the memory card with
+`v32mem insert card.memc zork1.z3 M:\ZORK1.Z3 -b`. It was tested against Zork I (release 119) on the
+real console emulator: rooms, objects, the lamp, combat, SAVE / RESTORE / RESTART.
+
 ## Building
 
 ```
@@ -187,7 +211,7 @@ word 3).
 ## Commands as programs
 
 Fourteen commands of `C:\DOS` are now program files, not stubs: `ECHO VER CLS DATE TIME
-TYPE MD RD REN FREE DIR COPY DEL SYS` (`mod/echo.c` ... `mod/sys.c`), beside `HELLO.COM` and `KEYS.COM`
+TYPE MD RD REN FREE DIR COPY DEL SYS` (`mod/echo.c` ... `mod/sys.c`), beside `HELLO.COM`, `KEYS.COM` and `ZM.COM`
 (and `BOOTDEMO.SYS`, a boot image). Each
 was ported by replacing `printf`/`dos_*` calls with the API table; the built-in
 code stays in the cartridge as well, as the fallback when there is no
