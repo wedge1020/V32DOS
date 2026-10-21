@@ -20,9 +20,27 @@
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     4
+#define DOSAPI_VERSION     5
 
 #define DOS_LINE_MAX       96      /* longest command line */
+
+/* the screen (version 5): 80 x 24 cells; a cell is a character with an
+ * attribute, as os->term_set and os->term_text take them */
+#define DOS_ROWS           24
+#define DOS_COLS           80
+#define DOS_ATTR_REVERSE   0x0100      /* black on colour */
+#define DOS_INK(n)         ((n) << 12) /* ink 0-15 (0 is the normal one) */
+/* the codes os->getkey and os->keyhit return besides plain characters */
+#define DOS_KEY_UP         1
+#define DOS_KEY_DOWN       2
+#define DOS_KEY_LEFT       3
+#define DOS_KEY_RIGHT      4
+#define DOS_KEY_BACKSPACE  8
+#define DOS_KEY_TAB        9
+#define DOS_KEY_ENTER      13
+#define DOS_KEY_F1         14      /* F1 to F12 are 14 to 25 */
+#define DOS_KEY_ESC        27
+#define DOS_KEY_DELETE     127
 #define DOS_MAX_PATH       63      /* longest full path, in characters */
 #define DOS_DEVICES        7       /* MEM: RAM: CART: BIOS: MEM2: MEM3: MEM4: */
 #define DOS_API_DIRS       4       /* struct dos_api.dir[]: the first four (API 1-3) */
@@ -195,6 +213,23 @@ struct dos_api {
     int  (*part_base)(int device);          /* first card word of the volume */
     int  (*part_span)(int device);          /* its length in words */
     void (*remount)(void);                  /* read the card's layout again */
+
+    /* version 5: the keyboard, the screen and the clock, for programs that
+     * talk to the user (an editor, a game, an interpreter) */
+    int  (*getkey)(void);                   /* wait for a key: a character, or a DOS_KEY_* code */
+    int  (*keyhit)(void);                   /* that key if one is waiting, else -1; never waits */
+    int  (*getline)(char *buf, int max);    /* read and echo a line (backspace edits, ESC
+                                               clears; the newline is echoed too); buf holds
+                                               at most max-1 characters; returns the length */
+    void (*frame)(void);                    /* show the screen, then wait for the next frame */
+    int  (*ticks)(void);                    /* frames since power on, 60 a second */
+    void (*term_goto)(int row, int col);    /* where puts / putc write next */
+    void (*term_attr)(int attr);            /* DOS_ATTR_REVERSE | DOS_INK(n), for what follows */
+    void (*term_set)(int row, int col, int cell);       /* a cell: char | attr */
+    int  (*term_get)(int row, int col);
+    void (*term_text)(int row, int col, char *s, int attr);   /* a string, no wrapping */
+    void (*term_fill)(int row, int col, int h, int w, int cell);
+    int  (*exists)(char *path);             /* is there a file (not a directory) of that name */
 };
 
 #endif

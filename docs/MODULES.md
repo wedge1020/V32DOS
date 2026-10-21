@@ -83,6 +83,7 @@ Rules:
 | `driver_register`, `driver_load` | the driver table |
 | `fopen`, `fgetc`, `fputc`, `fclose`, `print_error` | files, as `dos_fopen` etc. |
 | `flush` | make the screen current |
+| *version 5:* `getkey`, `keyhit`, `getline`, `frame`, `ticks`, `term_goto`, `term_attr`, `term_set`, `term_get`, `term_text`, `term_fill`, `exists` | the keyboard, the 80x24 screen and the frame clock, for programs that talk to the user (see below; `mod/keys.c` is the example) |
 | *version 4:* `dirs`, `card_present`, `card_read`, `card_write`, `part_base`, `part_span`, `remount` | the seven devices (MEM: MEM2: MEM3: MEM4: RAM: CART: BIOS:), the raw card, a volume's place on it (SYS; see [BOOT.md](BOOT.md)) |
 | *version 3:* `parse_path`, `find`, `volume`, `path_last`, `path_list_child`, `wild_match`, `split_wild`, `ljust`, `rjust`, `writable`, `write_dir`, `delete` | paths, wildcards and directories (DIR, COPY, DEL) |
 | *version 2:* `dos_version`, `cls`, `get_time`, `mkdir`, `rmdir`, `rename`, `drive`, `drive_usable`, `free_units`, `total_units`, `data_start`, `comma_num` | what the simple commands need |
@@ -91,6 +92,24 @@ The table only ever grows at its end, and `version` says how much of it there
 is, so a module built for version N runs on any later V32DOS. There is no
 variadic `printf` in it: v32c cannot declare a pointer to a variadic function,
 and `puts`/`putd` cover the need.
+
+### Talking to the user (version 5)
+
+A program that is more than a filter needs to read keys and place text.
+`getkey()` waits for a key and returns a character or one of the `DOS_KEY_*`
+codes (arrows 1-4, F1-F12 14-25, ESC 27...); `keyhit()` returns the same or -1
+at once, so a game can poll; `getline(buf, max)` reads and echoes a line (backspace edits,
+ESC clears) and returns its length. `frame()` shows the screen and waits for the
+next frame; `ticks()` counts frames (60 a second), which is also the clock for
+a random seed. The screen is `DOS_ROWS` x `DOS_COLS` (24 x 80) cells, a cell being a
+character or'd with `DOS_ATTR_REVERSE` and/or `DOS_INK(n)`: `term_set`/`term_get` one
+cell, `term_text` a string, `term_fill` a block (all clipped to the screen),
+and `term_goto`/`term_attr` position and style what `puts`/`putc` write
+next (so an interpreter can print a status line in reverse video above
+scrolling text). `exists(path)` asks, quietly, whether a file is there.
+
+`KEYS.COM` (`mod/keys.c`) exercises every one of them: it shows the code of each key,
+and F1 reads a line.
 
 ## Building
 
@@ -168,7 +187,7 @@ word 3).
 ## Commands as programs
 
 Fourteen commands of `C:\DOS` are now program files, not stubs: `ECHO VER CLS DATE TIME
-TYPE MD RD REN FREE DIR COPY DEL SYS` (`mod/echo.c` ... `mod/sys.c`), beside `HELLO.COM`
+TYPE MD RD REN FREE DIR COPY DEL SYS` (`mod/echo.c` ... `mod/sys.c`), beside `HELLO.COM` and `KEYS.COM`
 (and `BOOTDEMO.SYS`, a boot image). Each
 was ported by replacing `printf`/`dos_*` calls with the API table; the built-in
 code stays in the cartridge as well, as the fallback when there is no

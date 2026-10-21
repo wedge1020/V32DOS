@@ -184,7 +184,7 @@ v32mem sys       card BOOTDEMO.SYS       # or -r to remove
 
 | file | what |
 |------|------|
-| `mod/dosapi.h` | the layout constants (`BOOT_*`, `PART_*`, `CARD_*`), the device numbers, API version 4 |
+| `mod/dosapi.h` | the layout constants (`BOOT_*`, `PART_*`, `CARD_*`), the device numbers, API version 5 |
 | `src/fs.c` | `dfs_base[]`/`dfs_span[]` (a volume's place on the card), `card_read_boot`, `dfs_mount_card`, `card_partition` |
 | `src/cmds.c` | FDISK: the device list, `P` |
 | `mod/sys.c` | the SYS program |

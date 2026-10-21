@@ -131,6 +131,114 @@ static int api_part_span(int device)
     return dfs_span[device];
 }
 
+/* ---- version 5: keyboard, screen, clock ---------------------------------------- */
+
+static int api_getkey(void)
+{
+    return dos_raw_key();
+}
+
+static int api_keyhit(void)
+{
+    return dos_poll_key();
+}
+
+static int api_getline(char *buf, int max)
+{
+    int i = 0, c;
+
+    if (max < 1)
+        return 0;
+    buf[0] = '\0';
+    for (;;) {
+        c = dos_raw_key();
+        if (c == 13 || c == 10)
+            break;
+        if (c == 8 || c == 127) {
+            if (i > 0) {
+                i--;
+                buf[i] = '\0';
+                v32term_puts("\b \b");
+            }
+            continue;
+        }
+        if (c == 27) {
+            while (i > 0) {
+                i--;
+                v32term_puts("\b \b");
+            }
+            buf[0] = '\0';
+            continue;
+        }
+        if (c == 9)
+            c = ' ';
+        if (c >= 32 && c < 127 && i < max - 1) {
+            buf[i] = c;
+            i++;
+            buf[i] = '\0';
+            v32term_putc(c);
+        }
+    }
+    v32term_putc('\n');
+    return i;
+}
+
+static void api_frame(void)
+{
+    v32term_frame();
+}
+
+static int api_ticks(void)
+{
+    return kbd_frame_counter();
+}
+
+static void api_term_goto(int row, int col)
+{
+    v32term_goto(row, col);
+}
+
+static void api_term_attr(int attr)
+{
+    v32term_attr(attr);
+}
+
+static void api_term_set(int row, int col, int cell)
+{
+    if (row >= 0 && row < V32TERM_ROWS && col >= 0 && col < V32TERM_COLS)
+        v32term_set(row, col, cell);
+}
+
+static int api_term_get(int row, int col)
+{
+    if (row < 0 || row >= V32TERM_ROWS || col < 0 || col >= V32TERM_COLS)
+        return 0;
+    return v32term_get(row, col);
+}
+
+static void api_term_text(int row, int col, char *s, int attr)
+{
+    if (row >= 0 && row < V32TERM_ROWS && col >= 0 && col < V32TERM_COLS)
+        v32term_text(row, col, s, attr);
+}
+
+static void api_term_fill(int row, int col, int h, int w, int cell)
+{
+    if (row < 0 || col < 0 || h < 1 || w < 1)
+        return;
+    if (row + h > V32TERM_ROWS)
+        h = V32TERM_ROWS - row;
+    if (col + w > V32TERM_COLS)
+        w = V32TERM_COLS - col;
+    if (h > 0 && w > 0)
+        v32term_fill(row, col, h, w, cell);
+}
+
+static int api_exists(char *path)
+{
+    return sh_exists(path);
+}
+
 static void mod_api_init(void)
 {
     int i;
@@ -198,6 +306,18 @@ static void mod_api_init(void)
     mod_api.part_base = api_part_base;
     mod_api.part_span = api_part_span;
     mod_api.remount = dfs_mount_card;
+    mod_api.getkey = api_getkey;
+    mod_api.keyhit = api_keyhit;
+    mod_api.getline = api_getline;
+    mod_api.frame = api_frame;
+    mod_api.ticks = api_ticks;
+    mod_api.term_goto = api_term_goto;
+    mod_api.term_attr = api_term_attr;
+    mod_api.term_set = api_term_set;
+    mod_api.term_get = api_term_get;
+    mod_api.term_text = api_term_text;
+    mod_api.term_fill = api_term_fill;
+    mod_api.exists = api_exists;
 }
 
 /* ---- reading a module file ---------------------------------------------------- */

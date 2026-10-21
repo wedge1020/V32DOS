@@ -198,29 +198,50 @@ static int kbd_char(int code)
  * device in the port, falls back to the gamepad on-screen keyboard
  * (which returns characters, plus ESC/backspace/enter from its B, X
  * and START buttons). */
-static int dos_raw_key(void)
+static int kbd_next_key(void)
 {
     int ev, code, c;
+
+    while (kbd_qcount > 0) {
+        ev = kbd_pop();
+        code = ev & 255;
+        if (!(ev & 256))
+            continue;                       /* releases are not typed */
+        if (code >= 32 && code <= 126) {
+            c = kbd_char(code);
+            if (c >= 32)
+                return c;
+            continue;
+        }
+        return code;                         /* a special key, as a code */
+    }
+    return -1;
+}
+
+static int dos_raw_key(void)
+{
+    int c;
 
     if (!kbd_connected())
         return v32osk_getkey();
     for (;;) {
         v32term_frame();
         kbd_update();
-        while (kbd_qcount > 0) {
-            ev = kbd_pop();
-            code = ev & 255;
-            if (!(ev & 256))
-                continue;                   /* releases are not typed */
-            if (code >= 32 && code <= 126) {
-                c = kbd_char(code);
-                if (c >= 32)
-                    return c;
-                continue;
-            }
-            return code;                     /* a special key, as a code */
-        }
+        c = kbd_next_key();
+        if (c >= 0)
+            return c;
     }
+}
+
+/* The next key press if there is one, else -1; never waits and never
+ * draws. (Without a keyboard device there is no way to ask the on-screen
+ * keyboard without opening it, so this is always -1 then.) */
+static int dos_poll_key(void)
+{
+    if (!kbd_connected())
+        return -1;
+    kbd_update();
+    return kbd_next_key();
 }
 
 /* The v32term key source: characters for getchar()/fgets(), with the
