@@ -26,7 +26,7 @@ build() {                       # kind name
     cat obj/mod/$2.h >> $OUT
 }
 build -d byteaddr BYTEADDR.SYS
-for m in hello keys zm echo ver cls date time type md rd ren free dir copy del sys; do
+for m in hello keys zm asm echo ver cls date time type md rd ren free dir copy del sys; do
     build -p $m $(echo $m | tr a-z A-Z).COM
 done
 build -b bootdemo BOOTDEMO.SYS            # the boot image example (C:\DOS\BOOTDEMO.SYS)
