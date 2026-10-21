@@ -38,12 +38,12 @@ void Sound::apply (Settings *settings)
 // loop and the speed are written AFTER the play command. The SPU mixes once per frame,
 // after the CPU has run, so nothing is heard from the wrong place.
 //
-void Sound::play_cell (int channel, int start, int loop, float speed)
+void Sound::play_cell (int channel, int start, int loop, float speed, float volume)
 {
     stop_channel          (channel);
     assign_channel_sound  (channel, BIOS_SOUND);
     select_channel        (channel);
-    set_channel_volume    (1.0);
+    set_channel_volume    (volume);
     play_channel          (channel);
     set_channel_position  (start);
     set_channel_loop      (loop);
@@ -56,7 +56,7 @@ void Sound::buzz_start (float speed)
     {
         return;
     }
-    play_cell (CHANNEL_TICK, SND_TICK_START, TRUE, speed);
+    play_cell (CHANNEL_TICK, SND_TICK_START, TRUE, speed, MEMTEST_TICK_VOLUME);
     buzzing        = TRUE;
 }
 
@@ -86,18 +86,18 @@ void Sound::beep (void)
     {
         return;
     }
-    play_cell (CHANNEL_FX, SND_BEEP_START, FALSE, 1.0);
+    play_cell (CHANNEL_FX, SND_BEEP_START, FALSE, 1.0, 1.0);
 }
 
 // an error always beeps, whatever SETUP says
 void Sound::error_beep (void)
 {
-    play_cell (CHANNEL_FX, SND_ERROR_START, FALSE, 1.0);
+    play_cell (CHANNEL_FX, SND_ERROR_START, FALSE, 1.0, 1.0);
 }
 
 void Sound::chime (void)
 {
-    play_cell (CHANNEL_FX, SND_STOCK_START, FALSE, 1.0);
+    play_cell (CHANNEL_FX, SND_STOCK_START, FALSE, 1.0, 1.0);
 }
 
 void Sound::stop_all (void)

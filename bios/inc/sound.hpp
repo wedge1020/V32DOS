@@ -7,8 +7,8 @@
 // by tools/mksound.py (positions in sounds.hpp). A "cell" is played by starting a
 // channel on the BIOS sound and moving the channel to the cell's first sample.
 //
-//   channel 0   the memory test's tick/buzz: the TICK cell, looped, its speed set by
-//               how far the test has got
+//   channel 0   the memory test's tick: the TICK cell, looped, at a fixed speed and
+//               (half) volume, MEMTEST_TICK_SPEED / MEMTEST_TICK_VOLUME in config.hpp
 //   channel 1   one-shots: the beep, the error beep, the startup chime
 //
 // A channel keeps its speed (and volume) after it stops, and a cartridge that never sets
@@ -40,5 +40,5 @@ class Sound
         void   reset       (void);                   // channels back to normal, for the cartridge
 
     private:
-        void   play_cell   (int channel, int start, int loop, float speed);
+        void   play_cell   (int channel, int start, int loop, float speed, float volume);
 };

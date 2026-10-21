@@ -3,7 +3,7 @@
 // post.cpp - POST: the power-on self test and its screen
 //
 // The stages (see bios.hpp): the logo and header for a moment; the memory test, with its
-// tick that turns into a buzz; the device list, a line at a time; the beep; and the boot
+// steady tick; the device list, a line at a time; the beep; and the boot
 // delay, during which DEL / CTRL+S, F8 / CTRL+B and ESC are looked for, as they are all
 // the way through. The screen is drawn from scratch every frame by post_draw().
 //
@@ -384,7 +384,6 @@ int Bios::post (void)
     int    line_timer  = 0;
     int    quick       = FALSE;
     int    test_mode   = settings.get (S_MEMTEST);
-    float  speed       = 0.0;
 
     p_phase        = POST_PHASE_LOGO;
     p_lines        = 0;
@@ -464,7 +463,7 @@ int Bios::post (void)
                     else
                     {
                         memtest.init (test_mode);
-                        sound.buzz_start (0.5);
+                        sound.buzz_start (MEMTEST_TICK_SPEED);
                     }
                 }
                 break;
@@ -575,8 +574,6 @@ int Bios::post (void)
             (memtest.state == MT_RUNNING))
         {
             memtest.step ();
-            speed          = 0.5 + (2.5 * ((float) memtest.kw () / (float) RAM_KWORDS));
-            sound.buzz_speed (speed);
         }
 
         end_frame ();

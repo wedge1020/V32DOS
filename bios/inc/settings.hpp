@@ -26,7 +26,7 @@
 #define  S_PADNAV                10    // navigate with a gamepad: Disabled / Enabled
 #define  S_REPEAT                11    // key repeat: Slow / Normal / Fast
 #define  S_BEEP                  12    // POST beep: Disabled / Enabled
-#define  S_TICK                  13    // memory test tick/buzz: Disabled / Enabled
+#define  S_TICK                  13    // memory test tick: Disabled / Enabled
 #define  S_VOLUME                14    // Off / 25% / 50% / 75% / 100%
 #define  S_CHIME                 15    // startup chime (the stock BIOS sound): Disabled / Enabled
 #define  NUM_SETTINGS            16

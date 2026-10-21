@@ -17,7 +17,7 @@ drawing style follow `debuggerBIOS-ng`.
    block left zeroed. The BIOS's own storage (bottom 1 kW, top 4 kW) is tested without being destroyed.
    `ESC` (or gamepad X/B) skips it. A failure is reported with the address, the expected and the found value,
    gets its own beep and holds POST until `ENTER`.
-   While it runs, a **tick** sounds that speeds up into a **buzz** as the count rises.
+   While it runs, a steady, quiet **tick** sounds.
 3. The device list, a line at a time: CART: (with ROM size, textures, sounds), MEM: (card label, or "blank"),
    the four gamepad ports, the v32io keyboard, and the boot order.
 4. The **POST beep**, then the boot delay ("Booting from CART: in 1 ..."), then the handover.

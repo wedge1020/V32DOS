@@ -14,7 +14,7 @@ this script also writes, and docs/SOUND.md.
     TICK        ONE video frame (735 samples) holding a single click and then
                 silence. Looped by the SPU (loop points = this cell) it is a
                 60 Hz click train; the channel SPEED turns it into a slow
-                "tick tick tick" (speed 0.5) or a buzz (speed 3+). This is
+                "tick tick tick" (speed 0.5). This is
                 the memory-test sound.
     BEEP        the POST-complete beep: ~1 kHz, 160 ms, then silence.
     ERROR       the error beep: ~400 Hz, 450 ms, then silence.

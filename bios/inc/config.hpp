@@ -52,6 +52,12 @@
 #define  MEMTEST_FRAME_BUDGET 225000
 #define  MEMTEST_QUICK_BLOCKS    64
 
+// the memory test's tick: a steady click train that does not change with the count.
+//   MEMTEST_TICK_SPEED   channel speed of the 60 Hz click cell (0.5 = 30 clicks a second)
+//   MEMTEST_TICK_VOLUME  channel volume (1.0 was the old level; 0.5 is half of it)
+#define  MEMTEST_TICK_SPEED      0.5
+#define  MEMTEST_TICK_VOLUME     0.5
+
 // words kept out of the destructive test: the BIOS's own working storage. The bottom
 // window holds compiler globals, the top window the stack and the BIOS object. They
 // are tested word by word WITHOUT destroying them instead (see memtest.cpp).

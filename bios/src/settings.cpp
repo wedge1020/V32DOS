@@ -161,8 +161,8 @@ int *setting_help (int id)
             return "Enabled: a short beep when POST completes without\n"
                    "trouble; an error always gets its own beep.";
         case S_TICK:
-            return "Enabled: the memory test ticks, and the ticking rises\n"
-                   "into a buzz as the count goes up.";
+            return "Enabled: the memory test ticks, steadily and quietly,\n"
+                   "while it runs.";
         case S_VOLUME:
             return "The volume of the BIOS's own sounds. The cartridge always\n"
                    "starts with the console's normal volume.";
