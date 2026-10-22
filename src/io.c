@@ -97,14 +97,15 @@ static void kbd_reset(int port)
     kbd_strobe = kbd_scan() & 3;
 }
 
-static void snd_pump(void);         /* src/snd.c: keeps the music going */
+static dos_hook dos_pump = 0;   /* a running program's hook (os->set_pump): BASIC keeps its music going */
 
 /* Read the device, once per frame at most: decode a new event if any. */
 static void kbd_update(void)
 {
     int frame, word, side, code, pressed;
 
-    snd_pump();
+    if (dos_pump != 0)
+        dos_pump();
     frame = kbd_frame_counter();
     if (frame == kbd_polled)
         return;

@@ -17,7 +17,7 @@
  *  Interactively it asks how many volumes the card gets (1 to 4), the size of
  *  each, whether each is word- or byte-addressed and whether it is compressed
  *  (SPACESAVE; not the first volume, which is the one that boots), whether the
- *  big commands ZM and ASM go on the volume that holds them (when they fit),
+ *  big commands ZM, ASM and BASIC go on the volume that holds them (when they fit),
  *  and which volume that is: MEM:, or a later one, in which case MEM: only
  *  boots (CONFIG.SYS names the volume: DEVICE=MEM2:; AUTOEXEC.BAT sets PATH).
  *  It partitions and formats the card, writes CONFIG.SYS and AUTOEXEC.BAT on
@@ -164,7 +164,7 @@ static int write_text(char *name, char *text)
 }
 
 /* is this entry of the install disk a command to copy: \DOS\NAME.COM,
- * leaving out SETUP itself and, unless `big`, the two big ones (ZM and ASM).
+ * leaving out SETUP itself and, unless `big`, the three big ones (ZM, ASM and BASIC).
  * only = 1 asks for just the big ones. */
 static int wanted(char *path, int big, int only)
 {
@@ -178,7 +178,7 @@ static int wanted(char *path, int big, int only)
     os->path_last(path, namebuf);
     if (streq(namebuf, "SETUP.COM"))
         return 0;
-    if (streq(namebuf, "ZM.COM") || streq(namebuf, "ASM.COM"))
+    if (streq(namebuf, "ZM.COM") || streq(namebuf, "ASM.COM") || streq(namebuf, "BASIC.COM"))
         return big || only;
     return !only;
 }
@@ -396,7 +396,7 @@ static int reclaimable(void)
 }
 
 /* Say what will be copied and copy it. `have` is the room on the target volume (units). `ask_big`:
- * offer ZM and ASM when they fit (else keep what is there: big = `keep_big`). 1 when the commands
+ * offer ZM, ASM and BASIC when they fit (else keep what is there: big = `keep_big`). 1 when the commands
  * are in. */
 static int install_commands(int have, int ask_big, int keep_big, int unattended)
 {
@@ -416,7 +416,7 @@ static int install_commands(int have, int ask_big, int keep_big, int unattended)
     os->puts(dfs_unit(tgt));
     os->puts("s.\n");
     if (bcount > 0) {
-        os->puts("ZM (Z-machine games) and ASM (assembler): ");
+        os->puts("ZM (Z-machine games), ASM (assembler) and BASIC: ");
         os->putd(bcount);
         os->puts(" files, ");
         put_num(bigsz);
@@ -439,10 +439,10 @@ static int install_commands(int have, int ask_big, int keep_big, int unattended)
     if (bcount > 0) {
         if (core + bigsz + 64 >= have) {
             big = 0;
-            os->puts("ZM and ASM do not fit; they are left out. A larger (or byte-addressed)\n");
+            os->puts("ZM, ASM and BASIC do not fit; they are left out. A larger (or byte-addressed)\n");
             os->puts("volume would take them.\n");
         } else if (ask_big) {
-            big = ask_yn("Install ZM and ASM too", 1);
+            big = ask_yn("Install ZM, ASM and BASIC too", 1);
         } else if (!unattended) {
             big = keep_big;
         } else {
@@ -670,6 +670,9 @@ static int repair(int unattended)
     scopy(pathbuf2, dfs_devname(tgt));
     sappend(pathbuf2, "\\DOS\\ASM.COM");
     bigthere = os->exists(pathbuf) || os->exists(pathbuf2);
+    scopy(pathbuf, dfs_devname(tgt));
+    sappend(pathbuf, "\\DOS\\BASIC.COM");
+    bigthere = bigthere || os->exists(pathbuf);
     have = os->free_units(tgt) + reclaimable();
     /* the commands first: a small file written earlier could take the one hole a big one needs */
     if (!install_commands(have, !bigthere && !unattended, bigthere, unattended))
@@ -856,7 +859,7 @@ static int install(int dflt)
     os->puts(".\nThe commands need ");
     put_num(core);
     if (bc > 0) {
-        os->puts("; with ZM and ASM ");
+        os->puts("; with ZM, ASM and BASIC ");
         put_num(core + big);
         os->puts(core + big + 64 >= cap ? " (too much)" : "");
     }

@@ -88,7 +88,10 @@ int main(int argc, char **argv)
         if (col == 0)
             fprintf(f, "\"integer ");
         w = WORD(i);
-        fprintf(f, "%d", (int)w);
+        if (w == 0x80000000u)               /* "-2147483648" does not lex: the magnitude is out of range */
+            fprintf(f, "0x80000000");
+        else
+            fprintf(f, "%d", (int)w);
         col++;
         if (col == 16 || i == n - 1) {
             fprintf(f, "\"\n");

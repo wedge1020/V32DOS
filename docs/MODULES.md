@@ -266,10 +266,14 @@ Sizes on the install disk run from 132 words (`CLS`) to 8,228 (`SYS`).
 `COPY` (both forms) now accepts a directory, or a device by itself, as the
 destination (`COPY C:\README.TXT MEM:`): the file keeps its name.
 
-Commands still built in: `HELP EDIT FORMAT FDISK KBD BASIC` (and the internal
-`CD PATH EXIT`). They need more of the system than the table offers (the
-editor, the BASIC interpreter, device preparation); each will want more API
-members, which the version number allows.
+`HELP KBD FORMAT FDISK EDIT BASIC` are program files too (`mod/help.c`, `kbd.c`, `format.c`, `fdisk.c`,
+`edit.c`, `basic.c` with `basgfx.h`, `gfx.h`, `snd.h`): API version 10 gave them what they needed (below). The only
+commands left in the cartridge are the internal `CD PATH EXIT`, and the built-ins `MKDIR RMDIR ERASE BYTEADDR
+SPACESAVE` that the stubs name (and `?`, which runs HELP). BASIC is the largest program (about 40,000 words; SETUP
+treats it as a big command, like ZM and ASM). A module has no libc: `mod/modio.h` is its `printf`/`sprintf`, and
+`mod/basic.c` starts with a small prelude of macros that map the interpreter's `malloc`, `v32term_putc`... onto the table.
+**`os` must be the module's first global**: it has to be data word 0 (`v32mod` now refuses a module where it is not;
+a string literal with a control character, like `"\b"`, makes v32c++ put a hidden array before the globals).
 
 ## Things that are still missing
 
@@ -277,8 +281,7 @@ members, which the version number allows.
 * **No overlap protection.** A module shares the stack and the address space.
 * A byte-addressed card cannot hold the driver that unlocks it (see
   [BYTEADDR.md](BYTEADDR.md)); the install disk can.
-* The remaining built-in commands are still stubs for code in the cartridge
-  (see above).
+* A program's module image is decoded into RAM when it is run: BASIC takes about 1.7 s to load.
 
 ## In the source
 
@@ -291,6 +294,9 @@ members, which the version number allows.
 | `mod/asm.c`, `mod/asmapi.h`, `tools/mkasmapi.sh`, `examples/HELLO.ASM`, `examples/asmhost.c` | the assembler, its generated API table, the generator, an example, the PC harness |
 | `mod/sys.c`, `mod/bootdemo.c` | the SYS program; a boot image that checks its own relocation ([BOOT.md](BOOT.md)) |
 | `mod/build.sh`, `mod/modfiles.h` | build every module; the generated header the cartridge includes |
+| `mod/help.c` ... `mod/basic.c`, `mod/modio.h` | the six commands that were built in, and the module `printf` |
+| `mod/partok.h` | which partition-table entries are volumes (shared by the kernel and FDISK) |
+| `mod/modnone.h` | the same names as `modfiles.h` with nothing in them: the kernel built into V32BIOS (`-DV32DOS_ROMHOST`) |
 | `tools/v32mod.c` | the host tool |
 | `src/loader.c` | the loader and the API table |
 | `src/bootrd.c` | the placeholder for BYTEADDR.SYS |
@@ -322,3 +328,21 @@ Added at the end of `struct dos_api` (append-only; a module built for 7 or 8 sti
 
 SETUP uses all three: `os->term_paper(DOS_RGB(0, 0, 170))`, `os->term_attr(DOS_INK(3))`, `os->cls()`; the title bar is
 `DOS_ATTR_REVERSE` text (blue on yellow).
+
+## API version 10
+
+Added at the end of `struct dos_api` (append-only), so that HELP, KBD, FORMAT, FDISK, EDIT and BASIC could leave the
+cartridge (the comments in `mod/dosapi.h` have the details):
+
+- `driver_serving(device, what)` -- is BYTEADDR.SYS / SPACESAVE.SYS on for a device? `last_error()` -- the `DOS_ERR_*`
+  code of the last failure (the codes moved into `dosapi.h`). `fsize(h)` -- the size of an open file.
+- `show_devices()` -- the device list of FDISK and the boot banner.
+- `kbd_port(port)`, `kbd_connected()`, `kbd_poll()` -- the v32kbd keyboard (KBD; BASIC polls between lines).
+- `set_pump(fn)` -- a function called whenever the keyboard is polled while a program waits (BASIC keeps its music going
+  with it). A program removes it (`set_pump(0)`) before it ends; the loader clears it too.
+- `term_ink`, `term_paper_set`, `term_redraw`, `term_text_blank`, `term_text_repaint` -- what BASIC's `SCREEN 9` needs
+  to draw pixels beneath the text.
+- `tone_sound(&loop_start, &loop_end)` -- the square-wave sound PLAY, SOUND and BEEP pitch: the cartridge's, or the BIOS's.
+
+The `dos_hook` typedef (`void (*)(void)`) is there because v32c++ cannot parse a function-pointer parameter inside a
+function-pointer member, nor assign a literal `0` to a function pointer (see `V32CXX_FIXES.md`).

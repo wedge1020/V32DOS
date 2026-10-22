@@ -18,7 +18,9 @@ cc -O2 -DCARD_WORDS=786432L -o obj/v32mem "$T/v32mem.c"
 cc -O2 -o obj/v32rom "$T/v32rom.c"
 IMG=./obj/romvol.memc
 rm -f "$IMG"
-obj/v32mem format "$IMG" >/dev/null
+# byte-addressed (four bytes to a word, version 2): the install set is 4x smaller in ROM; V32DOS reads it
+# with its built-in boot reader, no driver needed (src/fs.c dfs_mount_vol)
+obj/v32mem format "$IMG" --byteaddr >/dev/null
 ( cd "$DIR" && find . -type f | sort ) | while read -r f; do
     p=$(echo "${f#./}" | tr '/' '\\')
     obj/v32mem insert "$IMG" "$DIR/${f#./}" "\\$p" -b >/dev/null

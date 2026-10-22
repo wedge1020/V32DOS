@@ -18,37 +18,36 @@
  *  the table below. A program that is code (a loadable module, src/loader.c)
  *  needs no stub: its .COM file is the program.
  *
- *  Some commands are also PROGRAMS: loadable modules (mod/*.c) baked in as
- *  binary files of the same directory (ECHO.COM, TYPE.COM...). They need no
- *  stub; the code is in the file. The built-in code stays in the cartridge
- *  as well, so that a broken card never leaves the prompt without commands
- *  (shell.c, sh_have_shell), and a file of the same name earlier in PATH
- *  wins over either.
+ *  Most commands are PROGRAMS: loadable modules (mod/*.c) baked in as
+ *  binary files of the same directory (ECHO.COM, TYPE.COM, BASIC.COM...).
+ *  They need no stub; the code is in the file, and a file of the same name
+ *  earlier in PATH wins. Some of the older ones also keep built-in code in
+ *  the cartridge, as the fallback when COMMAND.COM is unusable (shell.c,
+ *  sh_have_shell); HELP, KBD, FORMAT, FDISK, EDIT and BASIC are programs
+ *  only. In the kernel built into V32BIOS (-DV32DOS_ROMHOST) no module is
+ *  baked in (mod/modnone.h: every size 0, and such a file is not listed);
+ *  B:\DOS, the ROM volume, has them all.
  *
  *  Commands that change the shell's own state are INTERNAL and have no file:
  *  CD, PATH, EXIT and the bare device name (see sh_internal).
  * ****************************************************************************/
 
-#define DOS_STUBS 11
+#define DOS_STUBS 5
 
 static char *stub_file[DOS_STUBS] = {
-    "HELP.COM",  "MKDIR.COM", "RMDIR.COM", "ERASE.COM", "EDIT.COM",
-    "FORMAT.COM", "FDISK.COM", "BYTEADDR.COM", "KBD.COM", "BASIC.COM",
-    "SPACESAVE.COM"
+    "MKDIR.COM", "RMDIR.COM", "ERASE.COM", "BYTEADDR.COM", "SPACESAVE.COM"
 };
 
 /* the built-in command each file names */
 static char *stub_cmd[DOS_STUBS] = {
-    "HELP",  "MD",    "RD",     "DEL",   "EDIT",
-    "FORMAT", "FDISK", "BYTEADDR", "KBD", "BASIC",
-    "SPACESAVE"
+    "MD",    "RD",     "DEL",   "BYTEADDR", "SPACESAVE"
 };
 
 static char stub_text[DOS_STUBS][32];   /* the file contents, made at boot */
 
 /* ...and the commands that are programs: loadable modules baked into the
  * cartridge as binary files (mod/modfiles.h, mod/build.sh) */
-#define DOS_PROGS 23
+#define DOS_PROGS 29
 
 static char *prog_file[DOS_PROGS] = {
     "HELLO.COM",
@@ -73,7 +72,13 @@ static char *prog_file[DOS_PROGS] = {
     "RAMDISK.COM",
     "MEM.COM",
     "SETUP.COM",
-    "MOVE.COM"
+    "MOVE.COM",
+    "HELP.COM",
+    "KBD.COM",
+    "FORMAT.COM",
+    "FDISK.COM",
+    "EDIT.COM",
+    "BASIC.COM"
 };
 static char *prog_data[DOS_PROGS];
 static int prog_size[DOS_PROGS];
@@ -128,6 +133,18 @@ static void stub_make(void)
     prog_size[21] = MODFILE_SETUP_SIZE;
     prog_data[22] = modfile_move;
     prog_size[22] = MODFILE_MOVE_SIZE;
+    prog_data[23] = modfile_help;
+    prog_size[23] = MODFILE_HELP_SIZE;
+    prog_data[24] = modfile_kbd;
+    prog_size[24] = MODFILE_KBD_SIZE;
+    prog_data[25] = modfile_format;
+    prog_size[25] = MODFILE_FORMAT_SIZE;
+    prog_data[26] = modfile_fdisk;
+    prog_size[26] = MODFILE_FDISK_SIZE;
+    prog_data[27] = modfile_edit;
+    prog_size[27] = MODFILE_EDIT_SIZE;
+    prog_data[28] = modfile_basic;
+    prog_size[28] = MODFILE_BASIC_SIZE;
 
     for (i = 0; i < DOS_STUBS; i++) {
         if (streq(stub_cmd[i], "BYTEADDR")) {     /* a driver's command */

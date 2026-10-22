@@ -73,7 +73,7 @@ bios:
 # V32DOS: its modules (baked into mod/modfiles.h) and the cartridge; its Makefile
 # decides what is out of date
 dos:
-	$(MAKE) -C $(DOS) mods cart
+	$(MAKE) -C $(DOS) mods cart obj/rom/v32dos.asm
 
 # the ROM volume: romvol/ is filled with the install set from the V32DOS build, and
 # packed into inc/romvol.inc (CONFIG.SYS and AUTOEXEC.BAT in romvol/ are hand-written)
@@ -86,7 +86,7 @@ plain: $(BIOS)
 
 # ...and V32DOS linked into it: the BIOS: boot device
 embed: $(BIOS)
-	V32DOS_TOOLS=$(DOS)/tools sh tools/embedkernel.sh $(DOS)/obj/v32dos.asm $(WINDOW)
+	V32DOS_TOOLS=$(DOS)/tools sh tools/embedkernel.sh $(DOS)/obj/rom/v32dos.asm $(WINDOW)
 
 # The BIOS build: call the existing script. If there is none, run the
 # transpiler once -- it writes Make.sh and Make.bat -- then call the script

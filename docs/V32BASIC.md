@@ -1,6 +1,6 @@
 # V32BASIC
 
-V32BASIC is the BASIC interpreter built into V32DOS. It is a QBasic-flavoured, line-oriented BASIC with text-mode I/O, EGA-style pixel graphics, PLAY/SOUND audio and keyboard polling through `INKEY$`. It lives in `src/basic.c` (language core), `src/basgfx.c` and `src/gfx.c` (graphics) and `src/snd.c` (sound). It runs on the Vircon32 fantasy console, with the v32kbd keyboard device for input.
+V32BASIC is the BASIC interpreter built into V32DOS. It is a QBasic-flavoured, line-oriented BASIC with text-mode I/O, EGA-style pixel graphics, PLAY/SOUND audio and keyboard polling through `INKEY$`. It is a program, `C:\DOS\BASIC.COM` (a loadable module, see MODULES.md), made from `mod/basic.c` (language core), `mod/basgfx.h` and `mod/gfx.h` (graphics) and `mod/snd.h` (sound). It runs on the Vircon32 fantasy console, with the v32kbd keyboard device for input.
 
 This document is both a programmer's guide and a description of how the interpreter is put together. Where V32BASIC differs from QBasic it says so, because most BASIC code you will find was written for QBasic or GW-BASIC.
 
@@ -252,7 +252,7 @@ The Vircon32 GPU draws textured quads only and cannot read pixels back. So V32BA
 
 ## Sound
 
-The SPU plays sounds stored in the cart, so the cart contains one sound (`tone.wav`, a looping square wave) and every note is that sound played at a different speed. See `src/snd.c`.
+The SPU plays sounds stored in the cart, so the cart contains one sound (`tone.wav`, a looping square wave) and every note is that sound played at a different speed. See `mod/snd.h`.
 
 ### PLAY
 
@@ -410,10 +410,10 @@ Between lines, `bas_run` calls `snd_pump()` and `kbd_update()`, so the v32kbd de
 
 | File | Contents |
 |---|---|
-| `src/basic.c` | Keyword table, lexer, expression parser, statements, `BASIC` command, run loop. |
-| `src/basgfx.c` | Parsing and dispatch of `SCREEN`, `COLOR`, `PALETTE`, `PSET`, `LINE`, `CIRCLE`, `PAINT`, `GET`, `PUT`, `POINT()`, `PLAY`, `SOUND`, `BEEP`. |
-| `src/gfx.c` | The pixel screen: the shadow framebuffer, rectangle drawing, line, circle and fill algorithms, palette, text-layer handling. |
-| `src/snd.c` | The note queue and PLAY parser, tone playback on an SPU channel. |
+| `mod/basic.c` | Keyword table, lexer, expression parser, statements, `BASIC` command, run loop. |
+| `mod/basgfx.h` | Parsing and dispatch of `SCREEN`, `COLOR`, `PALETTE`, `PSET`, `LINE`, `CIRCLE`, `PAINT`, `GET`, `PUT`, `POINT()`, `PLAY`, `SOUND`, `BEEP`. |
+| `mod/gfx.h` | The pixel screen: the shadow framebuffer, rectangle drawing, line, circle and fill algorithms, palette, text-layer handling. |
+| `mod/snd.h` | The note queue and PLAY parser, tone playback on an SPU channel. |
 | `tone.wav` | The cart's sound: a square wave (32 samples per cycle, looped). |
 | `v32dos.c` | Includes everything; carries the `#sound SND_TONE "tone.wav"` hint. |
 

@@ -23,7 +23,7 @@
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     9
+#define DOSAPI_VERSION     10
 #define DOSAPI_MIN_VERSION 7       /* older modules saw another device table or driver struct */
 
 #define DOS_LINE_MAX       96      /* longest command line */
@@ -45,6 +45,26 @@
 #define DOS_KEY_F1         14      /* F1 to F12 are 14 to 25 */
 #define DOS_KEY_ESC        27
 #define DOS_KEY_DELETE     127
+/* why a file or device call failed (os->last_error; os->print_error says it in words) */
+#define DOS_ERR_NONE       0       /* none */
+#define DOS_ERR_NOCARD     1
+#define DOS_ERR_FOREIGN    2
+#define DOS_ERR_NOTFOUND   3
+#define DOS_ERR_EXISTS     4
+#define DOS_ERR_DIRFULL    5
+#define DOS_ERR_DISKFULL   6
+#define DOS_ERR_PATH       7
+#define DOS_ERR_ISDIR      8
+#define DOS_ERR_NOTDIR     9
+#define DOS_ERR_OPEN       10
+#define DOS_ERR_INUSE      11
+#define DOS_ERR_NOTEMPTY   12
+#define DOS_ERR_NODEV      13      /* no device with that name */
+#define DOS_ERR_RDONLY     14      /* the device cannot be written */
+#define DOS_ERR_ABSENT     15      /* the device is not mounted */
+#define DOS_ERR_BADMODE    16      /* FORMAT /B without BYTEADDR.SYS loaded */
+#define DOS_ERR_BADSIZE    17      /* a RAM disk size out of range */
+
 #define DOS_MAX_PATH       63      /* longest full path, in characters */
 #define DOS_DEVICES        16      /* the device table: 0-6 fixed, 7-13 RAM disks, 14-15 free */
 #define DOS_DEV_MEM        0       /* the memory card (its first volume) */
@@ -171,6 +191,10 @@ struct dos_driver {
     int  (*layer_write)(int device, int *src, int off, int n);   /* 0: the card is full */
     int  (*layer_free)(int device);         /* words that can probably still be written */
 };
+
+/* a function a program hands to V32DOS (os->set_pump). (A function pointer as the parameter of a
+ * function-pointer member does not parse in v32c++: see V32CXX_FIXES.md.) */
+typedef void (*dos_hook)(void);
 
 /* The table the loader gives a module: V32DOS's side of the bargain. */
 struct dos_api {
@@ -304,6 +328,44 @@ struct dos_api {
     void (*set_errorlevel)(int n);
     int  (*term_color)(int ink);
     int  (*term_paper)(int color);
+
+    /* version 10: what the commands that used to be built into the cartridge need (FORMAT, FDISK,
+     * KBD, EDIT, BASIC; they are program files now).
+     *   driver_serving: is a driver on for this device? what 0: the one that gives the volume its
+     *     addressing (BYTEADDR.SYS), 1: the compression layer (SPACESAVE.SYS), 2: the volume is a
+     *     compressed one now (a layer is attached). 1 or 0.
+     *   last_error: why the last file or device call failed, a DOS_ERR_* code (print_error says it in words).
+     *   fsize: the size of the file open on handle h, in characters (one to a word, or four to a word on a
+     *     byte-addressed volume: what fgetc will return before the end).
+     *   show_devices: print the list of devices FDISK and the boot banner show.
+     *   kbd_port: the gamepad port of the v32kbd keyboard; port 0-3 switches to it, -1 only asks; returns
+     *     the port. kbd_connected: is a v32kbd device on it (0: the on-screen keyboard is in use).
+     *   kbd_poll: read the keyboard device now (it offers one event a frame, and must be read every
+     *     frame or events are lost); keys wait for getkey and keyhit. A program that does long work
+     *     between keyhit calls (BASIC between lines) calls it now and then.
+     *   set_pump: fn is called whenever the keyboard is polled and the program waits for a frame (BASIC
+     *     keeps its music going with it); 0 removes it. A program must remove it before it ends.
+     *   For a program that draws pixels beneath the text (BASIC's SCREEN 9): term_ink sets the colour of
+     *     ink 0-15 (a DOS_RGB colour; -1 only asks) and returns the old one, with no repaint; term_paper_set
+     *     sets the paper the same way (term_paper, version 9, repaints the text); term_redraw repaints all
+     *     text; term_text_blank empties every cell without drawing it, so the picture shows; term_text_repaint
+     *     draws the cells that hold a character again, over a picture that was redrawn.
+     *   tone_sound: where the square-wave sound that PLAY, SOUND and BEEP pitch lives. Returns the sound
+     *     number to select (the cartridge's, or -1: the BIOS's); *loop_start and *loop_end are the loop. */
+    int  (*driver_serving)(int device, int what);
+    int  (*last_error)(void);
+    int  (*fsize)(int h);
+    void (*show_devices)(void);
+    int  (*kbd_port)(int port);
+    int  (*kbd_connected)(void);
+    void (*kbd_poll)(void);
+    void (*set_pump)(dos_hook fn);
+    int  (*term_ink)(int ink, int color);
+    int  (*term_paper_set)(int color);
+    void (*term_redraw)(void);
+    void (*term_text_blank)(void);
+    void (*term_text_repaint)(void);
+    int  (*tone_sound)(int *loop_start, int *loop_end);
 };
 
 #define DOS_RGB(r, g, b)   (0xFF000000 + ((b) << 16) + ((g) << 8) + (r))   /* 0-255 each */

@@ -315,6 +315,120 @@ static int api_term_paper(int color)
     return old;
 }
 
+/* ---- version 10: for the commands that used to be built in ---- */
+
+#define DOS_TONE_LOOP_END 1280          /* the end of tone.wav's loop (a whole number of cycles) */
+
+static int api_driver_serving(int device, int what)
+{
+    struct dos_driver *d;
+
+    if (what == 2)
+        return dfs_layer[device] != 0;
+    if (what == 1) {
+        d = dos_driver_for_format(DFS_VERSION_SPACE);
+        return d != 0 && d->loaded && d->serves != 0 && d->serves(device);
+    }
+    return dos_driver_serving(device) != 0;
+}
+
+static int api_last_error(void)
+{
+    return dos_errno;
+}
+
+static int api_fsize(int h)
+{
+    return dos_files[h].size;
+}
+
+static void api_show_devices(void)
+{
+    fdisk_show_all();
+}
+
+static int api_kbd_port(int port)
+{
+    if (port >= 0 && port <= 3)
+        kbd_reset(port);
+    return kbd_port;
+}
+
+static int api_kbd_connected(void)
+{
+    return kbd_connected();
+}
+
+static void api_kbd_poll(void)
+{
+    if (kbd_connected())
+        kbd_update();
+}
+
+static void api_set_pump(dos_hook fn)
+{
+    dos_pump = fn;
+}
+
+static int api_term_ink(int ink, int color)
+{
+    int old = v32term_palette[ink & 15];
+
+    if (color != -1)
+        v32term_palette[ink & 15] = color;
+    return old;
+}
+
+static int api_term_paper_set(int color)
+{
+    int old = v32term_paper;
+
+    if (color != -1)
+        v32term_paper = color;
+    return old;
+}
+
+static void api_term_redraw(void)
+{
+    v32term_redraw();
+}
+
+/* every cell empty, and drawn as such: nothing to repaint over a picture */
+static void api_term_text_blank(void)
+{
+    int i;
+
+    for (i = 0; i < V32TERM_CELLS; i++) {
+        v32term_want[i] = ' ';
+        v32term_shown[i] = ' ';
+    }
+    v32term_dirty = 0;
+    v32term_goto(0, 0);
+}
+
+/* the picture was redrawn under the text: show every cell with a character in it again */
+static void api_term_text_repaint(void)
+{
+    int i;
+
+    for (i = 0; i < V32TERM_CELLS; i++)
+        if ((v32term_want[i] & V32TERM_CHAR) != ' ')
+            v32term_shown[i] = -1;
+    v32term_dirty_all();
+}
+
+static int api_tone_sound(int *loop_start, int *loop_end)
+{
+    if (dos_in_bios() && bios_tone_end > 0) {   /* run from the BIOS, maybe with no cartridge */
+        *loop_start = bios_tone_start;
+        *loop_end = bios_tone_end;
+        return -1;
+    }
+    *loop_start = 0;
+    *loop_end = DOS_TONE_LOOP_END;
+    return SND_TONE;
+}
+
 static void mod_api_init(void)
 {
     mod_api.version = DOSAPI_VERSION;
@@ -401,6 +515,20 @@ static void mod_api_init(void)
     mod_api.set_errorlevel = api_set_errorlevel;
     mod_api.term_color = api_term_color;
     mod_api.term_paper = api_term_paper;
+    mod_api.driver_serving = api_driver_serving;
+    mod_api.last_error = api_last_error;
+    mod_api.fsize = api_fsize;
+    mod_api.show_devices = api_show_devices;
+    mod_api.kbd_port = api_kbd_port;
+    mod_api.kbd_connected = api_kbd_connected;
+    mod_api.kbd_poll = api_kbd_poll;
+    mod_api.set_pump = api_set_pump;
+    mod_api.term_ink = api_term_ink;
+    mod_api.term_paper_set = api_term_paper_set;
+    mod_api.term_redraw = api_term_redraw;
+    mod_api.term_text_blank = api_term_text_blank;
+    mod_api.term_text_repaint = api_term_text_repaint;
+    mod_api.tone_sound = api_tone_sound;
 }
 
 /* ---- reading a module file ---------------------------------------------------- */
@@ -542,6 +670,7 @@ static int mod_run(char *path, int kind, char *tail)
     fn = (void (*)(void))code[3];       /* main */
     fn();
     mod_api.args = "";
+    dos_pump = 0;                       /* a program that forgot its pump hook */
     if (v32term_paper != paper) {       /* a program that changed the paper puts it back */
         v32term_paper = paper;
         v32term_redraw();
@@ -597,7 +726,18 @@ static int mod_find_driver(char *name, char *found)
         return 1;
     scopy(found, "C:\\DOS\\");
     sappend(found, name);
-    return sh_exists(found);
+    if (sh_exists(found))
+        return 1;
+    if (dos_in_bios() && dfs_state[DOS_DEV_BIOS] == DOS_ST_READY) {   /* the ROM disk (B:) */
+        scopy(found, "B:\\");
+        sappend(found, name);
+        if (sh_exists(found))
+            return 1;
+        scopy(found, "B:\\DOS\\");
+        sappend(found, name);
+        return sh_exists(found);
+    }
+    return 0;
 }
 
 /* Load a driver module: `name` is a file name (with or without a path). The

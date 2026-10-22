@@ -452,7 +452,9 @@ static void dfs_mount_vol(int device)
             return;
         }
         dfs_drv[device]->read_dir(device);
-        if (dfs_drv[device]->loaded && dfs_drv[device]->serves(device)) {
+        /* the ROM disk is read-only, and read with the boot reader: no driver needed */
+        if (device == DOS_DEV_BIOS ||
+            (dfs_drv[device]->loaded && dfs_drv[device]->serves(device))) {
             dfs_state[device] = DOS_ST_READY;
         } else {
             dfs_locked[device] = 1;
@@ -490,6 +492,8 @@ static int card_read_boot(int *bs, int *bootsz)
     *bootsz = hdr[3];
     return 1;
 }
+
+#include "mod/partok.h"
 
 /* Read the memory card's layout and mount its volumes: a plain card is one
  * volume, MEM:, the whole card (less the v32dev mailbox at its end); a
@@ -530,8 +534,7 @@ static void dfs_mount_card(void)
     k = 0;
     for (p = 0; p < BOOT_PARTS; p++) {
         e = bs + BOOT_PART_AT + p * BOOT_PART_WORDS;
-        if (e[0] != PART_DFS || e[1] < BOOT_START + bootsz || e[2] <= 0 ||
-            e[1] + e[2] > CARD_USABLE)
+        if (!part_mountable(bs, bootsz, p))
             continue;
         if (k >= DOS_VOLUMES)
             break;                 /* the rest wait for a dynamic device table */
@@ -1030,18 +1033,22 @@ static void dfs_mount_cart(void)
         dfs_dir[DOS_DEV_CART][i].start = 0;
         dfs_dir[DOS_DEV_CART][i].size = 0;
     }
+    n = 0;
     for (i = 0; i < DOS_CART_FILES; i++) {
-        dfs_dir[DOS_DEV_CART][i].path[0] = '\\';
-        scopy(dfs_dir[DOS_DEV_CART][i].path + 1, cart_names[i]);
-        dfs_dir[DOS_DEV_CART][i].start = i;   /* cart_data[] index */
-        dfs_dir[DOS_DEV_CART][i].size = slen(cart_data[i]);
+        /* the kernel inside V32BIOS has no modules: no entry for a module file of size 0 */
+        if ((i == 4 && MODFILE_BYTEADDR_SIZE == 0) || (i == 7 && MODFILE_SPACESAVE_SIZE == 0))
+            continue;
+        dfs_dir[DOS_DEV_CART][n].path[0] = '\\';
+        scopy(dfs_dir[DOS_DEV_CART][n].path + 1, cart_names[i]);
+        dfs_dir[DOS_DEV_CART][n].start = i;   /* cart_data[] index */
+        dfs_dir[DOS_DEV_CART][n].size = slen(cart_data[i]);
         if (i == 4)                         /* the module is not text */
-            dfs_dir[DOS_DEV_CART][i].size = MODFILE_BYTEADDR_SIZE;
+            dfs_dir[DOS_DEV_CART][n].size = MODFILE_BYTEADDR_SIZE;
         if (i == 7)
-            dfs_dir[DOS_DEV_CART][i].size = MODFILE_SPACESAVE_SIZE;
+            dfs_dir[DOS_DEV_CART][n].size = MODFILE_SPACESAVE_SIZE;
+        n++;
     }
     /* the directory C:\DOS and the command stubs in it */
-    n = DOS_CART_FILES;
     scopy(dfs_dir[DOS_DEV_CART][n].path, "\\DOS");
     dfs_dir[DOS_DEV_CART][n].start = 0;
     dfs_dir[DOS_DEV_CART][n].size = -1;
@@ -1055,6 +1062,8 @@ static void dfs_mount_cart(void)
         n++;
     }
     for (i = 0; i < DOS_PROGS; i++) {       /* ...and the program modules */
+        if (prog_size[i] == 0)
+            continue;                       /* (none in the kernel inside V32BIOS) */
         cart_data[DOS_CART_FILES + DOS_STUBS + i] = prog_data[i];
         cart_packed[DOS_CART_FILES + DOS_STUBS + i] = 1;
         scopy(dfs_dir[DOS_DEV_CART][n].path, "\\DOS\\");

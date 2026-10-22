@@ -76,8 +76,11 @@ A table entry is `type, first word, length in words, flags, 4 reserved`. Types:
 | 2 | **v32dev's mailbox** (the card's last 16384 words; FDISK and `v32mem` enter it, so that any tool can see what is taken) |
 
 V32DOS makes the volumes `MEM:`, `MEM2:`, `MEM3:`, `MEM4:` out of the first four
-type-1 entries, **in table order** (so an unused first entry does not leave `MEM:` empty); further
-type-1 entries are left alone until the device table is dynamic. A volume must lie between the end of the boot sector and word 245760.
+**mountable** type-1 entries, **in table order** (so an unused first entry does not leave `MEM:` empty); further
+type-1 entries are left alone until the device table is dynamic. An entry is mountable (`mod/partok.h`, shared by the
+kernel and FDISK's `T`) when it lies between the end of the boot sector and word 245760, **overlaps no type-2 entry**
+(a v32dev partition anywhere on the card is v32dev's, not just the one at the end) and overlaps no earlier volume; `T`
+shows the others as "ignored".
 Flags are 0; other types are for other systems and V32DOS leaves them alone.
 
 Each volume is a complete V32DFS volume that begins at its first word: its own

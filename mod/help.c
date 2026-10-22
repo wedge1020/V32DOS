@@ -1,0 +1,60 @@
+/* ****************************************************************************
+ *  help.c -- HELP: the list of commands, as a loadable PROGRAM (C:\DOS\HELP.COM).
+ *  "?" at the prompt runs it too.
+ * ****************************************************************************/
+
+#include "dosmod.h"
+
+static char *text[] = {
+    "",
+    "Available commands:",
+    "  CLS     Clear the screen",
+    "  DIR     List a directory:  DIR RAM:  DIR \\NOTES  DIR *.TXT  DIR /W",
+    "  CD      Show or change directory:  CD \\NOTES",
+    "  MD      Create a directory:  MD \\NOTES",
+    "  RD      Remove an empty directory",
+    "  TYPE    Show a text file:  TYPE README.TXT",
+    "  EDIT    Edit a text file:  EDIT MEM:\\NOTES.TXT",
+    "  BASIC   Run a BASIC program:  BASIC SNAKE.BAS",
+    "  COPY    Copy files:  COPY C:\\README.TXT MEM:   COPY *.BAS R:",
+    "  MOVE    Move or rename files:  MOVE GORILLA.BAS ..",
+    "  DEL     Delete files (wildcards allowed)",
+    "  REN     Rename files:  REN old new   REN *.BAS *.BAK",
+    "  FREE    Show free space on the current device",
+    "  MEM     Show how RAM is used (heap, RAM disks)",
+    "  SETUP   Install V32DOS on the memory card",
+    "  FORMAT  Prepare a device:  FORMAT MEM: [/B or /W] [/S[n]]",
+    "  FDISK   Show the devices, partition the card, prepare a volume",
+    "  BYTEADDR  Byte addressing, 4x the room:  BYTEADDR ON",
+    "  SPACESAVE  Compressed volumes (a driver; see FORMAT /S)",
+    "  RAMDISK Make or remove RAM disks:  RAMDISK 32K",
+    "  DATE    Show the current date",
+    "  TIME    Show the current time",
+    "  ECHO    Print text",
+    "  KBD     Show or set the keyboard's gamepad port",
+    "  VER     Show the V32DOS version",
+    "  PATH    Show or set where commands are looked for",
+    "  SET     Show or set variables for batch files:  SET NAME=value",
+    "  EXIT    Restart the cartridge",
+    "",
+    "Each command is a file: DIR C:\\DOS lists them.",
+    "",
+    "Devices:",
+    "  M:   MEM/CARD:   the memory card, kept between sessions",
+    "  R:   RAM:        the RAM disk, emptied at power off",
+    "  C:   CART:       this install disk (read-only)",
+    "  B:   BIOS:       the BIOS ROM disk (read-only; with V32BIOS)",
+    "A device name typed alone switches devices.",
+    "The up arrow recalls the previous command.",
+    0
+};
+
+void main(void)
+{
+    int i;
+
+    for (i = 0; text[i] != 0; i++) {
+        os->puts(text[i]);
+        os->putc('\n');
+    }
+}

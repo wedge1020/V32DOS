@@ -60,7 +60,7 @@ EMU        ?= /usr/local/Vircon32/Emulator
 # the V32DOS version: v32dos.c's DOS_VERSION is the single source (see `version`)
 VERSION    := $(shell sed -n 's/^\#define[[:space:]]*DOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' v32dos.c)
 
-MOD_SRC  := $(wildcard mod/*.c) mod/dosapi.h mod/dosmod.h mod/bya_read.h \
+MOD_SRC  := $(wildcard mod/*.c) mod/dosapi.h mod/dosmod.h mod/bya_read.h mod/partok.h \
             mod/build.sh
 SOURCES := v32dos.c $(wildcard src/*.c) $(wildcard *.wav) \
            $(wildcard mod/*.h)
@@ -111,6 +111,13 @@ mod/modfiles.h: $(MOD_SRC) tools/v32mod.c
 obj/mod/SETUP.COM:
 	@rm -f mod/modfiles.h
 	$(MAKE) mod/modfiles.h
+
+# the kernel for V32BIOS: the same sources built with -DV32DOS_ROMHOST (no modules baked in:
+# B:\\DOS, the ROM volume, has them), assembled only (bios/tools/embedkernel.sh links it)
+obj/rom/v32dos.asm: $(SOURCES)
+	@mkdir -p obj/rom
+	$(V32C) --no-build-scripts -DV32DOS_ROMHOST -o obj/rom/v32dos.c v32dos.c
+	compile obj/rom/v32dos.c -o $@
 
 # examples/bootsim.c: the BIOS's side of the boot sector (docs/BOOT.md), a
 # cartridge to try against a card image:  V32SHOT_CARD=card.memc v32shot ...

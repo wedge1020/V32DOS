@@ -1,16 +1,17 @@
 /* ****************************************************************************
  *  shell.c -- COMMAND.COM, the V32DOS command interpreter. Included by
- *  v32dos.c after cmds.c (and edit.c, basic.c...), whose cmd_* functions it
+ *  v32dos.c after cmds.c, whose cmd_* functions it
  *  registers as the built-in commands.
  *
  *  What a line typed at the prompt does:
  *
- *   1. An INTERNAL command runs: CD, PATH, EXIT, "?" and a bare device name.
+ *   1. An INTERNAL command runs: CD, PATH, SET, EXIT and a bare device name.
  *      They change the shell's own state and have no file.
  *   2. Otherwise the word is looked up as a FILE: NAME.COM, then NAME.BAT,
  *      in the current directory and then every directory of PATH (and last
  *      of all C:\DOS, so that a PATH set to nothing cannot lose every
- *      command). A word with a path or a drive is looked for only there, and
+ *      command; the kernel inside V32BIOS has no modules of its own and
+ *      looks in B:\DOS after that). A word with a path or a drive is looked for only there, and
  *      one with an extension is looked for only as written.
  *   3. A .BAT file runs line by line. A .COM file starts with a line
  *      "V32COM <kind> ...": BUILTIN <name> runs the built-in command <name>
@@ -52,10 +53,8 @@ static void bi_byteaddr(char *tail);
 /* ---- the built-in commands ---------------------------------------------- */
 
 /* the commands that take no argument, adapted to the common form */
-static void bi_help(char *tail) { (void)tail; cmd_help(); }
 static void bi_cls(char *tail) { (void)tail; cmd_cls(); }
 static void bi_free(char *tail) { (void)tail; cmd_free(); }
-static void bi_fdisk(char *tail) { (void)tail; cmd_fdisk(); }
 static void bi_date(char *tail) { (void)tail; cmd_date(); }
 static void bi_time(char *tail) { (void)tail; cmd_time(); }
 static void bi_ver(char *tail) { (void)tail; cmd_ver(); }
@@ -73,7 +72,6 @@ static void sh_add(char *name, void (*run)(char *tail))
 static void sh_register(void)
 {
     sh_builtin_count = 0;
-    sh_add("HELP", bi_help);
     sh_add("CLS", bi_cls);
     sh_add("DIR", cmd_dir);
     sh_add("MD", cmd_md);
@@ -82,16 +80,11 @@ static void sh_register(void)
     sh_add("COPY", cmd_copy);
     sh_add("DEL", cmd_del);
     sh_add("REN", cmd_ren);
-    sh_add("EDIT", cmd_edit);
     sh_add("FREE", bi_free);
-    sh_add("FORMAT", cmd_format);
-    sh_add("FDISK", bi_fdisk);
     sh_add("DATE", bi_date);
     sh_add("TIME", bi_time);
     sh_add("ECHO", cmd_echo);
-    sh_add("KBD", cmd_kbd);
     sh_add("VER", bi_ver);
-    sh_add("BASIC", cmd_basic);
     sh_add("BYTEADDR", bi_byteaddr);
     scopy(dos_path, "M:\\DOS;C:\\DOS");
     dos_shell_path[0] = '\0';
@@ -675,7 +668,11 @@ static int sh_find(char *cmd, char *found)
         if (dos_path[a] == ';')
             a++;
     }
-    return sh_try_dir(found, "C:\\DOS", 6, cmd, hasdot);
+    if (sh_try_dir(found, "C:\\DOS", 6, cmd, hasdot))
+        return 1;
+    /* the kernel inside V32BIOS has no commands of its own: the ROM disk has them all */
+    return dos_in_bios() && dfs_state[DOS_DEV_BIOS] == DOS_ST_READY &&
+           sh_try_dir(found, "B:\\DOS", 6, cmd, hasdot);
 }
 
 /* ---- running a command file ------------------------------------------------ */
@@ -832,10 +829,6 @@ static int sh_internal(char *cmd, char *tail)
         sh_cmd_set(tail);
         return 1;
     }
-    if (streq(cmd, "?")) {
-        cmd_help();
-        return 1;
-    }
     if (streq(cmd, "EXIT")) {
         printf("Leaving V32DOS...\n");
         v32term_flush();
@@ -891,6 +884,8 @@ static void execute_line(char *line)
     tail[j] = '\0';
 
     dos_errorlevel = 0;                 /* a command sets it (os->set_errorlevel) or fails (print_error) */
+    if (streq(cmd, "?"))
+        scopy(cmd, "HELP");             /* "?" is HELP.COM */
     if (sh_internal(cmd, tail))
         return;
     if (sh_find(cmd, path)) {

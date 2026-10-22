@@ -183,6 +183,13 @@ static int data_words(const char *work)
     if (!p)
         die("the data sentinel is missing from %s (is main() kept?)", path);
     g = atoi(p + strlen("%define global___v32mod_end ")) + 1;
+    /* The loader stores the API table at the module's data word 0, where dosmod.h puts `os`.
+     * v32c++ lays its own hidden arrays out before the program's globals (a string literal that
+     * holds a control code: "\b"), which moves `os` and breaks that silently. */
+    p = strstr(t, "%define global_os ");
+    if (p && atoi(p + strlen("%define global_os ")) != 0)
+        die("`os` is not the first global of %s: a string literal with a control code in it (such as \"\\b\") "
+            "made v32c++ put a hidden array before it; write the characters with os->putc", path);
     free(t);
     return g;
 }

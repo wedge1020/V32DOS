@@ -33,10 +33,12 @@
  *  The prompt is COMMAND.COM (src/shell.c). Every command but CD, PATH
  *  and EXIT is a file in C:\DOS (src/cmdtab.c) found along PATH.
  *
- *  Commands: CLS DIR CD MD RD TYPE EDIT BASIC COPY DEL REN FREE FORMAT
- *            FDISK BYTEADDR DATE TIME ECHO KBD VER HELP PATH EXIT (the up arrow
- *            recalls command history; a device name typed alone
- *            switches devices; BASIC runs a .BAS program).
+ *  Commands: CLS DIR CD MD RD TYPE EDIT BASIC COPY MOVE DEL REN FREE MEM FORMAT
+ *            FDISK BYTEADDR SPACESAVE RAMDISK DATE TIME ECHO KBD VER HELP SET PATH
+ *            SETUP SYS ZM ASM EXIT (the up arrow recalls command history; a
+ *            device name typed alone switches devices; BASIC runs a .BAS
+ *            program). All of them are files in C:\DOS, and all but CD, PATH,
+ *            SET and EXIT are programs (mod/*.c) or drivers.
  *
  *  Build: one translation unit, in C, through v32c++'s C mode. v32c++
  *  expands the program's own #include lines, so the src/*.c files
@@ -55,17 +57,10 @@
  *  v32kbd device; see the v32io project.
  * ****************************************************************************/
 
-/* The SDK's own math.h brings sin, cos, tan, sqrt, atan2... (needed by the
- * BASIC interpreter). v32c++ does not expand SDK headers: the line below is
- * a pass-through, resolved by the Vircon32 C compiler when it compiles the
- * generated program. Nothing else is needed: v32libc.c's abs() is a macro
- * for its own v32_abs(), so it does not collide with the SDK's. (Do not
- * build with -D MATH_H: v32c++ writes -D definitions ahead of the
- * generated program's #includes, and math.h would then skip itself.) */
-#include "math.h"
 #include <v32libc.c>
 
-/* the one sound in the cart: a square wave that PLAY/SOUND/BEEP pitch (src/snd.c) */
+/* the one sound in the cart: a square wave that PLAY/SOUND/BEEP of BASIC.COM pitch (mod/snd.h;
+ * os->tone_sound tells the program where it is) */
 #sound SND_TONE "assets/tone.wav"
 
 /* ---- configuration ------------------------------------------------------ */
@@ -81,26 +76,6 @@
 #define DOS_MAX_OPEN       4       /* files open at once */
 #define CFG_MAX            1536    /* longest CONFIG.SYS, in characters */
 #define DOS_RAMDISK_WORDS  131072  /* RAM disk size, in words */
-#define DOS_ERR_NONE       0       /* what dos_errno can hold */
-#define DOS_ERR_NOCARD     1
-#define DOS_ERR_FOREIGN    2
-#define DOS_ERR_NOTFOUND   3
-#define DOS_ERR_EXISTS     4
-#define DOS_ERR_DIRFULL    5
-#define DOS_ERR_DISKFULL   6
-#define DOS_ERR_PATH       7
-#define DOS_ERR_ISDIR      8
-#define DOS_ERR_NOTDIR     9
-#define DOS_ERR_OPEN       10
-#define DOS_ERR_INUSE      11
-#define DOS_ERR_NOTEMPTY   12
-#define DOS_ERR_NODEV      13      /* no device with that name */
-#define DOS_ERR_RDONLY     14      /* the device cannot be written */
-#define DOS_ERR_ABSENT     15      /* the device is not mounted */
-#define DOS_ERR_BADMODE    16      /* FORMAT /B without BYTEADDR.SYS loaded */
-#define DOS_ERR_BADSIZE    17      /* a RAM disk size out of range */
-#define ED_MAX             16384   /* editor buffer, in words */
-#define ED_ROWS            23      /* editor text rows (24th is the bar) */
 
 /* ---- small string helpers ------------------------------------------------
  * (plain, no printf field widths: the libc's printf is kept to %s %d %c) */
@@ -244,16 +219,16 @@ static int wild_match(char *pat, char *name)
 /* ---- the rest of V32DOS, in one translation unit -------------------------- */
 
 #include "src/io.c"      /* the v32kbd keyboard and the OSK fallback */
+#ifdef V32DOS_ROMHOST
+#include "mod/modnone.h" /* the kernel inside V32BIOS: no modules of its own, B:\DOS has them */
+#else
 #include "mod/modfiles.h" /* the modules baked into the cartridge as files */
+#endif
 #include "src/driver.c"  /* the driver table: storage drivers register here */
 #include "src/cmdtab.c"  /* C:\DOS\*.COM: one file for each command */
 #include "src/fs.c"      /* the devices, directories, files */
 #include "src/bootrd.c"   /* the placeholder BYTEADDR.SYS: reads byte-addressed volumes */
 #include "src/config.c"  /* CONFIG.SYS: read at boot, loads the drivers */
-#include "src/edit.c"    /* the screen editor */
-#include "src/gfx.c"     /* the pixel screen behind BASIC's graphics statements */
-#include "src/snd.c"     /* PLAY, SOUND, BEEP: the square-wave tone player */
-#include "src/basic.c"   /* the BASIC interpreter */
 #include "src/cmds.c"    /* the commands */
 #include "src/shell.c"   /* COMMAND.COM: finds and runs the command files */
 #include "src/loader.c"  /* loads modules (drivers, programs) from files */
