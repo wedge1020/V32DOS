@@ -694,8 +694,7 @@ static void ren_part(char *out, int *n, char *pat, int plen, char *src, int slen
 /* the new name from the pattern and the old name (REN *.BAS *.BAK, REN OLD?.TXT NEW?.TXT) */
 static void ren_merge(char *out, char *pat, char *old)
 {
-    int n = 0, od = -1, pd = -1, i, ol = slen(old), pl = slen(pat), el;
-    char *es;
+    int n = 0, od = -1, pd = -1, i, ol = slen(old), pl = slen(pat);
 
     for (i = 0; i < ol; i++)
         if (old[i] == '.')
@@ -713,13 +712,8 @@ static void ren_merge(char *out, char *pat, char *old)
     } else if (pl - pd - 1 > 0) {
         out[n] = '.';
         n++;
-        es = old + ol;                  /* the old extension (none: an empty one) */
-        el = 0;
-        if (od >= 0) {
-            es = old + od + 1;
-            el = ol - od - 1;
-        }
-        ren_part(out, &n, pat + pd + 1, pl - pd - 1, es, el);
+        ren_part(out, &n, pat + pd + 1, pl - pd - 1, od < 0 ? old + ol : old + od + 1,
+                 od < 0 ? 0 : ol - od - 1);
     }
     out[n] = '\0';
 }
