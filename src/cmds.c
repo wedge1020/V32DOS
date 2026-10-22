@@ -620,7 +620,7 @@ static void fdisk_status(int device)
         printf("%s cartridge, read-only, %d file(s)\n", disp, n);
         return;
     }
-    if (device == DOS_DEV_RAM) {
+    if (dfs_is_ram(device)) {
         comma_num(dfs_free_words(device), num);
         printf("%s RAM disk, %s %ss free, lost at power off\n",
                disp, num, dfs_unit(device));
@@ -676,10 +676,13 @@ static void fdisk_show_all(void)
     fdisk_status(DOS_DEV_MEM);
     if (card_parted)
         fdisk_boot_line();
-    for (d = DOS_DEV_MEM2; d < DOS_DEVICES; d++)
+    for (d = DOS_DEV_MEM2; d <= DOS_DEV_MEM4; d++)
         if (dfs_state[d] != DOS_ST_ABSENT)
             fdisk_status(d);
     fdisk_status(DOS_DEV_RAM);
+    for (d = DOS_DEV_RAM1; d <= DOS_DEV_RAM7; d++)
+        if (dfs_state[d] != DOS_ST_ABSENT)
+            fdisk_status(d);
     fdisk_status(DOS_DEV_CART);
     fdisk_status(DOS_DEV_BIOS);
 }
@@ -821,7 +824,7 @@ static void cmd_fdisk(void)
             printf("No memory card in %s\n", dfs_devname(device));
             continue;
         }
-        if (dfs_state[device] == DOS_ST_ABSENT && device != DOS_DEV_RAM) {
+        if (dfs_state[device] == DOS_ST_ABSENT && !dfs_is_ram(device)) {
             printf("%s is not a volume of this card (P partitions the card)\n",
                    dfs_devname(device));
             continue;

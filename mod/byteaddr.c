@@ -62,7 +62,9 @@ static int bya_on[DOS_DEVICES];         /* ...for this device */
 /* does the driver serve this device? */
 static int bya_active(int device)
 {
-    if (device >= DOS_DEV_MEM2)         /* MEM2: ... are volumes of the same card */
+    if (os->is_ram(device))             /* RAM1: ... follow RAM: */
+        device = DOS_DEV_RAM;
+    else if (device >= DOS_DEV_MEM2)    /* MEM2: ... are volumes of the same card */
         device = DOS_DEV_MEM;
     return bya_driver.loaded && bya_on[device];
 }
@@ -140,7 +142,8 @@ static void bya_write_dir(int device)
 /* ---- loading the driver --------------------------------------------------------- */
 
 /* The arguments of the driver, as on a DEVICE= line or after BYTEADDR ON:
- * /MEM and /RAM (also MEM: and RAM:, or just M and R) choose the devices;
+ * /MEM and /RAM (also MEM: and RAM:, or just M and R) choose the devices (RAM
+ * stands for every RAM disk, RAM1: ... RAM7: too);
  * none chosen means both. Returns 0 for an argument it does not know. */
 static int bya_parse(char *args, int *mem, int *ram)
 {
@@ -171,7 +174,7 @@ static int bya_parse(char *args, int *mem, int *ram)
         d = dos_dev_by_name(tok);
         if (d == DOS_DEV_MEM)
             *mem = 1;
-        else if (d == DOS_DEV_RAM)
+        else if (d >= 0 && os->is_ram(d))
             *ram = 1;
         else
             return 0;
@@ -246,7 +249,8 @@ static void cmd_byteaddr(char *tail)
     }
     bya_show();
     for (device = 0; device < DOS_DEVICES; device++) {
-        if (device == DOS_DEV_CART || device == DOS_DEV_BIOS)
+        if (device == DOS_DEV_CART || device == DOS_DEV_BIOS ||
+            dfs_state[device] == DOS_ST_ABSENT)
             continue;
         if (dfs_state[device] == DOS_ST_READY || dfs_locked[device]) {
             os->puts("  ");

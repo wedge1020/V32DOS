@@ -13,14 +13,17 @@
  *  This file holds that table, the structures that cross the boundary
  *  (the directory entry, the driver) and the constants they are made of.
  *  It uses no libc and no V32DOS function, so it can be compiled into both
- *  sides. The table only ever GROWS at its end, and `version` says how
- *  much of it there is: a module built for version N runs on any later one.
+ *  sides. The table grows at its end and `version` says how much of it
+ *  there is. Version 6 changed the device table (a module built for an older
+ *  version is refused: DOSAPI_MIN_VERSION); from there on a module built for
+ *  version N runs on any later one again.
  * ****************************************************************************/
 
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     5
+#define DOSAPI_VERSION     6
+#define DOSAPI_MIN_VERSION 6       /* older modules saw another device table */
 
 #define DOS_LINE_MAX       96      /* longest command line */
 
@@ -42,8 +45,7 @@
 #define DOS_KEY_ESC        27
 #define DOS_KEY_DELETE     127
 #define DOS_MAX_PATH       63      /* longest full path, in characters */
-#define DOS_DEVICES        7       /* MEM: RAM: CART: BIOS: MEM2: MEM3: MEM4: */
-#define DOS_API_DIRS       4       /* struct dos_api.dir[]: the first four (API 1-3) */
+#define DOS_DEVICES        16      /* the device table: 0-6 fixed, 7-13 RAM disks, 14-15 free */
 #define DOS_DEV_MEM        0       /* the memory card (its first volume) */
 #define DOS_DEV_RAM        1       /* the RAM disk */
 #define DOS_DEV_CART       2       /* the cartridge (read-only) */
@@ -51,6 +53,11 @@
 #define DOS_DEV_MEM2       4       /* the memory card's second volume */
 #define DOS_DEV_MEM3       5       /* ...third */
 #define DOS_DEV_MEM4       6       /* ...fourth */
+#define DOS_DEV_RAM1       7       /* RAM1: ... RAM7: are 7 to 13: more RAM disks, made on demand */
+#define DOS_DEV_RAM7       13
+#define DOS_RAMDISKS       8       /* RAM: and RAM1: ... RAM7: */
+#define DOS_RAMDISK_MIN    16384   /* a RAM disk holds at least this many words, */
+#define DOS_RAMDISK_MAX    1048576 /* ...and at most this many */
 #define DFS_ENTRIES        192     /* directory entries per device */
 #define DFS_DIR_START      24      /* first directory word */
 #define DFS_ENTRY_WORDS    (DOS_MAX_PATH + 2)    /* words per entry */
@@ -173,7 +180,6 @@ struct dos_api {
     int  (*dos_dev_by_name)(char *name);
     int  *state;                            /* dfs_state[DOS_DEVICES] */
     int  *locked;                           /* dfs_locked[DOS_DEVICES] */
-    struct dfs_entry *dir[DOS_DEVICES];     /* dfs_dir[device] */
     /* drivers */
     int  (*driver_register)(struct dos_driver *d);
     int  (*driver_load)(struct dos_driver *d, char *args);
@@ -238,6 +244,17 @@ struct dos_api {
     void (*term_text)(int row, int col, char *s, int attr);   /* a string, no wrapping */
     void (*term_fill)(int row, int col, int h, int w, int cell);
     int  (*exists)(char *path);             /* is there a file (not a directory) of that name */
+
+    /* version 6: RAM disks come and go. A RAM disk is DOS_DEV_RAM or DOS_DEV_RAM1..7; state[]
+     * says whether it exists (DOS_ST_ABSENT: no). A new one is a blank volume the system formats
+     * (as a word- or byte-addressed volume, as the driver wants) before it returns. */
+    int  (*ramdisk_create)(int device, int words);   /* make it (device < 0: the first free
+                                               one), or make it again, empty, with another size;
+                                               the device number, or -1 (print_error says why) */
+    int  (*ramdisk_remove)(int device);     /* 1, or 0 (print_error): not while a file is open on it
+                                               or while it is the current drive */
+    int  (*ramdisk_words)(int device);      /* its size in words; 0: there is none */
+    int  (*is_ram)(int device);             /* is this device number a RAM disk (made or not) */
 };
 
 #endif

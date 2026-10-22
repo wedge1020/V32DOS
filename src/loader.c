@@ -95,12 +95,16 @@ static void api_get_time(int *tm)
     tm[5] = now->tm_sec;
 }
 
+static int api_ramdisk_words(int device)
+{
+    return dfs_is_ram(device) ? ram_words[device] : 0;
+}
+
 static int api_drive(void)
 {
     return dos_drive;
 }
 
-static struct dfs_entry *api_dirs[DOS_DEVICES];   /* dfs_dir[device], any device */
 
 static int api_card_present(void)
 {
@@ -228,10 +232,10 @@ static void mod_api_init(void)
     mod_api.dos_dev_by_name = dos_dev_by_name;
     mod_api.state = dfs_state;
     mod_api.locked = dfs_locked;
-    for (i = 0; i < DOS_API_DIRS; i++)
-        mod_api.dir[i] = dfs_dir[i];
-    for (i = 0; i < DOS_DEVICES; i++)
-        api_dirs[i] = dfs_dir[i];
+    mod_api.ramdisk_create = dos_ramdisk_create;
+    mod_api.ramdisk_remove = dos_ramdisk_remove;
+    mod_api.ramdisk_words = api_ramdisk_words;
+    mod_api.is_ram = dfs_is_ram;
     mod_api.driver_register = api_driver_register;
     mod_api.driver_load = dos_driver_load;
     mod_api.fopen = dos_fopen;
@@ -264,7 +268,7 @@ static void mod_api_init(void)
     mod_api.writable = dfs_writable;
     mod_api.write_dir = dfs_write_dir;
     mod_api.delete = dos_delete;
-    mod_api.dirs = api_dirs;
+    mod_api.dirs = dfs_dir;
     mod_api.card_present = api_card_present;
     mod_api.card_read = api_card_read;
     mod_api.card_write = api_card_write;
@@ -351,6 +355,11 @@ static int mod_run(char *path, int kind, char *tail)
         ndatar < 0 || ndatar > nimage) {
         dos_fclose(h);
         printf("%s: bad module header\n", path);
+        return 0;
+    }
+    if (w < DOSAPI_MIN_VERSION) {
+        dos_fclose(h);
+        printf("%s was built for an older V32DOS: rebuild it\n", path);
         return 0;
     }
     if (w > DOSAPI_VERSION) {

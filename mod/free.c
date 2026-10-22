@@ -17,8 +17,8 @@ void main(void)
     if (device == DOS_DEV_CART) {
         n = 0;
         for (i = 0; i < DFS_ENTRIES; i++)
-            if (os->dir[device][i].path[0] != '\0')
-                n += os->dir[device][i].size;
+            if (dfs_dir[device][i].path[0] != '\0')
+                n += dfs_dir[device][i].size;
         os->puts("    ");
         os->puts(dfs_devname(device));
         os->puts(" is read-only, ");

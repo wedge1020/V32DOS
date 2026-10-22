@@ -98,6 +98,7 @@
 #define DOS_ERR_RDONLY     14      /* the device cannot be written */
 #define DOS_ERR_ABSENT     15      /* the device is not mounted */
 #define DOS_ERR_BADMODE    16      /* FORMAT /B without BYTEADDR.SYS loaded */
+#define DOS_ERR_BADSIZE    17      /* a RAM disk size out of range */
 #define ED_MAX             16384   /* editor buffer, in words */
 #define ED_ROWS            23      /* editor text rows (24th is the bar) */
 

@@ -79,10 +79,11 @@ Rules:
 | `upch`, `streq`, `slen`, `scopy`, `sappend` | the string helpers |
 | `dfs_wread`, `dfs_wwrite` | raw words of a device |
 | `dfs_devname`, `dfs_unit`, `dfs_driver_changed`, `dos_dev_by_name` | device names and units |
-| `state`, `locked`, `dirs[d]` | `dfs_state[]`, `dfs_locked[]`, `dfs_dir[d]` for every device (`dir[d]` still holds the first four, for modules built before version 4; the `dfs_dir` macro now means `os->dirs`) |
+| `state`, `locked`, `dirs[d]` | `dfs_state[]`, `dfs_locked[]`, `dfs_dir[d]` for every device (the `dfs_dir` macro means `os->dirs`; a device that is not there, `DOS_ST_ABSENT`, has an empty directory) |
 | `driver_register`, `driver_load` | the driver table |
 | `fopen`, `fgetc`, `fputc`, `fclose`, `print_error` | files, as `dos_fopen` etc. |
 | `flush` | make the screen current |
+| *version 6:* `ramdisk_create(device, words)`, `ramdisk_remove(device)`, `ramdisk_words(device)`, `is_ram(device)` | the dynamic device table: sixteen slots, 0-6 fixed, 7-13 are RAM1: ... RAM7:, made and removed at run time (`mod/ramdisk.c` is the example). `device` < 0 in `ramdisk_create` takes the first free name. **API 6 changed the table:** the old `dir[]` member is gone, so `DOSAPI_MIN_VERSION` is 6 and a module built before is refused ("rebuild it") |
 | *version 5:* `getkey`, `keyhit`, `getline`, `frame`, `ticks`, `term_goto`, `term_attr`, `term_set`, `term_get`, `term_text`, `term_fill`, `exists` | the keyboard, the 80x24 screen and the frame clock, for programs that talk to the user (see below; `mod/keys.c` is the example) |
 | *version 4:* `dirs`, `card_present`, `card_read`, `card_write`, `part_base`, `part_span`, `remount` | the seven devices (MEM: MEM2: MEM3: MEM4: RAM: CART: BIOS:), the raw card, a volume's place on it (SYS; see [BOOT.md](BOOT.md)) |
 | *version 3:* `parse_path`, `find`, `volume`, `path_last`, `path_list_child`, `wild_match`, `split_wild`, `ljust`, `rjust`, `writable`, `write_dir`, `delete` | paths, wildcards and directories (DIR, COPY, DEL) |

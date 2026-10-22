@@ -16,6 +16,11 @@
  *                                once the boot is done (as the CONFIG.SYS
  *                                on the install disk has always said)
  *
+ *    RAMDISK=[name,]size         make a RAM disk of size words (K and M
+ *                                suffixes): RAMDISK=256K sizes RAM:,
+ *                                RAMDISK=RAM2,64K makes RAM2:; a size of 0
+ *                                takes a named disk away
+ *
  *  Anything else is reported ("Unrecognized command in CONFIG.SYS") and
  *  skipped. The file is read whole first, from the boot device even when it
  *  is a byte-addressed card that is still locked, since the driver that
@@ -75,6 +80,73 @@ static int cfg_keyword(char *line, char *kw)
         line[i] != '=')
         return -1;
     return i;
+}
+
+/* A size: digits, then K (x 1024) or M (x 1048576) or nothing (words). -1 if
+ * it is not a size. */
+static int cfg_size(char *s, int *end)
+{
+    int n = 0, i = 0;
+
+    if (s[i] < '0' || s[i] > '9')
+        return -1;
+    while (s[i] >= '0' && s[i] <= '9') {
+        n = n * 10 + (s[i] - '0');
+        if (n > 4194304)
+            return -1;
+        i++;
+    }
+    if (s[i] == 'K' || s[i] == 'k') {
+        n *= 1024;
+        i++;
+    } else if (s[i] == 'M' || s[i] == 'm') {
+        n *= 1048576;
+        i++;
+    }
+    *end = i;
+    return n;
+}
+
+/* The value of RAMDISK=: "size" for RAM:, or "name,size". */
+static void cfg_ramdisk(char *val)
+{
+    char name[16];
+    int i = 0, j = 0, device = DOS_DEV_RAM, size, end;
+
+    while (val[i] == ' ' || val[i] == '\t')
+        i++;
+    if (!(val[i] >= '0' && val[i] <= '9')) {
+        while (val[i] != '\0' && val[i] != ',' && val[i] != ' ' && j < 15) {
+            name[j] = upch(val[i]);
+            j++;
+            i++;
+        }
+        name[j] = '\0';
+        if (j > 0 && name[j - 1] == ':')
+            name[j - 1] = '\0';
+        device = dos_dev_by_name(name);
+        while (val[i] == ' ')
+            i++;
+        if (val[i] == ',')
+            i++;
+        while (val[i] == ' ')
+            i++;
+        if (device < 0 || !dfs_is_ram(device)) {
+            printf("RAMDISK= does not name a RAM disk: %s\n", name);
+            return;
+        }
+    }
+    size = cfg_size(val + i, &end);
+    if (size < 0) {
+        printf("RAMDISK= needs a size: %s\n", val + i);
+        return;
+    }
+    if (size == 0 && device != DOS_DEV_RAM) {
+        dos_ramdisk_remove(device);
+        return;
+    }
+    if (dos_ramdisk_create(device, size) < 0)
+        printf("RAMDISK=: %s\n", dos_errmsg());
 }
 
 /* The value of DEVICE=...: a driver and its arguments, or a device name.
@@ -167,6 +239,16 @@ static void run_config(void)
             if (line[i] == '=') {
                 if (cfg_device(line + i + 1, defdev))
                     loaded = 1;
+                continue;
+            }
+        }
+        k = cfg_keyword(line + i, "RAMDISK");
+        if (k >= 0) {
+            i += k;
+            while (line[i] == ' ' || line[i] == '\t')
+                i++;
+            if (line[i] == '=') {
+                cfg_ramdisk(line + i + 1);
                 continue;
             }
         }

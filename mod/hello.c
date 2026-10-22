@@ -22,6 +22,8 @@ void main(void)
     os->puts(os->args);
     os->puts("]\n");
     for (d = 0; d < DOS_DEVICES; d++) {
+        if (dfs_state[d] == DOS_ST_ABSENT)
+            continue;
         os->puts("  ");
         os->puts(dfs_devname(d));
         if (dfs_state[d] == DOS_ST_READY)

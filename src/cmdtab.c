@@ -46,7 +46,7 @@ static char stub_text[DOS_STUBS][32];   /* the file contents, made at boot */
 
 /* ...and the commands that are programs: loadable modules baked into the
  * cartridge as binary files (mod/modfiles.h, mod/build.sh) */
-#define DOS_PROGS 19
+#define DOS_PROGS 20
 
 static char *prog_file[DOS_PROGS] = {
     "HELLO.COM",
@@ -67,7 +67,8 @@ static char *prog_file[DOS_PROGS] = {
     "BOOTDEMO.SYS",
     "KEYS.COM",
     "ZM.COM",
-    "ASM.COM"
+    "ASM.COM",
+    "RAMDISK.COM"
 };
 static char *prog_data[DOS_PROGS];
 static int prog_size[DOS_PROGS];
@@ -114,6 +115,8 @@ static void stub_make(void)
     prog_size[17] = MODFILE_ZM_SIZE;
     prog_data[18] = modfile_asm;
     prog_size[18] = MODFILE_ASM_SIZE;
+    prog_data[19] = modfile_ramdisk;
+    prog_size[19] = MODFILE_RAMDISK_SIZE;
 
     for (i = 0; i < DOS_STUBS; i++) {
         if (streq(stub_cmd[i], "BYTEADDR")) {     /* a driver's command */

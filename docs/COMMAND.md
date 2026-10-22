@@ -70,6 +70,22 @@ After `CONFIG.SYS` is read the shell is found and checked: `SHELL=<file>` if
 is used. Should even that be missing, the built-in commands are called
 directly and the prompt still works. Then `AUTOEXEC.BAT` runs.
 
+## RAM disks
+
+There are up to eight RAM disks: `RAM:`, made at boot (128K words), and `RAM1:` ... `RAM7:`,
+made when wanted. `RAMDISK.COM` (`mod/ramdisk.c`) manages them:
+
+    RAMDISK                 list the RAM disks and their sizes
+    RAMDISK 64K             make a new one in the first free name (RAM1: ...)
+    RAMDISK 64K RAM3        make RAM3: (or make it again: it comes out empty)
+    RAMDISK /D RAM3         take it away and give the memory back
+
+A size is words, or digits and `K` or `M`; 16K to 1M words. `RAM:` can be made again at another
+size but not removed; a disk with a file open, or the current drive, cannot be touched.
+In `CONFIG.SYS`: `RAMDISK=256K` sizes `RAM:`, `RAMDISK=RAM2,64K` makes `RAM2:` (size 0 removes
+a named one). `DEVICE=BYTEADDR.SYS /RAM` makes every RAM disk byte-addressed, those made later
+too; `FDISK` lists them all.
+
 ## SYS and the partitions
 
 `SYS` is a command with no built-in twin: a program in `C:\DOS\SYS.COM` that installs
