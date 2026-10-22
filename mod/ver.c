@@ -13,6 +13,7 @@ void main(void)
     os->puts("\nVircon32 Disk Operating System\n");
     os->puts("Keyboard through v32io (v32kbd)\n");
     os->puts("Devices: MEM: (MEM2:-MEM4:) memory card, R: RAM disk, C: cartridge,\n");
+    os->puts("D: (DISK:-DISK4:) host disks (V32DEV.SYS),\n");
     if (dfs_state[DOS_DEV_BIOS] == DOS_ST_ABSENT)
         os->puts("B: BIOS ROM disk (needs V32BIOS: not present)\n");
     else

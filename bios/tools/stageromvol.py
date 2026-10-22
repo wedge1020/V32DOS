@@ -31,14 +31,14 @@ put("README.TXT", "This is V32BIOS's ROM disk, B:, the V32DOS install source. SE
 put("HELP.TXT", cstr("cart_helptxt"))
 put("BYTEADDR.TXT", cstr("cart_byteaddr"))
 put("COMMAND.COM", cstr("cart_command"))
-for f in ("BYTEADDR.SYS", "SPACESAVE.SYS", "SETUP.COM"):
+for f in ("BYTEADDR.SYS", "SPACESAVE.SYS", "V32DEV.SYS", "SETUP.COM"):
     put(f, open(os.path.join(mods, f), "rb").read())
 
 # B:\DOS: the stubs and the programs, as C:\DOS has them (no SETUP.COM: it is at the root)
 files = re.findall(r'"([A-Z0-9]+\.COM)"', ct.split("stub_file")[1].split("};")[0])
 cmds = re.findall(r'"([A-Z0-9]+)"', ct.split("stub_cmd")[1].split("};")[0])
 for f, c in zip(files, cmds):
-    kind = "DRIVER %s.SYS" % c if c in ("BYTEADDR", "SPACESAVE") else "BUILTIN " + c
+    kind = "DRIVER %s.SYS" % c if c in ("BYTEADDR", "SPACESAVE", "V32DEV") else "BUILTIN " + c
     put("DOS/" + f, "V32COM %s\n" % kind)
 for f in sorted(os.listdir(mods)):
     if f.endswith(".COM") and f != "SETUP.COM" or f == "BOOTDEMO.SYS":

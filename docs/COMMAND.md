@@ -77,6 +77,12 @@ the boot device, if it is there; `CONFIG.SYS` does not name it.
 makes one (n:1, 2 to 6, default 3; `/S0` makes it plain again). `SPACESAVE` alone shows each compressed volume. The boot
 volume cannot be compressed. See [SPACESAVE.md](SPACESAVE.md).
 
+## Host disks (DISK:)
+
+`DEVICE=V32DEV.SYS` (or the `V32DEV` command) turns the block channels of a v32dev mailbox into `DISK:` ... `DISK4:`
+(aliases `D:` ... `D4:`): host files that are V32DFS volumes, used like any drive (`DIR D:`, `COPY X D:\`, `FORMAT D:`).
+They need the patched emulator and `v32dev.py serve`; without them nothing changes. See [V32DEV.md](V32DEV.md).
+
 ## RAM disks
 
 There are up to eight RAM disks: `RAM:`, made at boot (128K words), and `RAM1:` ... `RAM7:`,

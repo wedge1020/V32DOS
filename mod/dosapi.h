@@ -23,7 +23,7 @@
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     10
+#define DOSAPI_VERSION     11
 #define DOSAPI_MIN_VERSION 7       /* older modules saw another device table or driver struct */
 
 #define DOS_LINE_MAX       96      /* longest command line */
@@ -64,9 +64,10 @@
 #define DOS_ERR_ABSENT     15      /* the device is not mounted */
 #define DOS_ERR_BADMODE    16      /* FORMAT /B without BYTEADDR.SYS loaded */
 #define DOS_ERR_BADSIZE    17      /* a RAM disk size out of range */
+#define DOS_ERR_IO         18      /* a DISK: could not be read or written (the host did not answer) */
 
 #define DOS_MAX_PATH       63      /* longest full path, in characters */
-#define DOS_DEVICES        16      /* the device table: 0-6 fixed, 7-13 RAM disks, 14-15 free */
+#define DOS_DEVICES        18      /* the device table: 0-6 fixed, 7-13 RAM disks, 14-17 DISK: (a driver registers each) */
 #define DOS_DEV_MEM        0       /* the memory card (its first volume) */
 #define DOS_DEV_RAM        1       /* the RAM disk */
 #define DOS_DEV_CART       2       /* the cartridge (read-only) */
@@ -76,6 +77,9 @@
 #define DOS_DEV_MEM4       6       /* ...fourth */
 #define DOS_DEV_RAM1       7       /* RAM1: ... RAM7: are 7 to 13: more RAM disks, made on demand */
 #define DOS_DEV_RAM7       13
+#define DOS_DEV_DISK       14      /* DISK: (D:), DISK2: ... DISK4: are 14 to 17: disks a driver gives (V32DEV.SYS: the */
+#define DOS_DEV_DISK4      17      /* block channels of the memory card's mailbox); absent until it registers one */
+#define DOS_DISKS          4
 #define DOS_RAMDISKS       8       /* RAM: and RAM1: ... RAM7: */
 #define DOS_RAMDISK_MIN    16384   /* a RAM disk holds at least this many words, */
 #define DOS_RAMDISK_MAX    1048576 /* ...and at most this many */
@@ -145,6 +149,18 @@ struct dfs_entry {
     char path[DOS_MAX_PATH];
     int start;
     int size;
+};
+
+/* A DISK: a driver gives V32DOS (os->disk_register): a store of words, read and written
+ * anywhere, that holds a normal V32DFS volume (word-addressed: BYTEADDR.SYS and SPACESAVE.SYS do not
+ * serve it). The calls may take frames (V32DEV.SYS asks a host through the memory card). */
+struct dos_disk {
+    char *name;                 /* where it comes from, for messages: "v32dev channel 0" */
+    int   words;                /* its size in words */
+    int   readonly;             /* 1: it cannot be written (FORMAT, COPY to it fail) */
+    int   id;                   /* the driver's own number for it (V32DEV.SYS: the channel) */
+    int  (*read)(int id, int *dst, int off, int n);     /* n words from word `off` of the disk; 1 if done, 0 if not */
+    int  (*write)(int id, int *src, int off, int n);    /* ...and written; 1 if done (and safe), 0 if not */
 };
 
 /* A driver is a struct of function pointers. The storage layer and
@@ -366,6 +382,16 @@ struct dos_api {
     void (*term_text_blank)(void);
     void (*term_text_repaint)(void);
     int  (*tone_sound)(int *loop_start, int *loop_end);
+
+    /* version 11: DISK:. disk_register makes DISK: (or DISK2: .. DISK4:) out of `d` and mounts the
+     * volume on it: the device number, or -1 when all four are taken (the disk must stay valid until
+     * disk_remove). disk_remove takes it away (not while a file is open on it or it is the current
+     * drive: 0, else 1). disk_device finds the device a `struct dos_disk` was registered as (-1: none).
+     * disk_remount reads the volume's directory again (the host swapped the image). */
+    int  (*disk_register)(struct dos_disk *d);
+    int  (*disk_remove)(int device);
+    int  (*disk_device)(struct dos_disk *d);
+    void (*disk_remount)(int device);
 };
 
 #define DOS_RGB(r, g, b)   (0xFF000000 + ((b) << 16) + ((g) << 8) + (r))   /* 0-255 each */

@@ -346,3 +346,16 @@ cartridge (the comments in `mod/dosapi.h` have the details):
 
 The `dos_hook` typedef (`void (*)(void)`) is there because v32c++ cannot parse a function-pointer parameter inside a
 function-pointer member, nor assign a literal `0` to a function pointer (see `V32CXX_FIXES.md`).
+
+## API version 11
+
+Host disks (see `V32DEV.md`). Added at the end of `struct dos_api`:
+
+- `disk_register(struct dos_disk *d)` -- make `DISK:` ... `DISK4:` (device 14..17). A `dos_disk` has `name`, `words`,
+  `readonly`, an `id` of the driver's choosing and `read(id, dst, off, n)` / `write(id, src, off, n)` callbacks (return
+  0 for success; a failure becomes `DOS_ERR_IO`, 18). It returns the device number or a negative error, mounts the
+  volume and allocates its directory; **a failed mount leaves the device absent**.
+- `disk_remove(device)`, `disk_device(d)` (which device a disk is), `disk_remount(device)` (re-read after the host image changed).
+
+`DOS_DEVICES` is now 18. `mod/v32dev.c` is the example driver (it stays resident: `driver_register`, `DEVICE=V32DEV.SYS`
+or the `V32DEV` command). Disks are word-addressed; BYTEADDR.SYS and SPACESAVE.SYS do not serve them.

@@ -26,6 +26,7 @@ static char *text[] = {
     "  FORMAT  Prepare a device:  FORMAT MEM: [/B or /W] [/S[n]]",
     "  FDISK   Show the devices, partition the card, prepare a volume",
     "  BYTEADDR  Byte addressing, 4x the room:  BYTEADDR ON",
+    "  V32DEV  Look for host disks (DISK:) on the v32dev mailbox",
     "  SPACESAVE  Compressed volumes (a driver; see FORMAT /S)",
     "  RAMDISK Make or remove RAM disks:  RAMDISK 32K",
     "  DATE    Show the current date",
@@ -44,6 +45,7 @@ static char *text[] = {
     "  R:   RAM:        the RAM disk, emptied at power off",
     "  C:   CART:       this install disk (read-only)",
     "  B:   BIOS:       the BIOS ROM disk (read-only; with V32BIOS)",
+    "  D:   DISK:       a host disk, DISK2:..DISK4: too (V32DEV.SYS)",
     "A device name typed alone switches devices.",
     "The up arrow recalls the previous command.",
     0

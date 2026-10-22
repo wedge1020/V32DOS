@@ -32,15 +32,15 @@
  *  CD, PATH, EXIT and the bare device name (see sh_internal).
  * ****************************************************************************/
 
-#define DOS_STUBS 5
+#define DOS_STUBS 6
 
 static char *stub_file[DOS_STUBS] = {
-    "MKDIR.COM", "RMDIR.COM", "ERASE.COM", "BYTEADDR.COM", "SPACESAVE.COM"
+    "MKDIR.COM", "RMDIR.COM", "ERASE.COM", "BYTEADDR.COM", "SPACESAVE.COM", "V32DEV.COM"
 };
 
 /* the built-in command each file names */
 static char *stub_cmd[DOS_STUBS] = {
-    "MD",    "RD",     "DEL",   "BYTEADDR", "SPACESAVE"
+    "MD",    "RD",     "DEL",   "BYTEADDR", "SPACESAVE", "V32DEV"
 };
 
 static char stub_text[DOS_STUBS][32];   /* the file contents, made at boot */
@@ -153,6 +153,10 @@ static void stub_make(void)
         }
         if (streq(stub_cmd[i], "SPACESAVE")) {
             scopy(stub_text[i], "V32COM DRIVER SPACESAVE.SYS\n");
+            continue;
+        }
+        if (streq(stub_cmd[i], "V32DEV")) {
+            scopy(stub_text[i], "V32COM DRIVER V32DEV.SYS\n");
             continue;
         }
         scopy(stub_text[i], "V32COM BUILTIN ");

@@ -27,6 +27,7 @@ build() {                       # kind name
 }
 build -d byteaddr BYTEADDR.SYS
 build -d spacesave SPACESAVE.SYS
+build -d v32dev V32DEV.SYS
 for m in hello keys zm asm ramdisk mem setup echo ver cls date time type md rd ren free dir copy del move sys \
          help kbd format fdisk edit basic; do
     build -p $m $(echo $m | tr a-z A-Z).COM

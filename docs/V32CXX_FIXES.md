@@ -128,6 +128,10 @@ void f(void) { set(0); }        /* error: cannot assign int to void()* */
 (`mod/basic.c`: `no_pump`). C allows a null pointer constant here; the converter to the Vircon32 compiler probably
 keeps the int type of the literal.
 
+The same happens for a **data pointer** (`mod/v32dev.c` passes a `static int *no_data` instead of `0` when a request has no
+payload), and a **function-pointer parameter inside a function-pointer member** does not parse at all
+(`int (*f)(void (*h)(void))`; V32DOS uses a typedef, `dos_hook`).
+
 ## 9. A string literal that contains a control code gets a hidden global array, placed before the user's globals
 
 `"\b \b"` (and other literals with a control character) become `__v32_strN` arrays in the data segment, ahead of the

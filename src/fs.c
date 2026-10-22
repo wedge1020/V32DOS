@@ -108,6 +108,7 @@ static struct dos_driver *dfs_layer[DOS_DEVICES]; /* a compressed volume: the dr
 static int dfs_lspan[DOS_DEVICES];    /* ...and the size of the volume inside, in words */
 static int dfs_io_error;              /* a write could not be done (a compressed volume is full) */
 
+static struct dos_disk *dsk[DOS_DEVICES];  /* DISK: ... DISK4: the disk a driver registered (NULL: none) */
 static int dfs_base[DOS_DEVICES];     /* a card volume: its first word on the card */
 static int dfs_span[DOS_DEVICES];     /* ...and its length in words (0: no volume) */
 static int card_parted;               /* the card has a boot sector and partitions */
@@ -123,6 +124,12 @@ static int dos_errno;
 static int dfs_is_card(int device)
 {
     return device == DOS_DEV_MEM || (device >= DOS_DEV_MEM2 && device <= DOS_DEV_MEM4);
+}
+
+/* DISK: ... DISK4: (the device numbers: a driver may not have registered one) */
+static int dfs_is_disk(int device)
+{
+    return device >= DOS_DEV_DISK && device <= DOS_DEV_DISK4;
 }
 
 /* a RAM disk (the device number: it may not have been made): RAM:, RAM1: ... RAM7: */
@@ -146,57 +153,46 @@ static int dfs_ram_device(int index)
     return DOS_DEV_RAM1 + index - 1;
 }
 
+/* THE device table's names: one row per device number, so a name is found, printed and
+ * told apart from the others in one place. `dev_name` is what V32DOS prints (with the colon),
+ * `dev_alias` the short name (M: R: C: B: D:). A device number a driver is to fill (DISK:) has a
+ * row like the rest; whether something is behind it is dfs_state[]. */
+static char *dev_name[DOS_DEVICES] = {
+    "MEM:", "RAM:", "CART:", "BIOS:", "MEM2:", "MEM3:", "MEM4:",
+    "RAM1:", "RAM2:", "RAM3:", "RAM4:", "RAM5:", "RAM6:", "RAM7:",
+    "DISK:", "DISK2:", "DISK3:", "DISK4:"
+};
+static char *dev_alias[DOS_DEVICES] = {
+    "M", "R", "C", "B", "M2", "M3", "M4",
+    "R1", "R2", "R3", "R4", "R5", "R6", "R7",
+    "D", "D2", "D3", "D4"
+};
+
 static char *dfs_devname(int device)
 {
-    if (device == DOS_DEV_MEM)
-        return "MEM:";
-    if (device == DOS_DEV_RAM)
-        return "RAM:";
-    if (device >= DOS_DEV_RAM1 && device <= DOS_DEV_RAM7) {
-        if (device == DOS_DEV_RAM1) return "RAM1:";
-        if (device == DOS_DEV_RAM1 + 1) return "RAM2:";
-        if (device == DOS_DEV_RAM1 + 2) return "RAM3:";
-        if (device == DOS_DEV_RAM1 + 3) return "RAM4:";
-        if (device == DOS_DEV_RAM1 + 4) return "RAM5:";
-        if (device == DOS_DEV_RAM1 + 5) return "RAM6:";
-        return "RAM7:";
-    }
-    if (device == DOS_DEV_CART)
-        return "CART:";
-    if (device == DOS_DEV_MEM2)
-        return "MEM2:";
-    if (device == DOS_DEV_MEM3)
-        return "MEM3:";
-    if (device == DOS_DEV_MEM4)
-        return "MEM4:";
-    return "BIOS:";
+    if (device < 0 || device >= DOS_DEVICES)
+        return "BIOS:";
+    return dev_name[device];
 }
 
 /* A device alias, upper case, without the colon. -1: no such device. */
 static int dos_dev_by_name(char *name)
 {
-    int n;
+    int d, n;
 
-    /* RAM1: ... RAM7: (R1: ... R7:) */
-    if (name[0] == 'R' && ((name[1] >= '1' && name[1] <= '7' && name[2] == '\0') ||
-        (name[1] == 'A' && name[2] == 'M' && name[3] >= '1' && name[3] <= '7' &&
-         name[4] == '\0'))) {
-        n = name[1] == 'A' ? name[3] : name[1];
-        return DOS_DEV_RAM1 + (n - '1');
-    }
-    if (streq(name, "M") || streq(name, "MEM") || streq(name, "MEMCARD"))
+    n = slen(name);
+    for (d = 0; d < DOS_DEVICES; d++)
+        if (streq(name, dev_alias[d]) ||
+            (n == slen(dev_name[d]) - 1 && memcmp(name, dev_name[d], n) == 0))
+            return d;
+    /* the long names of the card's volumes: MEMCARD, MEMCARD2 ... */
+    if (streq(name, "MEMCARD"))
         return DOS_DEV_MEM;
-    if (streq(name, "R") || streq(name, "RAM"))
-        return DOS_DEV_RAM;
-    if (streq(name, "C") || streq(name, "CART"))
-        return DOS_DEV_CART;
-    if (streq(name, "B") || streq(name, "BIOS"))
-        return DOS_DEV_BIOS;
-    if (streq(name, "M2") || streq(name, "MEM2") || streq(name, "MEMCARD2"))
+    if (streq(name, "MEMCARD2"))
         return DOS_DEV_MEM2;
-    if (streq(name, "M3") || streq(name, "MEM3") || streq(name, "MEMCARD3"))
+    if (streq(name, "MEMCARD3"))
         return DOS_DEV_MEM3;
-    if (streq(name, "M4") || streq(name, "MEM4") || streq(name, "MEMCARD4"))
+    if (streq(name, "MEMCARD4"))
         return DOS_DEV_MEM4;
     return -1;
 }
@@ -210,6 +206,8 @@ static char *dfs_volume(int device)
         return "V32DOS INSTALL DISK";
     if (device == DOS_DEV_BIOS)
         return "V32BIOS ROM DISK";
+    if (dfs_is_disk(device))
+        return "V32DOS HOST DISK";
     return "V32DOS DISK V1";
 }
 
@@ -225,6 +223,8 @@ static int dfs_total(int device)
         words = ram_words[device];
     if (dfs_is_card(device))
         words = dfs_layer[device] != 0 ? dfs_lspan[device] : dfs_span[device];
+    if (dfs_is_disk(device) && dsk[device] != 0)
+        words = dsk[device]->words;
     if (dfs_drv[device] != 0)
         return words * dfs_drv[device]->per_word;
     return words;
@@ -272,6 +272,16 @@ static void dfs_wread(int device, char *buf, int off, int n)
         if (off + n > ram_words[device])
             n = ram_words[device] - off;
         memcpy(buf, (char *)&ram_data[device][off], n);
+    } else if (dfs_is_disk(device) && dsk[device] != 0) {
+        if (off < 0 || off >= dsk[device]->words)
+            return;
+        if (off + n > dsk[device]->words)
+            n = dsk[device]->words - off;
+        if (!dsk[device]->read(dsk[device]->id, (int *)buf, off, n)) {
+            memset(buf, 0, n);               /* the host did not answer: zeros, and the call says so */
+            dos_errno = DOS_ERR_IO;
+            dfs_io_error = 1;
+        }
     } else if (device == DOS_DEV_BIOS && bios_rom != 0) {
         /* the ROM volume: words in the BIOS, read like memory; what lies past the
          * last word stored is zero */
@@ -311,6 +321,17 @@ static void dfs_wwrite(int device, char *buf, int off, int n)
         if (off + n > ram_words[device])
             n = ram_words[device] - off;
         memcpy((char *)&ram_data[device][off], buf, n);
+        return;
+    }
+    if (dfs_is_disk(device) && dsk[device] != 0 && !dsk[device]->readonly) {
+        if (off < 0 || off >= dsk[device]->words)
+            return;
+        if (off + n > dsk[device]->words)
+            n = dsk[device]->words - off;
+        if (!dsk[device]->write(dsk[device]->id, (int *)buf, off, n)) {
+            dos_errno = DOS_ERR_IO;
+            dfs_io_error = 1;
+        }
     }
     /* CART: and BIOS: are read-only */
 }
@@ -546,11 +567,32 @@ static void dfs_mount_card(void)
     }
 }
 
+/* Mount the volume on DISK: `device` (a disk is registered there). 1; or 0 when the disk did not
+ * answer: nothing is mounted (a read that fails reads zeros, and a volume of zeros is "blank", which
+ * the first write would format over the host's image: so a failed mount leaves the device absent). */
+static int dfs_mount_disk(int device)
+{
+    dfs_io_error = 0;
+    dfs_mount_vol(device);
+    if (dfs_io_error) {
+        dfs_io_error = 0;
+        dfs_clear(device);
+        dfs_state[device] = DOS_ST_ABSENT;
+        dos_errno = DOS_ERR_IO;
+        return 0;
+    }
+    return 1;
+}
+
 /* (Re)mount a device. The volumes of the card are mounted together. */
 static void dfs_mount(int device)
 {
     if (dfs_is_card(device)) {
         dfs_mount_card();
+        return;
+    }
+    if (dfs_is_disk(device) && dsk[device] != 0) {
+        dfs_mount_disk(device);
         return;
     }
     dfs_clear(device);
@@ -568,8 +610,16 @@ static void dfs_format(int device)
         dos_errno = DOS_ERR_RDONLY;
         return;
     }
-    if (!dfs_is_ram(device) && !dfs_is_card(device)) {
+    if (!dfs_is_ram(device) && !dfs_is_card(device) && !dfs_is_disk(device)) {
         dos_errno = DOS_ERR_ABSENT;
+        return;
+    }
+    if (dfs_is_disk(device) && dsk[device] == 0) {
+        dos_errno = DOS_ERR_ABSENT;          /* no disk behind that name */
+        return;
+    }
+    if (dfs_is_disk(device) && dsk[device]->readonly) {
+        dos_errno = DOS_ERR_RDONLY;
         return;
     }
     if (dfs_is_ram(device) && ram_words[device] <= 0) {
@@ -590,6 +640,8 @@ static void dfs_format(int device)
      * addressing it has (a blank one is word-addressed) */
     if (dfs_is_ram(device))
         dfs_drv[device] = dos_driver_serving(device);
+    else if (dfs_is_disk(device))
+        dfs_drv[device] = 0;             /* a disk is word-addressed */
     else if (dfs_drv[device] != 0 && dfs_drv[device]->loaded &&
              dfs_drv[device]->serves != 0 && dfs_drv[device]->serves(device))
         ;                                /* a card volume stays as it was made */
@@ -809,7 +861,7 @@ static int card_partition(int count, int *size, int *mode)
 
 /* ---- the cartridge: the install disk, baked into the ROM ----------------- */
 
-#define DOS_CART_FILES 8               /* the files in the root */
+#define DOS_CART_FILES 9               /* the files in the root */
 
 static char *cart_names[DOS_CART_FILES] = {
     "README.TXT",
@@ -819,7 +871,8 @@ static char *cart_names[DOS_CART_FILES] = {
     "BYTEADDR.SYS",
     "COMMAND.COM",
     "BYTEADDR.TXT",
-    "SPACESAVE.SYS"
+    "SPACESAVE.SYS",
+    "V32DEV.SYS"
 };
 
 /* ...and C:\DOS\*.COM, one command each (cmdtab.c) */
@@ -835,6 +888,7 @@ static char *cart_readme =
     "  R: (RAM:)            the RAM disk, emptied at power off\n"
     "  C: (CART:)           this install disk, read-only\n"
     "  B: (BIOS:)           the BIOS ROM disk (with V32BIOS), read-only\n"
+    "  D: (DISK:)           a host disk: DISK2: DISK3: DISK4: too (V32DEV.SYS)\n"
     "\n"
     "GETTING STARTED\n"
     "  1. Insert a memory card.\n"
@@ -890,6 +944,7 @@ static char *cart_helptxt =
     "FDISK   Show the devices, prepare MEM: or RAM:, partition the card (P)\n"
     "SYS     Install a boot image in the card's boot sector:  SYS file | SYS /R\n"
     "BYTEADDR  Show or turn on byte addressing:  BYTEADDR ON\n"
+    "V32DEV  Look for host disks (DISK:) on the card's v32dev mailbox\n"
     "DATE    Show the current date\n"
     "TIME    Show the current time\n"
     "ECHO    Print text\n"
@@ -910,6 +965,10 @@ static char *cart_configsys =
     "DEVICE=MEM:\n"
     "REM\n"
     "REM SHELL=<file> names the command interpreter (default COMMAND.COM).\n"
+    "REM\n"
+    "REM DEVICE=V32DEV.SYS makes a DISK: (D:) of every block channel of the v32dev\n"
+    "REM mailbox in the card's last 16384 words: a file of the host computer (see\n"
+    "REM docs/V32DEV.md). It costs nothing when there is no mailbox.\n"
     "REM\n"
     "REM DEVICE=BYTEADDR.SYS turns on byte addressing: volumes of four bytes\n"
     "REM to a word, four times the room (FORMAT /B makes one; RAM disks are\n"
@@ -1026,6 +1085,8 @@ static void dfs_mount_cart(void)
     cart_data[6] = cart_byteaddr;
     cart_data[7] = modfile_spacesave;         /* a binary file */
     cart_packed[7] = 1;
+    cart_data[8] = modfile_v32dev;
+    cart_packed[8] = 1;
     stub_make();
 
     for (i = 0; i < DFS_ENTRIES; i++) {
@@ -1036,7 +1097,8 @@ static void dfs_mount_cart(void)
     n = 0;
     for (i = 0; i < DOS_CART_FILES; i++) {
         /* the kernel inside V32BIOS has no modules: no entry for a module file of size 0 */
-        if ((i == 4 && MODFILE_BYTEADDR_SIZE == 0) || (i == 7 && MODFILE_SPACESAVE_SIZE == 0))
+        if ((i == 4 && MODFILE_BYTEADDR_SIZE == 0) || (i == 7 && MODFILE_SPACESAVE_SIZE == 0) ||
+            (i == 8 && MODFILE_V32DEV_SIZE == 0))
             continue;
         dfs_dir[DOS_DEV_CART][n].path[0] = '\\';
         scopy(dfs_dir[DOS_DEV_CART][n].path + 1, cart_names[i]);
@@ -1046,6 +1108,8 @@ static void dfs_mount_cart(void)
             dfs_dir[DOS_DEV_CART][n].size = MODFILE_BYTEADDR_SIZE;
         if (i == 7)
             dfs_dir[DOS_DEV_CART][n].size = MODFILE_SPACESAVE_SIZE;
+        if (i == 8)
+            dfs_dir[DOS_DEV_CART][n].size = MODFILE_V32DEV_SIZE;
         n++;
     }
     /* the directory C:\DOS and the command stubs in it */
@@ -1172,7 +1236,8 @@ static int dfs_writable(int device)
         dos_errno = DOS_ERR_ABSENT;
         return 0;
     }
-    if (device == DOS_DEV_CART || device == DOS_DEV_BIOS) {
+    if (device == DOS_DEV_CART || device == DOS_DEV_BIOS ||
+        (dfs_is_disk(device) && dsk[device] != 0 && dsk[device]->readonly)) {
         dos_errno = DOS_ERR_RDONLY;
         return 0;
     }
@@ -1481,6 +1546,8 @@ static char *dos_errmsg(void)
         return "Read-only device";
     if (dos_errno == DOS_ERR_ABSENT)
         return "Device not available";
+    if (dos_errno == DOS_ERR_IO)
+        return "The disk did not answer (is the host running?)";
     return "Error";
 }
 
@@ -2021,4 +2088,82 @@ static int dos_ramdisk_remove(int device)
     }
     dos_cwd[device][0] = '\0';
     return 1;
+}
+
+/* ---- DISK: the disks a driver registers (V32DEV.SYS) ----------------------------- */
+
+/* Make DISK: (or DISK2: .. DISK4:, the first free) out of `d` and mount its volume. The device
+ * number, or -1 with dos_errno set. The disk stays the driver's: it must stay valid until
+ * dos_disk_remove. The directory is allocated here, as a RAM disk's is. */
+static int dos_disk_register(struct dos_disk *d)
+{
+    struct dfs_entry *dir;
+    int i, device = -1;
+
+    for (i = 0; i < DOS_DISKS; i++)
+        if (dsk[DOS_DEV_DISK + i] == 0) {
+            device = DOS_DEV_DISK + i;
+            break;
+        }
+    if (device < 0) {
+        dos_errno = DOS_ERR_DIRFULL;           /* all four are taken */
+        return -1;
+    }
+    if (d->words < DOS_RAMDISK_MIN) {
+        dos_errno = DOS_ERR_BADSIZE;
+        return -1;
+    }
+    dir = (struct dfs_entry *)malloc(DFS_ENTRIES * DFS_ENTRY_WORDS);
+    if (dir == NULL) {
+        dos_errno = DOS_ERR_DISKFULL;
+        return -1;
+    }
+    dfs_dir[device] = dir;
+    dsk[device] = d;
+    dos_cwd[device][0] = '\0';
+    if (!dfs_mount_disk(device)) {
+        dsk[device] = 0;
+        dfs_dir[device] = &dfs_dir_none[0];
+        free(dir);
+        return -1;
+    }
+    return device;
+}
+
+/* Take a disk away. 1, or 0 with dos_errno set (a file is open on it, or it is the current drive). */
+static int dos_disk_remove(int device)
+{
+    if (!dfs_is_disk(device) || dsk[device] == 0) {
+        dos_errno = DOS_ERR_NODEV;
+        return 0;
+    }
+    if (dos_files_on(device) || device == dos_drive) {
+        dos_errno = DOS_ERR_INUSE;
+        return 0;
+    }
+    dfs_clear(device);
+    dfs_state[device] = DOS_ST_ABSENT;
+    free(dfs_dir[device]);
+    dfs_dir[device] = &dfs_dir_none[0];
+    dsk[device] = 0;
+    dos_cwd[device][0] = '\0';
+    return 1;
+}
+
+/* the device `d` was registered as, or -1 */
+static int dos_disk_device(struct dos_disk *d)
+{
+    int i;
+
+    for (i = 0; i < DOS_DISKS; i++)
+        if (dsk[DOS_DEV_DISK + i] == d)
+            return DOS_DEV_DISK + i;
+    return -1;
+}
+
+/* read the volume of a disk again (the host may have changed the image) */
+static void dos_disk_remount(int device)
+{
+    if (dfs_is_disk(device) && dsk[device] != 0)
+        dfs_mount_disk(device);
 }

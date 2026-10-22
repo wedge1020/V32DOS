@@ -3,6 +3,8 @@
 char *modfile_byteaddr = "";
 #define MODFILE_SPACESAVE_SIZE 0
 char *modfile_spacesave = "";
+#define MODFILE_V32DEV_SIZE 0
+char *modfile_v32dev = "";
 #define MODFILE_HELLO_SIZE 0
 char *modfile_hello = "";
 #define MODFILE_KEYS_SIZE 0

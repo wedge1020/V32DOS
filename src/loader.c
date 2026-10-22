@@ -529,6 +529,10 @@ static void mod_api_init(void)
     mod_api.term_text_blank = api_term_text_blank;
     mod_api.term_text_repaint = api_term_text_repaint;
     mod_api.tone_sound = api_tone_sound;
+    mod_api.disk_register = dos_disk_register;
+    mod_api.disk_remove = dos_disk_remove;
+    mod_api.disk_device = dos_disk_device;
+    mod_api.disk_remount = dos_disk_remount;
 }
 
 /* ---- reading a module file ---------------------------------------------------- */
