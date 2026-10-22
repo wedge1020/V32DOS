@@ -223,3 +223,22 @@
 #define  BOOT_ABSENT             1      // nothing in the slot
 #define  BOOT_NO_SECTOR          2      // the card is there but has no boot sector
 #define  BOOT_NOT_TRIED          3      // disabled in SETUP, or not reached
+#define  BOOT_NO_IMAGE           4      // a partitioned card whose boot sector holds no boot image
+#define  BOOT_BAD_IMAGE          5      // the boot image failed a check (size, checksum, addresses)
+
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// the memory card's layout (docs/BOOT.md; this is "layout v4", the one v32DOS makes)
+//
+#define  CARD_MAGIC              0x56334446     // "V3DF", word 20
+#define  CARD_VERSION_PART       4              // word 21: a partitioned card
+#define  CARD_SETTINGS_AT        24             // the settings block (words 24-87)
+#define  CARD_SETTINGS_WORDS     64
+#define  CARD_SETTINGS_MAX       56             // settings that fit in it
+#define  CARD_SETTINGS_MAGIC     0x43323356     // "V32C"
+#define  CARD_BOOT_AT            88             // the boot sector (word 22 says so)
+#define  CARD_BOOT_HEADER        136            // its header and partition table
+#define  CARD_BOOT_AREA          4096           // its largest size
+#define  CARD_BOOT_MAGIC         0x42323356     // "V32B"
+#define  BOOT_LOAD_ADDRESS       0x00001000     // where a relocatable boot image is put
+#define  BOOT_LOAD_LIMIT         0x003FF000     // below the BIOS's stack

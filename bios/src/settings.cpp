@@ -301,6 +301,95 @@ void Settings::copy_from (Settings *other)
     }
 }
 
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// The settings block of a partitioned card (docs/BOOT.md), words 24-87:
+//
+//   0  magic "V32C"      1  version (1)      2  n, the number of settings stored
+//   3 ... 3+n-1  the settings, each the index of a choice (settings above n keep their defaults)
+//   59-62  reserved, 0   63  checksum: the sum of words 1-62
+//
+// load_card() takes what is there if the block is whole (magic, version, count, checksum)
+// and each value is a choice that exists; a value that is not one keeps its default.
+// save_card() writes the whole block. Neither touches a card that is not a partitioned
+// V32DOS card: Hardware::detect_card() has to have said so.
+//
+int Settings::load_card (void)
+{
+    int  *card      = (int *) ADDR_MEMCARD;
+    int  *block     = card + CARD_SETTINGS_AT;
+    int   sum       = 0;
+    int   count     = 0;
+    int   index     = 0;
+
+    if (read_port (PORT_MEM_CONNECTED) == 0)
+    {
+        return FALSE;
+    }
+    if ((card[20] != CARD_MAGIC) || (card[21] != CARD_VERSION_PART) ||
+        (block[0]  != CARD_SETTINGS_MAGIC) || (block[1] != 1))
+    {
+        return FALSE;
+    }
+    for (index = 1; index < (CARD_SETTINGS_WORDS - 1); index = index + 1)
+    {
+        sum         = sum + block[index];
+    }
+    count           = block[2];
+    if ((sum != block[CARD_SETTINGS_WORDS - 1]) || (count < 0) || (count > CARD_SETTINGS_MAX))
+    {
+        return FALSE;
+    }
+    if (count > NUM_SETTINGS)
+    {
+        count       = NUM_SETTINGS;
+    }
+    for (index = 0; index < count; index = index + 1)
+    {
+        if ((block[3 + index] >= 0) && (block[3 + index] < setting_choices (index)))
+        {
+            v[index] = block[3 + index];
+        }
+    }
+    return TRUE;
+}
+
+int Settings::save_card (void)
+{
+    int  *card      = (int *) ADDR_MEMCARD;
+    int  *block     = card + CARD_SETTINGS_AT;
+    int   sum       = 0;
+    int   index     = 0;
+
+    if (read_port (PORT_MEM_CONNECTED) == 0)
+    {
+        return FALSE;
+    }
+    if ((card[20] != CARD_MAGIC) || (card[21] != CARD_VERSION_PART) ||
+        (card[22] != CARD_BOOT_AT))
+    {
+        return FALSE;
+    }
+    block[0]        = CARD_SETTINGS_MAGIC;
+    block[1]        = 1;
+    block[2]        = NUM_SETTINGS;
+    for (index = 0; index < NUM_SETTINGS; index = index + 1)
+    {
+        block[3 + index] = v[index];
+    }
+    for (index = NUM_SETTINGS; index < (CARD_SETTINGS_WORDS - 4); index = index + 1)
+    {
+        block[3 + index] = 0;
+    }
+    block[CARD_SETTINGS_WORDS - 4] = 0;
+    for (index = 1; index < (CARD_SETTINGS_WORDS - 1); index = index + 1)
+    {
+        sum         = sum + block[index];
+    }
+    block[CARD_SETTINGS_WORDS - 1] = sum;
+    return TRUE;
+}
+
 int Settings::same_as (Settings *other)
 {
     int  id        = 0;

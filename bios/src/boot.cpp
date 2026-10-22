@@ -3,9 +3,9 @@
 // boot.cpp - the boot menu, the boot devices, and the hand-over to the program
 //
 // Boot devices: CART: (the cartridge: its program starts at 0x20000000) and MEM: (the
-// memory card). MEM: is a stub for now: a card that is there has no boot sector yet
-// (see docs/BOOT.md for the layout this BIOS proposes), so it reports BOOT_NO_SECTOR and
-// the next device in the order is tried.
+// memory card). MEM: boots the boot image of a partitioned V32DOS card (layout v4, see
+// docs/BOOT.md); a card without a boot sector or without an image reports BOOT_NO_SECTOR
+// or BOOT_NO_IMAGE, and the next device in the order is tried.
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 
@@ -24,7 +24,7 @@ static int *device_name (int device)
 // boot_handoff(): leave the machine as the cartridge expects to find it, and start it.
 // Never returns.
 //
-void Bios::boot_handoff (void)
+void Bios::boot_handoff (int entry)
 {
     sound.stop_all ();
     sound.reset    ();
@@ -48,14 +48,130 @@ void Bios::boot_handoff (void)
 
     asm
     {
+        "MOV  R10, {entry}"
         "MOV  R13, 0x003FF000"
         "MOV  R12, 0"
         "MOV  R11, 0x1000"
         "SETS"
         "MOV  R14, 0x003FFFFF"
         "MOV  R15, 0x003FFFFF"
-        "JMP  0x20000000"
+        "JMP  R10"
     }
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// boot_card(): the boot image of a partitioned memory card (docs/BOOT.md). The checks come
+// first and nothing is copied until they pass; the image is read from the card where it
+// is, so the RAM the cartridge will see stays untouched (zero) apart from the image.
+//
+//   boot sector (card word 88):  0 "V32B"  1 version  2 load address  3 payload words
+//     4 entry  5 checksum (the sum of the payload words)  8-135 the partition table
+//   payload (from word 88 + 136):
+//     version 1  the program, loaded at the sector's address, started at its entry address
+//     version 2  a relocatable module body: nimage, ndata, ncode, ndatar, the image, the
+//                ncode code relocation indices, the ndatar data relocation indices.
+//                The image goes to BOOT_LOAD_ADDRESS, the globals right behind it; every
+//                code address in it was built for 0x20000000 and moves by the difference,
+//                every data address by where the globals are. It starts at its first word.
+//
+int Bios::boot_card (void)
+{
+    int  *card      = (int *) ADDR_MEMCARD;
+    int  *sector    = card + CARD_BOOT_AT;
+    int  *payload   = card + CARD_BOOT_AT + CARD_BOOT_HEADER;
+    int  *code      = (int *) 0;
+    int  *list      = (int *) 0;
+    int   words     = 0;
+    int   index     = 0;
+    int   sum       = 0;
+    int   nimage    = 0;
+    int   ndata     = 0;
+    int   ncode     = 0;
+    int   ndatar    = 0;
+    int   load      = 0;
+    int   data      = 0;
+    int   entry     = 0;
+
+    hardware.detect_card ();
+    if (hardware.card_parted == FALSE)
+    {
+        return BOOT_NO_SECTOR;
+    }
+    words           = sector[3];
+    if (words      <= 0)
+    {
+        return BOOT_NO_IMAGE;
+    }
+    if (words      >  (hardware.card_boot_words - CARD_BOOT_HEADER))
+    {
+        return BOOT_BAD_IMAGE;
+    }
+    for (index = 0; index < words; index = index + 1)
+    {
+        sum         = sum + payload[index];
+    }
+    if (sum        != sector[5])
+    {
+        return BOOT_BAD_IMAGE;
+    }
+
+    if (sector[1]  == 1)
+    {
+        // version 1: a program for a fixed address
+        load        = sector[2];
+        entry       = sector[4];
+        if ((load  <  BOOT_LOAD_ADDRESS) || ((load + words) > BOOT_LOAD_LIMIT) ||
+            (entry <  load) || (entry >= (load + words)))
+        {
+            return BOOT_BAD_IMAGE;
+        }
+        memcpy ((int *) load, payload, words);
+        boot_handoff (entry);
+    }
+    if (sector[1]  != 2)
+    {
+        return BOOT_BAD_IMAGE;
+    }
+
+    // version 2: the counts, then check that the lists and the globals fit
+    nimage          = payload[0];
+    ndata           = payload[1];
+    ncode           = payload[2];
+    ndatar          = payload[3];
+    if ((nimage    <  5) || (ndata < 0) || (ncode < 0) || (ndatar < 0) ||
+        ((4 + nimage + ncode + ndatar) != words) ||
+        ((BOOT_LOAD_ADDRESS + nimage + ndata) > BOOT_LOAD_LIMIT))
+    {
+        return BOOT_BAD_IMAGE;
+    }
+    list            = payload + 4 + nimage;
+    for (index = 0; index < (ncode + ndatar); index = index + 1)
+    {
+        if ((list[index] < 0) || (list[index] >= nimage))
+        {
+            return BOOT_BAD_IMAGE;
+        }
+    }
+
+    load            = BOOT_LOAD_ADDRESS;
+    data            = load + nimage;
+    code            = (int *) load;
+    memcpy (code, payload + 4, nimage);
+    for (index = 0; index < ndata; index = index + 1)
+    {
+        code[nimage + index] = 0;
+    }
+    for (index = 0; index < ncode; index = index + 1)
+    {
+        code[list[index]] = code[list[index]] + (load - ADDR_CART_START);
+    }
+    for (index = 0; index < ndatar; index = index + 1)
+    {
+        code[list[ncode + index]] = code[list[ncode + index]] + data;
+    }
+    boot_handoff (load + sector[4]);
+    return BOOT_BAD_IMAGE;
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -73,7 +189,7 @@ int Bios::boot_try (int device)
         {
             return BOOT_ABSENT;
         }
-        boot_handoff ();
+        boot_handoff (ADDR_CART_START);
     }
 
     if (device == DEV_MEM)
@@ -82,8 +198,7 @@ int Bios::boot_try (int device)
         {
             return BOOT_ABSENT;
         }
-        // the boot sector is not defined yet: see docs/BOOT.md
-        return BOOT_NO_SECTOR;
+        return boot_card ();
     }
 
     return BOOT_ABSENT;
@@ -156,6 +271,8 @@ int Bios::boot_failure (void)
                 {
                     case BOOT_ABSENT:    line.str ("nothing inserted");      break;
                     case BOOT_NO_SECTOR: line.str ("no boot sector");        break;
+                    case BOOT_NO_IMAGE:  line.str ("no boot image");         break;
+                    case BOOT_BAD_IMAGE: line.str ("boot image is damaged"); break;
                     default:             line.str ("not tried (disabled)");  break;
                 }
                 ui_text (26, 7 + device, line.text (), COLOR_POST_TEXT);

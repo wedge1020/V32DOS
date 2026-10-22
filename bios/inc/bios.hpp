@@ -69,6 +69,7 @@ class Bios
 
         // boot.cpp
         int   boot_try      (int device);
-        void  boot_handoff  (void);
+        void  boot_handoff  (int entry);            // the address to start at
+        int   boot_card     (void);                 // the memory card's boot image: BOOT_*, or does not return
         int   boot_failure  (void);                 // nothing booted; 1 if SETUP was asked for
 };

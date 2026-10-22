@@ -1,9 +1,9 @@
 # Boot devices and the memory card boot layout
 
-Today V32BIOS boots **CART:** (program ROM at 0x20000000, RAM zeroed, SP = BP = 0x003FFFFF). **MEM:** is a stub:
-a card in the slot reports "no boot sector". This is the layout for it, as **v32DOS implements it** (card layout v4;
-v32DOS's `docs/BOOT.md` has the full details, `examples/bootsim.c` is a reference for the boot image part). It is
-compatible with the v32DOS disk (DFS) layout, which uses words 0-19 (signature `V32DOS DISK V1`) and 20-21 (magic
+V32BIOS boots **CART:** (program ROM at 0x20000000, RAM zeroed, SP = BP = 0x003FFFFF) and **MEM:**: the boot
+image of a partitioned card, started the same way. This is the layout, as **v32DOS makes it** and V32BIOS implements it
+(card layout v4; v32DOS's `docs/BOOT.md` has the full details, `examples/bootsim.c` is a reference for the boot image
+part). It is compatible with the v32DOS disk (DFS) layout, which uses words 0-19 (signature `V32DOS DISK V1`) and 20-21 (magic
 `V3DF` and version: 1 or 2 a single volume, **4 a partitioned card**).
 
 ## Boot pointer (words 22-23)

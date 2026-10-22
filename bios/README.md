@@ -44,9 +44,13 @@ opens  a list,  `LEFT`/`RIGHT` or  `+`/`-`  change it,  `ESC` goes  back,
 empty) and "Enter  SETUP". The cartridge is started with  RAM zeroed, the
 sound channels and drawing  state reset, and SP/BP at the  top of RAM. If
 nothing boots, a "No bootable device" screen waits for a cartridge, which
-then starts by itself. **MEM: is a stub** for now: a card that is present
-reports "no boot sector" and the next device is tried. The planned layout
-is in `docs/BOOT.md`.
+then starts by itself. **MEM: boots the boot image of a partitioned V32DOS card**
+(card layout v4, `docs/BOOT.md`; installed with v32DOS's `SYS` or `v32mem sys`):
+the BIOS checks the card header, the boot sector and the image's checksum, loads
+the image (a relocatable module goes to 0x1000, its globals right behind it, every
+address relocated) and starts it as it starts a cartridge. A card without a boot
+sector, without an image or with a damaged one is skipped, and the "No bootable
+device" screen says which ("no boot sector", "no boot image", "boot image is damaged").
 
 **Error screen** (`src/error.cpp`): the  hardware error handler shows the
 error name and R0-R3.
@@ -81,6 +85,9 @@ Needs   `v32c++`,   `compile`,   `assemble`,   `packrom`,   `png2vircon`,
 
 * A BIOS has **no safe globals** (the memory test wipes the bottom of RAM), so everything lives in one `Bios`
   object on the stack, and string tables are `switch` statements.
-* **Settings are kept in RAM only**: they last until power-off. (`docs/BOOT.md` reserves a CMOS block on the memory card.)
+* **Settings are kept on the memory card**, in the settings block (words 24-87) of a partitioned V32DOS card
+  (`docs/BOOT.md`): read at power-on, written by SETUP's "Save" (the question says "SAVE to the memory card"). With
+  any other card, or none, they live in RAM and last until power-off. An unusable block (wrong magic, version or
+  checksum) is ignored, and a value that is not one of a setting's choices keeps its default.
 * The memory test takes about 3.5 s in FULL mode; QUICK takes about a second.
 * The sounds were designed from the numbers and could only be checked by their wave data here, not by ear.

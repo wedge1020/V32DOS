@@ -7,6 +7,8 @@
 void Bios::init (void)
 {
     settings.load_defaults (DEFAULTS_OPTIMIZED);
+    hardware.detect ();
+    settings.load_card ();          // what SETUP saved on the memory card, if there is one
 
     warm           = FALSE;
     p_phase        = POST_PHASE_LOGO;
@@ -19,7 +21,6 @@ void Bios::init (void)
 
     input.init     (&settings);
     sound.init     (&settings);
-    hardware.detect ();
     clock.read     ();
 }
 

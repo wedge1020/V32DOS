@@ -7,9 +7,10 @@
 // settings, of their choices and their help texts are looked up by number (settings.cpp),
 // so SETUP's pages are just lists of setting numbers.
 //
-// The settings live in RAM only. The console has no battery-backed storage; the
-// memory card is the place they will be kept once the card has a boot block (see
-// docs/BOOT.md), so for now SETUP's "Save" keeps them until the console is reset.
+// The console has no battery-backed storage, so the settings are kept on the memory card:
+// a partitioned card (the layout v32DOS makes, see docs/BOOT.md) has a settings block in
+// its words 24-87. They are read from it at power-on and written to it by SETUP's "Save".
+// Without such a card they live in RAM only, and "Save" keeps them until the next reset.
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 
@@ -61,4 +62,6 @@ class Settings
         void  change        (int id, int direction);     // wraps around
         void  copy_from     (Settings *other);
         int   same_as       (Settings *other);
+        int   load_card     (void);       // from the memory card's settings block; TRUE if it had them
+        int   save_card     (void);       // to it; FALSE if the card has no such block (or none)
 };

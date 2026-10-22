@@ -54,6 +54,9 @@ void Hardware::detect_card (void)
     card_present    = (read_port (PORT_MEM_CONNECTED) != 0);
     card_blank      = TRUE;
     card_label[0]   = 0;
+    card_parted     = FALSE;
+    card_boot_words = 0;
+    card_image      = FALSE;
 
     if (card_present == FALSE)
     {
@@ -83,6 +86,37 @@ void Hardware::detect_card (void)
         {
             any     = 1;
         }
+    }
+
+    read_card_layout ();
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// read_card_layout(): is this a partitioned V32DOS card (layout v4)? The card header alone
+// says so (docs/BOOT.md): word 20 "V3DF", word 21 version 4, word 22 = 88 (the boot
+// sector), word 23 its size (136 to 4096), and the sector begins with "V32B". Anything
+// else is a plain volume, another program's card or a blank one: no settings block, no
+// boot sector. The boot sector's word 3 is the boot image's size: 0 means there is none.
+//
+void Hardware::read_card_layout (void)
+{
+    int  *card      = (int *) ADDR_MEMCARD;
+
+    card_parted     = FALSE;
+    card_boot_words = 0;
+    card_image      = FALSE;
+
+    if ((card[20] == CARD_MAGIC) &&
+        (card[21] == CARD_VERSION_PART) &&
+        (card[22] == CARD_BOOT_AT) &&
+        (card[23] >= CARD_BOOT_HEADER) &&
+        (card[23] <= CARD_BOOT_AREA) &&
+        (card[CARD_BOOT_AT] == CARD_BOOT_MAGIC))
+    {
+        card_parted     = TRUE;
+        card_boot_words = card[23];
+        card_image      = (card[CARD_BOOT_AT + 3] > 0);
     }
 }
 

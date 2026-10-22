@@ -12,8 +12,9 @@
 //   LEFT/RIGHT, + / -   change     ESC            back
 //   F6 / F7       failsafe / optimized defaults    F10   save and exit
 //
-// The settings live in RAM only: they last until the console is turned off (docs/BOOT.md
-// describes the CMOS block this BIOS reserves in the memory card layout for later).
+// "Save" writes the settings to the settings block of a partitioned V32DOS memory card
+// (docs/BOOT.md), where the BIOS reads them at power-on; with any other card, or none, they
+// live in RAM and last until the console is turned off.
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 
@@ -146,6 +147,17 @@ static void setup_screen (int *title, int *help, int *footer)
     ui_frame (2, 13, 60, 4, COLOR_FRAME);
     ui_lines (3, 14, help, COLOR_TEXT);
     ui_center (17, footer, COLOR_DIM);
+}
+
+// what "save" means just now: onto the memory card if it has a settings block, else to RAM
+static int *save_question (Bios *b)
+{
+    b->hardware.detect_card ();
+    if (b->hardware.card_parted)
+    {
+        return "SAVE to the memory card and exit?";
+    }
+    return "SAVE to RAM and exit?";
 }
 
 // a Y/N question in a box; returns TRUE for Y or ENTER
@@ -796,7 +808,7 @@ int Bios::setup (void)
                 }
                 else if (cursor == MENU_SAVE_EXIT)
                 {
-                    if (setup_confirm (this, "SAVE to RAM and exit?"))
+                    if (setup_confirm (this, save_question (this)))
                     {
                         result = SETUP_SAVE;
                     }
@@ -811,7 +823,7 @@ int Bios::setup (void)
             }
             else if (key == KEY_F10)
             {
-                if (setup_confirm (this, "SAVE to RAM and exit?"))
+                if (setup_confirm (this, save_question (this)))
                 {
                     result = SETUP_SAVE;
                 }
@@ -849,6 +861,8 @@ int Bios::setup (void)
         if (result == SETUP_SAVE)
         {
             setup_apply (this);
+            hardware.detect_card ();
+            settings.save_card ();      // onto the memory card, if it is a V32DOS partitioned one
             return 1;
         }
         if (result == SETUP_DISCARD)

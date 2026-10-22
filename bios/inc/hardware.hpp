@@ -22,12 +22,16 @@ class Hardware
         int   card_present;
         int   card_blank;         // the signature is all zeroes
         int   card_label[21];     // the signature as text (printable characters only)
+        int   card_parted;        // a partitioned card of layout v4: has a settings block and a boot sector
+        int   card_boot_words;    // ...the boot sector's size in words
+        int   card_image;         // ...and it holds a boot image
 
         // the four gamepad ports
         int   pad_present[4];
 
         void  detect      (void);
         void  detect_card (void);
+        void  read_card_layout (void);
 };
 
 // the clock (the console reads the host computer's), as the parts people read

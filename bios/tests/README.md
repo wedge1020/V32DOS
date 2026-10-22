@@ -22,3 +22,16 @@ Headless checks with `v32shot` / `v32peek` of v32sim (screenshots as `.ppm`).
 
 Other checks: `python3 tools/check_regions.py` (texture regions), `-DMEMTEST_FAULT_AT` build (failure path),
 building with `TEST_NO_CART` defined in `inc/config.hpp` (the "No bootable device" screen).
+
+## The memory card (layout v4)
+
+A card made with v32DOS's `v32mem` (`v32mem format c.memc; v32mem partition c.memc 2; v32mem sys c.memc BOOTDEMO.SYS`)
+tests both card features. `V32PEEK_CARD=c.memc v32peek ... ` and `V32SHOT_CARD=c.memc v32shot ...` give the BIOS the card.
+
+* **Boot from MEM:**  F8, ESC (skip the memory test), then DOWN + ENTER in the boot menu with a cartridge present; or build
+  with `TEST_NO_CART` and it boots by itself. `BOOTDEMO.SYS` halts at ip 0x1005 after writing `45063 42 114 30 25` at
+  RAM 0x200000 (`v32peek ... 0x200000 5`).
+* **Failure screens** (build with `TEST_NO_CART`): a card with the boot image's checksum word (card word 93) changed
+  says "boot image is damaged"; a partitioned card without `sys`: "no boot image"; a plain formatted card: "no boot sector".
+* **Settings:** CTRL+S, ESC, F6 (failsafe defaults), Y, F10, Y writes the block (card words 24-87: `V32C`, 1, 16, the 16
+  values, zeros, a checksum); a later boot with that card shows the failsafe boot order and boot delay on the POST screen.
