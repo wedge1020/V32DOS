@@ -176,11 +176,11 @@ put:
 version:
 ifneq ($(strip $(V)),)
 	@v="$(V)"; [ "$$v" = today ] && v=$$(date +%Y.%m.%d); \
-	sed -i "s/^\(#define[[:space:]]*DOS_VERSION[[:space:]]*\)\"[^\"]*\"/\1\"$$v\"/" v32dos.c; \
+	sed "s/^\(#define[[:space:]]*DOS_VERSION[[:space:]]*\)\"[^\"]*\"/\1\"$$v\"/" v32dos.c > v32dos.c.tmp && mv v32dos.c.tmp v32dos.c; \
 	echo "v32dos.c: DOS_VERSION is now $$v"
 endif
 	@v=$$(sed -n 's/^#define[[:space:]]*DOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' v32dos.c); \
-	sed -i "s|\(char \*dos_version;[[:space:]]*/\* \)\"[^\"]*\"|\1\"$$v\"|" mod/dosapi.h; \
+	sed "s|\(char \*dos_version;[[:space:]]*/\* \)\"[^\"]*\"|\1\"$$v\"|" mod/dosapi.h > mod/dosapi.h.tmp && mv mod/dosapi.h.tmp mod/dosapi.h; \
 	echo "V32DOS $$v (mod/dosapi.h stamped)"
 ifneq ($(strip $(BV)),)
 	@$(MAKE) --no-print-directory -C $(BIOS_DIR) version V=$(BV)

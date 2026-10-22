@@ -151,9 +151,9 @@ installOpt:
 # `#version` (the cartridge header's) is stamped from it. `make version V=1.01` sets it first.
 version:
 ifneq ($(strip $(V)),)
-	@sed -i "s/^\(#define[[:space:]]*BIOS_VERSION[[:space:]]*\)\"[^\"]*\"/\1\"$(V)\"/" inc/config.hpp
+	@sed "s/^\(#define[[:space:]]*BIOS_VERSION[[:space:]]*\)\"[^\"]*\"/\1\"$(V)\"/" inc/config.hpp > inc/config.hpp.tmp && mv inc/config.hpp.tmp inc/config.hpp
 	@echo "inc/config.hpp: BIOS_VERSION is now $(V)"
 endif
 	@v=$$(sed -n 's/^#define[[:space:]]*BIOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' inc/config.hpp); \
-	sed -i "s/^\(#version[[:space:]]*\)[0-9.]*/\1$$v/" $(PROJECT).cpp; \
+	sed "s/^\(#version[[:space:]]*\)[0-9.]*/\1$$v/" $(PROJECT).cpp > $(PROJECT).cpp.tmp && mv $(PROJECT).cpp.tmp $(PROJECT).cpp; \
 	echo "V32BIOS $$v (V32BIOS.cpp stamped)"
