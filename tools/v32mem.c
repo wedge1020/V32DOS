@@ -306,7 +306,7 @@ static void load_image(const char *path)
 {
     FILE *f;
     unsigned char *body;
-    long fsz;
+    long fsz = 0;
     int i;
 
     f = fopen(path, "rb");
@@ -1118,7 +1118,7 @@ static int cmd_insert(const char *hostf, const char *dosarg, int binary)
     unsigned char *data;
     uint32_t *words;
     FILE *f;
-    long fsz, j, n, used;
+    long fsz = 0, j, n, used;
     size_t k, size;
     int i, idx, slot, slash_end;
 
