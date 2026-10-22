@@ -64,3 +64,7 @@ to it. Without a kernel the entry is greyed out in the boot menu.
 (kernel + volume: 69% of the ROM). `mkromvol.sh` builds `v32mem` with `-DCARD_WORDS=786432`
 (a ROM volume is not a card); the build order is: `mod/build.sh`, `Make.sh`, `stageromvol.py`,
 `mkromvol.sh`, the BIOS `Make.sh`, `embedkernel.sh`.
+
+`make` in the BIOS directory runs the whole chain (V32DOS mods and cart, `romvol`, the BIOS, `embed`);
+`make plain` builds only the BIOS with the ROM volume already in `inc/romvol.hpp`; `make DOS=/path`
+points at the V32DOS project (default `..`), `make WINDOW=n` sets the window.

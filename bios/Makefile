@@ -9,9 +9,21 @@
 # *  them with v32c++  if they are missing  -- and calls the  one that is
 # *  there.
 # *
+# *  With the V32DOS project beside it (DOS, default ..), the build is the whole
+# *  chain: V32DOS's modules and cartridge, then the ROM volume (BIOS:, the
+# *  install set: tools/stageromvol.py + tools/mkromvol.sh -> inc/romvol.hpp),
+# *  then the BIOS, then the V32DOS kernel linked into it (tools/embedkernel.sh).
+# *  The tools it needs (v32c, v32c++, compile, assemble, packrom, a C compiler
+# *  and python3) must be in the PATH.
+# *
 # *  Targets:
-# *    all         (default) the BIOS in bin/
-# *    bios        the same, explicitly (via Make.sh / Make.bat)
+# *    all         (default) the BIOS in bin/, with the ROM volume and the V32DOS
+# *                kernel (the whole chain above)
+# *    bios        the same, explicitly
+# *    plain       only the BIOS with the ROM volume as it is in inc/romvol.hpp and
+# *                no V32DOS kernel (V32DOS project not needed; via Make.sh / Make.bat)
+# *    dos         build V32DOS (mods + cartridge) in $(DOS)
+# *    romvol      regenerate inc/romvol.hpp from romvol/ and the V32DOS build
 # *    clean       remove bin/ obj/ put/ and the project .zip
 # *    archive     a zip of the project; its paths are relative, so it
 # *                extracts straight into the project base
@@ -24,11 +36,14 @@
 # *  The transpiler is $(V32CXX) with $(V32CXX_FLAGS) (used only to create
 # *  the build scripts when they are missing); override with e.g.
 # *    make V32CXX=/opt/v32/v32c++ V32CXX_FLAGS="-b --other"
+# *  and the V32DOS project's directory with   =/path/to/v32dos"
 # * ****************************************************************************
 
 PROJECT      := V32BIOS
 BIOS         := bin/$(PROJECT).v32
 
+DOS          ?= ..
+WINDOW       ?= 327680
 V32CXX       := v32c++
 V32CXX_FLAGS := -b
 
@@ -39,11 +54,33 @@ HEADERS      := $(wildcard inc/*.hpp)
 ASSETS       := $(wildcard assets/*)
 
 .DEFAULT_GOAL := all
-.PHONY: all bios clean archive put install installOpt
+.PHONY: all bios plain dos romvol clean archive put install installOpt
 
 all: bios
 
-bios: $(BIOS)
+# the steps in order (a recipe, not prerequisites, so that make -j cannot reorder them)
+bios:
+	$(MAKE) dos
+	$(MAKE) romvol
+	$(MAKE) embed
+
+# V32DOS: its modules (baked into mod/modfiles.h) and the cartridge; its Makefile
+# decides what is out of date
+dos:
+	$(MAKE) -C $(DOS) mods cart
+
+# the ROM volume: romvol/ is filled with the install set from the V32DOS build, and
+# packed into inc/romvol.hpp (CONFIG.SYS and AUTOEXEC.BAT in romvol/ are hand-written)
+romvol:
+	python3 tools/stageromvol.py $(DOS)
+	V32DOS_TOOLS=$(DOS)/tools sh tools/mkromvol.sh
+
+# the BIOS alone
+plain: $(BIOS)
+
+# ...and V32DOS linked into it: the BIOS: boot device
+embed: $(BIOS)
+	V32DOS_TOOLS=$(DOS)/tools sh tools/embedkernel.sh $(DOS)/obj/v32dos.asm $(WINDOW)
 
 # The BIOS build: call the existing script. If there is none, run the
 # transpiler once -- it writes Make.sh and Make.bat -- then call the script
