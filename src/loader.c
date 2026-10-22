@@ -210,27 +210,25 @@ static int api_exists(char *path)
 
 /* The SDK's allocator keeps one list of blocks over [malloc_start_address,
  * malloc_end_address]; the list does not exist until the first malloc. A block
- * is a header of four words -- previous, next, size, free -- then its data.
- * (v32c++ does not parse the SDK's struct, so the header is read as words.) */
-#define HEAP_HDR 4
+ * is a header (malloc_block: previous, next, size, free) then its data. */
 #define HEAP_NULL (-1)           /* the SDK's NULL: its list ends with it */
 
 static void api_heap_info(int *start, int *end, int *used, int *freew, int *largest)
 {
-    int *b;
+    malloc_block *b;
     int u = 0, f = 0, big = 0;
 
-    for (b = (int *)malloc_first_block; (int)b != HEAP_NULL && (int)b != 0; b = (int *)b[1]) {
-        if (b[3]) {
-            f += b[2];
-            if (b[2] > big)
-                big = b[2];
+    for (b = malloc_first_block; (int)b != HEAP_NULL && (int)b != 0; b = b->next) {
+        if (b->free) {
+            f += b->size;
+            if (b->size > big)
+                big = b->size;
         } else {
-            u += b[2];
+            u += b->size;
         }
     }
     if ((int)malloc_first_block == HEAP_NULL || (int)malloc_first_block == 0) {         /* nothing allocated yet */
-        f = (int)malloc_end_address - (int)malloc_start_address + 1 - HEAP_HDR;
+        f = (int)malloc_end_address - (int)malloc_start_address + 1 - sizeof(malloc_block);
         big = f;
     }
     if (start)

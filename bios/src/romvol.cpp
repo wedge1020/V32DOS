@@ -3,7 +3,7 @@
 // romvol.cpp - the BIOS's ROM volume
 //
 // A V32DOS volume (read-only, word-addressed, the files of romvol/) that is part of the
-// BIOS ROM. V32DOS mounts it as B: (BIOS:). inc/romvol.hpp is made by tools/mkromvol.sh:
+// BIOS ROM. V32DOS mounts it as B: (BIOS:). inc/romvol.inc is made by tools/mkromvol.sh:
 //
 //   word 0 "V32R" (0x52323356)   1 version (2)   2 words of volume that follow   3 kernel (zero as built)
 //   4 TONE cell start   5 its loop end (V32BIOS's sound)   6, 7 zero   then the volume
@@ -23,11 +23,19 @@
 
 // romvol_address() returns the volume's address: its asm block loads it into R0 (the
 // function's result), jumps over the data, and the volume sits in the code stream between.
-// The function is generated whole, inc/romvol.hpp: v32c++ moves an #include that is inside
-// a function body to the top of its output, so the lines cannot be included into the asm
-// block; and the compiler drops a function that nothing calls, so the data cannot be a
-// function of its own.
-#include "inc/romvol.hpp"
+// The data lines are in inc/romvol.inc (generated), included right inside the asm block; and
+// the compiler drops a function that nothing calls, so the data cannot be a function of its own.
+int romvol_address (void)
+{
+    asm
+    {
+        "mov R0, __romvol_data"
+        "jmp __romvol_end"
+        "__romvol_data:"
+#include "inc/romvol.inc"
+        "__romvol_end:"
+    }
+}
 
 // romvol_kernel(): the entry address of the V32DOS kernel linked into this BIOS (the BIOS:
 // boot device), or 0 when there is none. Word 3 of the volume's header holds it; it is

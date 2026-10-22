@@ -51,20 +51,20 @@ words, never to be written by a BIOS either).
 ## ROM volume and embedded kernel
 
 `romvol/` is packed into a V32DFS image (`tools/mkromvol.sh`) and emitted as
-data inside `romvol_address()` (`inc/romvol.hpp`). `boot_handoff()` stores that
+data inside `romvol_address()` (`inc/romvol.inc`). `boot_handoff()` stores that
 address in RAM[0x003FFFFF] after clearing RAM and before jumping.
 `tools/embedkernel.sh ../obj/v32dos.asm [window]` links the V32DOS kernel into
-the BIOS ROM after the BIOS window (default 327680 words); the volume header's
+the BIOS ROM after the BIOS window (default 393216 words); the volume header's
 word 3 holds the kernel's address (the header is 8 words: `V32R`, version 2, the volume's words, the kernel, the TONE cell's start and loop end in the BIOS sound, two zeros; the volume starts at word 8), so the `BIOS:` boot device jumps straight
 to it. Without a kernel the entry is greyed out in the boot menu.
 
 `tools/stageromvol.py` fills `romvol/` with the install set from the V32DOS build
 (`obj/mod`, `src/fs.c`, `src/cmdtab.c`); run it after V32DOS's `mod/build.sh` and before
-`mkromvol.sh`. The ROM volume is then ~268K words, so the BIOS window is 327680 words
-(kernel + volume: 69% of the ROM). `mkromvol.sh` builds `v32mem` with `-DCARD_WORDS=786432`
+`mkromvol.sh`. The ROM volume is then ~268K words, so the BIOS window is 393216 words
+(six 64K blocks; BIOS + volume use about 82% of it, and kernel + volume about 75% of the ROM). `mkromvol.sh` builds `v32mem` with `-DCARD_WORDS=786432`
 (a ROM volume is not a card); the build order is: `mod/build.sh`, `Make.sh`, `stageromvol.py`,
 `mkromvol.sh`, the BIOS `Make.sh`, `embedkernel.sh`.
 
 `make` in the BIOS directory runs the whole chain (V32DOS mods and cart, `romvol`, the BIOS, `embed`);
-`make plain` builds only the BIOS with the ROM volume already in `inc/romvol.hpp`; `make DOS=/path`
+`make plain` builds only the BIOS with the ROM volume already in `inc/romvol.inc`; `make DOS=/path`
 points at the V32DOS project (default `..`), `make WINDOW=n` sets the window.

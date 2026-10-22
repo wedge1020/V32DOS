@@ -11,7 +11,7 @@
 # *
 # *  With the V32DOS project beside it (DOS, default ..), the build is the whole
 # *  chain: V32DOS's modules and cartridge, then the ROM volume (BIOS:, the
-# *  install set: tools/stageromvol.py + tools/mkromvol.sh -> inc/romvol.hpp),
+# *  install set: tools/stageromvol.py + tools/mkromvol.sh -> inc/romvol.inc),
 # *  then the BIOS, then the V32DOS kernel linked into it (tools/embedkernel.sh).
 # *  The tools it needs (v32c, v32c++, compile, assemble, packrom, a C compiler
 # *  and python3) must be in the PATH.
@@ -20,10 +20,10 @@
 # *    all         (default) the BIOS in bin/, with the ROM volume and the V32DOS
 # *                kernel (the whole chain above)
 # *    bios        the same, explicitly
-# *    plain       only the BIOS with the ROM volume as it is in inc/romvol.hpp and
+# *    plain       only the BIOS with the ROM volume as it is in inc/romvol.inc and
 # *                no V32DOS kernel (V32DOS project not needed; via Make.sh / Make.bat)
 # *    dos         build V32DOS (mods + cartridge) in $(DOS)
-# *    romvol      regenerate inc/romvol.hpp from romvol/ and the V32DOS build
+# *    romvol      regenerate inc/romvol.inc from romvol/ and the V32DOS build
 # *    clean       remove bin/ obj/ put/ and the project .zip
 # *    archive     a zip of the project; its paths are relative, so it
 # *                extracts straight into the project base
@@ -43,14 +43,14 @@ PROJECT      := V32BIOS
 BIOS         := bin/$(PROJECT).v32
 
 DOS          ?= ..
-WINDOW       ?= 327680
+WINDOW       ?= 393216
 V32CXX       := v32c++
 V32CXX_FLAGS := -b
 
 ARCHIVE      := $(PROJECT)-project.zip
 
 SOURCES      := $(PROJECT).cpp $(wildcard src/*.cpp)
-HEADERS      := $(wildcard inc/*.hpp)
+HEADERS      := $(wildcard inc/*.hpp inc/*.inc)
 ASSETS       := $(wildcard assets/*)
 
 .DEFAULT_GOAL := all
@@ -70,7 +70,7 @@ dos:
 	$(MAKE) -C $(DOS) mods cart
 
 # the ROM volume: romvol/ is filled with the install set from the V32DOS build, and
-# packed into inc/romvol.hpp (CONFIG.SYS and AUTOEXEC.BAT in romvol/ are hand-written)
+# packed into inc/romvol.inc (CONFIG.SYS and AUTOEXEC.BAT in romvol/ are hand-written)
 romvol: inc/sounds.hpp
 	python3 tools/stageromvol.py $(DOS)
 	V32DOS_TOOLS=$(DOS)/tools sh tools/mkromvol.sh
@@ -128,7 +128,7 @@ put:
 	@mkdir -p              put
 	@cp -v $(PROJECT).cpp  put/
 	@cp -v src/*.cpp       put/
-	@cp -v inc/*.hpp       put/
+	@cp -v inc/*.hpp inc/*.inc put/
 	@cp -v Makefile        put/Makefile.txt
 	@cp -v *.md docs/*.md  put/
 	@cp -v tests/README.md put/tests-README.md
