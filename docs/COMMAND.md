@@ -162,6 +162,15 @@ prepared card offers the installer.
 | `SETUP /R` | repair, no questions |
 | `SETUP /V` | reformat one data volume (`MEM2:` .. `MEM4:`) with the addressing and compression you pick; `MEM:` and the other volumes are left alone, and `CONFIG.SYS` is rewritten for the drivers the card then needs. A new volume or a different division needs Erase |
 
+**A small boot volume (the "trampoline").** With two or more volumes SETUP asks which one gets the commands.
+Choose a later one and `MEM:` stays a small word-addressed volume that only boots: it holds `CONFIG.SYS` and
+`AUTOEXEC.BAT` (a 16K-word volume has room to spare for editing them), the drivers load from the built-in `C:`
+(`DEVICE=BYTEADDR.SYS`, `DEVICE=SPACESAVE.SYS`), `CONFIG.SYS` ends with `DEVICE=MEM2:` (the volume the system
+starts on) and `AUTOEXEC.BAT` begins with `PATH MEM2:\DOS;C:\DOS`. V32DOS itself -- `\DOS` with all its commands
+-- lives on the chosen volume, which can be byte-addressed or compressed, so the first volume's limits (word
+addressing, never compressed) stop mattering. Repair reads the `DEVICE=` line of `CONFIG.SYS` to find where the
+commands are. Example: `MEM:` 16K words, word; `MEM2:` the rest, byte-addressed, 3:1; answer 2.
+
 **Repair** never erases the card. It looks at each volume's header to see which drivers the card needs
 (byte-addressed: BYTEADDR.SYS; compressed: SPACESAVE.SYS and BYTEADDR.SYS), loads them if the card is still
 locked, copies the commands, drivers and COMMAND.COM again (a file that is already identical is left alone, so a

@@ -17,9 +17,12 @@
  *  Interactively it asks how many volumes the card gets (1 to 4), the size of
  *  each, whether each is word- or byte-addressed and whether it is compressed
  *  (SPACESAVE; not the first volume, which is the one that boots), whether the
- *  big commands ZM and ASM go on the first volume (when they fit), partitions
- *  and formats the card, writes CONFIG.SYS and AUTOEXEC.BAT on MEM: with the
- *  DEVICE= lines the choices need, and copies the commands to MEM:\DOS.
+ *  big commands ZM and ASM go on the volume that holds them (when they fit),
+ *  and which volume that is: MEM:, or a later one, in which case MEM: only
+ *  boots (CONFIG.SYS names the volume: DEVICE=MEM2:; AUTOEXEC.BAT sets PATH).
+ *  It partitions and formats the card, writes CONFIG.SYS and AUTOEXEC.BAT on
+ *  MEM: with the DEVICE= lines the choices need, and copies the commands to
+ *  \DOS of that volume.
  *
  *  The screen is white-on-blue's cousin: yellow text on a blue background,
  *  put back as it was when SETUP ends. The exit status (IF ERRORLEVEL in a
@@ -34,6 +37,7 @@
 static int src;                        /* the install source: B: (the BIOS ROM disk) or C: */
 static int old_paper = -1;             /* the paper before SETUP; -1: not changed */
 static int unatt = 0;                  /* /D or /R: no questions, no waiting at the end */
+static int tgt = DOS_DEV_MEM;               /* where the commands go: MEM:, or a volume behind a small boot MEM: */
 static int vmode = 0;                  /* a volume was reformatted (not an installation) */
 static int done = 0;                   /* something was installed or repaired */
 static char cfg[700];                  /* CONFIG.SYS being written */
@@ -316,7 +320,9 @@ static int copy_commands(int big)
     int i, n;
     char *rn;
 
-    os->mkdir("MEM:\\DOS");
+    scopy(to, dfs_devname(tgt));
+    sappend(to, "\\DOS");
+    os->mkdir(to);
     col = 0;
     skipped = 0;
     for (i = 0; i < DFS_ENTRIES; i++) {
@@ -325,7 +331,8 @@ static int copy_commands(int big)
         os->path_last(dfs_dir[src][i].path, name);
         scopy(from, dfs_devname(src));
         sappend(from, dfs_dir[src][i].path);
-        scopy(to, "MEM:\\DOS\\");
+        scopy(to, dfs_devname(tgt));
+        sappend(to, "\\DOS\\");
         sappend(to, name);
         os->flush();
         n = copy_one(from, to);
@@ -341,8 +348,8 @@ static int copy_commands(int big)
     /* the interpreter and the drivers, in the root (a byte-addressed boot volume reads the
      * driver from where it is installed) */
     for (i = 0; i < 3; i++) {
-        if (!root_wanted(i))
-            continue;
+        if (tgt != DOS_DEV_MEM || !root_wanted(i))
+            continue;               /* behind a boot MEM:, C: has them */
         rn = i == 0 ? "COMMAND.COM" : (i == 1 ? "BYTEADDR.SYS" : "SPACESAVE.SYS");
         scopy(from, dfs_devname(src));
         sappend(from, "\\");
@@ -372,7 +379,7 @@ static int copy_commands(int big)
 static int reclaimable(void)
 {
     int i, n = 0, len;
-    struct dfs_entry *d = dfs_dir[DOS_DEV_MEM];
+    struct dfs_entry *d = dfs_dir[tgt];
 
     for (i = 0; i < DFS_ENTRIES; i++) {
         if (d[i].path[0] == '\0' || d[i].size < 0)
@@ -388,20 +395,25 @@ static int reclaimable(void)
     return n;
 }
 
-/* Say what will be copied and copy it. `have` is the room on MEM: (units). `ask_big`: offer ZM and
- * ASM when they fit (else keep what is there: big = `keep_big`). 1 when the commands are in. */
-static int install_commands(int mode1, int have, int ask_big, int keep_big, int unattended)
+/* Say what will be copied and copy it. `have` is the room on the target volume (units). `ask_big`:
+ * offer ZM and ASM when they fit (else keep what is there: big = `keep_big`). 1 when the commands
+ * are in. */
+static int install_commands(int have, int ask_big, int keep_big, int unattended)
 {
     int core, ccount, bigsz, bcount, big = keep_big;
+    int mode1 = dfs_unit(tgt)[0] == 'b';
+    char *tn = dfs_devname(tgt);
 
-    core = set_size(0, 0, mode1, 1, &ccount);
+    core = set_size(0, 0, mode1, tgt == DOS_DEV_MEM, &ccount);
     bigsz = set_size(0, 1, mode1, 0, &bcount);
-    os->puts("\nCommands to copy to MEM:\\DOS: ");
+    os->puts("\nCommands to copy to ");
+    os->puts(tn);
+    os->puts("\\DOS: ");
     os->putd(ccount);
     os->puts(" files, ");
     put_num(core);
     os->putc(' ');
-    os->puts(dfs_unit(DOS_DEV_MEM));
+    os->puts(dfs_unit(tgt));
     os->puts("s.\n");
     if (bcount > 0) {
         os->puts("ZM (Z-machine games) and ASM (assembler): ");
@@ -409,23 +421,26 @@ static int install_commands(int mode1, int have, int ask_big, int keep_big, int 
         os->puts(" files, ");
         put_num(bigsz);
         os->putc(' ');
-        os->puts(dfs_unit(DOS_DEV_MEM));
+        os->puts(dfs_unit(tgt));
         os->puts("s more.\n");
     }
-    os->puts("MEM: has ");
+    os->puts(tn);
+    os->puts(" has ");
     put_num(have);
     os->putc(' ');
-    os->puts(dfs_unit(DOS_DEV_MEM));
+    os->puts(dfs_unit(tgt));
     os->puts("s to use.\n");
     if (core + 64 >= have) {
-        os->puts("There is no room on MEM: for the commands; use a larger first volume.\n");
+        os->puts("There is no room on ");
+        os->puts(tn);
+        os->puts(" for the commands; use a larger volume.\n");
         return 0;
     }
     if (bcount > 0) {
         if (core + bigsz + 64 >= have) {
             big = 0;
             os->puts("ZM and ASM do not fit; they are left out. A larger (or byte-addressed)\n");
-            os->puts("first volume would take them.\n");
+            os->puts("volume would take them.\n");
         } else if (ask_big) {
             big = ask_yn("Install ZM and ASM too", 1);
         } else if (!unattended) {
@@ -515,15 +530,60 @@ static int write_config(int anybyte, int anyspace, int keep)
             sappend(cfg, "\n");
         }
     }
-    if (!hasdev)
-        sappend(cfg, "DEVICE=MEM:\n");
+    if (!hasdev) {                      /* the default device: where the commands are */
+        sappend(cfg, "DEVICE=");
+        sappend(cfg, dfs_devname(tgt));
+        sappend(cfg, "\n");
+    }
     return write_text("MEM:\\CONFIG.SYS", cfg);
 }
 
 static int write_autoexec(void)
 {
-    return write_text("MEM:\\AUTOEXEC.BAT",
-                      "ECHO Welcome to V32DOS.\nECHO Type HELP for the commands, MEM or FDISK to look around.\nDATE\nTIME\n");
+    char text[200];
+
+    text[0] = '\0';
+    if (tgt != DOS_DEV_MEM) {           /* MEM: only boots: the commands are on the other volume */
+        scopy(text, "PATH ");
+        sappend(text, dfs_devname(tgt));
+        sappend(text, "\\DOS;C:\\DOS\n");
+    }
+    sappend(text, "ECHO Welcome to V32DOS.\nECHO Type HELP for the commands, MEM or FDISK to look around.\nDATE\nTIME\n");
+    return write_text("MEM:\\AUTOEXEC.BAT", text);
+}
+
+/* which volume does this CONFIG.SYS (text) say the commands are on: its DEVICE=MEM2: line; MEM: when
+ * there is none (or it names something that is not a volume of the card) */
+static int find_target(char *text)
+{
+    char name[12];
+    char *key = "DEVICE=";
+    int i, j, k, d;
+
+    for (i = 0; text[i] != '\0'; i++) {
+        if (i > 0 && text[i - 1] != '\n')
+            continue;
+        for (k = 0; key[k] != '\0' && upch(text[i + k]) == key[k]; k++)
+            ;
+        if (key[k] != '\0')
+            continue;
+        j = i + k;
+        while (text[j] == ' ')
+            j++;
+        d = 0;
+        while (text[j] != '\0' && text[j] != ':' && text[j] != '\n' && text[j] != ' ' && d < 10) {
+            name[d] = upch(text[j]);
+            d++;
+            j++;
+        }
+        name[d] = '\0';
+        if (text[j] != ':')
+            continue;
+        d = dos_dev_by_name(name);
+        if (d == DOS_DEV_MEM2 || d == DOS_DEV_MEM3 || d == DOS_DEV_MEM4)
+            return os->part_span(d) > 0 ? d : DOS_DEV_MEM;
+    }
+    return DOS_DEV_MEM;
 }
 
 /* ---- repair ------------------------------------------------------------------ */
@@ -559,6 +619,8 @@ static int repair(int unattended)
 {
     int anybyte, anyspace, byte0, had_cfg, had_auto, write_auto, bigthere, have;
 
+    tgt = DOS_DEV_MEM;
+
     os->puts("Repairing V32DOS on the memory card. Your files are not touched.\n\n");
     card_needs(&anybyte, &anyspace, &byte0);
     if (anybyte && !os->device_line("BYTEADDR.SYS")) {
@@ -587,14 +649,30 @@ static int repair(int unattended)
     had_cfg = read_text("MEM:\\CONFIG.SYS", old, 700);
     if (!had_cfg)
         old[0] = '\0';
+    tgt = find_target(old);
+    if (tgt != DOS_DEV_MEM) {
+        if (dfs_state[tgt] != DOS_ST_READY) {
+            os->puts(dfs_devname(tgt));
+            os->puts(" holds the commands (CONFIG.SYS says so) but cannot be read.\n");
+            os->puts("Use the Volume choice to format it, or erase and install again.\n");
+            return 0;
+        }
+        os->puts("The commands are on ");
+        os->puts(dfs_devname(tgt));
+        os->puts("; MEM: boots and loads the drivers.\n");
+    }
     had_auto = os->exists("MEM:\\AUTOEXEC.BAT");
     write_auto = !had_auto;
     if (had_auto && !unattended)
         write_auto = ask_yn("Replace your AUTOEXEC.BAT with the standard one", 0);
-    bigthere = os->exists("MEM:\\DOS\\ZM.COM") || os->exists("MEM:\\DOS\\ASM.COM");
-    have = os->free_units(DOS_DEV_MEM) + reclaimable();
+    scopy(pathbuf, dfs_devname(tgt));
+    sappend(pathbuf, "\\DOS\\ZM.COM");
+    scopy(pathbuf2, dfs_devname(tgt));
+    sappend(pathbuf2, "\\DOS\\ASM.COM");
+    bigthere = os->exists(pathbuf) || os->exists(pathbuf2);
+    have = os->free_units(tgt) + reclaimable();
     /* the commands first: a small file written earlier could take the one hole a big one needs */
-    if (!install_commands(byte0, have, !bigthere && !unattended, bigthere, unattended))
+    if (!install_commands(have, !bigthere && !unattended, bigthere, unattended))
         return 0;
     os->puts(had_cfg ? "Rewriting CONFIG.SYS (other lines kept)\n" : "Writing CONFIG.SYS\n");
     if (!write_config(anybyte, anyspace, had_cfg))
@@ -604,10 +682,12 @@ static int repair(int unattended)
         if (!write_autoexec())
             return 0;
     }
-    os->puts("\nMEM: has ");
-    put_num(os->free_units(DOS_DEV_MEM));
+    os->putc('\n');
+    os->puts(dfs_devname(tgt));
+    os->puts(" has ");
+    put_num(os->free_units(tgt));
     os->putc(' ');
-    os->puts(dfs_unit(DOS_DEV_MEM));
+    os->puts(dfs_unit(tgt));
     os->puts("s free.\n");
     return 1;
 }
@@ -633,7 +713,7 @@ static int install(int dflt)
     int mode[DOS_VOLUMES];
     int space[DOS_VOLUMES];
     int count, i, n, c, anybyte = 0, anyspace = 0, ok;
-    int fixed = 0, shares = 0, cap, core, big, cc, bc;
+    int fixed = 0, shares = 0, cap, core, big, cc, bc, t = 0;
 
     os->puts("SETUP divides the memory card into volumes, formats them, and puts\n");
     os->puts("V32DOS on the first one (MEM:), which is the volume that boots.\n");
@@ -643,6 +723,7 @@ static int install(int dflt)
         space[i] = 0;
     }
     count = 1;
+    tgt = DOS_DEV_MEM;
     if (!dflt) {
         os->puts("Number of volumes (1-4, ESC to cancel)? ");
         os->flush();
@@ -728,6 +809,26 @@ static int install(int dflt)
             }
             os->putc('\n');
         }
+        if (count > 1) {
+            os->puts("\nWhere do the commands go? Normally on MEM:. Choose a later volume and\n");
+            os->puts("MEM: stays a small word-addressed volume that only boots: it holds\n");
+            os->puts("CONFIG.SYS and AUTOEXEC.BAT (16K words is plenty), loads the drivers,\n");
+            os->puts("and V32DOS itself lives on the volume you choose, byte-addressed or\n");
+            os->puts("compressed if you made it so.\n");
+            os->puts("Commands on volume 1-");
+            os->putd(count);
+            os->puts(" (ENTER = 1)? ");
+            os->flush();
+            for (;;) {
+                c = os->getkey();
+                if ((c >= '1' && c < '1' + count) || c == 13 || c == 10)
+                    break;
+            }
+            t = (c >= '1' && c < '1' + count) ? c - '1' : 0;
+            tgt = vol_dev(t);
+            os->puts(dfs_devname(tgt));
+            os->putc('\n');
+        }
     }
     n = 0;
     for (i = 0; i < count; i++) {
@@ -741,13 +842,17 @@ static int install(int dflt)
         os->puts("\nThose sizes do not fit on the card. Run SETUP again.\n");
         return 0;
     }
-    cap = estimate(size[0], fixed, shares, mode[0]);
-    core = set_size(0, 0, mode[0], 1, &cc);
-    big = set_size(0, 1, mode[0], 0, &bc);
-    os->puts("\nMEM: will hold about ");
+    cap = estimate(size[t], fixed, shares, mode[t]);
+    if (space[t])
+        cap *= 2;                       /* at least */
+    core = set_size(0, 0, mode[t], t == 0, &cc);
+    big = set_size(0, 1, mode[t], 0, &bc);
+    os->puts("\n");
+    os->puts(dfs_devname(tgt));
+    os->puts(" will hold about ");
     put_num(cap);
     os->putc(' ');
-    os->puts(mode[0] ? "bytes" : "words");
+    os->puts(mode[t] ? "bytes" : "words");
     os->puts(".\nThe commands need ");
     put_num(core);
     if (bc > 0) {
@@ -803,7 +908,7 @@ static int install(int dflt)
     old[0] = '\0';
     if (!write_config(anybyte, anyspace, 0) || !write_autoexec())
         return 0;
-    return install_commands(mode[0], os->free_units(DOS_DEV_MEM), !dflt, 1, dflt);
+    return install_commands(os->free_units(tgt), !dflt, 1, dflt);
 }
 
 /* ---- reformat one data volume --------------------------------------------------- */
