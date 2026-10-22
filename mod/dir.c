@@ -95,6 +95,24 @@ static int switches(char *from, char *to)
     return 1;
 }
 
+static int dir_order[DFS_ENTRIES];      /* the entries to list, sorted */
+
+/* does entry a come before entry b: directories first, then by name */
+static int dir_before(int device, int a, int b)
+{
+    char na[DOS_MAX_PATH];
+    char nb[DOS_MAX_PATH];
+    int da = dfs_dir[device][a].size < 0, db = dfs_dir[device][b].size < 0, i = 0;
+
+    if (da != db)
+        return da;
+    os->path_last(dfs_dir[device][a].path, na);
+    os->path_last(dfs_dir[device][b].path, nb);
+    while (na[i] != '\0' && na[i] == nb[i])
+        i++;
+    return na[i] < nb[i];
+}
+
 void main(void)
 {
     char *tail;
@@ -231,6 +249,7 @@ void main(void)
             show_dir("..");
             dirs = 2;
         }
+        /* the matches, directories first and each group in name order */
         for (i = 0; i < DFS_ENTRIES; i++) {
             if (dfs_dir[device][i].path[0] == '\0')
                 continue;
@@ -238,7 +257,14 @@ void main(void)
                 continue;
             if (usepat && !os->wild_match(comp, name))
                 continue;
+            for (n = listed; n > 0 && dir_before(device, i, dir_order[n - 1]); n--)
+                dir_order[n] = dir_order[n - 1];
+            dir_order[n] = i;
             listed++;
+        }
+        for (n = 0; n < listed; n++) {
+            i = dir_order[n];
+            os->path_list_child(dfs_dir[device][i].path, listpath, name);
             if (dfs_dir[device][i].size < 0) {
                 show_dir(name);
                 dirs++;

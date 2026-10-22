@@ -881,7 +881,7 @@ static char *cart_helptxt =
     "COPY    Copy files:  COPY C:\\README.TXT MEM:   COPY *.BAS R:\n"
     "MOVE    Move or rename files:  MOVE GORILLA.BAS ..\n"
     "DEL     Delete files (wildcards allowed)\n"
-    "REN     Rename a file:  REN old new\n"
+    "REN     Rename files:  REN old new   REN *.BAS *.BAK\n"
     "FREE    Show free space on the current device\n"
     "FORMAT  Prepare a device:  FORMAT MEM:\n"
     "FDISK   Show the devices, prepare MEM: or RAM:, partition the card (P)\n"

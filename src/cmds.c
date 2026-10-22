@@ -198,6 +198,24 @@ static int dir_switches(char *tail)
     return 1;
 }
 
+static int dir_order[DFS_ENTRIES];      /* the entries to list, sorted */
+
+/* does entry a come before entry b: directories first, then by name */
+static int dir_before(int device, int a, int b)
+{
+    char na[DOS_MAX_PATH];
+    char nb[DOS_MAX_PATH];
+    int da = dfs_dir[device][a].size < 0, db = dfs_dir[device][b].size < 0, i = 0;
+
+    if (da != db)
+        return da;
+    path_last(dfs_dir[device][a].path, na);
+    path_last(dfs_dir[device][b].path, nb);
+    while (na[i] != '\0' && na[i] == nb[i])
+        i++;
+    return na[i] < nb[i];
+}
+
 static void cmd_dir(char *tail_in)
 {
     char *tail;
@@ -341,6 +359,7 @@ static void cmd_dir(char *tail_in)
             }
             dirs = 2;
         }
+        /* the matches, directories first and each group in name order */
         for (i = 0; i < DFS_ENTRIES; i++) {
             if (dfs_dir[device][i].path[0] == '\0')
                 continue;
@@ -348,7 +367,14 @@ static void cmd_dir(char *tail_in)
                 continue;
             if (usepat && !wild_match(comp, name))
                 continue;
+            for (n = listed; n > 0 && dir_before(device, i, dir_order[n - 1]); n--)
+                dir_order[n] = dir_order[n - 1];
+            dir_order[n] = i;
             listed++;
+        }
+        for (n = 0; n < listed; n++) {
+            i = dir_order[n];
+            path_list_child(dfs_dir[device][i].path, listpath, name);
             if (dfs_dir[device][i].size < 0) {
                 if (dir_wide) {
                     scopy(wbuf, "[");
@@ -637,18 +663,124 @@ static void cmd_del(char *name)
     printf("%d file(s) deleted\n", n);
 }
 
+/* One part (name or extension) of a new name: pattern `pat` over the old part `src`; `*` takes the
+ * rest of the old part, `?` the character at its place, anything else stands for itself. */
+static void ren_part(char *out, int *n, char *pat, int plen, char *src, int slen_)
+{
+    int k = 0, i;
+
+    for (i = 0; i < plen && *n < DOS_MAX_PATH - 2; i++) {
+        if (pat[i] == '*') {
+            while (k < slen_ && *n < DOS_MAX_PATH - 2) {
+                out[*n] = src[k];
+                (*n)++;
+                k++;
+            }
+            return;
+        }
+        if (pat[i] == '?') {
+            if (k < slen_) {
+                out[*n] = src[k];
+                (*n)++;
+            }
+        } else {
+            out[*n] = upch(pat[i]);
+            (*n)++;
+        }
+        k++;
+    }
+}
+
+/* the new name from the pattern and the old name (REN *.BAS *.BAK, REN OLD?.TXT NEW?.TXT) */
+static void ren_merge(char *out, char *pat, char *old)
+{
+    int n = 0, od = -1, pd = -1, i, ol = slen(old), pl = slen(pat), el;
+    char *es;
+
+    for (i = 0; i < ol; i++)
+        if (old[i] == '.')
+            od = i;
+    for (i = 0; i < pl; i++)
+        if (pat[i] == '.')
+            pd = i;
+    ren_part(out, &n, pat, pd < 0 ? pl : pd, old, od < 0 ? ol : od);
+    if (pd < 0) {                       /* no extension given: keep the old one */
+        if (od >= 0) {
+            out[n] = '.';
+            n++;
+            ren_part(out, &n, "*", 1, old + od + 1, ol - od - 1);
+        }
+    } else if (pl - pd - 1 > 0) {
+        out[n] = '.';
+        n++;
+        es = old + ol;                  /* the old extension (none: an empty one) */
+        el = 0;
+        if (od >= 0) {
+            es = old + od + 1;
+            el = ol - od - 1;
+        }
+        ren_part(out, &n, pat + pd + 1, pl - pd - 1, es, el);
+    }
+    out[n] = '\0';
+}
+
 static void cmd_ren(char *tail)
 {
     char oldname[DOS_LINE_MAX];
     char newname[DOS_LINE_MAX];
+    char dirarg[DOS_LINE_MAX];
+    char comp[DOS_LINE_MAX];
+    char dirpath[DOS_MAX_PATH];
+    char name[DOS_MAX_PATH];
+    char to[DOS_MAX_PATH];
+    char from[DOS_MAX_PATH + 16];
+    int i, wild, device, n;
 
     split_args(tail, oldname, newname);
     if (oldname[0] == '\0' || newname[0] == '\0') {
-        printf("Usage: REN oldname newname\n");
+        printf("Usage: REN oldname newname   (REN *.BAS *.BAK)\n");
         return;
     }
-    if (dos_rename(oldname, newname) < 0)
+    wild = 0;
+    for (i = 0; oldname[i] != '\0'; i++)
+        if (oldname[i] == '*' || oldname[i] == '?')
+            wild = 1;
+    if (!wild) {
+        if (dos_rename(oldname, newname) < 0)
+            dos_print_error();
+        return;
+    }
+    for (i = 0; newname[i] != '\0'; i++)
+        if (newname[i] == '\\' || newname[i] == '/' || newname[i] == ':') {
+            printf("With * or ? the new name is a pattern in the same directory (REN *.BAS *.BAK)\n");
+            return;
+        }
+    dos_split_wild(oldname, dirarg, comp);
+    if (!dos_parse_path(dirpath, &device, dirarg)) {
         dos_print_error();
+        return;
+    }
+    if (!dos_drive_usable(device))
+        return;
+    n = 0;
+    for (i = 0; i < DFS_ENTRIES; i++) {
+        if (dfs_dir[device][i].path[0] == '\0' || dfs_dir[device][i].size < 0)
+            continue;
+        if (!path_list_child(dfs_dir[device][i].path, dirpath, name))
+            continue;
+        if (!wild_match(comp, name))
+            continue;
+        ren_merge(to, newname, name);
+        scopy(from, dfs_devname(device));
+        sappend(from, dfs_dir[device][i].path);
+        printf("%s -> %s\n", name, to);
+        if (dos_rename(from, to) < 0) {
+            dos_print_error();
+            break;
+        }
+        n++;
+    }
+    printf("%d file(s) renamed\n", n);
 }
 
 static void cmd_free(void)
@@ -1169,7 +1301,7 @@ static void cmd_ver(void)
     printf("\nV32DOS Version %s\n", DOS_VERSION);
     printf("Vircon32 Disk Operating System\n");
     printf("Keyboard through v32io (v32kbd)\n");
-    printf("Devices: MEM: memory card, R: RAM disk, C: cartridge,\n");
+    printf("Devices: MEM: (MEM2:-MEM4:) memory card, R: RAM disk, C: cartridge,\n");
     if (dfs_state[DOS_DEV_BIOS] == DOS_ST_ABSENT)
         printf("B: BIOS ROM disk (needs V32BIOS: not present)\n");
     else
@@ -1221,7 +1353,7 @@ static void cmd_help(void)
     printf("  COPY    Copy files:  COPY C:\\README.TXT MEM:   COPY *.BAS R:\n");
     printf("  MOVE    Move or rename files:  MOVE GORILLA.BAS ..\n");
     printf("  DEL     Delete files (wildcards allowed)\n");
-    printf("  REN     Rename a file:  REN old new\n");
+    printf("  REN     Rename files:  REN old new   REN *.BAS *.BAK\n");
     printf("  FREE    Show free space on the current device\n");
     printf("  MEM     Show how RAM is used (heap, RAM disks)\n");
     printf("  SETUP   Install V32DOS on the memory card\n");

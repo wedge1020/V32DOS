@@ -121,11 +121,13 @@ fault: `DIR \README.TXT`). It builds the full path properly now.
 
 ## COPY, MOVE and wildcards
 
-`DIR`, `DEL`, `COPY` and `MOVE` take the wildcards `*` (any run of characters, also none) and `?` (one
+`DIR`, `DEL`, `COPY`, `MOVE` and `REN` take the wildcards `*` (any run of characters, also none) and `?` (one
 character), in the last part of the name: `DIR *.BAS`, `DEL MEM:\TMP\*.BAK`, `COPY *.BAS R:`,
 `COPY *.* MEM3:\BACKUP`, `MOVE A?.TXT ..`. With a pattern, the destination must be a directory or a
 device (`R:` is the RAM disk); each file keeps its name and is listed as it is copied. A copy that fails
-(a full disk) is removed again and stops the run. `REN` takes no wildcards.
+(a full disk) is removed again and stops the run. `REN *.BAS *.BAK` renames every match: the new name is a pattern
+over each old one (`*` keeps the rest of the name or extension, `?` the character at its place: `REN *.TXT N?.DAT`
+turns ZETA.TXT into NE.DAT), in the same directory. `DIR` lists directories first, then files, each in name order.
 
 `MOVE source destination` renames within a device (so it is instant, also for a directory) and, to
 another device, copies the file and deletes the original once the copy is complete. The destination can
