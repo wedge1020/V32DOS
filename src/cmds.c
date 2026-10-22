@@ -453,62 +453,19 @@ static void cmd_type(char *name)
         v32term_putc('\n');
 }
 
-static void cmd_copy(char *tail)
+/* copy one file; the bytes copied, or -1 (the error is set; a partial copy is removed) */
+static int copy_file(char *src, char *dst)
 {
-    char src[DOS_LINE_MAX];
-    char dst[DOS_LINE_MAX + 80];
-    char name[DOS_MAX_PATH];
-    char p1[DOS_MAX_PATH];
-    char p2[DOS_MAX_PATH];
-    int d1, d2, h1, h2, c, n, fail, i;
+    int h1, h2, c, n = 0, fail = 0;
 
-    split_args(tail, src, dst);
-    if (src[0] == '\0' || dst[0] == '\0') {
-        printf("Usage: COPY source destination\n");
-        return;
-    }
-    if (!dos_parse_path(p1, &d1, src)) {
-        dos_print_error();
-        return;
-    }
-    if (!dos_parse_path(p2, &d2, dst)) {
-        dos_print_error();
-        return;
-    }
-    /* a directory (or a device's root) as the destination: into it, under
-     * the source's own name */
-    i = p2[0] == '\0' ? 0 : dfs_find(d2, p2);
-    if (p2[0] == '\0' || (i >= 0 && dfs_dir[d2][i].size < 0)) {
-        path_last(p1, name);
-        scopy(dst, dfs_devname(d2));
-        sappend(dst, "\\");
-        if (p2[0] != '\0') {
-            sappend(dst, p2);
-            sappend(dst, "\\");
-        }
-        sappend(dst, name);
-        if (!dos_parse_path(p2, &d2, dst)) {
-            dos_print_error();
-            return;
-        }
-    }
-    if (d1 == d2 && streq(p1, p2)) {
-        printf("File cannot be copied onto itself\n");
-        return;
-    }
     h1 = dos_fopen(src, 0);
-    if (h1 < 0) {
-        dos_print_error();
-        return;
-    }
+    if (h1 < 0)
+        return -1;
     h2 = dos_fopen(dst, 1);
     if (h2 < 0) {
         dos_fclose(h1);
-        dos_print_error();
-        return;
+        return -1;
     }
-    n = 0;
-    fail = 0;
     for (;;) {
         c = dos_fgetc(h1);
         if (c < 0)
@@ -523,10 +480,111 @@ static void cmd_copy(char *tail)
     if (dos_fclose(h2) < 0)
         fail = 1;
     if (fail) {
+        dos_delete(dst);
+        return -1;
+    }
+    return n;
+}
+
+/* "DEV:\dir\name": `name` in directory `dir` (a parsed path, may be empty) of `device` */
+static void copy_join(char *out, int device, char *dir, char *name)
+{
+    scopy(out, dfs_devname(device));
+    sappend(out, "\\");
+    if (dir[0] != '\0') {
+        sappend(out, dir);
+        sappend(out, "\\");
+    }
+    sappend(out, name);
+}
+
+static void cmd_copy(char *tail)
+{
+    char src[DOS_LINE_MAX];
+    char dst[DOS_LINE_MAX + 80];
+    char name[DOS_MAX_PATH];
+    char p1[DOS_MAX_PATH];
+    char p2[DOS_MAX_PATH];
+    char dirarg[DOS_LINE_MAX];
+    char comp[DOS_LINE_MAX];
+    char from[DOS_LINE_MAX + 80];
+    int d1, d2, n, i, j, wild, files;
+
+    split_args(tail, src, dst);
+    if (src[0] == '\0' || dst[0] == '\0') {
+        printf("Usage: COPY source destination   (source may have * and ?)\n");
+        return;
+    }
+    wild = 0;
+    for (i = 0; src[i] != '\0'; i++)
+        if (src[i] == '*' || src[i] == '?')
+            wild = 1;
+    if (!dos_parse_path(p2, &d2, dst)) {
         dos_print_error();
         return;
     }
-    printf("    %d byte(s) copied\n", n);
+    /* is the destination a directory (or a device's root)? */
+    i = p2[0] == '\0' ? 0 : dfs_find(d2, p2);
+    j = p2[0] == '\0' || (i >= 0 && dfs_dir[d2][i].size < 0);
+
+    if (!wild) {
+        if (!dos_parse_path(p1, &d1, src)) {
+            dos_print_error();
+            return;
+        }
+        if (j) {                            /* into it, under the source's own name */
+            path_last(p1, name);
+            copy_join(dst, d2, p2, name);
+            if (!dos_parse_path(p2, &d2, dst)) {
+                dos_print_error();
+                return;
+            }
+        }
+        if (d1 == d2 && streq(p1, p2)) {
+            printf("File cannot be copied onto itself\n");
+            return;
+        }
+        n = copy_file(src, dst);
+        if (n < 0) {
+            dos_print_error();
+            return;
+        }
+        printf("    %d byte(s) copied\n", n);
+        return;
+    }
+
+    /* a pattern: every matching file of the directory, into the destination directory */
+    if (!j) {
+        printf("With * or ? the destination must be a directory or a device: COPY *.BAS R:\n");
+        return;
+    }
+    dos_split_wild(src, dirarg, comp);
+    if (!dos_parse_path(p1, &d1, dirarg)) {
+        dos_print_error();
+        return;
+    }
+    if (!dos_drive_usable(d1))
+        return;
+    files = 0;
+    for (i = 0; i < DFS_ENTRIES; i++) {
+        if (dfs_dir[d1][i].path[0] == '\0' || dfs_dir[d1][i].size < 0)
+            continue;
+        if (!path_list_child(dfs_dir[d1][i].path, p1, name))
+            continue;
+        if (!wild_match(comp, name))
+            continue;
+        if (d1 == d2 && streq(p1, p2))
+            continue;                       /* a file onto itself */
+        copy_join(from, d1, p1, name);
+        copy_join(dst, d2, p2, name);
+        printf("%s\n", name);
+        if (copy_file(from, dst) < 0) {
+            dos_print_error();
+            break;
+        }
+        files++;
+    }
+    printf("%d file(s) copied\n", files);
 }
 
 static void cmd_del(char *name)
@@ -921,6 +979,72 @@ static void fdisk_partition(void)
     }
 }
 
+/* T: the partition table of the memory card, entry by entry, and where each volume lives */
+static void fdisk_table(void)
+{
+    int bs[BOOT_HEADER];
+    int bootsz, p, k, v, d, n;
+    int *e;
+    char num[24];
+    char num2[24];
+    char kind[24];
+
+    if (!card_is_connected()) {
+        printf("No memory card in MEM:\n");
+        return;
+    }
+    n = card_read_boot(bs, &bootsz);
+    comma_num(CARD_USABLE, num);
+    if (n == 0) {
+        printf("The card is not partitioned: one volume, MEM:, words 0..%d (%s words).\n",
+               CARD_USABLE - 1, num);
+        printf("P partitions it (a settings block, a boot area and up to four volumes).\n");
+        return;
+    }
+    if (n < 0) {
+        printf("The card says it is partitioned, but its boot sector is damaged.\n");
+        printf("P partitions it again.\n");
+        return;
+    }
+    printf("Partitioned card (layout v4): %s words usable + a %d-word v32dev mailbox\n",
+           num, CARD_V32DEV);
+    printf("  words %d..%d  header, BIOS settings (%d words)\n", 0, BOOT_START - 1, SET_WORDS);
+    printf("  words %d..%d  boot sector (%d words used)\n", BOOT_START, BOOT_START + bootsz - 1,
+           bootsz);
+    printf("\n  #  type      volume  addressing  first word    words  of the card\n");
+    k = 0;
+    for (p = 0; p < BOOT_PARTS; p++) {
+        e = bs + BOOT_PART_AT + p * BOOT_PART_WORDS;
+        if (e[0] == PART_NONE)
+            continue;
+        comma_num(e[1], num);
+        comma_num(e[2], num2);
+        if (e[0] == PART_DFS) {
+            scopy(kind, "V32DOS");
+            if (k < DOS_VOLUMES) {
+                d = k == 0 ? DOS_DEV_MEM : DOS_DEV_MEM2 + k - 1;
+                k++;
+                v = 0;
+                card_read_data((char *)&v, e[1] + 21, 1);
+                printf(" %2d  %-8s  %-6s  %-10s  %10s %8s  %d%%\n", p + 1, kind, dfs_devname(d),
+                       v == DFS_VERSION_BYTE ? "byte" : v == DFS_VERSION_SPACE ? "compressed" :
+                       v == DFS_VERSION ? "word" : dfs_state[d] == DOS_ST_BLANK ? "blank" : "?",
+                       num, num2, (int)(e[2] / (CARD_USABLE / 100)));
+            } else {
+                printf(" %2d  %-8s  %-6s  %-10s  %10s %8s  (not mounted: V32DOS has 4 volumes)\n",
+                       p + 1, kind, "-", "-", num, num2);
+            }
+        } else if (e[0] == PART_V32DEV) {
+            printf(" %2d  %-8s  %-6s  %-10s  %10s %8s  (v32dev's, left alone)\n", p + 1, "v32dev",
+                   "-", "-", num, num2);
+        } else {
+            printf(" %2d  type %-3d  %-6s  %-10s  %10s %8s\n", p + 1, e[0], "-", "-", num, num2);
+        }
+    }
+    if (k == 0)
+        printf("  (no V32DOS volumes: P partitions the card)\n");
+}
+
 static void cmd_fdisk(void)
 {
     int c, device;
@@ -930,7 +1054,7 @@ static void cmd_fdisk(void)
         dfs_mount(DOS_DEV_MEM);   /* pick up a card inserted meanwhile */
         printf("\n");
         fdisk_show_all();
-        printf("\nM,2-4,R = prepare MEM:/MEM2:..MEM4:/RAM:   P = partition the card\n");
+        printf("\nM,2-4,R = prepare MEM:/MEM2:..MEM4:/RAM:   P = partition   T = table\n");
         printf("Which (ENTER to leave FDISK)? ");
         v32term_flush();
         c = v32dos_getkey();
@@ -941,6 +1065,11 @@ static void cmd_fdisk(void)
         if (c == 'p' || c == 'P') {
             printf("P\n");
             fdisk_partition();
+            continue;
+        }
+        if (c == 't' || c == 'T') {
+            printf("T\n\n");
+            fdisk_table();
             continue;
         }
         if (c == 'm' || c == 'M')
@@ -1075,7 +1204,8 @@ static void cmd_help(void)
     printf("  TYPE    Show a text file:  TYPE README.TXT\n");
     printf("  EDIT    Edit a text file:  EDIT MEM:\\NOTES.TXT\n");
     printf("  BASIC   Run a BASIC program:  BASIC SNAKE.BAS\n");
-    printf("  COPY    Copy a file:  COPY C:\\README.TXT MEM:\n");
+    printf("  COPY    Copy files:  COPY C:\\README.TXT MEM:   COPY *.BAS R:\n");
+    printf("  MOVE    Move or rename files:  MOVE GORILLA.BAS ..\n");
     printf("  DEL     Delete files (wildcards allowed)\n");
     printf("  REN     Rename a file:  REN old new\n");
     printf("  FREE    Show free space on the current device\n");

@@ -24,7 +24,8 @@
 # *                no V32DOS kernel (V32DOS project not needed; via Make.sh / Make.bat)
 # *    dos         build V32DOS (mods + cartridge) in $(DOS)
 # *    romvol      regenerate inc/romvol.inc from romvol/ and the V32DOS build
-# *    clean       remove bin/ obj/ put/ and the project .zip
+# *    clean       remove bin/ obj/ put/, the project .zip and the generated ROM volume
+# *                (romvol/DOS, the three module files at its root, inc/romvol.inc: `make` makes them again)
 # *    archive     a zip of the project; its paths are relative, so it
 # *                extracts straight into the project base
 # *    put         a put/ bundle for reloading the context library:
@@ -118,6 +119,7 @@ assets/BiosSound.wav inc/sounds.hpp: tools/mksound.py assets/BiosSound.stock.wav
 # Make.sh / Make.bat stay (the transpiler owns them)
 clean:
 	rm -rf bin obj put *.zip ../$(ARCHIVE)
+	rm -rf romvol/DOS romvol/SETUP.COM romvol/BYTEADDR.SYS romvol/SPACESAVE.SYS inc/romvol.inc
 
 # a source archive: obj/, bin/, put/ and other zips stay out, and the
 # entries are relative, so it unpacks directly into the project base

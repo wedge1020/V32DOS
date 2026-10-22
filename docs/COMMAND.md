@@ -7,7 +7,7 @@ command except three is a **file** you can list, copy and replace. `DIR C:\DOS`:
 HELP.COM   CLS.COM    DIR.COM    MD.COM     MKDIR.COM  RD.COM     RMDIR.COM
 TYPE.COM   COPY.COM   DEL.COM    ERASE.COM  REN.COM    EDIT.COM   FREE.COM
 FORMAT.COM FDISK.COM  BYTEADDR.COM  DATE.COM  TIME.COM  ECHO.COM  KBD.COM
-VER.COM    BASIC.COM
+VER.COM    BASIC.COM  MOVE.COM
 ```
 
 Only `CD`, `PATH`, `SET`, `EXIT` and a bare device name (`M:`) are **internal**: they
@@ -36,7 +36,7 @@ without the `V32COM` word prints `... is not a V32DOS program`.
 A `.COM` file that does not begin with a line at all but with the **module
 magic** (the bytes `V32M`) is a *program*: real code, read into RAM by the
 loader, run, and freed ([MODULES.md](MODULES.md)). `C:\DOS\HELLO.COM`, `KEYS.COM`, `ZM.COM` (a Z-machine interpreter) and `ASM.COM` (the assembler, which writes more of them) are examples.
-`ECHO VER CLS DATE TIME TYPE MD RD REN FREE DIR COPY DEL` are program files of this kind; the
+`ECHO VER CLS DATE TIME TYPE MD RD REN FREE DIR COPY DEL MOVE` are program files of this kind; the
 others are still stubs of the `BUILTIN` kind (the code is in the cartridge, the
 file says which of it to run), so a built-in can be turned into a program file
 one at a time without changing how the shell finds things.
@@ -119,6 +119,19 @@ the other volumes. All in [BOOT.md](BOOT.md).
 name under the root without its leading backslash (the original had the same
 fault: `DIR \README.TXT`). It builds the full path properly now.
 
+## COPY, MOVE and wildcards
+
+`DIR`, `DEL`, `COPY` and `MOVE` take the wildcards `*` (any run of characters, also none) and `?` (one
+character), in the last part of the name: `DIR *.BAS`, `DEL MEM:\TMP\*.BAK`, `COPY *.BAS R:`,
+`COPY *.* MEM3:\BACKUP`, `MOVE A?.TXT ..`. With a pattern, the destination must be a directory or a
+device (`R:` is the RAM disk); each file keeps its name and is listed as it is copied. A copy that fails
+(a full disk) is removed again and stops the run. `REN` takes no wildcards.
+
+`MOVE source destination` renames within a device (so it is instant, also for a directory) and, to
+another device, copies the file and deletes the original once the copy is complete. The destination can
+be a directory (`MOVE GORILLA.BAS ..` moves it to the parent, `MOVE X.BAS MEM2:\GAMES`) or a new name.
+A directory cannot be moved to another device.
+
 ## DIR /W, MEM and SETUP
 
 **DIR /W** lists names only, five to a line in 16-character cells; directories
@@ -143,10 +156,11 @@ prepared card offers the installer.
 
 | switch | does |
 |--------|------|
-| `SETUP` | the installer. A card that already has V32DOS first offers **R**epair or **E**rase |
+| `SETUP` | the installer. A card that already has V32DOS first offers **R**epair, **V**olume or **E**rase |
 | `SETUP /P` | ask "Run SETUP now?" first |
 | `SETUP /D` | the defaults, no questions: one volume the size of the card, word addressing, the commands copied (ZM and ASM when they fit). On a card that already has V32DOS it repairs instead; `/D /F` erases it anyway |
 | `SETUP /R` | repair, no questions |
+| `SETUP /V` | reformat one data volume (`MEM2:` .. `MEM4:`) with the addressing and compression you pick; `MEM:` and the other volumes are left alone, and `CONFIG.SYS` is rewritten for the drivers the card then needs. A new volume or a different division needs Erase |
 
 **Repair** never erases the card. It looks at each volume's header to see which drivers the card needs
 (byte-addressed: BYTEADDR.SYS; compressed: SPACESAVE.SYS and BYTEADDR.SYS), loads them if the card is still

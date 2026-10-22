@@ -253,8 +253,8 @@ word 3).
 
 ## Commands as programs
 
-Fourteen commands of `C:\DOS` are now program files, not stubs: `ECHO VER CLS DATE TIME
-TYPE MD RD REN FREE DIR COPY DEL SYS` (`mod/echo.c` ... `mod/sys.c`), beside `HELLO.COM`, `KEYS.COM` and `ZM.COM`
+Fifteen commands of `C:\DOS` are now program files, not stubs: `ECHO VER CLS DATE TIME
+TYPE MD RD REN FREE DIR COPY DEL MOVE SYS` (`mod/echo.c` ... `mod/sys.c`), beside `HELLO.COM`, `KEYS.COM` and `ZM.COM`
 (and `BOOTDEMO.SYS`, a boot image). Each
 was ported by replacing `printf`/`dos_*` calls with the API table; the built-in
 code stays in the cartridge as well, as the fallback when there is no

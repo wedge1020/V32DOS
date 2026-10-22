@@ -34,6 +34,7 @@
 static int src;                        /* the install source: B: (the BIOS ROM disk) or C: */
 static int old_paper = -1;             /* the paper before SETUP; -1: not changed */
 static int unatt = 0;                  /* /D or /R: no questions, no waiting at the end */
+static int vmode = 0;                  /* a volume was reformatted (not an installation) */
 static int done = 0;                   /* something was installed or repaired */
 static char cfg[700];                  /* CONFIG.SYS being written */
 static char old[700];                  /* the CONFIG.SYS being replaced */
@@ -805,12 +806,127 @@ static int install(int dflt)
     return install_commands(mode[0], os->free_units(DOS_DEV_MEM), !dflt, 1, dflt);
 }
 
+/* ---- reformat one data volume --------------------------------------------------- */
+
+/* Gives MEM2: .. MEM4: (a volume that exists) a new format -- word or byte addressing, with or
+ * without SpaceSave -- and leaves MEM: and the other volumes alone. CONFIG.SYS is rewritten for the
+ * drivers the card then needs. A new volume, or a different division, needs the card laid out
+ * again: that is the Erase choice. */
+static int volumes(int unattended)
+{
+    int i, n = 0, c, dev, vol, mode = 0, space = 0, anybyte, anyspace, byte0, had_cfg;
+
+    os->puts("Reformat a volume. MEM: and the other volumes are not touched.\n\n");
+    for (i = 1; i < DOS_VOLUMES; i++) {
+        dev = vol_dev(i);
+        if (os->part_span(dev) <= 0)
+            continue;
+        n++;
+        os->puts("  ");
+        os->puts(dfs_devname(dev));
+        os->puts("  ");
+        put_num(os->part_span(dev));
+        os->puts(" words\n");
+    }
+    if (n == 0) {
+        os->puts("This card has only MEM:. To add volumes, use Erase and install again.\n");
+        return 0;
+    }
+    if (unattended)
+        return 0;
+    os->puts("\nWhich volume (2-4, ESC to cancel)? ");
+    os->flush();
+    for (;;) {
+        c = os->getkey();
+        if (c == 27)
+            break;
+        if (c >= '2' && c <= '4' && os->part_span(vol_dev(c - '1')) > 0)
+            break;
+    }
+    if (c == 27) {
+        os->puts("\nCancelled.\n");
+        return 0;
+    }
+    os->putc(c);
+    os->putc('\n');
+    vol = c - '1';
+    dev = vol_dev(vol);
+
+    os->puts("  Addressing: W = word, B = byte (ENTER = word)? ");
+    os->flush();
+    for (;;) {
+        c = os->getkey();
+        if (c == 'w' || c == 'W' || c == 'b' || c == 'B' || c == 13 || c == 10)
+            break;
+    }
+    mode = (c == 'b' || c == 'B') ? 1 : 0;
+    os->puts(mode ? "Byte\n" : "Word\n");
+    os->puts("  Compression: 2-6 = n:1, ENTER = none? ");
+    os->flush();
+    for (;;) {
+        c = os->getkey();
+        if ((c >= '2' && c <= '6') || c == 13 || c == 10 || c == 'n' || c == 'N')
+            break;
+    }
+    if (c >= '2' && c <= '6') {
+        space = c - '0';
+        os->putd(space);
+        os->puts(":1\n");
+    } else {
+        os->puts("None\n");
+    }
+    os->puts("\nEVERYTHING on ");
+    os->puts(dfs_devname(dev));
+    os->puts(" will be erased!\n");
+    if (!ask_yn("Format", 0)) {
+        os->puts("Cancelled.\n");
+        return 0;
+    }
+    if ((mode || space) && !os->device_line("BYTEADDR.SYS")) {
+        os->puts("BYTEADDR.SYS could not be loaded. Cancelled.\n");
+        return 0;
+    }
+    if (space && !os->device_line("SPACESAVE.SYS")) {
+        os->puts("SPACESAVE.SYS could not be loaded. Cancelled.\n");
+        return 0;
+    }
+    /* a volume that is compressed now needs SpaceSave to be replaced too */
+    card_needs(&anybyte, &anyspace, &byte0);
+    if (anybyte && !os->device_line("BYTEADDR.SYS")) {
+        os->puts("BYTEADDR.SYS could not be loaded. Cancelled.\n");
+        return 0;
+    }
+    if (anyspace && !os->device_line("SPACESAVE.SYS")) {
+        os->puts("SPACESAVE.SYS could not be loaded. Cancelled.\n");
+        return 0;
+    }
+    os->puts("Formatting ");
+    os->puts(dfs_devname(dev));
+    os->puts("...\n");
+    os->flush();
+    if (!os->format(dev, mode, space)) {
+        os->puts("Could not format ");
+        os->puts(dfs_devname(dev));
+        os->puts(": ");
+        os->print_error();
+        return 0;
+    }
+    card_needs(&anybyte, &anyspace, &byte0);
+    had_cfg = read_text("MEM:\\CONFIG.SYS", old, 700);
+    if (!had_cfg)
+        old[0] = '\0';
+    os->puts("Rewriting CONFIG.SYS for the drivers the volumes need\n");
+    if (!write_config(anybyte, anyspace, had_cfg))
+        return 0;
+    return 1;
+}
+
 /* ---- main ---------------------------------------------------------------------- */
 
 static void run(void)
 {
     char *t = os->args;
-    int i, c, dflt = 0, rep = 0, force = 0, prompt = 0, have_old;
+    int i, c, dflt = 0, rep = 0, vols = 0, force = 0, prompt = 0, have_old;
 
     for (i = 0; t[i] != '\0'; i++)
         if (t[i] == '/') {
@@ -821,15 +937,18 @@ static void run(void)
                 dflt = 1;
             else if (c == 'R')
                 rep = 1;
+            else if (c == 'V')
+                vols = 1;
             else if (c == 'F')
                 force = 1;
             else {
                 unatt = 1;
-                os->puts("SETUP [/P] [/D [/F]] [/R]\n\n");
+                os->puts("SETUP [/P] [/D [/F]] [/R] [/V]\n\n");
                 os->puts("  /P  ask first whether to run SETUP\n");
                 os->puts("  /D  the defaults, no questions (a card with V32DOS is repaired)\n");
                 os->puts("  /F  with /D: erase a card that has V32DOS on it\n");
                 os->puts("  /R  repair: keep the files, rewrite CONFIG.SYS, copy the commands\n");
+                os->puts("  /V  reformat one data volume (MEM2: .. MEM4:), leaving the rest\n");
                 return;
             }
         }
@@ -864,6 +983,19 @@ static void run(void)
         done = repair(1);
         return;
     }
+    if (vols) {
+        if (!have_old) {
+            os->puts("There is no V32DOS volume on the memory card.\n");
+            return;
+        }
+        if (dfs_state[DOS_DEV_MEM] != DOS_ST_READY) {
+            os->puts("MEM: cannot be read; run SETUP /R first.\n");
+            return;
+        }
+        vmode = 1;
+        done = volumes(0);
+        return;
+    }
     if (have_old && dflt && !force) {
         done = repair(1);
         return;
@@ -872,12 +1004,13 @@ static void run(void)
         os->puts("V32DOS is already installed on this memory card.\n\n");
         os->puts("  R  Repair: rewrite CONFIG.SYS, copy the commands and drivers again.\n");
         os->puts("     Your files are kept.\n");
+        os->puts("  V  Volume: reformat MEM2: .. MEM4: only, leaving MEM: and the rest.\n");
         os->puts("  E  Erase the card and install V32DOS from scratch.\n\n");
-        os->puts("Repair or Erase (R/E, ESC to cancel)? ");
+        os->puts("Repair, Volume or Erase (R/V/E, ESC to cancel)? ");
         os->flush();
         for (;;) {
             c = os->getkey();
-            if (c == 'r' || c == 'R' || c == 'e' || c == 'E' || c == 27)
+            if (c == 'r' || c == 'R' || c == 'e' || c == 'E' || c == 'v' || c == 'V' || c == 27)
                 break;
         }
         if (c == 27) {
@@ -890,6 +1023,15 @@ static void run(void)
             done = repair(0);
             return;
         }
+        if (c == 'v' || c == 'V') {
+            if (dfs_state[DOS_DEV_MEM] != DOS_ST_READY) {
+                os->puts("MEM: cannot be read; choose Repair first.\n");
+                return;
+            }
+            vmode = 1;
+            done = volumes(0);
+            return;
+        }
     }
     done = install(dflt);
 }
@@ -900,15 +1042,18 @@ void main(void)
     run();
     if (unatt) {                        /* what it said stays on the screen, on the old paper */
         look_off(0);
-        os->puts(done ? "SETUP is complete. Restart the console to boot from MEM:.\n" :
+        os->puts(done ? (vmode ? "The volume was reformatted. Restart the console to load its drivers.\n" :
+                                 "SETUP is complete. Restart the console to boot from MEM:.\n") :
                         "SETUP ended without changes.\n");
     } else {
-        os->puts(done ? "\nSETUP is complete. V32DOS boots from MEM:.\nPress any key to leave SETUP." :
+        os->puts(done ? (vmode ? "\nThe volume is ready; CONFIG.SYS loads its drivers at the next start.\nPress any key to leave SETUP." :
+                                        "\nSETUP is complete. V32DOS boots from MEM:.\nPress any key to leave SETUP.") :
                         "\nSETUP did not install anything. Press any key.");
         os->flush();
         os->getkey();
         look_off(1);
-        os->puts(done ? "SETUP is complete. Restart the console to boot from MEM:.\n" :
+        os->puts(done ? (vmode ? "The volume was reformatted. Restart the console to load its drivers.\n" :
+                                 "SETUP is complete. Restart the console to boot from MEM:.\n") :
                         "SETUP ended without changes.\n");
     }
     os->set_errorlevel(done ? 0 : 1);

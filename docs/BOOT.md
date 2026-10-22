@@ -11,7 +11,7 @@ table grew from 4 to 16 entries, volumes have any size, and the card's last
 16384 words are reserved for v32dev. V32DOS is unreleased, so a version-3 card
 is simply not recognized (partition it again).
 
-`FDISK` (key **P**) lays a card out, `SYS` installs a boot image, `v32mem
+`FDISK` (key **P**) lays a card out, (key **T**) prints its partition table (entries, volumes, addressing, first word, size), `SYS` installs a boot image, `v32mem
 partition` / `v32mem sys` do the same from a host. `examples/bootsim.c` is the
 BIOS side, as a cartridge you can run against a card image.
 
