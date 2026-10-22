@@ -9,7 +9,7 @@
 // saving puts the original ones back.
 //
 //   cursor keys   move             ENTER          select, or open the list of choices
-//   LEFT/RIGHT, + / -   change     ESC            back
+//   LEFT/RIGHT, + / -   change     ESC, BACKSPACE back
 //   F6 / F7       failsafe / optimized defaults    F10   save and exit
 //
 // "Save" writes the settings to the settings block of a partitioned V32DOS memory card
@@ -310,7 +310,7 @@ static int setup_settings_page (Bios *b, int page)
         }
 
         setup_screen (page_title (page), setting_help (id),
-                      "UP/DOWN Move  LEFT/RIGHT Change  ENTER List  ESC Back  F10 Save");
+                      "UP/DOWN Move  +/- Change  ENTER List  ESC/BKSP Back  F10 Save");
 
         row        = 4;
 
@@ -432,7 +432,7 @@ static void setup_monitor (Bios *b)
             key    = menu_key (b->input.get ());
         }
 
-        setup_screen (page_title (PAGE_MONITOR), "Live status of the console", "ESC Back");
+        setup_screen (page_title (PAGE_MONITOR), "Live status of the console", "ESC/BKSP Back");
 
         line.init (buffer);
         line.dec  (CPU_MHZ);
@@ -875,14 +875,15 @@ int Bios::setup (void)
         ui_begin ();
         setup_screen ("CMOS Setup Utility - Copyright (C) 2026 V32BIOS project",
                       menu_help (cursor),
-                      "Cursor keys Move   ENTER Select   F10 Save & Exit   ESC Exit");
+                      "Cursor keys Move  ENTER Select  F10 Save & Exit  ESC/BKSP Exit");
 
         for (item = 0; item < MENU_ITEMS; item = item + 1)
         {
             menu_position (item, &col, &row);
             if (item == cursor)
             {
-                ui_bar (col - 1, row, 26, menu_name (item), COLOR_BAR_TEXT, COLOR_BAR);
+                ui_cells (col - 1, row, 26, 1, COLOR_BAR);          // the bar starts a cell left of
+                ui_text  (col, row, menu_name (item), COLOR_BAR_TEXT);   // the text, which stays put
             }
             else
             {

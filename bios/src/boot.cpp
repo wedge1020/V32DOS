@@ -469,7 +469,7 @@ int Bios::boot_menu (void)
             }
         }
 
-        ui_text (16, 15, "UP/DOWN select   ENTER boot   ESC cancel", COLOR_POST_HINT);
+        ui_text (16, 15, "UP/DOWN select  ENTER boot  ESC/BKSP cancel", COLOR_POST_HINT);
         end_frame ();
     }
 

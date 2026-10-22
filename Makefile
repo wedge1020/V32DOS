@@ -107,7 +107,7 @@ clean:
 
 # a source archive: obj/, bin/, put/ and other zips stay out, and the
 # entries are relative, so it unpacks directly into the project base
-archive:
+archive: clean
 	rm -f ../$(ARCHIVE)
 	zip -r ../$(ARCHIVE) . -x 'obj/*' 'bin/*' 'put/*' '.git/*' '*.zip'
 	@echo "../$(ARCHIVE) written"

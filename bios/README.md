@@ -27,7 +27,7 @@ gamepad Y for the boot menu. They can be pressed at any time during POST;
 they are acted on once the memory test is over (or skipped).
 
 **SETUP** (`src/setup.cpp`): cursor keys to  navigate; `ENTER` on a value
-opens  a list,  `LEFT`/`RIGHT` or  `+`/`-`  change it,  `ESC` goes  back,
+opens  a list,  `LEFT`/`RIGHT` or  `+`/`-`  change it,  `ESC` or `BACKSPACE` (or gamepad B/X) goes  back,
 `F6`/`F7` load failsafe/optimized defaults, `F10` saves and exits.
 
 | page | contains |

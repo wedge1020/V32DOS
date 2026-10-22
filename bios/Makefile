@@ -71,7 +71,7 @@ dos:
 
 # the ROM volume: romvol/ is filled with the install set from the V32DOS build, and
 # packed into inc/romvol.hpp (CONFIG.SYS and AUTOEXEC.BAT in romvol/ are hand-written)
-romvol:
+romvol: inc/sounds.hpp
 	python3 tools/stageromvol.py $(DOS)
 	V32DOS_TOOLS=$(DOS)/tools sh tools/mkromvol.sh
 
@@ -104,6 +104,11 @@ $(BIOS): $(SOURCES) $(HEADERS) $(ASSETS)
 	    fi; \
 	fi
 
+# the BIOS sound (the stock chime and the cells appended to it) and the header with their
+# positions are generated, deterministically
+assets/BiosSound.wav inc/sounds.hpp: tools/mksound.py assets/BiosSound.stock.wav
+	python3 tools/mksound.py
+
 # remove everything the build and the put target made; the generated
 # Make.sh / Make.bat stay (the transpiler owns them)
 clean:
@@ -111,7 +116,7 @@ clean:
 
 # a source archive: obj/, bin/, put/ and other zips stay out, and the
 # entries are relative, so it unpacks directly into the project base
-archive:
+archive: clean
 	rm -f ../$(ARCHIVE)
 	zip -r ../$(ARCHIVE) . -x 'obj/*' 'bin/*' 'put/*' '.git/*' '*.zip'
 	@echo "../$(ARCHIVE) written"

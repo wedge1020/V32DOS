@@ -15,6 +15,9 @@
 #define  SND_BEEP_LENGTH          22050
 #define  SND_ERROR_START          129100
 #define  SND_ERROR_LENGTH         30869
+#define  SND_TONE_START           160000
+#define  SND_TONE_LENGTH          1312
 #define  SND_TICK_LOOP_START     SND_TICK_START
 #define  SND_TICK_LOOP_END       (SND_TICK_START + SND_TICK_LENGTH - 1)
-#define  SND_TOTAL_LENGTH        160000
+#define  SND_TONE_LOOP_END       161279
+#define  SND_TOTAL_LENGTH        161312

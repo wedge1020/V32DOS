@@ -93,6 +93,8 @@ static struct dfs_entry dfs_dir_fixed[DOS_DEV_RAM1][DFS_ENTRIES];
 static struct dfs_entry *dfs_dir[DOS_DEVICES];
 static struct dfs_entry dfs_dir_none[DFS_ENTRIES];   /* the directory of a device that is not there: always empty */
 static int bios_rom;                  /* B: the address of V32BIOS's ROM volume, 0: none (v32dos.c main) */
+static int bios_tone_start;           /* V32BIOS's TONE cell: the sound's loop start and end (0: none) */
+static int bios_tone_end;
 static int bios_rom_words;            /* ...and the words it stores (the rest of the volume reads as zero) */
 static int *ram_data[DOS_DEVICES];    /* a RAM disk's words */
 static int ram_words[DOS_DEVICES];    /* ...and how many (0: the disk does not exist) */
@@ -275,7 +277,7 @@ static void dfs_wread(int device, char *buf, int off, int n)
          * last word stored is zero */
         for (i = 0; i < n; i++)
             ((int *)buf)[i] = (off + i >= 0 && off + i < bios_rom_words) ?
-                              ((int *)bios_rom)[4 + off + i] : 0;
+                              ((int *)bios_rom)[8 + off + i] : 0;
     }
     /* CART: is read through cart_data[] */
 }
@@ -1067,7 +1069,7 @@ static int dos_ramdisk_create(int device, int words);
 
 /* B:, V32BIOS's ROM volume: bios_rom was read from the last word of RAM at boot. It is
  * used only if it points into the BIOS (0x10000000-0x100FFFFF) at the volume's
- * header, "V32R", version 1, a plausible length -- another BIOS, or a cartridge that
+ * header, "V32R", version 2, a plausible length -- another BIOS, or a cartridge that
  * has been started in another way, leaves other things there. */
 static void dfs_mount_bios(void)
 {
@@ -1075,17 +1077,21 @@ static void dfs_mount_bios(void)
 
     dfs_state[DOS_DEV_BIOS] = DOS_ST_ABSENT;
     bios_rom_words = 0;
+    bios_tone_start = 0;
+    bios_tone_end = 0;
     if (bios_rom < 0x10000000 || bios_rom > 0x100FFFF0 || (bios_rom & 0xFFF00000) != 0x10000000) {
         bios_rom = 0;
         return;
     }
     rom = (int *)bios_rom;
-    if (rom[0] != DOS_BIOSVOL_MAGIC || rom[1] != 1 || rom[2] < DFS_DATA_START ||
+    if (rom[0] != DOS_BIOSVOL_MAGIC || rom[1] != 2 || rom[2] < DFS_DATA_START ||
         rom[2] > 0x100000) {
         bios_rom = 0;
         return;
     }
     bios_rom_words = rom[2];
+    bios_tone_start = rom[4];
+    bios_tone_end = rom[5];
     dfs_mount_vol(DOS_DEV_BIOS);
 }
 

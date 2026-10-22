@@ -18,7 +18,7 @@
 #define  ROW_CPU                 5
 #define  ROW_MEMORY              6
 #define  ROW_MEMORY_DETAIL       7
-#define  ROW_DEVICES             9
+#define  ROW_DEVICES             8
 #define  ROW_HINT                15
 #define  ROW_STATUS              16
 #define  ROW_ID                  17

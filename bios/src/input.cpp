@@ -31,7 +31,7 @@ int menu_key (int key)
     {
         return KEY_ENTER;
     }
-    if ((key == KEY_PAD_B) || (key == KEY_PAD_X))
+    if ((key == KEY_PAD_B) || (key == KEY_PAD_X) || (key == KEY_BACKSPACE))
     {
         return KEY_ESCAPE;
     }

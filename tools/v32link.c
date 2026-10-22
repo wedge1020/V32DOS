@@ -12,7 +12,7 @@
  *
  *  The BIOS has to fit in the window, and everything in 1 megaword (the BIOS
  *  ROM's size limit). The BIOS's ROM volume has a header word that says where
- *  the kernel starts, zero as built (V32BIOS romvol.cpp: "V32R", 1, words,
+ *  the kernel starts, zero as built (V32BIOS romvol.cpp: "V32R", 2, words,
  *  KERNEL); this sets it to 0x10000000 + WINDOW. A BIOS without that header is
  *  refused: it could not tell that it has a kernel.
  *
@@ -84,7 +84,7 @@ int main(int argc, char **argv)
         return 1;
     }
     for (i = 0; i + 3 < nb; i++)
-        if (bios[i] == VOL_MAGIC && bios[i + 1] == 1 && bios[i + 3] == 0) {
+        if (bios[i] == VOL_MAGIC && bios[i + 1] == 2 && bios[i + 3] == 0) {
             at = i;
             found++;
         }

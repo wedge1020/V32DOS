@@ -5,8 +5,9 @@
 // A V32DOS volume (read-only, word-addressed, the files of romvol/) that is part of the
 // BIOS ROM. V32DOS mounts it as B: (BIOS:). inc/romvol.hpp is made by tools/mkromvol.sh:
 //
-//   word 0 "V32R" (0x52323356)   1 version (1)   2 words of volume that follow   3 zero
-//   words 4 ...                  the volume from its first word; what lies beyond the
+//   word 0 "V32R" (0x52323356)   1 version (2)   2 words of volume that follow   3 kernel (zero as built)
+//   4 TONE cell start   5 its loop end (V32BIOS's sound)   6, 7 zero   then the volume
+//   words 8 ...                  the volume from its first word; what lies beyond the
 //                                last word stored reads as zero
 //
 // How a program finds it: boot_handoff() leaves the volume's address (0x10xxxxxx) in

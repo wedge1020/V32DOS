@@ -45,6 +45,8 @@ static float snd_q_on[SND_QUEUE];       /* frames of it that sound */
 static int snd_qhead = 0;
 static int snd_qcount = 0;
 
+static int snd_sound = 0;               /* the sound the tone is in: the cart's SND_TONE, or the BIOS's (-1) */
+static int snd_at = 0;                  /* where the tone starts in it */
 static int snd_ready = 0;               /* the channel is set up */
 static int snd_active = 0;              /* something is queued or sounding */
 static int snd_last = -1;               /* frame of the last pump */
@@ -75,11 +77,23 @@ static void snd_setup(void)
 {
     if (snd_ready)
         return;
-    select_sound(SND_TONE);
-    set_sound_loop_start(0);
-    set_sound_loop_end(SND_LOOP_END);
+    if (dos_in_bios() && bios_tone_end > 0) {
+        /* running from the BIOS, maybe with no cartridge: the BIOS's own sound holds the
+         * same square wave, at [bios_tone_start, bios_tone_end] */
+        snd_sound = -1;
+        snd_at = bios_tone_start;
+        select_sound(-1);
+        set_sound_loop_start(bios_tone_start);
+        set_sound_loop_end(bios_tone_end);
+    } else {
+        snd_sound = SND_TONE;
+        snd_at = 0;
+        select_sound(SND_TONE);
+        set_sound_loop_start(0);
+        set_sound_loop_end(SND_LOOP_END);
+    }
     set_sound_loop(true);
-    assign_channel_sound(SND_CHANNEL, SND_TONE);
+    assign_channel_sound(SND_CHANNEL, snd_sound);
     select_channel(SND_CHANNEL);
     set_channel_loop(true);
     set_channel_volume(SND_VOLUME);
@@ -140,8 +154,9 @@ static void snd_pump(void)
             snd_setup();
             select_channel(SND_CHANNEL);
             set_channel_speed(freq / SND_BASE_HZ);
-            set_channel_position(0);
-            play_channel(SND_CHANNEL);
+            play_channel(SND_CHANNEL);          /* (a play starts at 0: so the position is after it) */
+            set_channel_position(snd_at);
+            set_channel_loop(true);
             snd_sounding = 1;
         } else
             snd_silence();

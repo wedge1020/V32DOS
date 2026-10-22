@@ -18,6 +18,7 @@ this script also writes, and docs/SOUND.md.
                 the memory-test sound.
     BEEP        the POST-complete beep: ~1 kHz, 160 ms, then silence.
     ERROR       the error beep: ~400 Hz, 450 ms, then silence.
+    TONE        V32DOS's square wave, looped, pitched by the channel speed (BIOS: boot device).
 
 One-shot cells are followed by 0.3 s or more of silence so that a channel
 that is not stopped explicitly just runs out into silence.
@@ -30,6 +31,8 @@ import argparse, array, math, random, struct, sys, wave
 
 RATE = 44100
 FRAME = RATE // 60            # 735 samples per video frame
+TONE_CYCLE = 32               # samples in one cycle of the TONE cell
+TONE_CYCLES = 40              # cycles in its looped part
 
 
 def read_stock(path):
@@ -120,6 +123,14 @@ def main():
     put(err)
 
     pad_to(160000)
+    # TONE: V32DOS's PLAY/SOUND/BEEP voice (the cart's tone.wav): a square wave of 32 samples
+    # to the cycle, 40 looped cycles plus one of padding. Looped over [start, start+1279] and
+    # played at speed f / 1378.125 it sounds f Hz. V32DOS finds it through the ROM volume's header.
+    tone = []
+    for n in range(TONE_CYCLES * TONE_CYCLE + TONE_CYCLE):
+        tone.append((9000 if (n % TONE_CYCLE) < TONE_CYCLE // 2 else -9000) / 32767.0)
+    cells['TONE'] = (len(samples) // 2, len(tone))
+    put(tone)
     total = len(samples) // 2
 
     w = wave.open(args.out, 'wb')
@@ -141,12 +152,13 @@ def main():
         h.write('////////////////////////////////////////////////////////////////////////////////////////\n')
         h.write('#define  SND_STOCK_START         0\n')
         h.write('#define  SND_STOCK_LENGTH        %d\n' % stock_n)
-        for name in ('TICK', 'BEEP', 'ERROR'):
+        for name in ('TICK', 'BEEP', 'ERROR', 'TONE'):
             start, length = cells[name]
             h.write('#define  %-24s %d\n' % ('SND_%s_START' % name, start))
             h.write('#define  %-24s %d\n' % ('SND_%s_LENGTH' % name, length))
         h.write('#define  SND_TICK_LOOP_START     SND_TICK_START\n')
         h.write('#define  SND_TICK_LOOP_END       (SND_TICK_START + SND_TICK_LENGTH - 1)\n')
+        h.write('#define  SND_TONE_LOOP_END       %d\n' % (cells['TONE'][0] + TONE_CYCLES * TONE_CYCLE - 1))
         h.write('#define  SND_TOTAL_LENGTH        %d\n' % total)
 
     print("wrote %s (%d frames, %.2f s) and %s" % (args.out, total, total / RATE, args.header))
