@@ -17,6 +17,8 @@
 
 #define COPY_MAX 64
 
+static int src;                        /* the install source: B: (the BIOS ROM disk) or C: */
+
 static int vol_dev(int i)
 {
     return i == 0 ? DOS_DEV_MEM : DOS_DEV_MEM2 + i - 1;
@@ -134,6 +136,20 @@ static int copy_one(char *from, char *to)
     return 1;
 }
 
+static void copy_root(char *name)
+{
+    char from[DOS_MAX_PATH + 16];
+    char to[DOS_MAX_PATH + 16];
+
+    scopy(from, dfs_devname(src));
+    sappend(from, "\\");
+    sappend(from, name);
+    scopy(to, "MEM:\\");
+    sappend(to, name);
+    if (os->exists(from))
+        copy_one(from, to);
+}
+
 static void install_commands(int mode1)
 {
     char num[24];
@@ -146,9 +162,9 @@ static void install_commands(int mode1)
         need = 0;
         count = 0;
         for (i = 0; i < DFS_ENTRIES; i++)
-            if (dfs_dir[DOS_DEV_CART][i].path[0] != '\0' &&
-                wanted(dfs_dir[DOS_DEV_CART][i].path, big)) {
-                need += dfs_dir[DOS_DEV_CART][i].size;
+            if (dfs_dir[src][i].path[0] != '\0' &&
+                wanted(dfs_dir[src][i].path, big)) {
+                need += dfs_dir[src][i].size;
                 count++;
             }
         if (mode1)
@@ -171,12 +187,12 @@ static void install_commands(int mode1)
         return;
     os->mkdir("MEM:\\DOS");
     for (i = 0; i < DFS_ENTRIES && !fail; i++) {
-        if (dfs_dir[DOS_DEV_CART][i].path[0] == '\0' ||
-            !wanted(dfs_dir[DOS_DEV_CART][i].path, big))
+        if (dfs_dir[src][i].path[0] == '\0' ||
+            !wanted(dfs_dir[src][i].path, big))
             continue;
-        os->path_last(dfs_dir[DOS_DEV_CART][i].path, name);
-        scopy(from, "C:");
-        sappend(from, dfs_dir[DOS_DEV_CART][i].path);
+        os->path_last(dfs_dir[src][i].path, name);
+        scopy(from, dfs_devname(src));
+        sappend(from, dfs_dir[src][i].path);
         scopy(to, "MEM:\\DOS\\");
         sappend(to, name);
         os->puts("  ");
@@ -188,9 +204,13 @@ static void install_commands(int mode1)
             fail = 1;
         }
     }
-    /* the interpreter itself, in the root */
-    if (!fail && os->exists("C:\\COMMAND.COM"))
-        copy_one("C:\\COMMAND.COM", "MEM:\\COMMAND.COM");
+    /* the interpreter and the drivers, in the root (a byte-addressed boot volume reads the
+     * driver from where it is installed) */
+    if (!fail) {
+        copy_root("COMMAND.COM");
+        copy_root("BYTEADDR.SYS");
+        copy_root("SPACESAVE.SYS");
+    }
 }
 
 void main(void)
@@ -222,6 +242,12 @@ void main(void)
         os->puts("There is no memory card in the slot.\n");
         return;
     }
+    /* the install source: the BIOS ROM disk when there is one (the whole set), else the cart */
+    src = (dfs_state[DOS_DEV_BIOS] == DOS_ST_READY && os->exists("B:\\DOS\\DIR.COM")) ?
+          DOS_DEV_BIOS : DOS_DEV_CART;
+    os->puts("Install source: ");
+    os->puts(dfs_devname(src));
+    os->putc('\n');
     os->puts("SETUP divides the memory card into volumes, formats them, and puts\n");
     os->puts("V32DOS on the first one (MEM:), which is the volume that boots.\n");
     os->puts("Number of volumes (1-4, ESC to cancel)? ");

@@ -139,3 +139,8 @@ SPACESAVE.SYS as needed, partitions and formats the card, writes `CONFIG.SYS`
 copy the commands to `MEM:\DOS`. `SETUP /P` first asks "Run SETUP now?"; the
 install disks' AUTOEXEC.BAT (C: and B:) use it, so every boot without a
 prepared card offers the installer.
+
+SETUP installs from `B:` (the BIOS ROM disk) when it has the install set
+(`B:\DOS\DIR.COM`), else from `C:`. `B:` holds SETUP.COM, CONFIG.SYS,
+AUTOEXEC.BAT, COMMAND.COM, the drivers and docs at its root and every command of
+`C:\DOS` (minus SETUP.COM) in `B:\DOS`. `C:` stays as the baked-in fallback.

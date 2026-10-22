@@ -97,7 +97,10 @@
 
 /* ---- the V32DOS on-card format, mirroring src/v32dos.c and src/fs.c ---- */
 
-#define CARD_WORDS   262144L                 /* CARD_WORDS in mod/dosapi.h */
+#ifndef CARD_WORDS
+#define CARD_WORDS   262144L                 /* CARD_WORDS in mod/dosapi.h; -DCARD_WORDS=n makes a larger
+                                        image, for a ROM volume (V32BIOS's tools/mkromvol.sh) */
+#endif
 #define CARD_V32DEV  16384L                  /* v32dev's mailbox at the end */
 #define CARD_USABLE  (CARD_WORDS - CARD_V32DEV)
 #define DFS_VERSION_PART 4                   /* a partitioned card */

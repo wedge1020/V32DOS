@@ -54,6 +54,13 @@ words, never to be written by a BIOS either).
 data inside `romvol_address()` (`inc/romvol.hpp`). `boot_handoff()` stores that
 address in RAM[0x003FFFFF] after clearing RAM and before jumping.
 `tools/embedkernel.sh ../obj/v32dos.asm [window]` links the V32DOS kernel into
-the BIOS ROM after the BIOS window (default 65536 words); the volume header's
+the BIOS ROM after the BIOS window (default 327680 words); the volume header's
 word 3 holds the kernel's address, so the `BIOS:` boot device jumps straight
 to it. Without a kernel the entry is greyed out in the boot menu.
+
+`tools/stageromvol.py` fills `romvol/` with the install set from the V32DOS build
+(`obj/mod`, `src/fs.c`, `src/cmdtab.c`); run it after V32DOS's `mod/build.sh` and before
+`mkromvol.sh`. The ROM volume is then ~268K words, so the BIOS window is 327680 words
+(kernel + volume: 69% of the ROM). `mkromvol.sh` builds `v32mem` with `-DCARD_WORDS=786432`
+(a ROM volume is not a card); the build order is: `mod/build.sh`, `Make.sh`, `stageromvol.py`,
+`mkromvol.sh`, the BIOS `Make.sh`, `embedkernel.sh`.

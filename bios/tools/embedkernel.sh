@@ -4,7 +4,7 @@
 #   sh tools/embedkernel.sh KERNEL.asm [window]       (run in the BIOS directory, after the BIOS is built)
 #
 # KERNEL.asm is the V32DOS cartridge's assembly (obj/v32dos.asm of the V32DOS project). It is
-# assembled for the BIOS's address range behind `window` words of padding (default 65536,
+# assembled for the BIOS's address range behind `window` words of padding (default 327680,
 # which is where the kernel then starts: 0x10000000 + window), the BIOS's code is put into
 # the padding (tools/v32link.c in the V32DOS project: V32DOS_TOOLS, default ../tools), and the
 # BIOS ROM is packed again. The BIOS has to be built first (Make.sh); this replaces
@@ -12,7 +12,7 @@
 set -e
 cd "$(dirname "$0")/.."
 ASM=${1:?usage: embedkernel.sh KERNEL.asm [window]}
-WINDOW=${2:-65536}
+WINDOW=${2:-327680}
 T=${V32DOS_TOOLS:-../tools}
 mkdir -p obj
 cc -O2 -o obj/v32link "$T/v32link.c"

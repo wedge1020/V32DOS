@@ -1,0 +1,36 @@
+BYTEADDR.SYS -- byte addressing for V32DOS
+
+A Vircon32 memory card and the RAM are made of 32-bit words, and V32DOS
+stores one character per word: three bytes in four are wasted. This
+driver stores four characters to a word instead (V32DFS version 2), and
+addresses files by the byte, so a card holds four times as much.
+
+USE
+  In CONFIG.SYS, on the boot device:
+       DEVICE=BYTEADDR.SYS            the card and the RAM disks
+       DEVICE=BYTEADDR.SYS /MEM       only the card (its byte-addressed volumes)
+       DEVICE=BYTEADDR.SYS /RAM       only the RAM disks
+  or, at the prompt:   BYTEADDR ON [/MEM] [/RAM]
+
+  With the driver on, a RAM disk is made byte-addressed, and
+       FORMAT MEM2: /B    makes a byte-addressed volume of the card
+       FORMAT MEM2: /W    a word-addressed one, readable without the driver
+  A card volume otherwise keeps the addressing it has (a blank one is
+  word-addressed). Each volume has its own: MEM: can be word-addressed
+  while MEM2: is byte-addressed. FDISK's P asks for each volume.
+
+NOTES
+  - A volume prepared before keeps its format and keeps working. To
+    convert one: COPY its files to RAM:, FORMAT it, COPY them back.
+  - A byte-addressed card is locked while the driver is off. CONFIG.SYS
+    can still be read from it, to find the DEVICE= line.
+  - Files hold bytes (0-255). Characters above that are stored mod 256.
+  - Sizes, FREE and DIR then count bytes, not words.
+
+THE FILE
+  C:\BYTEADDR.SYS is a real driver: a program module that V32DOS reads
+  into memory, relocates and runs when DEVICE= or BYTEADDR asks for it.
+  A bare name is looked for in the root of the boot device, then on C:\
+  and C:\DOS. A byte-addressed card cannot be read before the driver is
+  in, so keep the driver on C: (or a word-addressed volume); the card's
+  CONFIG.SYS can still be read, and may say DEVICE=C:\BYTEADDR.SYS.

@@ -13,14 +13,15 @@ DIR=${1:-romvol}
 OUT=${2:-inc/romvol.hpp}
 T=${V32DOS_TOOLS:-../tools}
 mkdir -p obj
-cc -O2 -o obj/v32mem "$T/v32mem.c"
+# the ROM volume is not a card: room for the whole install set (the BIOS ROM is 1M words)
+cc -O2 -DCARD_WORDS=786432L -o obj/v32mem "$T/v32mem.c"
 cc -O2 -o obj/v32rom "$T/v32rom.c"
 IMG=./obj/romvol.memc
 rm -f "$IMG"
 obj/v32mem format "$IMG" >/dev/null
 ( cd "$DIR" && find . -type f | sort ) | while read -r f; do
     p=$(echo "${f#./}" | tr '/' '\\')
-    obj/v32mem insert "$IMG" "$DIR/${f#./}" "\\$p" >/dev/null
+    obj/v32mem insert "$IMG" "$DIR/${f#./}" "\\$p" -b >/dev/null
 done
 obj/v32rom "$IMG" obj/romvol.inc
 {

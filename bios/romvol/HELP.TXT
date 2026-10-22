@@ -1,0 +1,28 @@
+V32DOS 1.1 command reference
+
+CLS     Clear the screen
+DIR     List a directory:  DIR RAM:  DIR \NOTES  DIR *.TXT
+CD      Show or change directory:  CD \NOTES
+MD      Create a directory:  MD \NOTES
+RD      Remove an empty directory
+TYPE    Show a text file:  TYPE README.TXT
+EDIT    Edit a text file:  EDIT MEM:\NOTES.TXT
+COPY    Copy a file:  COPY C:\README.TXT MEM:
+DEL     Delete files (wildcards allowed)
+REN     Rename a file:  REN old new
+FREE    Show free space on the current device
+FORMAT  Prepare a device:  FORMAT MEM:
+FDISK   Show the devices, prepare MEM: or RAM:, partition the card (P)
+SYS     Install a boot image in the card's boot sector:  SYS file | SYS /R
+BYTEADDR  Show or turn on byte addressing:  BYTEADDR ON
+DATE    Show the current date
+TIME    Show the current time
+ECHO    Print text
+KBD     Show or set the keyboard's gamepad port
+VER     Show the V32DOS version
+PATH    Show or set the directories searched for commands
+EXIT    Restart the cartridge
+
+Every command but CD, PATH and EXIT is a file in C:\DOS (DIR C:\DOS).
+A device name typed alone switches devices.
+The up arrow recalls the previous command.

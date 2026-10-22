@@ -30,7 +30,7 @@ int main(int argc, char **argv)
 {
     FILE *f;
     unsigned char *raw;
-    long size, base, i, last, n;
+    long size, base, i, last, n, words;
     unsigned int w;
     int col;
 
@@ -53,16 +53,18 @@ int main(int argc, char **argv)
     }
     fclose(f);
     base = 0;
-    if (size == (long)(8 + 4 * CARD_WORDS) && memcmp(raw, "V32-MEMC", 8) == 0)
-        base = 8;
-    else if (size != (long)(4 * CARD_WORDS)) {
+    words = (long)CARD_WORDS;
+    if (size >= 8 && memcmp(raw, "V32-MEMC", 8) == 0) {
+        base = 8;                          /* an image of any size: v32mem built for a ROM volume */
+        words = (size - 8) / 4;
+    } else if (size != (long)(4 * CARD_WORDS)) {
         fprintf(stderr, "v32rom: %s is not a memory card image\n", argv[1]);
         return 1;
     }
 #define WORD(i) ((unsigned int)raw[base + 4 * (i)] | (unsigned int)raw[base + 4 * (i) + 1] << 8 | \
                  (unsigned int)raw[base + 4 * (i) + 2] << 16 | (unsigned int)raw[base + 4 * (i) + 3] << 24)
     last = -1;
-    for (i = 0; i < (long)CARD_WORDS; i++)
+    for (i = 0; i < words; i++)
         if (WORD(i) != 0)
             last = i;
     n = last + 1;
