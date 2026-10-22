@@ -98,12 +98,19 @@ cart: $(CART)
 
 # the modules, baked into the header the cart includes: the module tool
 # first, then mod/build.sh (the cart rebuilds when the header changes)
-mods: mod/modfiles.h
+mods: mod/modfiles.h obj/mod/SETUP.COM
 
 mod/modfiles.h: $(MOD_SRC) tools/v32mod.c
 	@mkdir -p bin
 	$(CC) $(CFLAGS) -o bin/v32mod tools/v32mod.c
 	sh mod/build.sh bin/v32mod
+
+# mod/modfiles.h comes with the sources (and with patches), so it can be newer than the module
+# files in obj/mod/ that V32BIOS's ROM volume is made from; when those are missing (after a
+# clean, or in a fresh tree), build the modules again
+obj/mod/SETUP.COM:
+	@rm -f mod/modfiles.h
+	$(MAKE) mod/modfiles.h
 
 # examples/bootsim.c: the BIOS's side of the boot sector (docs/BOOT.md), a
 # cartridge to try against a card image:  V32SHOT_CARD=card.memc v32shot ...

@@ -7,7 +7,8 @@ MD      Create a directory:  MD \NOTES
 RD      Remove an empty directory
 TYPE    Show a text file:  TYPE README.TXT
 EDIT    Edit a text file:  EDIT MEM:\NOTES.TXT
-COPY    Copy a file:  COPY C:\README.TXT MEM:
+COPY    Copy files:  COPY C:\README.TXT MEM:   COPY *.BAS R:
+MOVE    Move or rename files:  MOVE GORILLA.BAS ..
 DEL     Delete files (wildcards allowed)
 REN     Rename a file:  REN old new
 FREE    Show free space on the current device
