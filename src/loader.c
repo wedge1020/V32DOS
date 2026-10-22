@@ -296,6 +296,27 @@ static int api_in_bios(void)
     return dos_in_bios();
 }
 
+static void api_set_errorlevel(int n)
+{
+    dos_errorlevel = n;
+}
+
+static int api_term_color(int ink)
+{
+    return v32term_palette[ink & 15];
+}
+
+static int api_term_paper(int color)
+{
+    int old = v32term_paper;
+
+    if (color != -1 && color != old) {
+        v32term_paper = color;
+        v32term_redraw();
+    }
+    return old;
+}
+
 static void mod_api_init(void)
 {
     int i;
@@ -381,6 +402,9 @@ static void mod_api_init(void)
     mod_api.device_line = api_device_line;
     mod_api.boot_device = api_boot_device;
     mod_api.in_bios = api_in_bios;
+    mod_api.set_errorlevel = api_set_errorlevel;
+    mod_api.term_color = api_term_color;
+    mod_api.term_paper = api_term_paper;
 }
 
 /* ---- reading a module file ---------------------------------------------------- */
@@ -421,7 +445,7 @@ static int mod_is_module(char *path)
 static int mod_run(char *path, int kind, char *tail)
 {
     int h, bad = 0, i, w, sum, delta;
-    int version, filekind, nimage, ndata, ncode, ndatar, checksum;
+    int version, filekind, nimage, ndata, ncode, ndatar, checksum, paper;
     int *code, *data;
     void (*fn)(void);
 
@@ -515,12 +539,17 @@ static int mod_run(char *path, int kind, char *tail)
 
     mod_api.args = tail;
     mod_last_driver = 0;
+    paper = v32term_paper;
     fn = (void (*)(void))code[1];       /* the global initializer */
     fn();
     data[0] = (int)&mod_api;            /* `os` */
     fn = (void (*)(void))code[3];       /* main */
     fn();
     mod_api.args = "";
+    if (v32term_paper != paper) {       /* a program that changed the paper puts it back */
+        v32term_paper = paper;
+        v32term_redraw();
+    }
     if (kind == MOD_KIND_PROGRAM) {
         free(code);
         free(data);

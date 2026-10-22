@@ -15,8 +15,11 @@
  *  (v32dos_getkey) and the file system of v32dos-fs.c.
  * ****************************************************************************/
 
+static int dos_errorlevel = 0;          /* the last command's exit status: IF ERRORLEVEL (shell.c) */
+
 static void dos_print_error(void)
 {
+    dos_errorlevel = 1;
     printf("%s\n", dos_errmsg());
 }
 
@@ -1087,6 +1090,7 @@ static void cmd_help(void)
     printf("  KBD     Show or set the keyboard's gamepad port\n");
     printf("  VER     Show the V32DOS version\n");
     printf("  PATH    Show or set where commands are looked for\n");
+    printf("  SET     Show or set variables for batch files:  SET NAME=value\n");
     printf("  EXIT    Restart the cartridge\n");
     printf("\nEach command is a file: DIR C:\\DOS lists them.\n");
     printf("\nDevices:\n");

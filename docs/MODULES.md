@@ -308,3 +308,17 @@ Added at the end of `struct dos_api` (append-only):
 - `device_line(value)` -- the value of a CONFIG.SYS `DEVICE=` line.
 - `boot_device()`, `in_bios()` -- where this session booted from, and
   whether the kernel runs from the BIOS ROM.
+
+## API version 9
+
+Added at the end of `struct dos_api` (append-only; a module built for 7 or 8 still runs):
+
+- `set_errorlevel(n)` -- the exit status a batch file's `IF ERRORLEVEL` sees after the program (0 = success). V32DOS
+  clears it before every command and sets it to 1 when a command prints an error.
+- `term_color(ink)` -- the colour (a Vircon32 `0xAABBGGRR` word) of ink 0-15; `DOS_INK(3)` is yellow, `DOS_INK(4)` blue.
+- `term_paper(color)` -- set the screen's background and return the old one (-1 only asks). The screen is repainted in
+  the new paper; `os->cls()` fills it. **V32DOS puts the old paper back when the program returns**, so a program that
+  forgets (or is cancelled) cannot leave the console blue. `DOS_RGB(r, g, b)` (0-255 each) makes a colour.
+
+SETUP uses all three: `os->term_paper(DOS_RGB(0, 0, 170))`, `os->term_attr(DOS_INK(3))`, `os->cls()`; the title bar is
+`DOS_ATTR_REVERSE` text (blue on yellow).

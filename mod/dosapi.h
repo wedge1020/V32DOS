@@ -23,7 +23,7 @@
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     8
+#define DOSAPI_VERSION     9
 #define DOSAPI_MIN_VERSION 7       /* older modules saw another device table or driver struct */
 
 #define DOS_LINE_MAX       96      /* longest command line */
@@ -294,6 +294,18 @@ struct dos_api {
     int  (*device_line)(char *value);
     int  (*boot_device)(void);
     int  (*in_bios)(void);
+
+    /* version 9: the exit status and the colours. set_errorlevel: what IF ERRORLEVEL n sees
+     * after the program (0 is success; V32DOS clears it before each command and sets 1 when a
+     * command prints an error). term_color: the colour (DOS_RGB form) of ink 0-15, e.g.
+     * DOS_INK(3) is yellow; term_paper: set the colour of the screen's background (a DOS_RGB
+     * colour; -1 only asks) and return the old one. The screen is repainted; clear it (cls) to
+     * fill it with the new paper. V32DOS puts the old paper back when the program ends. */
+    void (*set_errorlevel)(int n);
+    int  (*term_color)(int ink);
+    int  (*term_paper)(int color);
 };
+
+#define DOS_RGB(r, g, b)   (0xFF000000 + ((b) << 16) + ((g) << 8) + (r))   /* 0-255 each */
 
 #endif

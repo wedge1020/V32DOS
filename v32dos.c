@@ -365,7 +365,7 @@ static void run_autoexec(void)
     scopy(path, dfs_devname(dos_boot_dev));
     sappend(path, "\\AUTOEXEC.BAT");
     if (sh_exists(path))
-        run_batch(path);
+        run_batch(path, "");
 }
 
 static void dos_banner(void)

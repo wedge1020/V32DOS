@@ -10,7 +10,7 @@ FORMAT.COM FDISK.COM  BYTEADDR.COM  DATE.COM  TIME.COM  ECHO.COM  KBD.COM
 VER.COM    BASIC.COM
 ```
 
-Only `CD`, `PATH`, `EXIT` and a bare device name (`M:`) are **internal**: they
+Only `CD`, `PATH`, `SET`, `EXIT` and a bare device name (`M:`) are **internal**: they
 change the shell's own state, so they have no file.
 
 ## How a line is run
@@ -21,7 +21,7 @@ change the shell's own state, so they have no file.
    all in `C:\DOS` (so a `PATH` set to nothing cannot lose every command).
    A word with a path or drive (`M:\TOOLS\ZAP`) is looked for only there; one
    with an extension (`HI.BAT`) only as written.
-3. A `.BAT` file runs line by line (nesting is limited to 4).
+3. A `.BAT` file runs line by line (see "Batch files" below; nesting is limited to 8).
    A `.COM` file is read for its **first line**:
 
 ```
@@ -128,7 +128,8 @@ appear as `[NAME]`. `DIR/W` (no space) and `DIR /W C:\DOS` work too.
 program and data, the heap (in use / free / largest block), the stack, and
 each RAM disk.
 
-**SETUP** (`C:\DOS\SETUP.COM`) installs V32DOS on the memory card. It asks for
+**SETUP** (`C:\DOS\SETUP.COM`) installs V32DOS on the memory card, in yellow on a
+blue screen (the old colours come back when it ends). It asks for
 the number of volumes (1-4); for each volume its size (words, `K`, `M`, or
 ENTER for an equal share of what is left), word or byte addressing, and, for
 volumes 2-4, SpaceSave compression (2:1 to 6:1). The first volume is the boot
@@ -140,7 +141,56 @@ copy the commands to `MEM:\DOS`. `SETUP /P` first asks "Run SETUP now?"; the
 install disks' AUTOEXEC.BAT (C: and B:) use it, so every boot without a
 prepared card offers the installer.
 
+| switch | does |
+|--------|------|
+| `SETUP` | the installer. A card that already has V32DOS first offers **R**epair or **E**rase |
+| `SETUP /P` | ask "Run SETUP now?" first |
+| `SETUP /D` | the defaults, no questions: one volume the size of the card, word addressing, the commands copied (ZM and ASM when they fit). On a card that already has V32DOS it repairs instead; `/D /F` erases it anyway |
+| `SETUP /R` | repair, no questions |
+
+**Repair** never erases the card. It looks at each volume's header to see which drivers the card needs
+(byte-addressed: BYTEADDR.SYS; compressed: SPACESAVE.SYS and BYTEADDR.SYS), loads them if the card is still
+locked, copies the commands, drivers and COMMAND.COM again (a file that is already identical is left alone, so a
+repair of a healthy card writes nothing), then rewrites `CONFIG.SYS` -- the `DEVICE=` lines the volumes need, every
+other line (`RAMDISK=`, `SHELL=`, `REM`) kept -- and writes `AUTOEXEC.BAT` if it is missing (SETUP asks before it
+replaces yours). The commands go first so a small file cannot take the hole a big one needs on a full card.
+
+The installer tells what it is about to copy (files and sizes in the volume's own units) and, before it erases
+anything, how much the first volume will hold. **ZM and ASM** (about 145,000 words) are offered when they fit;
+when they do not, SETUP says so and leaves them out (a larger or byte-addressed first volume takes them). A file that
+cannot be written because the card is full is removed again and named, rather than left empty.
+
+SETUP's exit status is 0 when it installed or repaired something and 1 otherwise (`IF ERRORLEVEL 1` in a batch file).
+
 SETUP installs from `B:` (the BIOS ROM disk) when it has the install set
 (`B:\DOS\DIR.COM`), else from `C:`. `B:` holds SETUP.COM, CONFIG.SYS,
 AUTOEXEC.BAT, COMMAND.COM, the drivers and docs at its root and every command of
 `C:\DOS` (minus SETUP.COM) in `B:\DOS`. `C:` stays as the baked-in fallback.
+
+## Batch files
+
+A `.BAT` file is run by the shell line by line: each line is expanded, echoed (unless `ECHO OFF` or the line starts
+with `@`), and run as if typed. A batch file may call another, up to 8 deep (`CALL name args` is the same as `name args`;
+control always returns to the caller).
+
+| line | meaning |
+|------|---------|
+| `REM text` | a comment |
+| `:label` | a label for GOTO (also `::`); not echoed |
+| `GOTO label`, `GOTO :EOF` | continue at the label (the file is read again from the top; ESC stops a loop that jumps back), or end the file |
+| `IF [NOT] EXIST file cmd` | run `cmd` if the file is there |
+| `IF [NOT] ERRORLEVEL n cmd` | run `cmd` if the last command's exit status is at least n |
+| `IF [NOT] a==b cmd` | run `cmd` if the two words are equal (case matters): `IF "%1"=="" GOTO usage` |
+| `PAUSE` | "Press any key to continue . . ." |
+| `ECHO OFF`, `ECHO ON`, `@cmd` | echo of the lines; `ECHO.` prints a blank line (ON again when the outermost file ends) |
+| `SET NAME=value` | a variable (16 at most, names to 11 characters, upper-cased; `SET NAME=` removes it); `SET` lists them; `SET /P NAME=prompt` reads a line into one |
+| `%1`..`%9`, `%0`, `%*` | the arguments, the file's name, all the arguments |
+| `%NAME%`, `%%` | a variable; a percent sign |
+
+`IF` can be nested (`IF EXIST X IF NOT "%1"=="" GOTO go`). Variables and parameters are expanded before the line is
+looked at, so `%1` can hold a command.
+
+**Exit status.** Before each command V32DOS clears the status; a command that prints an error through the system
+(`print_error`: File not found, Disk full...) sets it to 1, an unknown command sets 1, and a program module can set it
+itself with `os->set_errorlevel(n)` (API 9). `IF ERRORLEVEL 1` after `COPY` therefore tells whether the copy failed.
+SETUP sets it too. Not done: `FOR`, `SHIFT`, `%ERRORLEVEL%`, redirection and pipes, `CALL :label`.

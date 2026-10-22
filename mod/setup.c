@@ -1,41 +1,98 @@
 /* ****************************************************************************
  *  setup.c -- SETUP: install V32DOS on the memory card, as a loadable PROGRAM
- *  (C:\DOS\SETUP.COM). Needs API version 8 (partition, format, device_line).
+ *  (C:\DOS\SETUP.COM). Needs API version 9 (the colours and the exit status;
+ *  8 gave it partition, format, device_line).
  *
- *    SETUP        run the installer
+ *    SETUP        run the installer (a card that already has V32DOS offers to
+ *                 repair it instead of erasing it)
  *    SETUP /P     first ask "Run SETUP now?" (the AUTOEXEC.BAT of the install
  *                 disks, so that every boot without a prepared card offers it)
+ *    SETUP /D     the defaults, no questions: one volume the size of the card,
+ *                 word addressing, the commands copied. On a card that already
+ *                 has V32DOS it repairs instead (add /F to erase it anyway).
+ *    SETUP /R     repair, no questions: the card is NOT erased. CONFIG.SYS gets
+ *                 the DEVICE= lines the volumes need, AUTOEXEC.BAT is written
+ *                 if it is missing, the commands and drivers are copied again.
  *
- *  It asks how many volumes the card gets (1 to 4), the size of each, whether
- *  each is word- or byte-addressed and whether it is compressed (SPACESAVE;
- *  not the first volume, which is the one that boots), partitions and formats
- *  the card, writes CONFIG.SYS and AUTOEXEC.BAT on MEM: with the DEVICE= lines
- *  the choices need, and copies the commands to MEM:\DOS.
+ *  Interactively it asks how many volumes the card gets (1 to 4), the size of
+ *  each, whether each is word- or byte-addressed and whether it is compressed
+ *  (SPACESAVE; not the first volume, which is the one that boots), whether the
+ *  big commands ZM and ASM go on the first volume (when they fit), partitions
+ *  and formats the card, writes CONFIG.SYS and AUTOEXEC.BAT on MEM: with the
+ *  DEVICE= lines the choices need, and copies the commands to MEM:\DOS.
+ *
+ *  The screen is white-on-blue's cousin: yellow text on a blue background,
+ *  put back as it was when SETUP ends. The exit status (IF ERRORLEVEL in a
+ *  batch file) is 0 when something was installed or repaired, 1 otherwise.
  * ****************************************************************************/
 
 #include "dosmod.h"
 
-#define COPY_MAX 64
+#define BLUE   DOS_RGB(0, 0, 170)
+#define TEXT   DOS_INK(3)               /* yellow */
 
 static int src;                        /* the install source: B: (the BIOS ROM disk) or C: */
+static int old_paper = -1;             /* the paper before SETUP; -1: not changed */
+static int unatt = 0;                  /* /D or /R: no questions, no waiting at the end */
+static int done = 0;                   /* something was installed or repaired */
+static char cfg[700];                  /* CONFIG.SYS being written */
+static char old[700];                  /* the CONFIG.SYS being replaced */
+static char numbuf[24];
+static char pathbuf[DOS_MAX_PATH + 16];
+static char pathbuf2[DOS_MAX_PATH + 16];
+static char namebuf[DOS_MAX_PATH];
+static int col;                        /* where the file list is on its line */
 
 static int vol_dev(int i)
 {
     return i == 0 ? DOS_DEV_MEM : DOS_DEV_MEM2 + i - 1;
 }
 
-static int ask_yn(char *question)
+/* ---- the look ------------------------------------------------------------ */
+
+static void title(void)
+{
+    os->term_fill(0, 0, 1, DOS_COLS, ' ' | DOS_ATTR_REVERSE | TEXT);
+    os->term_text(0, 2, "V32DOS SETUP", DOS_ATTR_REVERSE | TEXT);
+    os->term_text(0, DOS_COLS - 14, "ESC cancels", DOS_ATTR_REVERSE | TEXT);
+}
+
+static void look_on(void)
+{
+    old_paper = os->term_paper(BLUE);
+    os->cls();
+    os->term_attr(TEXT);
+    title();
+    os->term_goto(2, 0);
+}
+
+static void look_off(int clear)
+{
+    if (old_paper != -1) {
+        os->term_attr(0);
+        os->term_paper(old_paper);
+        old_paper = -1;
+        if (clear)
+            os->cls();
+    }
+}
+
+/* ---- asking -------------------------------------------------------------- */
+
+static int ask_yn(char *question, int dflt)
 {
     int c;
 
     os->puts(question);
-    os->puts(" (Y/N)? ");
+    os->puts(dflt ? " (Y/N, ENTER = Y)? " : " (Y/N, ENTER = N)? ");
     os->flush();
     for (;;) {
         c = os->getkey();
-        if (c == 'y' || c == 'Y' || c == 'n' || c == 'N' || c == 27)
+        if (c == 'y' || c == 'Y' || c == 'n' || c == 'N' || c == 27 || c == 13 || c == 10)
             break;
     }
+    if (c == 13 || c == 10)
+        c = dflt ? 'y' : 'n';
     if (c == 'y' || c == 'Y') {
         os->puts("Y\n");
         return 1;
@@ -70,6 +127,14 @@ static int parse_size(char *s)
     return s[i] == '\0' ? n : -1;
 }
 
+static void put_num(int n)
+{
+    os->comma_num(n, numbuf);
+    os->puts(numbuf);
+}
+
+/* ---- files --------------------------------------------------------------- */
+
 static void put_str(int h, char *s)
 {
     int i = 0;
@@ -94,29 +159,115 @@ static int write_text(char *name, char *text)
 }
 
 /* is this entry of the install disk a command to copy: \DOS\NAME.COM,
- * leaving out the two big ones (ZM and ASM) and SETUP itself */
-static int wanted(char *path, int big)
+ * leaving out SETUP itself and, unless `big`, the two big ones (ZM and ASM).
+ * only = 1 asks for just the big ones. */
+static int wanted(char *path, int big, int only)
 {
     int n = slen(path);
-    char name[DOS_MAX_PATH];
 
     if (n < 9 || path[0] != '\\' || upch(path[1]) != 'D' || upch(path[2]) != 'O' ||
         upch(path[3]) != 'S' || path[4] != '\\')
         return 0;
     if (!streq(path + n - 4, ".COM"))
         return 0;
-    os->path_last(path, name);
-    if (streq(name, "SETUP.COM"))
+    os->path_last(path, namebuf);
+    if (streq(namebuf, "SETUP.COM"))
         return 0;
-    if (!big && (streq(name, "ZM.COM") || streq(name, "ASM.COM")))
-        return 0;
-    return 1;
+    if (streq(namebuf, "ZM.COM") || streq(namebuf, "ASM.COM"))
+        return big || only;
+    return !only;
 }
 
+/* the files of the install disk's root that go to the root of MEM: */
+static int root_wanted(int k)
+{
+    char *name = k == 0 ? "COMMAND.COM" : (k == 1 ? "BYTEADDR.SYS" : "SPACESAVE.SYS");
+
+    scopy(pathbuf, dfs_devname(src));
+    sappend(pathbuf, "\\");
+    sappend(pathbuf, name);
+    return os->exists(pathbuf);
+}
+
+static int root_size(int k)
+{
+    int dev, idx;
+
+    if (!root_wanted(k))
+        return 0;
+    if (!os->parse_path(pathbuf2, &dev, pathbuf))
+        return 0;
+    idx = os->find(dev, pathbuf2);
+    return idx >= 0 ? dfs_dir[dev][idx].size : 0;
+}
+
+/* what `words` characters of a file take on a volume (a byte-addressed one packs four to a
+ * word; every file also has some rounding) */
+static int units(int words, int count, int mode1)
+{
+    return mode1 ? words / 4 + count : words;
+}
+
+/* total size and number of the files wanted() accepts, plus the root files when `root` */
+static int set_size(int big, int only, int mode1, int root, int *count)
+{
+    int i, n = 0, c = 0;
+
+    for (i = 0; i < DFS_ENTRIES; i++)
+        if (dfs_dir[src][i].path[0] != '\0' && wanted(dfs_dir[src][i].path, big, only)) {
+            n += dfs_dir[src][i].size;
+            c++;
+        }
+    if (root)
+        for (i = 0; i < 3; i++)
+            if (root_wanted(i)) {
+                n += root_size(i);
+                c++;
+            }
+    *count = c;
+    return units(n, c, mode1);
+}
+
+/* is `to` already a copy of `from` (the same characters)? */
+static int same_file(char *from, char *to)
+{
+    int h1, h2, c1, c2, same = 1;
+
+    h1 = os->fopen(from, 0);
+    if (h1 < 0)
+        return 0;
+    h2 = os->fopen(to, 0);
+    if (h2 < 0) {
+        os->fclose(h1);
+        return 0;
+    }
+    for (;;) {
+        c1 = os->fgetc(h1);
+        c2 = os->fgetc(h2);
+        if (c1 != c2) {
+            same = 0;
+            break;
+        }
+        if (c1 < 0)
+            break;
+    }
+    os->fclose(h1);
+    os->fclose(h2);
+    return same;
+}
+
+static int skipped;                    /* files left alone because they were already there */
+
+/* 1 when `to` is a copy of `from` (written now), 2 when it already was, 0 when it failed (the
+ * partial file is removed and print_error says why) */
 static int copy_one(char *from, char *to)
 {
     int h1, h2, c;
 
+    if (os->exists(to) && same_file(from, to)) {
+        skipped++;
+        return 2;
+    }
     h1 = os->fopen(from, 0);
     if (h1 < 0)
         return 0;
@@ -132,241 +283,502 @@ static int copy_one(char *from, char *to)
         os->fputc(h2, c);
     }
     os->fclose(h1);
-    os->fclose(h2);
+    if (os->fclose(h2) < 0) {          /* the card is full: nothing was written */
+        os->putc('\n');
+        os->print_error();
+        os->delete(to);
+        return 0;
+    }
     return 1;
 }
 
-static void copy_root(char *name)
+/* a name in a wrapped list */
+static void list_name(char *name)
 {
-    char from[DOS_MAX_PATH + 16];
-    char to[DOS_MAX_PATH + 16];
+    int n = slen(name);
 
-    scopy(from, dfs_devname(src));
-    sappend(from, "\\");
-    sappend(from, name);
-    scopy(to, "MEM:\\");
-    sappend(to, name);
-    if (os->exists(from))
-        copy_one(from, to);
+    if (col + n + 1 > DOS_COLS - 2) {
+        os->putc('\n');
+        col = 0;
+    }
+    os->puts(name);
+    os->putc(' ');
+    col += n + 1;
 }
 
-static void install_commands(int mode1)
+/* copy the wanted commands (with the big ones if `big`) and the root files to MEM:. 1 if all went */
+static int copy_commands(int big)
 {
-    char num[24];
+    char name[DOS_MAX_PATH];
     char from[DOS_MAX_PATH + 16];
     char to[DOS_MAX_PATH + 16];
-    char name[DOS_MAX_PATH];
-    int i, need, big, count, fail = 0, free;
+    int i, n;
+    char *rn;
 
-    for (big = 1; big >= 0; big--) {
-        need = 0;
-        count = 0;
-        for (i = 0; i < DFS_ENTRIES; i++)
-            if (dfs_dir[src][i].path[0] != '\0' &&
-                wanted(dfs_dir[src][i].path, big)) {
-                need += dfs_dir[src][i].size;
-                count++;
-            }
-        if (mode1)
-            need = need / 4 + count;
-        free = os->free_units(DOS_DEV_MEM);
-        if (need + 64 < free)
-            break;
-        if (big == 0) {
-            os->puts("There is no room on MEM: for the commands; use a larger first volume.\n");
-            return;
-        }
-    }
-    os->comma_num(need, num);
-    os->puts(big ? "The commands (" : "The commands, without ZM and ASM (");
-    os->puts(num);
-    os->puts(" ");
-    os->puts(dfs_unit(DOS_DEV_MEM));
-    os->puts("s)");
-    if (!ask_yn(" are copied to MEM:\\DOS. Do it"))
-        return;
     os->mkdir("MEM:\\DOS");
-    for (i = 0; i < DFS_ENTRIES && !fail; i++) {
-        if (dfs_dir[src][i].path[0] == '\0' ||
-            !wanted(dfs_dir[src][i].path, big))
+    col = 0;
+    skipped = 0;
+    for (i = 0; i < DFS_ENTRIES; i++) {
+        if (dfs_dir[src][i].path[0] == '\0' || !wanted(dfs_dir[src][i].path, big, 0))
             continue;
         os->path_last(dfs_dir[src][i].path, name);
         scopy(from, dfs_devname(src));
         sappend(from, dfs_dir[src][i].path);
         scopy(to, "MEM:\\DOS\\");
         sappend(to, name);
-        os->puts("  ");
-        os->puts(name);
-        os->putc('\n');
-        if (!copy_one(from, to)) {
+        os->flush();
+        n = copy_one(from, to);
+        if (n == 0) {
             os->puts("  failed: ");
-            os->print_error();
-            fail = 1;
+            os->puts(name);
+            os->putc('\n');
+            return 0;
         }
+        if (n == 1)
+            list_name(name);
     }
     /* the interpreter and the drivers, in the root (a byte-addressed boot volume reads the
      * driver from where it is installed) */
-    if (!fail) {
-        copy_root("COMMAND.COM");
-        copy_root("BYTEADDR.SYS");
-        copy_root("SPACESAVE.SYS");
+    for (i = 0; i < 3; i++) {
+        if (!root_wanted(i))
+            continue;
+        rn = i == 0 ? "COMMAND.COM" : (i == 1 ? "BYTEADDR.SYS" : "SPACESAVE.SYS");
+        scopy(from, dfs_devname(src));
+        sappend(from, "\\");
+        sappend(from, rn);
+        scopy(to, "MEM:\\");
+        sappend(to, rn);
+        n = copy_one(from, to);
+        if (n == 0) {
+            os->puts("  failed: ");
+            os->puts(rn);
+            os->putc('\n');
+            return 0;
+        }
+        if (n == 1)
+            list_name(rn);
+    }
+    if (col > 0)
+        os->putc('\n');
+    if (skipped > 0) {
+        os->putd(skipped);
+        os->puts(" files were already there and are left alone.\n");
+    }
+    return 1;
+}
+
+/* the space the commands already on MEM: take (a repair writes them over) */
+static int reclaimable(void)
+{
+    int i, n = 0, len;
+    struct dfs_entry *d = dfs_dir[DOS_DEV_MEM];
+
+    for (i = 0; i < DFS_ENTRIES; i++) {
+        if (d[i].path[0] == '\0' || d[i].size < 0)
+            continue;
+        len = slen(d[i].path);
+        if (d[i].path[0] == '\\' && upch(d[i].path[1]) == 'D' && upch(d[i].path[2]) == 'O' &&
+            upch(d[i].path[3]) == 'S' && d[i].path[4] == '\\' && len > 4)
+            n += d[i].size;
+        else if (d[i].path[0] == '\\' && (streq(d[i].path, "\\COMMAND.COM") ||
+                 streq(d[i].path, "\\BYTEADDR.SYS") || streq(d[i].path, "\\SPACESAVE.SYS")))
+            n += d[i].size;
+    }
+    return n;
+}
+
+/* Say what will be copied and copy it. `have` is the room on MEM: (units). `ask_big`: offer ZM and
+ * ASM when they fit (else keep what is there: big = `keep_big`). 1 when the commands are in. */
+static int install_commands(int mode1, int have, int ask_big, int keep_big, int unattended)
+{
+    int core, ccount, bigsz, bcount, big = keep_big;
+
+    core = set_size(0, 0, mode1, 1, &ccount);
+    bigsz = set_size(0, 1, mode1, 0, &bcount);
+    os->puts("\nCommands to copy to MEM:\\DOS: ");
+    os->putd(ccount);
+    os->puts(" files, ");
+    put_num(core);
+    os->putc(' ');
+    os->puts(dfs_unit(DOS_DEV_MEM));
+    os->puts("s.\n");
+    if (bcount > 0) {
+        os->puts("ZM (Z-machine games) and ASM (assembler): ");
+        os->putd(bcount);
+        os->puts(" files, ");
+        put_num(bigsz);
+        os->putc(' ');
+        os->puts(dfs_unit(DOS_DEV_MEM));
+        os->puts("s more.\n");
+    }
+    os->puts("MEM: has ");
+    put_num(have);
+    os->putc(' ');
+    os->puts(dfs_unit(DOS_DEV_MEM));
+    os->puts("s to use.\n");
+    if (core + 64 >= have) {
+        os->puts("There is no room on MEM: for the commands; use a larger first volume.\n");
+        return 0;
+    }
+    if (bcount > 0) {
+        if (core + bigsz + 64 >= have) {
+            big = 0;
+            os->puts("ZM and ASM do not fit; they are left out. A larger (or byte-addressed)\n");
+            os->puts("first volume would take them.\n");
+        } else if (ask_big) {
+            big = ask_yn("Install ZM and ASM too", 1);
+        } else if (!unattended) {
+            big = keep_big;
+        } else {
+            big = 1;
+        }
+    }
+    if (!unattended && !ask_yn("Copy the commands", 1))
+        return 0;
+    os->putc('\n');
+    return copy_commands(big);
+}
+
+/* ---- CONFIG.SYS and AUTOEXEC.BAT ---------------------------------------------- */
+
+/* does text hold `word` (upper case) anywhere, ignoring case */
+static int has_word(char *text, char *word)
+{
+    int i, j;
+
+    for (i = 0; text[i] != '\0'; i++) {
+        for (j = 0; word[j] != '\0' && text[i + j] != '\0' && upch(text[i + j]) == word[j]; j++)
+            ;
+        if (word[j] == '\0')
+            return 1;
+    }
+    return 0;
+}
+
+/* the file as text into buf (at most max - 1 characters); 0 if it is not there */
+static int read_text(char *name, char *buf, int max)
+{
+    int h, c, n = 0;
+
+    if (!os->exists(name))
+        return 0;
+    h = os->fopen(name, 0);
+    if (h < 0)
+        return 0;
+    for (;;) {
+        c = os->fgetc(h);
+        if (c < 0 || n >= max - 1)
+            break;
+        c &= 255;
+        if (c != 13) {
+            buf[n] = c;
+            n++;
+        }
+    }
+    buf[n] = '\0';
+    os->fclose(h);
+    return 1;
+}
+
+/* CONFIG.SYS for the drivers the volumes need, keeping the other lines of the old file (`old`,
+ * empty when there is none): RAMDISK=, SHELL=, REM, a DEVICE=MEM: of your own... */
+static int write_config(int anybyte, int anyspace, int keep)
+{
+    char line[DOS_LINE_MAX];
+    int i = 0, j, hasdev = 0;
+
+    scopy(cfg, "REM V32DOS configuration, written by SETUP.\n");
+    if (anybyte)
+        sappend(cfg, "DEVICE=BYTEADDR.SYS\n");
+    if (anyspace)
+        sappend(cfg, "DEVICE=SPACESAVE.SYS\n");
+    while (keep && old[i] != '\0') {
+        j = 0;
+        while (old[i] != '\0' && old[i] != '\n') {
+            if (j < DOS_LINE_MAX - 2) {
+                line[j] = old[i];
+                j++;
+            }
+            i++;
+        }
+        if (old[i] == '\n')
+            i++;
+        line[j] = '\0';
+        if (j == 0 || has_word(line, "V32DOS CONFIGURATION, WRITTEN BY SETUP") ||
+            has_word(line, "BYTEADDR") || has_word(line, "SPACESAVE"))
+            continue;
+        if (has_word(line, "DEVICE=") && line[j - 1] == ':')
+            hasdev = 1;
+        if (slen(cfg) + j + 2 < 700) {
+            sappend(cfg, line);
+            sappend(cfg, "\n");
+        }
+    }
+    if (!hasdev)
+        sappend(cfg, "DEVICE=MEM:\n");
+    return write_text("MEM:\\CONFIG.SYS", cfg);
+}
+
+static int write_autoexec(void)
+{
+    return write_text("MEM:\\AUTOEXEC.BAT",
+                      "ECHO Welcome to V32DOS.\nECHO Type HELP for the commands, MEM or FDISK to look around.\nDATE\nTIME\n");
+}
+
+/* ---- repair ------------------------------------------------------------------ */
+
+/* Which drivers do the card's volumes need? Looks at each volume's header (word 21 is the
+ * format: 2 byte-addressed, 5 compressed). A compressed volume gets both drivers: what is
+ * inside it cannot be seen without SPACESAVE. */
+static void card_needs(int *anybyte, int *anyspace, int *byte0)
+{
+    int i, dev, v;
+
+    *anybyte = 0;
+    *anyspace = 0;
+    *byte0 = 0;
+    for (i = 0; i < DOS_VOLUMES; i++) {
+        dev = vol_dev(i);
+        if (os->part_span(dev) <= 0)
+            continue;
+        v = 0;
+        os->card_read((char *)&v, os->part_base(dev) + 21, 1);
+        if (v == DFS_VERSION_BYTE) {
+            *anybyte = 1;
+            if (i == 0)
+                *byte0 = 1;
+        } else if (v == DFS_VERSION_SPACE) {
+            *anybyte = 1;
+            *anyspace = 1;
+        }
     }
 }
 
-void main(void)
+static int repair(int unattended)
+{
+    int anybyte, anyspace, byte0, had_cfg, had_auto, write_auto, bigthere, have;
+
+    os->puts("Repairing V32DOS on the memory card. Your files are not touched.\n\n");
+    card_needs(&anybyte, &anyspace, &byte0);
+    if (anybyte && !os->device_line("BYTEADDR.SYS")) {
+        os->puts("BYTEADDR.SYS could not be loaded. Cancelled.\n");
+        return 0;
+    }
+    if (anyspace && !os->device_line("SPACESAVE.SYS")) {
+        os->puts("SPACESAVE.SYS could not be loaded. Cancelled.\n");
+        return 0;
+    }
+    if (dfs_state[DOS_DEV_MEM] != DOS_ST_READY)
+        dfs_driver_changed(0);
+    if (dfs_state[DOS_DEV_MEM] != DOS_ST_READY) {
+        os->puts("MEM: cannot be read; use the other choice, to erase and install.\n");
+        return 0;
+    }
+    os->puts("Drivers needed: ");
+    if (!anybyte && !anyspace)
+        os->puts("none");
+    if (anybyte)
+        os->puts("BYTEADDR.SYS ");
+    if (anyspace)
+        os->puts("SPACESAVE.SYS");
+    os->putc('\n');
+
+    had_cfg = read_text("MEM:\\CONFIG.SYS", old, 700);
+    if (!had_cfg)
+        old[0] = '\0';
+    had_auto = os->exists("MEM:\\AUTOEXEC.BAT");
+    write_auto = !had_auto;
+    if (had_auto && !unattended)
+        write_auto = ask_yn("Replace your AUTOEXEC.BAT with the standard one", 0);
+    bigthere = os->exists("MEM:\\DOS\\ZM.COM") || os->exists("MEM:\\DOS\\ASM.COM");
+    have = os->free_units(DOS_DEV_MEM) + reclaimable();
+    /* the commands first: a small file written earlier could take the one hole a big one needs */
+    if (!install_commands(byte0, have, !bigthere && !unattended, bigthere, unattended))
+        return 0;
+    os->puts(had_cfg ? "Rewriting CONFIG.SYS (other lines kept)\n" : "Writing CONFIG.SYS\n");
+    if (!write_config(anybyte, anyspace, had_cfg))
+        return 0;
+    if (write_auto) {
+        os->puts("Writing AUTOEXEC.BAT\n");
+        if (!write_autoexec())
+            return 0;
+    }
+    os->puts("\nMEM: has ");
+    put_num(os->free_units(DOS_DEV_MEM));
+    os->putc(' ');
+    os->puts(dfs_unit(DOS_DEV_MEM));
+    os->puts("s free.\n");
+    return 1;
+}
+
+/* ---- a new installation -------------------------------------------------------- */
+
+/* the words a volume of `size` (0: an equal share among those asking for one) has for files */
+static int estimate(int size, int fixed, int shares, int mode1)
+{
+    int w = size;
+
+    if (w == 0)
+        w = shares > 0 ? (CARD_USABLE - PART_FIRST - fixed) / shares : 0;
+    if (mode1)
+        return w * 4 - DFS_BDATA_START * 4;
+    return w - DFS_DATA_START;
+}
+
+static int install(int dflt)
 {
     char line[40];
-    char num[24];
-    char cfg[400];
     int size[DOS_VOLUMES];
     int mode[DOS_VOLUMES];
     int space[DOS_VOLUMES];
-    int count, i, n, c, anybyte = 0, anyspace = 0, total;
-    int ok;
-    char *t = os->args;
+    int count, i, n, c, anybyte = 0, anyspace = 0, ok;
+    int fixed = 0, shares = 0, cap, core, big, cc, bc;
 
-    for (i = 0; t[i] == ' '; i++)
-        ;
-    if (t[i] == '/' && (t[i + 1] == 'p' || t[i + 1] == 'P')) {
-        if (!os->card_present()) {
-            os->puts("\nNo memory card is inserted. Insert one and run SETUP to install V32DOS.\n");
-            return;
-        }
-        os->puts("\nWelcome to V32DOS.\n");
-        if (!ask_yn("Run SETUP now to install V32DOS on the memory card"))
-            return;
-    }
-    os->puts("\nV32DOS SETUP\n");
-    os->puts("============\n");
-    if (!os->card_present()) {
-        os->puts("There is no memory card in the slot.\n");
-        return;
-    }
-    /* the install source: the BIOS ROM disk when there is one (the whole set), else the cart */
-    src = (dfs_state[DOS_DEV_BIOS] == DOS_ST_READY && os->exists("B:\\DOS\\DIR.COM")) ?
-          DOS_DEV_BIOS : DOS_DEV_CART;
-    os->puts("Install source: ");
-    os->puts(dfs_devname(src));
-    os->putc('\n');
     os->puts("SETUP divides the memory card into volumes, formats them, and puts\n");
     os->puts("V32DOS on the first one (MEM:), which is the volume that boots.\n");
-    os->puts("Number of volumes (1-4, ESC to cancel)? ");
-    os->flush();
-    for (;;) {
-        c = os->getkey();
-        if ((c >= '1' && c <= '4') || c == 27)
-            break;
-    }
-    if (c == 27) {
-        os->puts("\nCancelled.\n");
-        return;
-    }
-    count = c - '0';
-    os->putd(count);
-    os->putc('\n');
-
-    os->comma_num(CARD_USABLE - PART_FIRST, num);
-    os->puts("The volumes share ");
-    os->puts(num);
-    os->puts(" words. Sizes are in words, or K (1024 words) or M; at\n");
-    os->puts("least 16K. ENTER takes an equal share of what is left.\n");
-    os->puts("Word addressing stores a character per word and needs no driver; byte\n");
-    os->puts("addressing (BYTEADDR.SYS) stores four, so a volume holds four times as much.\n");
-    os->puts("Compression (SPACESAVE.SYS) makes a volume hold 2 to 6 times more, but\n");
-    os->puts("the first volume cannot be compressed: it has to be read at boot.\n");
     for (i = 0; i < DOS_VOLUMES; i++) {
         size[i] = 0;
         mode[i] = 0;
         space[i] = 0;
     }
-    for (i = 0; i < count; i++) {
-        os->putc('\n');
-        os->puts(dfs_devname(vol_dev(i)));
-        os->puts(" size? ");
-        os->flush();
-        os->getline(line, 40);
-        n = parse_size(line);
-        if (n < 0 || (n > 0 && n < PART_MIN)) {
-            os->puts("That is not a size. Cancelled.\n");
-            return;
-        }
-        size[i] = n;
-        os->puts("  Addressing: W = word, B = byte (ENTER = word)? ");
+    count = 1;
+    if (!dflt) {
+        os->puts("Number of volumes (1-4, ESC to cancel)? ");
         os->flush();
         for (;;) {
             c = os->getkey();
-            if (c == 'w' || c == 'W' || c == 'b' || c == 'B' || c == 13 || c == 10)
+            if ((c >= '1' && c <= '4') || c == 27)
                 break;
         }
-        mode[i] = (c == 'b' || c == 'B') ? 1 : 0;
-        os->puts(mode[i] ? "Byte\n" : "Word\n");
-        if (mode[i])
-            anybyte = 1;
-        if (i > 0) {
-            os->puts("  Compression: 2-6 = n:1, ENTER = none? ");
+        if (c == 27) {
+            os->puts("\nCancelled.\n");
+            return 0;
+        }
+        count = c - '0';
+        os->putd(count);
+        os->putc('\n');
+
+        os->puts("The volumes share ");
+        put_num(CARD_USABLE - PART_FIRST);
+        os->puts(" words. Sizes are in words, or K (1024 words) or M; at\n");
+        os->puts("least 16K. ENTER takes an equal share of what is left.\n");
+        os->puts("Word addressing stores a character per word and needs no driver; byte\n");
+        os->puts("addressing (BYTEADDR.SYS) stores four, so a volume holds four times as much.\n");
+        os->puts("Compression (SPACESAVE.SYS) makes a volume hold 2 to 6 times more, but\n");
+        os->puts("the first volume cannot be compressed: it has to be read at boot.\n");
+        for (i = 0; i < count; i++) {
+            os->putc('\n');
+            os->puts(dfs_devname(vol_dev(i)));
+            os->puts(" size? ");
+            os->flush();
+            os->getline(line, 40);
+            n = parse_size(line);
+            if (n < 0 || (n > 0 && n < PART_MIN)) {
+                os->puts("That is not a size. Cancelled.\n");
+                return 0;
+            }
+            size[i] = n;
+            os->puts("  Addressing: W = word, B = byte (ENTER = word)? ");
             os->flush();
             for (;;) {
                 c = os->getkey();
-                if ((c >= '2' && c <= '6') || c == 13 || c == 10 || c == 'n' || c == 'N')
+                if (c == 'w' || c == 'W' || c == 'b' || c == 'B' || c == 13 || c == 10)
                     break;
             }
-            if (c >= '2' && c <= '6') {
-                space[i] = c - '0';
-                os->putd(space[i]);
-                os->puts(":1\n");
-                anyspace = 1;
-            } else {
-                os->puts("None\n");
+            mode[i] = (c == 'b' || c == 'B') ? 1 : 0;
+            os->puts(mode[i] ? "Byte\n" : "Word\n");
+            if (mode[i])
+                anybyte = 1;
+            if (i > 0) {
+                os->puts("  Compression: 2-6 = n:1, ENTER = none? ");
+                os->flush();
+                for (;;) {
+                    c = os->getkey();
+                    if ((c >= '2' && c <= '6') || c == 13 || c == 10 || c == 'n' || c == 'N')
+                        break;
+                }
+                if (c >= '2' && c <= '6') {
+                    space[i] = c - '0';
+                    os->putd(space[i]);
+                    os->puts(":1\n");
+                    anyspace = 1;
+                } else {
+                    os->puts("None\n");
+                }
             }
         }
-    }
 
-    os->puts("\nPlan:\n");
-    for (i = 0; i < count; i++) {
-        os->puts("  ");
-        os->puts(dfs_devname(vol_dev(i)));
-        os->puts("  ");
-        if (size[i] == 0) {
-            os->puts("equal share");
-        } else {
-            os->comma_num(size[i], num);
-            os->puts(num);
-            os->puts(" words");
+        os->puts("\nPlan:\n");
+        for (i = 0; i < count; i++) {
+            os->puts("  ");
+            os->puts(dfs_devname(vol_dev(i)));
+            os->puts("  ");
+            if (size[i] == 0) {
+                os->puts("equal share");
+            } else {
+                put_num(size[i]);
+                os->puts(" words");
+            }
+            os->puts(mode[i] ? ", byte-addressed" : ", word-addressed");
+            if (space[i]) {
+                os->puts(", compressed ");
+                os->putd(space[i]);
+                os->puts(":1");
+            }
+            os->putc('\n');
         }
-        os->puts(mode[i] ? ", byte-addressed" : ", word-addressed");
-        if (space[i]) {
-            os->puts(", compressed ");
-            os->putd(space[i]);
-            os->puts(":1");
-        }
-        os->putc('\n');
     }
     n = 0;
-    for (i = 0; i < count; i++)
+    for (i = 0; i < count; i++) {
         n += size[i] > 0 ? size[i] : PART_MIN;
+        if (size[i] > 0)
+            fixed += size[i];
+        else
+            shares++;
+    }
     if (n > CARD_USABLE - PART_FIRST) {
         os->puts("\nThose sizes do not fit on the card. Run SETUP again.\n");
-        return;
+        return 0;
     }
-    os->puts("\nEVERYTHING on the memory card will be erased!\n");
-    if (!ask_yn("Install"))  {
-        os->puts("Cancelled.\n");
-        return;
+    cap = estimate(size[0], fixed, shares, mode[0]);
+    core = set_size(0, 0, mode[0], 1, &cc);
+    big = set_size(0, 1, mode[0], 0, &bc);
+    os->puts("\nMEM: will hold about ");
+    put_num(cap);
+    os->putc(' ');
+    os->puts(mode[0] ? "bytes" : "words");
+    os->puts(".\nThe commands need ");
+    put_num(core);
+    if (bc > 0) {
+        os->puts("; with ZM and ASM ");
+        put_num(core + big);
+        os->puts(core + big + 64 >= cap ? " (too much)" : "");
+    }
+    os->puts(".\n");
+    if (!dflt) {
+        os->puts("\nEVERYTHING on the memory card will be erased!\n");
+        if (!ask_yn("Install", 0)) {
+            os->puts("Cancelled.\n");
+            return 0;
+        }
+    } else {
+        os->puts("\nDefaults: one volume (MEM:) the size of the card, word addressing.\n");
+        os->puts("The memory card is erased.\n");
     }
 
     if (anybyte && !os->device_line("BYTEADDR.SYS")) {
         os->puts("BYTEADDR.SYS could not be loaded. Cancelled.\n");
-        return;
+        return 0;
     }
     if (anyspace && !os->device_line("SPACESAVE.SYS")) {
         os->puts("SPACESAVE.SYS could not be loaded. Cancelled.\n");
-        return;
+        return 0;
     }
     os->puts("Partitioning and formatting...\n");
     os->flush();
     if (!os->partition(count, size, mode)) {
         os->puts("The card could not be prepared (the sizes do not fit?).\n");
-        return;
+        return 0;
     }
     ok = 1;
     for (i = 1; i < count && ok; i++)
@@ -384,28 +796,120 @@ void main(void)
             }
         }
     if (!ok)
-        return;
+        return 0;
 
-    /* CONFIG.SYS: the drivers the choices need */
-    scopy(cfg, "REM V32DOS configuration, written by SETUP.\nDEVICE=MEM:\n");
-    if (anybyte)
-        sappend(cfg, "DEVICE=BYTEADDR.SYS\n");
-    if (anyspace)
-        sappend(cfg, "DEVICE=SPACESAVE.SYS\n");
     os->puts("Writing CONFIG.SYS and AUTOEXEC.BAT\n");
-    if (!write_text("MEM:\\CONFIG.SYS", cfg))
-        return;
-    if (!write_text("MEM:\\AUTOEXEC.BAT",
-                    "ECHO Welcome to V32DOS.\nECHO Type HELP for the commands, MEM or FDISK to look around.\nDATE\nTIME\n"))
-        return;
-    install_commands(mode[0]);
+    old[0] = '\0';
+    if (!write_config(anybyte, anyspace, 0) || !write_autoexec())
+        return 0;
+    return install_commands(mode[0], os->free_units(DOS_DEV_MEM), !dflt, 1, dflt);
+}
 
-    os->puts("\nSETUP is complete. V32DOS now boots from MEM:.\n");
-    total = os->free_units(DOS_DEV_MEM);
-    os->comma_num(total, num);
-    os->puts("MEM: has ");
-    os->puts(num);
-    os->putc(' ');
-    os->puts(dfs_unit(DOS_DEV_MEM));
-    os->puts("s free. Restart the console to boot from it.\n");
+/* ---- main ---------------------------------------------------------------------- */
+
+static void run(void)
+{
+    char *t = os->args;
+    int i, c, dflt = 0, rep = 0, force = 0, prompt = 0, have_old;
+
+    for (i = 0; t[i] != '\0'; i++)
+        if (t[i] == '/') {
+            c = upch(t[i + 1]);
+            if (c == 'P')
+                prompt = 1;
+            else if (c == 'D')
+                dflt = 1;
+            else if (c == 'R')
+                rep = 1;
+            else if (c == 'F')
+                force = 1;
+            else {
+                unatt = 1;
+                os->puts("SETUP [/P] [/D [/F]] [/R]\n\n");
+                os->puts("  /P  ask first whether to run SETUP\n");
+                os->puts("  /D  the defaults, no questions (a card with V32DOS is repaired)\n");
+                os->puts("  /F  with /D: erase a card that has V32DOS on it\n");
+                os->puts("  /R  repair: keep the files, rewrite CONFIG.SYS, copy the commands\n");
+                return;
+            }
+        }
+    unatt = dflt || rep;
+    if (prompt) {
+        if (!os->card_present()) {
+            os->puts("\nNo memory card is inserted. Insert one and run SETUP to install V32DOS.\n");
+            return;
+        }
+        os->puts("\nWelcome to V32DOS.\n");
+        if (!ask_yn("Run SETUP now to install V32DOS on the memory card", 1))
+            return;
+        os->putc('\n');
+    }
+    if (!os->card_present()) {
+        os->puts("There is no memory card in the slot.\n");
+        return;
+    }
+    /* the install source: the BIOS ROM disk when there is one (the whole set), else the cart */
+    src = (dfs_state[DOS_DEV_BIOS] == DOS_ST_READY && os->exists("B:\\DOS\\DIR.COM")) ?
+          DOS_DEV_BIOS : DOS_DEV_CART;
+    os->puts("Install source: ");
+    os->puts(dfs_devname(src));
+    os->puts("\n\n");
+
+    have_old = dfs_state[DOS_DEV_MEM] == DOS_ST_READY || dfs_locked[DOS_DEV_MEM];
+    if (rep) {
+        if (!have_old) {
+            os->puts("There is no V32DOS volume on the memory card to repair.\n");
+            return;
+        }
+        done = repair(1);
+        return;
+    }
+    if (have_old && dflt && !force) {
+        done = repair(1);
+        return;
+    }
+    if (have_old && !dflt) {
+        os->puts("V32DOS is already installed on this memory card.\n\n");
+        os->puts("  R  Repair: rewrite CONFIG.SYS, copy the commands and drivers again.\n");
+        os->puts("     Your files are kept.\n");
+        os->puts("  E  Erase the card and install V32DOS from scratch.\n\n");
+        os->puts("Repair or Erase (R/E, ESC to cancel)? ");
+        os->flush();
+        for (;;) {
+            c = os->getkey();
+            if (c == 'r' || c == 'R' || c == 'e' || c == 'E' || c == 27)
+                break;
+        }
+        if (c == 27) {
+            os->puts("\nCancelled.\n");
+            return;
+        }
+        os->putc(c);
+        os->puts("\n\n");
+        if (c == 'r' || c == 'R') {
+            done = repair(0);
+            return;
+        }
+    }
+    done = install(dflt);
+}
+
+void main(void)
+{
+    look_on();
+    run();
+    if (unatt) {                        /* what it said stays on the screen, on the old paper */
+        look_off(0);
+        os->puts(done ? "SETUP is complete. Restart the console to boot from MEM:.\n" :
+                        "SETUP ended without changes.\n");
+    } else {
+        os->puts(done ? "\nSETUP is complete. V32DOS boots from MEM:.\nPress any key to leave SETUP." :
+                        "\nSETUP did not install anything. Press any key.");
+        os->flush();
+        os->getkey();
+        look_off(1);
+        os->puts(done ? "SETUP is complete. Restart the console to boot from MEM:.\n" :
+                        "SETUP ended without changes.\n");
+    }
+    os->set_errorlevel(done ? 0 : 1);
 }
