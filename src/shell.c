@@ -52,13 +52,13 @@ static void bi_byteaddr(char *tail);
 /* ---- the built-in commands ---------------------------------------------- */
 
 /* the commands that take no argument, adapted to the common form */
-static void bi_help(char *tail) { cmd_help(); }
-static void bi_cls(char *tail) { cmd_cls(); }
-static void bi_free(char *tail) { cmd_free(); }
-static void bi_fdisk(char *tail) { cmd_fdisk(); }
-static void bi_date(char *tail) { cmd_date(); }
-static void bi_time(char *tail) { cmd_time(); }
-static void bi_ver(char *tail) { cmd_ver(); }
+static void bi_help(char *tail) { (void)tail; cmd_help(); }
+static void bi_cls(char *tail) { (void)tail; cmd_cls(); }
+static void bi_free(char *tail) { (void)tail; cmd_free(); }
+static void bi_fdisk(char *tail) { (void)tail; cmd_fdisk(); }
+static void bi_date(char *tail) { (void)tail; cmd_date(); }
+static void bi_time(char *tail) { (void)tail; cmd_time(); }
+static void bi_ver(char *tail) { (void)tail; cmd_ver(); }
 
 static void sh_add(char *name, void (*run)(char *tail))
 {

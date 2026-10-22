@@ -2537,7 +2537,7 @@ static int bas_st_for(int *tp)
 {
     struct basic_var *v;
     struct bas_val e;
-    int rl, rp, idx;
+    int rl, rp;
 
     (*tp)++;
     if (!(*tp < bas_ntoks && bas_toks[*tp].kind == TK_ID)) {
@@ -2858,8 +2858,6 @@ static int bas_case_is(int r, int op)
 /* -1/0/1, or 2 on a type mismatch */
 static int bas_cmp_val(struct bas_val *a, struct bas_val *b)
 {
-    int i;
-
     if (a->type == BT_STR && b->type == BT_STR)
         return bas_scmp(a->s, b->s);
     if (bas_isnum(a) && bas_isnum(b)) {

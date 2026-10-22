@@ -30,8 +30,12 @@
 # *    put         a put/ bundle for reloading the context library:
 # *                Makefile as Makefile.txt, every source, header and .md
 # *                file, and the test scripts and CARTs, all flat
-# *    install     install normal build to Vircon32 Emulator directory
-# *    installOpt  install optimized build to Vircon32 Emulator directory
+# *    install     install normal build to the emulator's Bios directory ($(EMU)/Bios)
+# *    installOpt  install optimized build to the same place
+# *    version     show the V32BIOS version (inc/config.hpp BIOS_VERSION is the source) and
+# *                stamp it into V32BIOS.cpp's #version; `make version V=1.01` sets it first
+# *
+# *  The emulator is $(EMU) (default /usr/local/Vircon32/Emulator); the V32DOS project is $(DOS).
 # *
 # *  The transpiler is $(V32CXX) with $(V32CXX_FLAGS) (used only to create
 # *  the build scripts when they are missing); override with e.g.
@@ -43,6 +47,7 @@ PROJECT      := V32BIOS
 BIOS         := bin/$(PROJECT).v32
 
 DOS          ?= ..
+EMU          ?= /usr/local/Vircon32/Emulator
 WINDOW       ?= 393216
 V32CXX       := v32c++
 V32CXX_FLAGS := -b
@@ -54,7 +59,7 @@ HEADERS      := $(wildcard inc/*.hpp inc/*.inc)
 ASSETS       := $(wildcard assets/*)
 
 .DEFAULT_GOAL := all
-.PHONY: all bios plain dos romvol clean archive put install installOpt
+.PHONY: all bios plain dos romvol clean archive put install installOpt version
 
 all: bios
 
@@ -137,7 +142,18 @@ put:
 	@echo "put/ ready: Makefile.txt, sources, headers, .md files and tests"
 
 install:
-	@cp -v bin/V32BIOS.v32 /usr/local/Vircon32/Emulator/Bios/
+	@cp -v bin/V32BIOS.v32 $(EMU)/Bios/
 
 installOpt:
-	@cp -v bin/V32BIOSOpt.v32 /usr/local/Vircon32/Emulator/Bios/V32BIOS.v32
+	@cp -v bin/V32BIOSOpt.v32 $(EMU)/Bios/V32BIOS.v32
+
+# the V32BIOS version: BIOS_VERSION in inc/config.hpp is the single source; V32BIOS.cpp's
+# `#version` (the cartridge header's) is stamped from it. `make version V=1.01` sets it first.
+version:
+ifneq ($(strip $(V)),)
+	@sed -i "s/^\(#define[[:space:]]*BIOS_VERSION[[:space:]]*\)\"[^\"]*\"/\1\"$(V)\"/" inc/config.hpp
+	@echo "inc/config.hpp: BIOS_VERSION is now $(V)"
+endif
+	@v=$$(sed -n 's/^#define[[:space:]]*BIOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' inc/config.hpp); \
+	sed -i "s/^\(#version[[:space:]]*\)[0-9.]*/\1$$v/" $(PROJECT).cpp; \
+	echo "V32BIOS $$v (V32BIOS.cpp stamped)"

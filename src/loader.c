@@ -317,8 +317,6 @@ static int api_term_paper(int color)
 
 static void mod_api_init(void)
 {
-    int i;
-
     mod_api.version = DOSAPI_VERSION;
     mod_api.args = "";
     mod_api.puts = api_puts;

@@ -368,7 +368,6 @@ int Bios::boot_menu (void)
     int   count    = 4;
     int   item     = 0;
     int   color    = 0;
-    int   device   = 0;
 
     hardware.detect ();
     input.flush ();

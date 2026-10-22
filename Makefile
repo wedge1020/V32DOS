@@ -11,7 +11,22 @@
 # *
 # *  Targets:
 # *    all       (default) the CARTs in bin/ and every tool in tools/
+# *    full      everything: all, then V32BIOS with this V32DOS linked into it
+# *              (bin/v32dos.v32, the tools and bin/V32BIOS.v32)
 # *    cart      the console build only (via Make.sh / Make.bat)
+# *    bios      V32BIOS (bios/), the whole chain: the modules and the cart, the
+# *              ROM volume (the install set), the BIOS, this V32DOS linked in
+# *              as the BIOS: boot device; the result is bios/bin/V32BIOS.v32
+# *              and a copy in bin/. `make V32BIOS` is the same.
+# *    bios-plain  only the BIOS, with the ROM volume and kernel as they were
+# *              last made (no V32DOS rebuild)
+# *    bios-install  build V32BIOS and copy it into the emulator's Bios
+# *              directory ($(EMU)/Bios/V32BIOS.v32); bios-installOpt copies the
+# *              optimized build (needs v32opt)
+# *    bios-clean  clean the BIOS tree (clean does not touch it)
+# *    version   show the V32DOS version (the one in v32dos.c) and stamp it
+# *              everywhere it is written; `make version V=2026.10.22` (or
+# *              V=today) sets it first. BV=1.01 does the same for V32BIOS.
 # *    mods      the loadable modules (mod/*.c) rebuilt with tools/v32mod and
 # *              baked into mod/modfiles.h, which the cart includes; needs
 # *              v32c, compile and assemble in PATH. The generated header is
@@ -26,6 +41,8 @@
 # *
 # *  The host compiler for tools is $(CC) (default: cc) with $(CFLAGS);
 # *  override with e.g.  make CC=clang CFLAGS=-O2
+# *  The emulator is $(EMU) (default /usr/local/Vircon32/Emulator);
+# *  override with e.g.  make bios-install EMU=$$HOME/Vircon32/Emulator
 # * ****************************************************************************
 
 PROJECT    := v32dos
@@ -37,6 +54,12 @@ V32C_FLAGS :=
 CFLAGS     := -O2 -Wall -Wextra
 ARCHIVE    := $(PROJECT)-project.zip
 
+BIOS_DIR   := bios
+EMU        ?= /usr/local/Vircon32/Emulator
+
+# the V32DOS version: v32dos.c's DOS_VERSION is the single source (see `version`)
+VERSION    := $(shell sed -n 's/^\#define[[:space:]]*DOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' v32dos.c)
+
 MOD_SRC  := $(wildcard mod/*.c) mod/dosapi.h mod/dosmod.h mod/bya_read.h \
             mod/build.sh
 SOURCES := v32dos.c $(wildcard src/*.c) $(wildcard *.wav) \
@@ -45,9 +68,31 @@ TOOL_SRC := $(wildcard tools/*.c)
 TOOLS    := $(TOOL_SRC:tools/%.c=bin/%)
 
 .DEFAULT_GOAL := all
-.PHONY: all cart mods tools clean archive put bootsim
+.PHONY: all full cart mods tools clean archive put bootsim version \
+        bios V32BIOS bios-plain bios-install bios-installOpt bios-clean
 
 all: cart tools
+
+full: all bios
+
+# V32BIOS: its own Makefile does the chain (and calls back here for the modules and the cart)
+bios V32BIOS:
+	$(MAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU)
+	@mkdir -p bin
+	cp -f $(BIOS_DIR)/bin/V32BIOS.v32 bin/V32BIOS.v32
+	@echo "bin/V32BIOS.v32 written (V32DOS $(VERSION) linked in)"
+
+bios-plain:
+	$(MAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU) plain
+
+bios-install: bios
+	$(MAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU) install
+
+bios-installOpt:
+	$(MAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU) installOpt
+
+bios-clean:
+	$(MAKE) -C $(BIOS_DIR) clean
 
 cart: $(CART)
 
@@ -109,7 +154,7 @@ clean:
 # entries are relative, so it unpacks directly into the project base
 archive: clean
 	rm -f ../$(ARCHIVE)
-	zip -r ../$(ARCHIVE) . -x 'obj/*' 'bin/*' 'put/*' '.git/*' '*.zip'
+	zip -r ../$(ARCHIVE) . -x 'obj/*' 'bin/*' 'put/*' 'bios/obj/*' 'bios/bin/*' 'bios/put/*' '.git/*' '*.zip'
 	@echo "../$(ARCHIVE) written"
 
 # the context-library reload bundle: Makefile as text, every .md file
@@ -123,3 +168,22 @@ put:
 	@cp    -v *.md     put/
 	@cp    -v tools/*  put/
 	@echo "put/ ready: Makefile.txt, every .md file, and all of tools/"
+
+# Show the V32DOS version and stamp it everywhere it is written. The single source is
+# `#define DOS_VERSION "..."` in v32dos.c; the places that repeat it (the example in
+# mod/dosapi.h's comment) are rewritten from it. `make version V=2026.10.22` (or V=today)
+# sets the source first. `make version BV=1.01` does the same for V32BIOS (bios/Makefile).
+version:
+ifneq ($(strip $(V)),)
+	@v="$(V)"; [ "$$v" = today ] && v=$$(date +%Y.%m.%d); \
+	sed -i "s/^\(#define[[:space:]]*DOS_VERSION[[:space:]]*\)\"[^\"]*\"/\1\"$$v\"/" v32dos.c; \
+	echo "v32dos.c: DOS_VERSION is now $$v"
+endif
+	@v=$$(sed -n 's/^#define[[:space:]]*DOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' v32dos.c); \
+	sed -i "s|\(char \*dos_version;[[:space:]]*/\* \)\"[^\"]*\"|\1\"$$v\"|" mod/dosapi.h; \
+	echo "V32DOS $$v (mod/dosapi.h stamped)"
+ifneq ($(strip $(BV)),)
+	@$(MAKE) --no-print-directory -C $(BIOS_DIR) version V=$(BV)
+else
+	@$(MAKE) --no-print-directory -C $(BIOS_DIR) version
+endif

@@ -147,15 +147,19 @@ static uint32_t *ssbase;                    /* the first word of the compressed 
 struct ss_vol;
 static void ss_pread(struct ss_vol *v, int *dst, int off, int n)
 {
+    (void)v;
     memcpy(dst, ssbase + off, (size_t)n * 4);
 }
 static void ss_pwrite(struct ss_vol *v, int *src, int off, int n)
 {
+    (void)v;
     memcpy(ssbase + off, src, (size_t)n * 4);
 }
 static int *ss_alloc(int words) { return (int *)calloc((size_t)words + 1, 4); }
 static void ss_release(int *p) { free(p); }
 #include "../mod/ss_core.h"
+/* ss_core.h is shared with the module; this tool leaves two of its helpers unused */
+static void __attribute__((unused)) ss_helpers_unused(void) { (void)ss_lwords; (void)ss_free_estimate; }
 
 /* ---- the host image file ---- */
 

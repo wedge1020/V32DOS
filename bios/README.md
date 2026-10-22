@@ -63,8 +63,13 @@ Esc, Y = boot menu, L/R = `-`/`+`). Held keys repeat at the SETUP rate.
 
 ## Build
 
-    make            # bin/V32BIOS.v32  (uses the Make.sh/Make.bat that v32c++ writes)
+    make            # bin/V32BIOS.v32  (the whole chain with the V32DOS project in ..: modules, ROM volume, BIOS, kernel)
+    make plain      # the BIOS alone, with the ROM volume and kernel as last made
+    make install    # copy it to $(EMU)/Bios (EMU defaults to /usr/local/Vircon32/Emulator)
+    make version V=1.01   # show / set the BIOS version (inc/config.hpp BIOS_VERSION; stamps V32BIOS.cpp's #version)
     make archive    # V32BIOS-project.zip
+
+(From the V32DOS project's base directory, `make bios`, `make full` and `make bios-install` do the same.)
 
 Needs   `v32c++`,   `compile`,   `assemble`,   `packrom`,   `png2vircon`,
 `wav2vircon` in  the PATH. Optional debugging  hooks in `inc/config.hpp`:
