@@ -24,6 +24,9 @@ when the data compresses n:1. Text and program files (one byte per word in a wor
 * **The boot volume cannot be compressed.** `CONFIG.SYS` is read before any driver is loaded, so the volume you
   boot from stays plain (FORMAT refuses). Boot from a word-addressed `MEM:` and keep the compressed volumes
   `MEM2:`..`MEM4:`. Without the driver a compressed volume is *locked* ("compressed volume (needs SPACESAVE.SYS)").
+* **Free space is an estimate, and `FREE` shows why it differs from "usable".** `of N usable` is the volume's size at the
+  ratio it was made for (say 6:1); `free` is projected at the ratio your files actually get (text and code often
+  manage 2-3:1), so free + the files' size is usually well below usable. `FREE` prints the files' size too.
 * **Free space is an estimate.** DIR and FREE show the smaller of the logical space left and what the card has
   room for at the compression got so far. A file that does not fit is refused when it is closed (`Disk full`) and
   nothing of it is recorded. A volume of data that compresses worse than it was made for fills early.

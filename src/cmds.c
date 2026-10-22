@@ -655,7 +655,7 @@ static void cmd_free(void)
 {
     char num[24];
     int device = dos_drive;
-    int i, n;
+    int i, n, files = 0, bytes = 0, total, free_;
 
     if (!dos_drive_usable(device))
         return;
@@ -673,6 +673,20 @@ static void cmd_free(void)
            dfs_devname(device));
     comma_num(dfs_total(device) - dfs_dstart(device), num);
     printf("    of %s %ss usable\n", num, dfs_unit(device));
+    for (i = 0; i < DFS_ENTRIES; i++)
+        if (dfs_dir[device][i].path[0] != '\0' && dfs_dir[device][i].size >= 0) {
+            files++;
+            bytes += dfs_dir[device][i].size;
+        }
+    total = dfs_total(device) - dfs_dstart(device);
+    free_ = dfs_free_words(device);
+    comma_num(bytes, num);
+    printf("    %s %ss in %d file(s)\n", num, dfs_unit(device), files);
+    n = total - free_ - bytes;
+    if (n < 0)
+        n = -n;
+    if (n > total / 20 + 64)
+        printf("    (compressed: free is estimated at the ratio the files get so far)\n");
 }
 
 /* Take /B, /W and /S[n] out of a FORMAT command line: tail loses the

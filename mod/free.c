@@ -10,7 +10,7 @@ void main(void)
 {
     char num[24];
     int device = os->drive();
-    int i, n;
+    int i, n, files = 0, bytes = 0, total, free_;
 
     if (!os->drive_usable(device))
         return;
@@ -40,4 +40,27 @@ void main(void)
     os->putc(' ');
     os->puts(dfs_unit(device));
     os->puts("s usable\n");
+
+    /* what the files take, and why free + files may not add up to usable: a compressed volume's
+     * usable space is at the ratio it was made for, its free space at the ratio its files get */
+    for (i = 0; i < DFS_ENTRIES; i++)
+        if (dfs_dir[device][i].path[0] != '\0' && dfs_dir[device][i].size >= 0) {
+            files++;
+            bytes += dfs_dir[device][i].size;
+        }
+    total = os->total_units(device) - os->data_start(device);
+    free_ = os->free_units(device);
+    os->comma_num(bytes, num);
+    os->puts("    ");
+    os->puts(num);
+    os->putc(' ');
+    os->puts(dfs_unit(device));
+    os->puts("s in ");
+    os->putd(files);
+    os->puts(" file(s)\n");
+    n = total - free_ - bytes;
+    if (n < 0)
+        n = -n;
+    if (n > total / 20 + 64)
+        os->puts("    (compressed: free is estimated at the ratio the files get so far)\n");
 }
