@@ -66,6 +66,9 @@
  *    v32mem parts     IMAGE             the layout: partitions, boot image
  *    v32mem partition IMAGE N [--byteaddr]
  *    v32mem partition IMAGE SIZE,SIZE.. [--byteaddr]
+ *                      a size may end in B (that volume is byte-addressed) or W
+ *                      (word-addressed): 64K,*B,32KW; --byteaddr is the default for
+ *                      the volumes with neither
  *                                       N = 0: one plain volume, 1-4: a boot
  *                                       area and N equal volumes. Or the size
  *                                       of each volume: 64K,*,32K (K = 1024
@@ -708,10 +711,18 @@ static int cmd_parts(void)
     return 0;
 }
 
+/* is volume i byte-addressed? vmode[i]: 1 byte, 0 word, -1 as --byteaddr says */
+static int vol_byte(const int *vmode, int i, int byteaddr)
+{
+    if (vmode != NULL && vmode[i] >= 0)
+        return vmode[i];
+    return byteaddr;
+}
+
 /* v32mem partition: lay the card out as volumes (count 0: one plain volume),
  * format them, keep a boot image and the settings that are there. size[i] is
  * the volume's words, 0 for an equal share of what the sized ones leave. */
-static int cmd_partition(int count, const long *size, int byteaddr)
+static int cmd_partition(int count, const long *size, const int *vmode, int byteaddr)
 {
     static uint32_t sec[BOOT_AREA];
     uint32_t settings[SET_WORDS];
@@ -722,7 +733,7 @@ static int cmd_partition(int count, const long *size, int byteaddr)
         die("the number of partitions is 0 to %s", "4");
     if (count == 0) {
         part_n = 0;
-        return cmd_format(byteaddr);
+        return cmd_format(vol_byte(vmode, 0, byteaddr));
     }
     for (i = 0; i < count; i++) {
         if (size[i] == 0)
@@ -772,7 +783,7 @@ static int cmd_partition(int count, const long *size, int byteaddr)
     memcpy(&full[BOOT_START], sec, (size_t)bootsz * 4);
     at = PART_FIRST;
     for (i = 0; i < count; i++) {
-        put_header(&full[at], byteaddr ? DFS_VERSION_BYTE : DFS_VERSION);
+        put_header(&full[at], vol_byte(vmode, i, byteaddr) ? DFS_VERSION_BYTE : DFS_VERSION);
         at += size[i] ? size[i] : each;
     }
     window_active = 0;
@@ -781,10 +792,11 @@ static int cmd_partition(int count, const long *size, int byteaddr)
     at = PART_FIRST;
     for (i = 0; i < count; i++) {
         len = size[i] ? size[i] : each;
-        printf("%s %ld", i ? "," : ":", len);
+        printf("%s %ld%s", i ? "," : ":", len,
+               vol_byte(vmode, i, byteaddr) ? " (byte)" : "");
         at += len;
     }
-    printf(" words (%s-addressed)%s%s\n", byteaddr ? "byte" : "word",
+    printf(" words%s%s\n",
            old && sec[3] ? ", boot image kept" : "",
            old && settings[0] == SET_MAGIC ? ", settings kept" : "");
     return 0;
@@ -792,7 +804,7 @@ static int cmd_partition(int count, const long *size, int byteaddr)
 
 /* a partition argument: N (0-4, equal volumes) or SIZE,SIZE... (words, or K);
  * the number of volumes, with the sizes in size[] (0 = an equal share) */
-static int parse_partitions(const char *s, long *size)
+static int parse_partitions(const char *s, long *size, int *vmode)
 {
     char *end;
     int n = 0;
@@ -800,8 +812,10 @@ static int parse_partitions(const char *s, long *size)
 
     v = strtol(s, &end, 10);
     if (end != s && *end == '\0' && v >= 0 && v <= DOS_VOLUMES) {
-        for (n = 0; n < DOS_VOLUMES; n++)
+        for (n = 0; n < DOS_VOLUMES; n++) {
             size[n] = 0;
+            vmode[n] = -1;
+        }
         return (int)v;
     }
     for (;;) {
@@ -823,6 +837,14 @@ static int parse_partitions(const char *s, long *size)
                 s++;
             }
         }
+        vmode[n] = -1;                    /* a trailing B or W: this volume's addressing */
+        if (*s == 'b' || *s == 'B') {
+            vmode[n] = 1;
+            s++;
+        } else if (*s == 'w' || *s == 'W') {
+            vmode[n] = 0;
+            s++;
+        }
         size[n++] = v;
         while (*s == ' ')
             s++;
@@ -832,6 +854,7 @@ static int parse_partitions(const char *s, long *size)
             die("bad size list at \"%s\"", s);
         s++;
         if (*s == '\0') {                 /* a trailing comma: one more equal share */
+            vmode[n] = -1;
             size[n++] = 0;
             break;
         }
@@ -1412,7 +1435,8 @@ static void usage(void)
         "       v32mem format  IMAGE [--byteaddr] [-p N]\n"
         "       v32mem parts   IMAGE                (partitions and boot image)\n"
         "       v32mem partition IMAGE N|SIZES [--byteaddr]  (N = 0..4 equal volumes, or\n"
-        "                                          SIZES like 64K,*,32K: words, K = 1024, * = the rest)\n"
+        "                                          SIZES like 64K,*B,32K: words, K = 1024, * = the rest,\n"
+        "                                          a trailing B or W makes that volume byte- or word-addressed)\n"
         "       v32mem sys     IMAGE BOOTFILE | -r  (install / remove a boot image)\n"
         "\n"
         "  IMAGE: a card name (looked up in the cards directory, which is\n"
@@ -1482,9 +1506,10 @@ int main(int argc, char **argv)
         if (strcmp(cmd, "partition") == 0)
         {
             long psize[DOS_VOLUMES];
-            int pn = parse_partitions(argv[3], psize);
+            int pmode[DOS_VOLUMES];
+            int pn = parse_partitions(argv[3], psize, pmode);
 
-            return cmd_partition(pn, psize, byteaddr);
+            return cmd_partition(pn, psize, pmode, byteaddr);
         }
         if (part_n) {
             if (fsz < 0)

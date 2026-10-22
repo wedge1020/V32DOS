@@ -205,6 +205,7 @@ image (the volumes stay).
 
 ```
 v32mem partition card 3 [--byteaddr]     # 3 equal volumes (0: one plain volume)
+v32mem partition card 64K,*B,32KW         # sizes; a trailing B or W: that volume byte- or word-addressed
 v32mem partition card 64K,*,32K          # sizes: words or K; * = an equal share of the rest
 v32mem parts     card                    # partitions, boot image
 v32mem list      card -p 2               # a volume other than the first: -p N

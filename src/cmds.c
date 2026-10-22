@@ -722,6 +722,7 @@ static void fdisk_partition(void)
 {
     int c, count, i, n;
     int size[DOS_VOLUMES];
+    int mode[DOS_VOLUMES];
     char line[24];
     char num[24];
 
@@ -743,8 +744,10 @@ static void fdisk_partition(void)
     }
     count = c - '0';
     printf("%d\n", count);
-    for (i = 0; i < DOS_VOLUMES; i++)
+    for (i = 0; i < DOS_VOLUMES; i++) {
         size[i] = 0;
+        mode[i] = 0;
+    }
     if (count > 0) {
         comma_num(CARD_USABLE - PART_FIRST, num);
         printf("The partitions share %s words. Type a size (words, or K for\n", num);
@@ -760,6 +763,13 @@ static void fdisk_partition(void)
                 return;
             }
             size[i] = n;
+            if (dos_driver_serving(DOS_DEV_MEM) != 0) {
+                printf("      byte-addressed (Y/N, ENTER = N)? ");
+                v32term_flush();
+                c = v32dos_getkey();
+                mode[i] = (c == 'y' || c == 'Y') ? 1 : 0;
+                printf("%c\n", mode[i] ? 'Y' : 'N');
+            }
         }
     }
     printf("All data on the memory card will be lost! Proceed (Y/N)? ");
@@ -770,7 +780,7 @@ static void fdisk_partition(void)
         return;
     }
     printf("Y\n");
-    if (card_partition(count, size)) {
+    if (card_partition(count, size, mode)) {
         dos_cwd[DOS_DEV_MEM][0] = '\0';
         dos_cwd[DOS_DEV_MEM2][0] = '\0';
         dos_cwd[DOS_DEV_MEM3][0] = '\0';

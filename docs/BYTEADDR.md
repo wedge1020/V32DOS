@@ -19,23 +19,34 @@ and so does the RAM disk (512 KB instead of 128 KB).
 Put this in `CONFIG.SYS`, in the root of the boot device:
 
 ```
-DEVICE=BYTEADDR.SYS            MEM: and RAM:
-DEVICE=BYTEADDR.SYS /MEM       only the memory card
-DEVICE=BYTEADDR.SYS /RAM       only the RAM disk
+DEVICE=BYTEADDR.SYS            the memory card and the RAM disks
+DEVICE=BYTEADDR.SYS /MEM       only the memory card (any of its volumes that is byte-addressed)
+DEVICE=BYTEADDR.SYS /RAM       only the RAM disks
 ```
 
 or type `BYTEADDR ON [/MEM] [/RAM]` at the prompt (`BYTEADDR` alone shows the
 state). The install disk's own `C:\CONFIG.SYS` has the line already, so a
 cartridge that boots from `CART:` comes up with the driver on.
 
-With the driver on, **FDISK**, **FORMAT** and the automatic preparation of a
-blank card make byte-addressed volumes:
+**Addressing is a property of each volume**, kept in its own header, so one card can
+mix them: a word-addressed boot volume (`MEM:`, with `CONFIG.SYS` and `AUTOEXEC.BAT`,
+readable before any driver is loaded) beside byte-addressed ones (`MEM2:` ...), which
+stay locked until the driver is on. `/MEM` says only that the driver serves the card:
+every byte-addressed volume on it is read, and any volume may be made byte-addressed.
+It does not change how a volume is formatted:
 
 ```
-FORMAT MEM:        the driver's default
-FORMAT MEM: /B     byte-addressed (error if the driver is off for MEM:)
-FORMAT MEM: /W     word-addressed: readable on a v32DOS without the driver
+FORMAT MEM2:       the volume keeps the addressing it has (a blank one: word)
+FORMAT MEM2: /B    byte-addressed (error if the driver is off for MEM:)
+FORMAT MEM2: /W    word-addressed: readable on a v32DOS without the driver
 ```
+
+A RAM disk is different: while the driver is on for `/RAM`, a RAM disk made at boot is
+byte-addressed (`FORMAT /W` makes it word-addressed again). `FDISK`'s `P` asks for each
+volume whether it is byte-addressed (when the driver is on). On the host,
+`v32mem partition card 64K,*B,32K` makes the volume with the `B` byte-addressed and the
+others word-addressed (`W` says word; `--byteaddr` is the default for sizes with neither);
+`v32mem format card -p 2 --byteaddr` remakes one volume.
 
 `DIR`, `FREE` and `FDISK` then count **bytes** on such a volume (`words` on the
 other kind). Everything else — `COPY`, `EDIT`, `BASIC`, `TYPE` — is unchanged:

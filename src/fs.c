@@ -504,9 +504,16 @@ static void dfs_format(int device)
         dos_errno = DOS_ERR_ABSENT;          /* no such volume on this card */
         return;
     }
-    /* word- or byte-addressed? FORMAT /W and /B decide; otherwise the
-     * driver does: a device a driver serves is formatted its way */
-    dfs_drv[device] = dos_driver_serving(device);
+    /* word- or byte-addressed? FORMAT /W and /B decide; otherwise a RAM disk
+     * a driver serves is formatted its way, and a card volume keeps the
+     * addressing it has (a blank one is word-addressed) */
+    if (dfs_is_ram(device))
+        dfs_drv[device] = dos_driver_serving(device);
+    else if (dfs_drv[device] != 0 && dfs_drv[device]->loaded &&
+             dfs_drv[device]->serves != 0 && dfs_drv[device]->serves(device))
+        ;                                /* a card volume stays as it was made */
+    else
+        dfs_drv[device] = 0;             /* ...a new one is word-addressed */
     if (dfs_format_mode == 0)
         dfs_drv[device] = 0;
     else if (dfs_format_mode == 1) {
@@ -551,8 +558,10 @@ static void dfs_format(int device)
  * what the sized ones leave (size NULL: all equal); the v32dev mailbox is
  * entered in the table as type 2. A boot image and the settings already on
  * the card stay; everything else on the card is lost. 1 if done, else 0 and
- * dos_errno. The v32dev mailbox at the end of the card is never touched. */
-static int card_partition(int count, int *size)
+ * dos_errno. The v32dev mailbox at the end of the card is never touched.
+ * mode[i] is the volume's addressing: 1 byte (the driver must be on), else word
+ * (mode NULL: all word). */
+static int card_partition(int count, int *size, int *mode)
 {
     char sig[20];
     int hdr[4];
@@ -581,7 +590,9 @@ static int card_partition(int count, int *size)
             dfs_span[d] = 0;
         }
         dfs_span[DOS_DEV_MEM] = CARD_USABLE;
+        dfs_format_mode = (mode != NULL && mode[0] == 1) ? 1 : 0;
         dfs_format(DOS_DEV_MEM);
+        dfs_format_mode = -1;
         return dfs_state[DOS_DEV_MEM] == DOS_ST_READY;
     }
     /* the sizes: what is asked for, and what is left for the equal shares */
@@ -666,7 +677,9 @@ static int card_partition(int count, int *size)
     dfs_mount_card();                      /* assigns MEM:, MEM2:... */
     for (i = 0; i < count; i++) {
         d = i == 0 ? DOS_DEV_MEM : DOS_DEV_MEM2 + i - 1;
+        dfs_format_mode = (mode != NULL && mode[i] == 1) ? 1 : 0;
         dfs_format(d);
+        dfs_format_mode = -1;
         if (dfs_state[d] != DOS_ST_READY)
             return 0;
     }

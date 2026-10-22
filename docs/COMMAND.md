@@ -68,7 +68,8 @@ After `CONFIG.SYS` is read the shell is found and checked: `SHELL=<file>` if
 `C:\COMMAND.COM`. It must begin with `V32COM SHELL`. If a `SHELL=` file is bad,
 `Bad or missing Command Interpreter: <file>` is printed and `C:\COMMAND.COM`
 is used. Should even that be missing, the built-in commands are called
-directly and the prompt still works. Then `AUTOEXEC.BAT` runs.
+directly and the prompt still works. Then `AUTOEXEC.BAT` runs: automatically, from the root of
+the boot device, if it is there; `CONFIG.SYS` does not name it.
 
 ## RAM disks
 
