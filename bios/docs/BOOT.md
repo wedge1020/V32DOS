@@ -47,3 +47,13 @@ The BIOS copies the payload to the load address, checks the sum, zeroes the rest
 jumps to the entry address (version 2: relocate first, see v32DOS `docs/BOOT.md`). Any failed check is BOOT_NO_SECTOR,
 and the next device in the order is tried. Partition types: 1 a DFS volume, 2 the v32dev mailbox (the card's last 16384
 words, never to be written by a BIOS either).
+
+## ROM volume and embedded kernel
+
+`romvol/` is packed into a V32DFS image (`tools/mkromvol.sh`) and emitted as
+data inside `romvol_address()` (`inc/romvol.hpp`). `boot_handoff()` stores that
+address in RAM[0x003FFFFF] after clearing RAM and before jumping.
+`tools/embedkernel.sh ../obj/v32dos.asm [window]` links the V32DOS kernel into
+the BIOS ROM after the BIOS window (default 65536 words); the volume header's
+word 3 holds the kernel's address, so the `BIOS:` boot device jumps straight
+to it. Without a kernel the entry is greyed out in the boot menu.

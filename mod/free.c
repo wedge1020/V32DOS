@@ -14,7 +14,7 @@ void main(void)
 
     if (!os->drive_usable(device))
         return;
-    if (device == DOS_DEV_CART) {
+    if (device == DOS_DEV_CART || device == DOS_DEV_BIOS) {
         n = 0;
         for (i = 0; i < DFS_ENTRIES; i++)
             if (dfs_dir[device][i].path[0] != '\0')

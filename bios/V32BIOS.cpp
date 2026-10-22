@@ -39,6 +39,7 @@
 #include "src/input.cpp"
 #include "src/ui.cpp"
 #include "src/memtest.cpp"
+#include "src/romvol.cpp"
 #include "src/bios.cpp"
 #include "src/post.cpp"
 #include "src/setup.cpp"

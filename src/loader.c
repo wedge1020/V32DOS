@@ -208,6 +208,94 @@ static int api_exists(char *path)
     return sh_exists(path);
 }
 
+/* The SDK's allocator keeps one list of blocks over [malloc_start_address,
+ * malloc_end_address]; the list does not exist until the first malloc. A block
+ * is a header of four words -- previous, next, size, free -- then its data.
+ * (v32c++ does not parse the SDK's struct, so the header is read as words.) */
+#define HEAP_HDR 4
+#define HEAP_NULL (-1)           /* the SDK's NULL: its list ends with it */
+
+static void api_heap_info(int *start, int *end, int *used, int *freew, int *largest)
+{
+    int *b;
+    int u = 0, f = 0, big = 0;
+
+    for (b = (int *)malloc_first_block; (int)b != HEAP_NULL && (int)b != 0; b = (int *)b[1]) {
+        if (b[3]) {
+            f += b[2];
+            if (b[2] > big)
+                big = b[2];
+        } else {
+            u += b[2];
+        }
+    }
+    if ((int)malloc_first_block == HEAP_NULL || (int)malloc_first_block == 0) {         /* nothing allocated yet */
+        f = (int)malloc_end_address - (int)malloc_start_address + 1 - HEAP_HDR;
+        big = f;
+    }
+    if (start)
+        *start = (int)malloc_start_address;
+    if (end)
+        *end = (int)malloc_end_address;
+    if (used)
+        *used = u;
+    if (freew)
+        *freew = f;
+    if (largest)
+        *largest = big;
+}
+
+/* ---- version 8: for SETUP ---- */
+
+static int api_partition(int count, int *size, int *mode)
+{
+    int i, ok;
+
+    ok = card_partition(count, size, mode);
+    for (i = DOS_DEV_MEM; i <= DOS_DEV_MEM4; i++)
+        dos_cwd[i][0] = '\0';
+    if (dfs_is_card(dos_drive) && dfs_state[dos_drive] == DOS_ST_ABSENT)
+        dos_drive = DOS_DEV_MEM;
+    return ok;
+}
+
+static int api_format(int device, int mode, int space)
+{
+    if (dfs_state[device] == DOS_ST_ABSENT) {
+        dos_errno = DOS_ERR_ABSENT;
+        return 0;
+    }
+    if (device == DOS_DEV_CART || device == DOS_DEV_BIOS) {
+        dos_errno = DOS_ERR_RDONLY;
+        return 0;
+    }
+    dfs_format_mode = mode;
+    dfs_format_space = space;
+    dfs_format(device);
+    dfs_format_mode = -1;
+    dfs_format_space = -1;
+    dos_cwd[device][0] = '\0';
+    return dfs_state[device] == DOS_ST_READY;
+}
+
+static int api_device_line(char *value)
+{
+    char defdev[DOS_LINE_MAX];
+
+    defdev[0] = '\0';
+    return cfg_device(value, defdev);
+}
+
+static int api_boot_device(void)
+{
+    return dos_boot_dev;
+}
+
+static int api_in_bios(void)
+{
+    return dos_in_bios();
+}
+
 static void mod_api_init(void)
 {
     int i;
@@ -287,6 +375,12 @@ static void mod_api_init(void)
     mod_api.term_text = api_term_text;
     mod_api.term_fill = api_term_fill;
     mod_api.exists = api_exists;
+    mod_api.heap_info = api_heap_info;
+    mod_api.partition = api_partition;
+    mod_api.format = api_format;
+    mod_api.device_line = api_device_line;
+    mod_api.boot_device = api_boot_device;
+    mod_api.in_bios = api_in_bios;
 }
 
 /* ---- reading a module file ---------------------------------------------------- */

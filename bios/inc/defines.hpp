@@ -216,7 +216,8 @@
 #define  DEV_NONE                0      // "Disabled"
 #define  DEV_CART                1      // CART:  the cartridge
 #define  DEV_MEM                 2      // MEM:   the memory card
-#define  NUM_DEVICES             3
+#define  DEV_ROM                 3      // BIOS:  the V32DOS kernel in this BIOS (romvol.cpp), if it has one
+#define  NUM_DEVICES             4
 
 // what trying a boot device gives
 #define  BOOT_OK                 0      // (never seen: the cartridge is running)

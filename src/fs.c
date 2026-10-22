@@ -14,8 +14,10 @@
  *                           RAMDISK=, os->ramdisk_create)
  *    C:   [CART:]           the cartridge: V32DOS's install disk, files
  *                           baked into the ROM, read-only
- *    B:   [BIOS:]           the console's BIOS, not mounted (a later
- *                           version may put DOS files there)
+ *    B:   [BIOS:]           V32BIOS's ROM volume, read-only: its files are
+ *                           words in the BIOS, found through the address
+ *                           V32BIOS leaves in the last word of RAM. Absent
+ *                           without V32BIOS (dfs_mount_bios)
  *
  *  MEM: and R: share one directory format (V32DFS), the on-disk layout
  *  (words), written by dfs_format():
@@ -90,6 +92,8 @@ static int dfs_state[DOS_DEVICES];    /* DOS_ST_* per device */
 static struct dfs_entry dfs_dir_fixed[DOS_DEV_RAM1][DFS_ENTRIES];
 static struct dfs_entry *dfs_dir[DOS_DEVICES];
 static struct dfs_entry dfs_dir_none[DFS_ENTRIES];   /* the directory of a device that is not there: always empty */
+static int bios_rom;                  /* B: the address of V32BIOS's ROM volume, 0: none (v32dos.c main) */
+static int bios_rom_words;            /* ...and the words it stores (the rest of the volume reads as zero) */
 static int *ram_data[DOS_DEVICES];    /* a RAM disk's words */
 static int ram_words[DOS_DEVICES];    /* ...and how many (0: the disk does not exist) */
 
@@ -202,6 +206,8 @@ static char *dfs_volume(int device)
         return "V32DOS RAM DISK";
     if (device == DOS_DEV_CART)
         return "V32DOS INSTALL DISK";
+    if (device == DOS_DEV_BIOS)
+        return "V32BIOS ROM DISK";
     return "V32DOS DISK V1";
 }
 
@@ -240,6 +246,8 @@ static char *dfs_unit(int device)
 /* raw words of the device: the signature, the header, packed structures */
 static void dfs_wread(int device, char *buf, int off, int n)
 {
+    int i;
+
     if (n <= 0)
         return;
     if (dfs_is_card(device)) {
@@ -262,8 +270,14 @@ static void dfs_wread(int device, char *buf, int off, int n)
         if (off + n > ram_words[device])
             n = ram_words[device] - off;
         memcpy(buf, (char *)&ram_data[device][off], n);
+    } else if (device == DOS_DEV_BIOS && bios_rom != 0) {
+        /* the ROM volume: words in the BIOS, read like memory; what lies past the
+         * last word stored is zero */
+        for (i = 0; i < n; i++)
+            ((int *)buf)[i] = (off + i >= 0 && off + i < bios_rom_words) ?
+                              ((int *)bios_rom)[4 + off + i] : 0;
     }
-    /* CART: is read through cart_data[], BIOS: is not mounted */
+    /* CART: is read through cart_data[] */
 }
 
 static void dfs_wwrite(int device, char *buf, int off, int n)
@@ -296,7 +310,7 @@ static void dfs_wwrite(int device, char *buf, int off, int n)
             n = ram_words[device] - off;
         memcpy((char *)&ram_data[device][off], buf, n);
     }
-    /* CART: is read-only, BIOS: is not mounted */
+    /* CART: and BIOS: are read-only */
 }
 
 /* file data, `off` and `n` in units; buf holds one character per word */
@@ -545,7 +559,7 @@ static void dfs_format(int device)
     int i, ended, want, words;
     struct dos_driver *lay;
 
-    if (device == DOS_DEV_CART) {
+    if (device == DOS_DEV_CART || device == DOS_DEV_BIOS) {
         dos_errno = DOS_ERR_RDONLY;
         return;
     }
@@ -815,7 +829,7 @@ static char *cart_readme =
     "  MEM2: MEM3: MEM4:    more volumes of a partitioned card (FDISK, P)\n"
     "  R: (RAM:)            the RAM disk, emptied at power off\n"
     "  C: (CART:)           this install disk, read-only\n"
-    "  B: (BIOS:)           the console BIOS, not mounted\n"
+    "  B: (BIOS:)           the BIOS ROM disk (with V32BIOS), read-only\n"
     "\n"
     "GETTING STARTED\n"
     "  1. Insert a memory card.\n"
@@ -945,7 +959,7 @@ static char *cart_byteaddr =
 
 static char *cart_autoexec =
     "ECHO V32DOS booted from CART: (no formatted memory card).\n"
-    "ECHO Run FDISK to prepare MEM:, then restart to boot from it.\n"
+    "SETUP /P\n"
     "ECHO See C:\\README.TXT for the full story.\n"
     "DATE\n"
     "TIME\n";
@@ -1051,6 +1065,36 @@ static void dfs_mount_cart(void)
 
 static int dos_ramdisk_create(int device, int words);
 
+/* B:, V32BIOS's ROM volume: bios_rom was read from the last word of RAM at boot. It is
+ * used only if it points into the BIOS (0x10000000-0x100FFFFF) at the volume's
+ * header, "V32R", version 1, a plausible length -- another BIOS, or a cartridge that
+ * has been started in another way, leaves other things there. */
+static void dfs_mount_bios(void)
+{
+    int *rom;
+
+    dfs_state[DOS_DEV_BIOS] = DOS_ST_ABSENT;
+    bios_rom_words = 0;
+    if (bios_rom < 0x10000000 || bios_rom > 0x100FFFF0 || (bios_rom & 0xFFF00000) != 0x10000000) {
+        bios_rom = 0;
+        return;
+    }
+    rom = (int *)bios_rom;
+    if (rom[0] != DOS_BIOSVOL_MAGIC || rom[1] != 1 || rom[2] < DFS_DATA_START ||
+        rom[2] > 0x100000) {
+        bios_rom = 0;
+        return;
+    }
+    bios_rom_words = rom[2];
+    dfs_mount_vol(DOS_DEV_BIOS);
+}
+
+/* 1 when this kernel is running from the BIOS ROM (its code is up there) */
+static int dos_in_bios(void)
+{
+    return ((int)&dos_in_bios & 0xFFF00000) == 0x10000000;
+}
+
 /* Bring up every device and choose the boot device: the memory card
  * when it is ready, else the cartridge (the install disk). */
 static void dfs_init(void)
@@ -1069,11 +1113,17 @@ static void dfs_init(void)
     }
     dos_ramdisk_create(DOS_DEV_RAM, DOS_RAMDISK_WORDS);   /* RAM: starts empty */
     dfs_mount_cart();
+    dfs_mount_bios();
     dfs_mount(DOS_DEV_MEM);
     /* a locked (byte-addressed) card is the boot device too: CONFIG.SYS
      * on it is read first, and may be what unlocks it */
     dos_boot_dev = (dfs_state[DOS_DEV_MEM] == DOS_ST_READY ||
                     dfs_locked[DOS_DEV_MEM]) ? DOS_DEV_MEM : DOS_DEV_CART;
+    /* V32DOS running from inside V32BIOS, no card to boot: the ROM disk is
+     * the install disk (its AUTOEXEC.BAT offers SETUP) */
+    if (dos_boot_dev == DOS_DEV_CART && dos_in_bios() &&
+        dfs_state[DOS_DEV_BIOS] == DOS_ST_READY)
+        dos_boot_dev = DOS_DEV_BIOS;
     dos_drive = dos_boot_dev;
 }
 
@@ -1106,7 +1156,7 @@ static int dfs_writable(int device)
         dos_errno = DOS_ERR_ABSENT;
         return 0;
     }
-    if (device == DOS_DEV_CART) {
+    if (device == DOS_DEV_CART || device == DOS_DEV_BIOS) {
         dos_errno = DOS_ERR_RDONLY;
         return 0;
     }

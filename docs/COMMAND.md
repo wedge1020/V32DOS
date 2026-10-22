@@ -118,3 +118,24 @@ the other volumes. All in [BOOT.md](BOOT.md).
 `DIR C:\DOS` (a named path) also failed with `File not found`: `cmd_dir` joined a
 name under the root without its leading backslash (the original had the same
 fault: `DIR \README.TXT`). It builds the full path properly now.
+
+## DIR /W, MEM and SETUP
+
+**DIR /W** lists names only, five to a line in 16-character cells; directories
+appear as `[NAME]`. `DIR/W` (no space) and `DIR /W C:\DOS` work too.
+
+**MEM** (`C:\DOS\MEM.COM`) shows how the console's 4M words of RAM are used:
+program and data, the heap (in use / free / largest block), the stack, and
+each RAM disk.
+
+**SETUP** (`C:\DOS\SETUP.COM`) installs V32DOS on the memory card. It asks for
+the number of volumes (1-4); for each volume its size (words, `K`, `M`, or
+ENTER for an equal share of what is left), word or byte addressing, and, for
+volumes 2-4, SpaceSave compression (2:1 to 6:1). The first volume is the boot
+volume and cannot be compressed (the kernel has no decompressor, and
+CONFIG.SYS must be read from it first). It then loads BYTEADDR.SYS /
+SPACESAVE.SYS as needed, partitions and formats the card, writes `CONFIG.SYS`
+(with the matching `DEVICE=` lines) and `AUTOEXEC.BAT` on MEM:, and offers to
+copy the commands to `MEM:\DOS`. `SETUP /P` first asks "Run SETUP now?"; the
+install disks' AUTOEXEC.BAT (C: and B:) use it, so every boot without a
+prepared card offers the installer.

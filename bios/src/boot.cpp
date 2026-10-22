@@ -15,6 +15,7 @@ static int *device_name (int device)
     {
         case DEV_CART:  return "CART:";
         case DEV_MEM:   return "MEM:";
+        case DEV_ROM:   return "BIOS:";
     }
     return "none";
 }
@@ -26,6 +27,8 @@ static int *device_name (int device)
 //
 void Bios::boot_handoff (int entry)
 {
+    int   volume   = romvol_address ();
+
     sound.stop_all ();
     sound.reset    ();
 
@@ -43,16 +46,19 @@ void Bios::boot_handoff (int entry)
     // working: the bottom words, and the top 4 kW, which hold the stack this function is
     // running on. That is cleared by the last instructions, which need no stack (the
     // block instructions take CR = R11, SR = R12 and DR = R13): then the cartridge
-    // starts with all of RAM zero.
+    // starts with all of RAM zero -- but for the last word, where the address of the ROM
+    // volume is left for whoever wants it (romvol.cpp).
     memset ((int *) ADDR_RAM_FIRST, 0, MEMTEST_LOW_RESERVED);
 
     asm
     {
         "MOV  R10, {entry}"
+        "MOV  R9,  {volume}"
         "MOV  R13, 0x003FF000"
         "MOV  R12, 0"
         "MOV  R11, 0x1000"
         "SETS"
+        "MOV  [0x003FFFFF], R9"
         "MOV  R14, 0x003FFFFF"
         "MOV  R15, 0x003FFFFF"
         "JMP  R10"
@@ -192,6 +198,15 @@ int Bios::boot_try (int device)
         boot_handoff (ADDR_CART_START);
     }
 
+    if (device == DEV_ROM)
+    {
+        if (romvol_kernel () == 0)
+        {
+            return BOOT_ABSENT;
+        }
+        boot_handoff (romvol_kernel ());
+    }
+
     if (device == DEV_MEM)
     {
         if (hardware.card_present == FALSE)
@@ -269,7 +284,16 @@ int Bios::boot_failure (void)
                 line.pad  (8);
                 switch (b_result[device])
                 {
-                    case BOOT_ABSENT:    line.str ("nothing inserted");      break;
+                    case BOOT_ABSENT:
+                        if (device == DEV_ROM)
+                        {
+                            line.str ("no V32DOS in this BIOS");
+                        }
+                        else
+                        {
+                            line.str ("nothing inserted");
+                        }
+                        break;
                     case BOOT_NO_SECTOR: line.str ("no boot sector");        break;
                     case BOOT_NO_IMAGE:  line.str ("no boot image");         break;
                     case BOOT_BAD_IMAGE: line.str ("boot image is damaged"); break;
@@ -341,7 +365,7 @@ int Bios::boot_menu (void)
     Text  line;
     int   key      = 0;
     int   cursor   = 0;
-    int   count    = 3;
+    int   count    = 4;
     int   item     = 0;
     int   color    = 0;
     int   device   = 0;
@@ -373,6 +397,10 @@ int Bios::boot_menu (void)
                 if (cursor == 1)
                 {
                     return DEV_MEM;
+                }
+                if (cursor == 2)
+                {
+                    return DEV_ROM;
                 }
                 return -1;
             }
@@ -410,6 +438,14 @@ int Bios::boot_menu (void)
                     line.str (" (empty)");
                 }
             }
+            else if (item == 2)
+            {
+                line.str ("BIOS:  V32DOS (ROM)");
+                if (romvol_kernel () == 0)
+                {
+                    line.str (" (none)");
+                }
+            }
             else
             {
                 line.str ("Enter SETUP");
@@ -417,7 +453,8 @@ int Bios::boot_menu (void)
 
             color      = COLOR_POST_BRIGHT;
             if (((item == 0) && (hardware.cart_present == FALSE)) ||
-                ((item == 1) && (hardware.card_present == FALSE)))
+                ((item == 1) && (hardware.card_present == FALSE)) ||
+                ((item == 2) && (romvol_kernel () == 0)))
             {
                 color  = COLOR_GREY;
             }

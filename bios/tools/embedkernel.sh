@@ -1,0 +1,36 @@
+#!/bin/sh
+# embedkernel.sh -- link a V32DOS kernel into the BIOS: the BIOS: boot device.
+#
+#   sh tools/embedkernel.sh KERNEL.asm [window]       (run in the BIOS directory, after the BIOS is built)
+#
+# KERNEL.asm is the V32DOS cartridge's assembly (obj/v32dos.asm of the V32DOS project). It is
+# assembled for the BIOS's address range behind `window` words of padding (default 65536,
+# which is where the kernel then starts: 0x10000000 + window), the BIOS's code is put into
+# the padding (tools/v32link.c in the V32DOS project: V32DOS_TOOLS, default ../tools), and the
+# BIOS ROM is packed again. The BIOS has to be built first (Make.sh); this replaces
+# obj/V32BIOS.vbin and bin/V32BIOS.v32. Needs assemble and packrom in the PATH.
+set -e
+cd "$(dirname "$0")/.."
+ASM=${1:?usage: embedkernel.sh KERNEL.asm [window]}
+WINDOW=${2:-65536}
+T=${V32DOS_TOOLS:-../tools}
+mkdir -p obj
+cc -O2 -o obj/v32link "$T/v32link.c"
+# obj/V32BIOS.vbin is either a fresh BIOS (Make.sh just made it) or the result of the last
+# run of this script: keep the fresh one as the base to link into
+if [ ! -f obj/V32BIOS.linked.vbin ] || ! cmp -s obj/V32BIOS.vbin obj/V32BIOS.linked.vbin; then
+    cp obj/V32BIOS.vbin obj/V32BIOS.base.vbin
+fi
+{
+    echo "; the BIOS's window: the BIOS code is linked in here"
+    i=0
+    while [ $i -lt $((WINDOW / 16)) ]; do
+        echo "  integer 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"
+        i=$((i + 1))
+    done
+    cat "$ASM"
+} > obj/kernel.asm
+assemble -b obj/kernel.asm -o obj/kernel.vbin
+obj/v32link obj/V32BIOS.base.vbin obj/kernel.vbin "$WINDOW" obj/V32BIOS.linked.vbin
+cp obj/V32BIOS.linked.vbin obj/V32BIOS.vbin
+packrom obj/V32BIOS.xml -o bin/V32BIOS.v32

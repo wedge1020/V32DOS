@@ -142,8 +142,64 @@ static void cmd_cls(void)
     v32term_goto(0, 0);
 }
 
-static void cmd_dir(char *tail)
+static int dir_wide;            /* DIR /W */
+static int dir_wcol;
+
+/* one entry of a wide listing: 16-character cells, five to a line */
+static void dir_wide_cell(char *text)
 {
+    char cell[96];
+    int n = slen(text);
+    int cells = (n + 16) / 16;
+
+    if (dir_wcol > 0 && dir_wcol + cells > 5) {
+        printf("\n");
+        dir_wcol = 0;
+    }
+    ljust(cell, text, cells * 16);
+    printf("%s", cell);
+    dir_wcol += cells;
+}
+
+static void dir_wide_end(void)
+{
+    if (dir_wcol > 0)
+        printf("\n");
+    dir_wcol = 0;
+}
+
+/* DIR's /W, taken out of the tail. 0 (after saying so) for another switch. */
+static int dir_switches(char *tail)
+{
+    int i = 0, j = 0, c;
+
+    dir_wide = 0;
+    dir_wcol = 0;
+    while (tail[i] != '\0') {
+        if (tail[i] == '/') {
+            c = upch(tail[i + 1]);
+            if (c != 'W' || (tail[i + 2] != '\0' && tail[i + 2] != ' ' &&
+                             tail[i + 2] != '/')) {
+                printf("Invalid switch\n");
+                return 0;
+            }
+            dir_wide = 1;
+            i += 2;
+            continue;
+        }
+        tail[j++] = tail[i++];
+    }
+    tail[j] = '\0';
+    while (j > 0 && tail[j - 1] == ' ')
+        tail[--j] = '\0';
+    return 1;
+}
+
+static void cmd_dir(char *tail_in)
+{
+    char *tail;
+    char targ[DOS_LINE_MAX];
+    char wbuf[80];
     char dirarg[DOS_LINE_MAX];
     char comp[DOS_LINE_MAX];
     char dirpath[DOS_MAX_PATH];
@@ -155,6 +211,13 @@ static void cmd_dir(char *tail)
     char num[24];
     char num9[12];
     int device, i, n, haswild, usepat, single, files, dirs, words, listed;
+
+    scopy(targ, tail_in);
+    if (!dir_switches(targ))
+        return;
+    tail = targ;
+    while (tail[0] == ' ')
+        tail++;
 
     /* what to list: split off a wildcarded last component, if any */
     haswild = 0;
@@ -256,15 +319,23 @@ static void cmd_dir(char *tail)
         ljust(disp, name, 20);
         comma_num(dfs_dir[device][single].size, num);
         rjust(num9, num, 9);
-        printf("%s%s %ss\n", disp, num9, dfs_unit(device));
+        if (dir_wide)
+            dir_wide_cell(name);
+        else
+            printf("%s%s %ss\n", disp, num9, dfs_unit(device));
         files = 1;
         words = dfs_dir[device][single].size;
     } else {
         if (!usepat) {
-            ljust(disp, ".", 20);
-            printf("%s<DIR>\n", disp);
-            ljust(disp, "..", 20);
-            printf("%s<DIR>\n", disp);
+            if (dir_wide) {
+                dir_wide_cell("[.]");
+                dir_wide_cell("[..]");
+            } else {
+                ljust(disp, ".", 20);
+                printf("%s<DIR>\n", disp);
+                ljust(disp, "..", 20);
+                printf("%s<DIR>\n", disp);
+            }
             dirs = 2;
         }
         for (i = 0; i < DFS_ENTRIES; i++) {
@@ -276,14 +347,24 @@ static void cmd_dir(char *tail)
                 continue;
             listed++;
             if (dfs_dir[device][i].size < 0) {
-                ljust(disp, name, 20);
-                printf("%s<DIR>\n", disp);
+                if (dir_wide) {
+                    scopy(wbuf, "[");
+                    sappend(wbuf, name);
+                    sappend(wbuf, "]");
+                    dir_wide_cell(wbuf);
+                } else {
+                    ljust(disp, name, 20);
+                    printf("%s<DIR>\n", disp);
+                }
                 dirs++;
             } else {
                 ljust(disp, name, 20);
                 comma_num(dfs_dir[device][i].size, num);
                 rjust(num9, num, 9);
-                printf("%s%s %ss\n", disp, num9, dfs_unit(device));
+                if (dir_wide)
+                    dir_wide_cell(name);
+                else
+                    printf("%s%s %ss\n", disp, num9, dfs_unit(device));
                 files++;
                 words += dfs_dir[device][i].size;
             }
@@ -294,6 +375,7 @@ static void cmd_dir(char *tail)
         }
     }
 
+    dir_wide_end();
     printf("\n     %d file(s)", files);
     comma_num(words, num);
     printf(" %s %ss\n", num, dfs_unit(device));
@@ -516,7 +598,7 @@ static void cmd_free(void)
 
     if (!dos_drive_usable(device))
         return;
-    if (device == DOS_DEV_CART) {
+    if (device == DOS_DEV_CART || device == DOS_DEV_BIOS) {
         n = 0;
         for (i = 0; i < DFS_ENTRIES; i++)
             if (dfs_dir[device][i].path[0] != '\0')
@@ -590,7 +672,7 @@ static void cmd_format(char *tail)
         printf("%s is not mounted\n", dfs_devname(device));
         return;
     }
-    if (device == DOS_DEV_CART) {
+    if (device == DOS_DEV_CART || device == DOS_DEV_BIOS) {
         printf("%s is read-only\n", dfs_devname(device));
         return;
     }
@@ -647,16 +729,17 @@ static void fdisk_status(int device)
     int i, n;
 
     ljust(disp, dfs_devname(device), 8);
-    if (device == DOS_DEV_BIOS) {
-        printf("%s not mounted\n", disp);
+    if (device == DOS_DEV_BIOS && dfs_state[device] == DOS_ST_ABSENT) {
+        printf("%s not present (no V32BIOS)\n", disp);
         return;
     }
-    if (device == DOS_DEV_CART) {
+    if (device == DOS_DEV_BIOS || device == DOS_DEV_CART) {
         n = 0;
         for (i = 0; i < DFS_ENTRIES; i++)
             if (dfs_dir[device][i].path[0] != '\0')
                 n++;
-        printf("%s cartridge, read-only, %d file(s)\n", disp, n);
+        printf("%s %s, read-only, %d file(s)\n", disp,
+               device == DOS_DEV_BIOS ? "BIOS ROM" : "cartridge", n);
         return;
     }
     if (dfs_is_ram(device)) {
@@ -941,7 +1024,10 @@ static void cmd_ver(void)
     printf("Vircon32 Disk Operating System\n");
     printf("Keyboard through v32io (v32kbd)\n");
     printf("Devices: MEM: memory card, R: RAM disk, C: cartridge,\n");
-    printf("B: BIOS (not mounted)\n");
+    if (dfs_state[DOS_DEV_BIOS] == DOS_ST_ABSENT)
+        printf("B: BIOS ROM disk (needs V32BIOS: not present)\n");
+    else
+        printf("B: BIOS ROM disk (read-only)\n");
 }
 
 static void cmd_echo(char *tail)
@@ -979,7 +1065,7 @@ static void cmd_help(void)
 {
     printf("\nAvailable commands:\n");
     printf("  CLS     Clear the screen\n");
-    printf("  DIR     List a directory:  DIR RAM:  DIR \\NOTES  DIR *.TXT\n");
+    printf("  DIR     List a directory:  DIR RAM:  DIR \\NOTES  DIR *.TXT  DIR /W\n");
     printf("  CD      Show or change directory:  CD \\NOTES\n");
     printf("  MD      Create a directory:  MD \\NOTES\n");
     printf("  RD      Remove an empty directory\n");
@@ -990,6 +1076,8 @@ static void cmd_help(void)
     printf("  DEL     Delete files (wildcards allowed)\n");
     printf("  REN     Rename a file:  REN old new\n");
     printf("  FREE    Show free space on the current device\n");
+    printf("  MEM     Show how RAM is used (heap, RAM disks)\n");
+    printf("  SETUP   Install V32DOS on the memory card\n");
     printf("  FORMAT  Prepare a device:  FORMAT MEM: [/B or /W]\n");
     printf("  FDISK   Show the devices, prepare MEM: or RAM:\n");
     printf("  BYTEADDR  Byte addressing, 4x the room:  BYTEADDR ON\n");
@@ -1005,7 +1093,7 @@ static void cmd_help(void)
     printf("  M:   MEM/CARD:   the memory card, kept between sessions\n");
     printf("  R:   RAM:        the RAM disk, emptied at power off\n");
     printf("  C:   CART:       this install disk (read-only)\n");
-    printf("  B:   BIOS:       the console BIOS (not mounted)\n");
+    printf("  B:   BIOS:       the BIOS ROM disk (read-only; with V32BIOS)\n");
     printf("A device name typed alone switches devices.\n");
     printf("The up arrow recalls the previous command.\n");
 }

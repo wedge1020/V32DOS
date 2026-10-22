@@ -295,3 +295,16 @@ members, which the version number allows.
 | `src/loader.c` | the loader and the API table |
 | `src/bootrd.c` | the placeholder for BYTEADDR.SYS |
 | `src/driver.c`, `src/shell.c`, `src/config.c`, `src/cmdtab.c`, `src/fs.c` | placeholders and `present`; `V32COM DRIVER`, program files; `DEVICE=` loading files; the stub and program tables; the install disk's new files |
+
+## API version 8
+
+Added at the end of `struct dos_api` (append-only):
+
+- `heap_info(start, end, used, free, largest)` -- the heap, for MEM.
+- `partition(count, size[], mode[])` -- lay the card out and format every
+  volume (1 on success). `mode[i]` 1 = byte-addressed (BYTEADDR.SYS on).
+- `format(device, mode, space)` -- FORMAT a volume: mode 1/0/-1, space
+  2-6 / 0 / -1. 1 when READY afterwards, else 0 (see `print_error`).
+- `device_line(value)` -- the value of a CONFIG.SYS `DEVICE=` line.
+- `boot_device()`, `in_bios()` -- where this session booted from, and
+  whether the kernel runs from the BIOS ROM.

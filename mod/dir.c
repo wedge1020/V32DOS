@@ -5,6 +5,33 @@
 
 #include "dosmod.h"
 
+static int wide;                /* DIR /W: names only, five to a line */
+static int wcol;                /* cells used on the current line of a wide listing */
+
+/* one entry of a wide listing: a cell is 16 characters, and a long name takes
+ * as many cells as it needs */
+static void wide_cell(char *text)
+{
+    char cell[96];
+    int n = slen(text);
+    int cells = (n + 16) / 16;      /* leaves at least one space */
+
+    if (wcol > 0 && wcol + cells > 5) {
+        os->putc('\n');
+        wcol = 0;
+    }
+    os->ljust(cell, text, cells * 16);
+    os->puts(cell);
+    wcol += cells;
+}
+
+static void wide_end(void)
+{
+    if (wcol > 0)
+        os->putc('\n');
+    wcol = 0;
+}
+
 /* one line of the listing: name padded to 20, then the size or <DIR> */
 static void show_file(int device, char *name, int size)
 {
@@ -12,6 +39,10 @@ static void show_file(int device, char *name, int size)
     char num[24];
     char num9[12];
 
+    if (wide) {
+        wide_cell(name);
+        return;
+    }
     os->ljust(disp, name, 20);
     os->comma_num(size, num);
     os->rjust(num9, num, 9);
@@ -25,15 +56,49 @@ static void show_file(int device, char *name, int size)
 static void show_dir(char *name)
 {
     char disp[24];
+    char br[80];
 
+    if (wide) {
+        br[0] = '[';
+        scopy(br + 1, name);
+        sappend(br, "]");
+        wide_cell(br);
+        return;
+    }
     os->ljust(disp, name, 20);
     os->puts(disp);
     os->puts("<DIR>\n");
 }
 
+/* Take the switches out of the command tail: /W. Returns 0 (after saying so)
+ * for one it does not know. */
+static int switches(char *from, char *to)
+{
+    int i = 0, j = 0, c;
+
+    while (from[i] != '\0') {
+        if (from[i] == '/') {
+            c = upch(from[i + 1]);
+            if (c != 'W' || (from[i + 2] != '\0' && from[i + 2] != ' ' && from[i + 2] != '/')) {
+                os->puts("Invalid switch\n");
+                return 0;
+            }
+            wide = 1;
+            i += 2;
+            continue;
+        }
+        if (j < DOS_LINE_MAX - 1)
+            to[j++] = from[i];
+        i++;
+    }
+    to[j] = '\0';
+    return 1;
+}
+
 void main(void)
 {
-    char *tail = os->args;
+    char *tail;
+    char targ[DOS_LINE_MAX];
     char dirarg[DOS_LINE_MAX];
     char comp[DOS_LINE_MAX];
     char dirpath[DOS_MAX_PATH];
@@ -43,6 +108,17 @@ void main(void)
     char name[DOS_MAX_PATH];
     char num[24];
     int device, i, n, haswild, usepat, single, files, dirs, words, listed;
+
+    wide = 0;
+    wcol = 0;
+    if (!switches(os->args, targ))
+        return;
+    tail = targ;
+    while (tail[0] == ' ')
+        tail++;
+    /* trailing blanks left by a removed switch */
+    for (i = slen(tail); i > 0 && tail[i - 1] == ' '; i--)
+        tail[i - 1] = '\0';
 
     /* what to list: split off a wildcarded last component, if any */
     haswild = 0;
@@ -178,6 +254,7 @@ void main(void)
         }
     }
 
+    wide_end();
     os->puts("\n     ");
     os->putd(files);
     os->puts(" file(s)");

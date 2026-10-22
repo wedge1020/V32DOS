@@ -431,7 +431,7 @@ static void execute_line(char *line)
     char cmd[32];
     char tail[DOS_LINE_MAX];
     char path[DOS_MAX_PATH + 16];
-    int i, j;
+    int i, j, k, sw;
 
     i = 0;
     while (line[i] == ' ' || line[i] == '\t')
@@ -439,7 +439,16 @@ static void execute_line(char *line)
     if (line[i] == '\0')
         return;
     j = 0;
+    sw = 0;
     while (line[i] != '\0' && line[i] != ' ' && line[i] != '\t' && j < 31) {
+        /* DIR/W: a switch ends the command name (unless it is a path: C:/DOS/X) */
+        if (line[i] == '/' && !sw) {
+            for (k = 0; k < j; k++)
+                if (cmd[k] == ':' || cmd[k] == '\\')
+                    sw = 1;
+            if (!sw)
+                break;
+        }
         cmd[j] = upch(line[i]);
         j++;
         i++;

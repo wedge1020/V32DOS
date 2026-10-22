@@ -28,7 +28,7 @@
 #define  PN_DISABLED             2     // SETUP says no test
 #define  PN_WARM                 3     // restart after SETUP
 
-#define  POST_DEVICE_LINES       5
+#define  POST_DEVICE_LINES       6
 
 class Bios
 {

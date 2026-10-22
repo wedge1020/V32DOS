@@ -27,7 +27,7 @@ build() {                       # kind name
 }
 build -d byteaddr BYTEADDR.SYS
 build -d spacesave SPACESAVE.SYS
-for m in hello keys zm asm ramdisk echo ver cls date time type md rd ren free dir copy del sys; do
+for m in hello keys zm asm ramdisk mem setup echo ver cls date time type md rd ren free dir copy del sys; do
     build -p $m $(echo $m | tr a-z A-Z).COM
 done
 build -b bootdemo BOOTDEMO.SYS            # the boot image example (C:\DOS\BOOTDEMO.SYS)

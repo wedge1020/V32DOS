@@ -18,7 +18,7 @@
  *        RAM:  (R:)           a RAM disk, empty at every power on
  *        CART: (C:)           this cartridge, read-only: an install
  *                             disk with starter files to COPY to MEM:
- *        BIOS: (B:)           recognized, but not mounted
+ *        BIOS: (B:)           V32BIOS's ROM volume, read-only (absent without it)
  *      All writable devices have DOS-style directories (CD MD RD). The
  *      session starts on the boot device: MEM: when a formatted card is
  *      ready, else CART:. An AUTOEXEC.BAT in the boot device's root is
@@ -398,6 +398,11 @@ static void dos_banner(void)
 void main(void)
 {
     char line[DOS_LINE_MAX];
+
+    /* V32BIOS leaves the address of its ROM volume in the last word of RAM, which
+     * the stack (it starts there and counts down first) never writes: read it
+     * before anything else */
+    bios_rom = *(int *)DOS_BIOS_MAILBOX;
 
     v32_exit_prompt = "Press START to restart V32DOS.";
     v32term_key_source = v32dos_getkey;

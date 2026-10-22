@@ -23,7 +23,7 @@
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     7
+#define DOSAPI_VERSION     8
 #define DOSAPI_MIN_VERSION 7       /* older modules saw another device table or driver struct */
 
 #define DOS_LINE_MAX       96      /* longest command line */
@@ -50,7 +50,7 @@
 #define DOS_DEV_MEM        0       /* the memory card (its first volume) */
 #define DOS_DEV_RAM        1       /* the RAM disk */
 #define DOS_DEV_CART       2       /* the cartridge (read-only) */
-#define DOS_DEV_BIOS       3       /* the BIOS area (not mounted) */
+#define DOS_DEV_BIOS       3       /* the BIOS's ROM volume (read-only; absent without V32BIOS) */
 #define DOS_DEV_MEM2       4       /* the memory card's second volume */
 #define DOS_DEV_MEM3       5       /* ...third */
 #define DOS_DEV_MEM4       6       /* ...fourth */
@@ -70,6 +70,8 @@
 #define DFS_BENTRY_WORDS   18
 #define DFS_BDATA_START    (DFS_DIR_START + DFS_ENTRIES * DFS_BENTRY_WORDS)
 #define DFS_MAGIC          0x56334446      /* "V3DF" */
+#define DOS_BIOS_MAILBOX   0x003FFFFF      /* V32BIOS leaves its ROM volume's address here (BOOT.md) */
+#define DOS_BIOSVOL_MAGIC  0x52323356      /* "V32R": the ROM volume's first word */
 #define DFS_VERSION        1               /* word-addressed */
 #define DFS_VERSION_BYTE   2               /* byte-addressed (BYTEADDR.SYS) */
 #define DFS_VERSION_SPACE  5               /* a compressed volume (SPACESAVE.SYS); a V32DFS volume is inside */
@@ -272,6 +274,26 @@ struct dos_api {
                                                or while it is the current drive */
     int  (*ramdisk_words)(int device);      /* its size in words; 0: there is none */
     int  (*is_ram)(int device);             /* is this device number a RAM disk (made or not) */
+
+    /* version 8: the heap, for MEM. total: words in the heap region; used and free: words in
+     * blocks in use and in free blocks (block headers are in neither: the three need not add up);
+     * largest: the biggest block malloc could hand out now; start, end: the region's first and last
+     * word address. Any pointer may be 0. */
+    void (*heap_info)(int *start, int *end, int *used, int *freew, int *largest);
+
+    /* version 8: what an installer (SETUP) needs. partition: lay the memory card out as count
+     * volumes (0: one plain volume) of size[i] words (0: an equal share), mode[i] 1 for byte
+     * addressing (BYTEADDR.SYS must be on), and format them all; 1, or 0 when the sizes do not
+     * fit. format: FORMAT a volume of the card or a RAM disk; mode 1 byte-addressed, 0 word,
+     * -1 as the driver chooses; space n (2 to 6) compressed at n:1, 0 plain, -1 as it is;
+     * 1 when it is READY after, else 0 with print_error saying why. device_line: the value of
+     * a CONFIG.SYS DEVICE= line (a driver and its arguments): 1 when the driver is on.
+     * boot_device: where this session booted from. in_bios: V32DOS runs from the BIOS ROM. */
+    int  (*partition)(int count, int *size, int *mode);
+    int  (*format)(int device, int mode, int space);
+    int  (*device_line)(char *value);
+    int  (*boot_device)(void);
+    int  (*in_bios)(void);
 };
 
 #endif

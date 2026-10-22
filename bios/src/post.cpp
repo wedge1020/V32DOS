@@ -176,11 +176,26 @@ void Bios::post_device_lines (int row)
         }
     }
 
-    // the four gamepad ports; the keyboard's is marked
+    // BIOS: the V32DOS kernel in this BIOS's ROM
     if (p_lines > 2)
     {
-        ui_text (0, row + 2, "Gamepads", COLOR_POST_TEXT);
+        ui_text (0, row + 2, "BIOS", COLOR_POST_TEXT);
         ui_text (VALUE_COL - 2, row + 2, ":", COLOR_POST_TEXT);
+        if (romvol_kernel () != 0)
+        {
+            ui_text (VALUE_COL, row + 2, "V32DOS kernel in ROM, ROM disk B:", COLOR_POST_BRIGHT);
+        }
+        else
+        {
+            ui_text (VALUE_COL, row + 2, "ROM disk B: only (no kernel)", COLOR_GREY);
+        }
+    }
+
+    // the four gamepad ports; the keyboard's is marked
+    if (p_lines > 3)
+    {
+        ui_text (0, row + 3, "Gamepads", COLOR_POST_TEXT);
+        ui_text (VALUE_COL - 2, row + 3, ":", COLOR_POST_TEXT);
         for (port  = 0;
              port <  4;
              port  = port + 1)
@@ -191,29 +206,29 @@ void Bios::post_device_lines (int row)
             if (hardware.pad_present[port] == FALSE)
             {
                 line.str ("--");
-                ui_text  (VALUE_COL + (port * 8), row + 2, line.text (), COLOR_GREY);
+                ui_text  (VALUE_COL + (port * 8), row + 3, line.text (), COLOR_GREY);
             }
             else if (settings.get (S_KBD) && (settings.get (S_KBDPORT) == port))
             {
                 line.str ("Kbd");
-                ui_text  (VALUE_COL + (port * 8), row + 2, line.text (), COLOR_POST_HINT);
+                ui_text  (VALUE_COL + (port * 8), row + 3, line.text (), COLOR_POST_HINT);
             }
             else
             {
                 line.str ("Pad");
-                ui_text  (VALUE_COL + (port * 8), row + 2, line.text (), COLOR_POST_BRIGHT);
+                ui_text  (VALUE_COL + (port * 8), row + 3, line.text (), COLOR_POST_BRIGHT);
             }
         }
     }
 
     // the keyboard
-    if (p_lines > 3)
+    if (p_lines > 4)
     {
-        ui_text (0, row + 3, "Keyboard", COLOR_POST_TEXT);
-        ui_text (VALUE_COL - 2, row + 3, ":", COLOR_POST_TEXT);
+        ui_text (0, row + 4, "Keyboard", COLOR_POST_TEXT);
+        ui_text (VALUE_COL - 2, row + 4, ":", COLOR_POST_TEXT);
         if (settings.get (S_KBD) == 0)
         {
-            ui_text (VALUE_COL, row + 3, "Disabled in SETUP", COLOR_GREY);
+            ui_text (VALUE_COL, row + 4, "Disabled in SETUP", COLOR_GREY);
         }
         else
         {
@@ -224,21 +239,21 @@ void Bios::post_device_lines (int row)
             if (hardware.pad_present[settings.get (S_KBDPORT)])
             {
                 line.str ("found");
-                ui_text  (VALUE_COL, row + 3, line.text (), COLOR_POST_BRIGHT);
+                ui_text  (VALUE_COL, row + 4, line.text (), COLOR_POST_BRIGHT);
             }
             else
             {
                 line.str ("not found");
-                ui_text  (VALUE_COL, row + 3, line.text (), COLOR_WARN);
+                ui_text  (VALUE_COL, row + 4, line.text (), COLOR_WARN);
             }
         }
     }
 
     // the boot order
-    if (p_lines > 4)
+    if (p_lines > 5)
     {
-        ui_text (0, row + 4, "Boot Order", COLOR_POST_TEXT);
-        ui_text (VALUE_COL - 2, row + 4, ":", COLOR_POST_TEXT);
+        ui_text (0, row + 5, "Boot Order", COLOR_POST_TEXT);
+        ui_text (VALUE_COL - 2, row + 5, ":", COLOR_POST_TEXT);
         line.init (buffer);
         for (order  = 0;
              order <  3;
@@ -259,11 +274,11 @@ void Bios::post_device_lines (int row)
         if (shown == 0)
         {
             line.str ("none (all disabled)");
-            ui_text  (VALUE_COL, row + 4, line.text (), COLOR_WARN);
+            ui_text  (VALUE_COL, row + 5, line.text (), COLOR_WARN);
         }
         else
         {
-            ui_text  (VALUE_COL, row + 4, line.text (), COLOR_POST_BRIGHT);
+            ui_text  (VALUE_COL, row + 5, line.text (), COLOR_POST_BRIGHT);
         }
     }
 }

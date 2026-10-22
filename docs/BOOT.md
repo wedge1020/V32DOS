@@ -226,3 +226,23 @@ v32mem sys       card BOOTDEMO.SYS       # or -r to remove
 | `examples/bootsim.c` | the BIOS side, as a cartridge |
 | `tools/v32mod.c` | `-b`, kind 3 |
 | `tools/v32mem.c` | `parts`, `partition`, `sys`, `-p N` |
+
+## Booting from V32BIOS
+
+V32DOS does not need V32BIOS; without it, it boots from CART: (or the card).
+With V32BIOS the pair adds two things:
+
+- **B: / BIOS:** a read-only V32DFS volume inside the BIOS ROM (built from
+  `bios/romvol/` by `bios/tools/mkromvol.sh`). V32BIOS leaves its address in
+  RAM word 0x003FFFFF (the top of RAM, which the stack never writes before
+  V32DOS has read it) when it hands over; V32DOS validates the header
+  (`V32R`, version 1) and mounts it. Without V32BIOS, B: reports "not present".
+- **A kernel in the BIOS ROM** (boot device `BIOS:` in the BIOS setup).
+  `bios/tools/embedkernel.sh` assembles the DOS asm at the BIOS base behind a
+  window of padding and merges the BIOS code into that window (`v32link`), so
+  the kernel runs in place: no loader, no copy to RAM. The kernel sits at
+  0x10010000 and uses about 44% of the 1M-word BIOS ROM.
+
+Boot device order for V32DOS: a ready (or locked, byte-addressed) MEM: volume,
+else B: when the kernel itself runs from the BIOS, else C:. B:\AUTOEXEC.BAT
+runs `SETUP /P`.

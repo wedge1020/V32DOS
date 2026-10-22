@@ -96,6 +96,7 @@ int *setting_choice_text (int id, int value)
         case S_BOOT3:
             if (value == DEV_CART) { return "CART:"; }
             if (value == DEV_MEM)  { return "MEM:"; }
+            if (value == DEV_ROM)  { return "BIOS:"; }
             return "Disabled";
 
         case S_KBDPORT:
@@ -190,7 +191,9 @@ int setting_default (int id, int which)
         case S_BOOT2:
             if (safe) { return DEV_NONE; }
             return DEV_MEM;
-        case S_BOOT3:      return DEV_NONE;
+        case S_BOOT3:
+            if (safe) { return DEV_NONE; }
+            return DEV_ROM;
         case S_KBD:        return 1;
         case S_KBDPORT:    return KEYBOARD_PORT_DEFAULT;
         case S_PADNAV:     return 1;

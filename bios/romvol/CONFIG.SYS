@@ -1,0 +1,2 @@
+REM V32DOS booted from the V32BIOS ROM disk (B:).
+DEVICE=B:
