@@ -17,6 +17,7 @@
 #include "mod/bya_read.h"
 
 static struct dos_driver bya_placeholder;
+static struct dos_driver ss_placeholder;       /* SPACESAVE.SYS: only its name and format */
 
 static void bya_register_placeholder(void)
 {
@@ -31,6 +32,19 @@ static void bya_register_placeholder(void)
     bya_placeholder.read = bya_read;
     bya_placeholder.read_dir = bya_read_dir;
     dos_drivers[dos_driver_count] = &bya_placeholder;
+    dos_driver_count++;
+    /* A compressed volume cannot be read without its driver at all (the
+     * logical volume is inside), so the placeholder holds nothing but the
+     * name to ask for: the volume is locked, and can not be the boot device. */
+    ss_placeholder.name = "SPACESAVE.SYS";
+    ss_placeholder.command = "SPACESAVE";
+    ss_placeholder.unit = "word";
+    ss_placeholder.format = DFS_VERSION_SPACE;
+    ss_placeholder.per_word = 1;
+    ss_placeholder.data_start = DFS_DATA_START;
+    ss_placeholder.loaded = 0;
+    ss_placeholder.present = 0;
+    dos_drivers[dos_driver_count] = &ss_placeholder;
     dos_driver_count++;
 }
 

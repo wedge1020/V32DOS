@@ -105,7 +105,7 @@ static struct dos_driver *dos_driver_serving(int device)
 
     for (i = 0; i < dos_driver_count; i++)
         if (dos_drivers[i]->loaded && dos_drivers[i]->serves != 0 &&
-            dos_drivers[i]->serves(device))
+            dos_drivers[i]->layer_read == 0 && dos_drivers[i]->serves(device))
             return dos_drivers[i];
     return 0;
 }

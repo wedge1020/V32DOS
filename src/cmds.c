@@ -532,15 +532,30 @@ static void cmd_free(void)
     printf("    of %s %ss usable\n", num, dfs_unit(device));
 }
 
-/* Take /B and /W out of a FORMAT command line: tail loses the switches.
- * Returns 1 for /B (byte-addressed), 0 for /W (word-addressed), -1 for
- * neither, -2 for a switch it does not know. */
-static int format_switch(char *tail)
+/* Take /B, /W and /S[n] out of a FORMAT command line: tail loses the
+ * switches. Returns 1 for /B (byte-addressed), 0 for /W (word-addressed), -1
+ * for neither, -2 for a switch it does not know; *space is n for /Sn (3 for
+ * /S alone: compressed to n:1, 2 to 6), 0 for /S0 (not compressed), -1 when
+ * there is no /S. */
+static int format_switch(char *tail, int *space)
 {
     char rest[DOS_LINE_MAX];
     int i = 0, j = 0, mode = -1;
 
+    *space = -1;
     while (tail[i] != '\0') {
+        if (tail[i] == '/' && upch(tail[i + 1]) == 'S') {
+            i += 2;
+            if (tail[i] >= '0' && tail[i] <= '9') {
+                *space = tail[i] - '0';
+                i++;
+            } else {
+                *space = 3;
+            }
+            if (*space == 1 || *space > 6 || (tail[i] != '\0' && tail[i] != ' ' && tail[i] != '\t'))
+                return -2;
+            continue;
+        }
         if (tail[i] == '/') {
             if ((upch(tail[i + 1]) == 'B' || upch(tail[i + 1]) == 'W') &&
                 (tail[i + 2] == '\0' || tail[i + 2] == ' ' ||
@@ -562,11 +577,13 @@ static int format_switch(char *tail)
 
 static void cmd_format(char *tail)
 {
-    int device, c, mode;
+    int device, c, mode, space;
+    struct dos_driver *lay;
 
-    mode = format_switch(tail);
+    mode = format_switch(tail, &space);
     if (mode == -2 || !parse_device_arg(tail, &device)) {
-        printf("Usage: FORMAT MEM: [/B | /W]  or  FORMAT RAM: [/B | /W]\n");
+        printf("Usage: FORMAT MEM: [/B | /W] [/S[n]]   or  FORMAT RAM: [/B | /W]\n");
+        printf("  /S makes a compressed volume (n:1, 2 to 6, default 3; /S0 a plain one)\n");
         return;
     }
     if (dfs_state[device] == DOS_ST_ABSENT) {
@@ -581,6 +598,21 @@ static void cmd_format(char *tail)
         printf("No memory card in %s\n", dfs_devname(device));
         return;
     }
+    if (space > 0) {
+        lay = dos_driver_for_format(DFS_VERSION_SPACE);
+        if (!dfs_is_card(device)) {
+            printf("Only a memory card volume can be compressed\n");
+            return;
+        }
+        if (device == dos_boot_dev) {
+            printf("%s is the boot device and cannot be compressed\n", dfs_devname(device));
+            return;
+        }
+        if (lay == 0 || !lay->loaded || lay->serves == 0 || !lay->serves(device)) {
+            printf("SPACESAVE.SYS is not loaded for %s\n", dfs_devname(device));
+            return;
+        }
+    }
     if (mode == 1 && dos_driver_serving(device) == 0) {
         printf("BYTEADDR.SYS is not loaded for %s (see C:\\BYTEADDR.TXT)\n",
                dfs_devname(device));
@@ -592,10 +624,17 @@ static void cmd_format(char *tail)
     c = v32dos_getkey();
     if (c == 'y' || c == 'Y') {
         dfs_format_mode = mode;
+        dfs_format_space = space;
         dfs_format(device);
         dfs_format_mode = -1;
+        dfs_format_space = -1;
         dos_cwd[device][0] = '\0';
-        printf("Y\n\nFormat complete (%s-addressed).\n", dfs_unit(device));
+        if (dfs_state[device] != DOS_ST_READY) {
+            printf("Y\n\n%s\n", dos_errmsg());
+        } else {
+            printf("Y\n\nFormat complete (%s-addressed%s).\n", dfs_unit(device),
+                   dfs_layer[device] != 0 ? ", compressed" : "");
+        }
     } else {
         printf("N\nFormat cancelled.\n");
     }
@@ -629,8 +668,9 @@ static void fdisk_status(int device)
     /* a volume of the memory card */
     if (dfs_state[device] == DOS_ST_READY) {
         comma_num(dfs_free_words(device), num);
-        printf("%s memory card%s, %s %ss free\n", disp,
-               card_parted ? " partition" : "", num, dfs_unit(device));
+        printf("%s memory card%s%s, %s %ss free\n", disp,
+               card_parted ? " partition" : "",
+               dfs_layer[device] != 0 ? " (compressed)" : "", num, dfs_unit(device));
         return;
     }
     if (dfs_state[device] == DOS_ST_NOCARD)
@@ -638,6 +678,8 @@ static void fdisk_status(int device)
     else if (dfs_state[device] == DOS_ST_BLANK)
         printf("%s blank %s (prepare it here)\n", disp,
                card_parted ? "partition" : "card");
+    else if (dfs_locked[device] && dfs_drv[device]->format == DFS_VERSION_SPACE)
+        printf("%s compressed volume (needs %s)\n", disp, dfs_drv[device]->name);
     else if (dfs_locked[device])
         printf("%s %s-addressed card (needs %s)\n", disp,
                dfs_drv[device]->unit, dfs_drv[device]->name);

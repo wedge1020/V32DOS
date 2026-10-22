@@ -14,16 +14,17 @@
  *  (the directory entry, the driver) and the constants they are made of.
  *  It uses no libc and no V32DOS function, so it can be compiled into both
  *  sides. The table grows at its end and `version` says how much of it
- *  there is. Version 6 changed the device table (a module built for an older
- *  version is refused: DOSAPI_MIN_VERSION); from there on a module built for
- *  version N runs on any later one again.
+ *  there is. Version 6 changed the device table and version 7 the driver
+ *  struct (a module built for an older version is refused:
+ *  DOSAPI_MIN_VERSION); from there on a module built for version N runs on
+ *  any later one again.
  * ****************************************************************************/
 
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     6
-#define DOSAPI_MIN_VERSION 6       /* older modules saw another device table */
+#define DOSAPI_VERSION     7
+#define DOSAPI_MIN_VERSION 7       /* older modules saw another device table or driver struct */
 
 #define DOS_LINE_MAX       96      /* longest command line */
 
@@ -71,6 +72,7 @@
 #define DFS_MAGIC          0x56334446      /* "V3DF" */
 #define DFS_VERSION        1               /* word-addressed */
 #define DFS_VERSION_BYTE   2               /* byte-addressed (BYTEADDR.SYS) */
+#define DFS_VERSION_SPACE  5               /* a compressed volume (SPACESAVE.SYS); a V32DFS volume is inside */
 #define DFS_VERSION_PART   4               /* a partitioned card, layout v4 (see BOOT.md) */
 
 /* A partitioned memory card (header version 4; docs/BOOT.md): after the
@@ -151,6 +153,21 @@ struct dos_driver {
     void (*show)(void);
     /* the command `command`, given what follows it on the line */
     void (*run)(char *tail);
+
+    /* version 7: a LAYER driver (SPACESAVE.SYS) owns a volume's whole logical
+     * space instead of a file format: the volume (`format` is its header
+     * version) holds a normal V32DFS volume of its own, which the storage
+     * layer reads and writes through these. A layer driver leaves read, write,
+     * read_dir and write_dir NULL. The functions reach the card with card_read
+     * and card_write (the volume's place: part_base, part_span). */
+    int  (*layer_open)(int device);         /* attach to the volume: its logical size in
+                                               words, or 0 if it is not sound */
+    void (*layer_close)(int device);
+    int  (*layer_make)(int device, int ratio);   /* lay a new, empty one out (the system has
+                                               written words 0..23): 1 if done */
+    void (*layer_read)(int device, int *dst, int off, int n);
+    int  (*layer_write)(int device, int *src, int off, int n);   /* 0: the card is full */
+    int  (*layer_free)(int device);         /* words that can probably still be written */
 };
 
 /* The table the loader gives a module: V32DOS's side of the bargain. */

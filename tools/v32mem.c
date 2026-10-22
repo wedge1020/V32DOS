@@ -65,6 +65,8 @@
  *
  *    v32mem parts     IMAGE             the layout: partitions, boot image
  *    v32mem partition IMAGE N [--byteaddr]
+ *    (a volume compressed by SPACESAVE.SYS is unpacked for every command and packed again
+ *    on save: see docs/SPACESAVE.md)
  *    v32mem partition IMAGE SIZE,SIZE.. [--byteaddr]
  *                      a size may end in B (that volume is byte-addressed) or W
  *                      (word-addressed): 64K,*B,32KW; --byteaddr is the default for
@@ -131,13 +133,35 @@
 #define BDATA_START  (DIR_START + (long)NENTRIES * BENTRY_WORDS)  /* in words: 3480 */
 #define CARD_SIG     "V32DOS DISK V1"
 
+/* ---- compressed volumes (SPACESAVE.SYS, mod/ss_core.h) ----
+ * A compressed volume is unpacked into the window when it is selected and
+ * packed again when the image is saved, so every command works on it as on
+ * any other volume. */
+
+#define DFS_VERSION_SPACE 5
+
+static uint32_t *ssbase;                    /* the first word of the compressed volume */
+struct ss_vol;
+static void ss_pread(struct ss_vol *v, int *dst, int off, int n)
+{
+    memcpy(dst, ssbase + off, (size_t)n * 4);
+}
+static void ss_pwrite(struct ss_vol *v, int *src, int off, int n)
+{
+    memcpy(ssbase + off, src, (size_t)n * 4);
+}
+static int *ss_alloc(int words) { return (int *)calloc((size_t)words + 1, 4); }
+static void ss_release(int *p) { free(p); }
+#include "../mod/ss_core.h"
+
 /* ---- the host image file ---- */
 
 #define IMG_MAGIC  "V32-MEMC"
 #define IMG_HDR    8L
 #define IMG_BYTES  (CARD_WORDS * 4L)         /* 1048576 */
 
-static uint32_t card[CARD_WORDS];           /* the volume being worked on (a window) */
+#define WIN_WORDS   (1L << 20)                /* a window: a volume, or the volume inside a compressed one */
+static uint32_t card[WIN_WORDS];            /* the volume being worked on (a window) */
 static uint32_t full[CARD_WORDS];           /* the whole card */
 static long pbase, span_words = CARD_USABLE; /* the window: where, how long */
 static int window_active;                   /* card[] is a copy of full[pbase..] */
@@ -145,6 +169,8 @@ static int part_n;                          /* -p N: the volume wanted, 0 = firs
 static const char *img_path;
 static int had_header;                      /* image had the 8-byte header */
 static int bmode;                           /* the card is version 2 (bytes) */
+static int win_ss;                          /* the window is the volume inside a compressed one */
+static long win_phys;                       /* ...and the compressed volume is this long */
 
 /* the units start, size and the data area are counted in: words on a
  * version 1 card, bytes on a version 2 one */
@@ -313,6 +339,29 @@ static void load_image(const char *path)
     free(body);
 }
 
+static void ss_pack_window(void)
+{
+    struct ss_vol v;
+    long b, nblk;
+
+    memset(&v, 0, sizeof v);
+    ssbase = &full[pbase];
+    if (!ss_open(&v, (int)win_phys))
+        die("the compressed volume is damaged%s", "");
+    nblk = v.nblk;
+    ss_close(&v);
+    memset(&v, 0, sizeof v);
+    if (!ss_make(&v, (int)win_phys, (int)((nblk * SS_B + (win_phys - SS_HDR - nblk) / 2) /
+                                             (win_phys - SS_HDR - nblk))) || v.nblk != nblk)
+        die("cannot lay the compressed volume out again%s", "");
+    if (!ss_open(&v, (int)win_phys))
+        die("the compressed volume is damaged%s", "");
+    for (b = 0; b < nblk; b++)
+        if (!ss_write(&v, (int *)&card[b * SS_B], (int)(b * SS_B), SS_B))
+            die("the files do not fit on the compressed volume (they compress less than before)%s", "");
+    ss_close(&v);
+}
+
 static void save_image(void)
 {
     char tmp[1024];
@@ -328,7 +377,9 @@ static void save_image(void)
     if (f == NULL)
         die("cannot write '%s'", tmp);
 
-    if (window_active)                      /* the volume goes back in place */
+    if (window_active && win_ss)            /* a compressed volume: packed again */
+        ss_pack_window();
+    else if (window_active)                 /* the volume goes back in place */
         memcpy(&full[pbase], card, (size_t)span_words * 4);
     body = (unsigned char *)malloc(IMG_BYTES);
     if (body == NULL)
@@ -421,8 +472,26 @@ static void select_window(void)
     }
     pbase = base;
     span_words = len;
+    win_ss = 0;
     memset(card, 0, sizeof card);
-    memcpy(card, &full[base], (size_t)len * 4);
+    if (full[base + SIG_WORDS] == DFS_MAGIC && full[base + SIG_WORDS + 1] == DFS_VERSION_SPACE &&
+        sig_ours(&full[base])) {
+        struct ss_vol v;
+        long b;
+
+        memset(&v, 0, sizeof v);
+        ssbase = &full[base];
+        if (!ss_open(&v, (int)len))
+            die("the compressed volume is damaged%s", "");
+        for (b = 0; b < v.nblk; b++)
+            ss_read(&v, (int *)&card[b * SS_B], (int)(b * SS_B), SS_B);
+        win_ss = 1;
+        win_phys = len;
+        span_words = (long)v.nblk * SS_B;
+        ss_close(&v);
+    } else {
+        memcpy(card, &full[base], (size_t)len * 4);
+    }
     window_active = 1;
 }
 
@@ -641,6 +710,7 @@ static int cmd_format(int byteaddr)
 {
     bmode = byteaddr;
     if (part_n == 0) {
+        win_ss = 0;
         memset(full, 0, (size_t)CARD_USABLE * 4);   /* the BIOS's block stays */
         memset(card, 0, sizeof card);
         pbase = 0;
@@ -694,9 +764,10 @@ static int cmd_parts(void)
         printf("  partition %d: type %u, words %ld..%ld (%ld words)  %s",
                p + 1, (unsigned)e[0], base, base + len - 1, len, dev);
         if (e[0] == PART_DFS && base + 22 < CARD_WORDS)
-            printf("  [%s-addressed%s]",
-                   full[base + SIG_WORDS + 1] == DFS_VERSION_BYTE ? "byte" :
-                   full[base + SIG_WORDS + 1] == DFS_VERSION ? "word" : "unformatted",
+            printf("  [%s%s]",
+                   full[base + SIG_WORDS + 1] == DFS_VERSION_BYTE ? "byte-addressed" :
+                   full[base + SIG_WORDS + 1] == DFS_VERSION_SPACE ? "compressed" :
+                   full[base + SIG_WORDS + 1] == DFS_VERSION ? "word-addressed" : "unformatted",
                    sig_ours(&full[base]) ? "" : ", not ours");
         printf("\n");
     }

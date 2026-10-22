@@ -20,7 +20,7 @@ BIOS side, as a cartridge you can run against a card image.
 | words | |
 |------:|-|
 | 0–19 | the signature `V32DOS DISK V1`, zero padded (every volume has its own) |
-| 20, 21 | magic `V3DF` (0x56334446), version: **1** word-addressed volume, **2** byte-addressed volume, **4** partitioned card |
+| 20, 21 | magic `V3DF` (0x56334446), version: **1** word-addressed volume, **2** byte-addressed volume, **4** partitioned card; in a volume's header also **5**, a compressed volume (see [SPACESAVE.md](SPACESAVE.md)) |
 | 22, 23 | **boot pointer**: word offset of the boot sector (88), its size in words. **0, 0 on a plain card** |
 | 24 … | on a plain card the directory begins here (no settings block: there is no room) |
 | 24 … 87 | on a partitioned card the BIOS's **settings block** (`SET_START`, `SET_WORDS` = 64), below |

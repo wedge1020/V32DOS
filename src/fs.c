@@ -97,6 +97,10 @@ static struct dos_driver *dfs_drv[DOS_DEVICES];  /* the driver whose format the
                                           volume has; NULL: native (version 1) */
 static int dfs_locked[DOS_DEVICES];   /* a driver's volume, driver not on */
 static int dfs_format_mode = -1;      /* FORMAT /W (0) or /B (1); -1: driver's choice */
+static int dfs_format_space = -1;     /* FORMAT /Sn: compressed at n:1; 0: not; -1: as it is */
+static struct dos_driver *dfs_layer[DOS_DEVICES]; /* a compressed volume: the driver that holds it */
+static int dfs_lspan[DOS_DEVICES];    /* ...and the size of the volume inside, in words */
+static int dfs_io_error;              /* a write could not be done (a compressed volume is full) */
 
 static int dfs_base[DOS_DEVICES];     /* a card volume: its first word on the card */
 static int dfs_span[DOS_DEVICES];     /* ...and its length in words (0: no volume) */
@@ -212,7 +216,7 @@ static int dfs_total(int device)
     if (dfs_is_ram(device))
         words = ram_words[device];
     if (dfs_is_card(device))
-        words = dfs_span[device];
+        words = dfs_layer[device] != 0 ? dfs_lspan[device] : dfs_span[device];
     if (dfs_drv[device] != 0)
         return words * dfs_drv[device]->per_word;
     return words;
@@ -239,6 +243,14 @@ static void dfs_wread(int device, char *buf, int off, int n)
     if (n <= 0)
         return;
     if (dfs_is_card(device)) {
+        if (dfs_layer[device] != 0) {        /* the volume inside a compressed one */
+            if (off < 0 || off >= dfs_lspan[device])
+                return;
+            if (off + n > dfs_lspan[device])
+                n = dfs_lspan[device] - off;
+            dfs_layer[device]->layer_read(device, (int *)buf, off, n);
+            return;
+        }
         if (off < 0 || off >= dfs_span[device])
             return;
         if (off + n > dfs_span[device])
@@ -259,6 +271,16 @@ static void dfs_wwrite(int device, char *buf, int off, int n)
     if (n <= 0)
         return;
     if (dfs_is_card(device)) {
+        if (dfs_layer[device] != 0) {
+            if (off < 0 || off >= dfs_lspan[device])
+                return;
+            if (off + n > dfs_lspan[device])
+                n = dfs_lspan[device] - off;
+            if (card_is_connected() &&
+                !dfs_layer[device]->layer_write(device, (int *)buf, off, n))
+                dfs_io_error = 1;            /* the card is full */
+            return;
+        }
         if (off < 0 || off >= dfs_span[device])
             return;
         if (off + n > dfs_span[device])
@@ -342,6 +364,11 @@ static void dfs_clear(int device)
     }
     dfs_drv[device] = 0;
     dfs_locked[device] = 0;
+    if (dfs_layer[device] != 0) {
+        dfs_layer[device]->layer_close(device);
+        dfs_layer[device] = 0;
+        dfs_lspan[device] = 0;
+    }
 }
 
 /* Read the signature and directory of the volume that device (base and
@@ -350,7 +377,8 @@ static void dfs_mount_vol(int device)
 {
     char sig[20];
     int header[2];
-    int kind;
+    int kind, words;
+    struct dos_driver *lay;
 
     dfs_clear(device);
     dfs_wread(device, sig, 0, 20);
@@ -363,6 +391,39 @@ static void dfs_mount_vol(int device)
     if (header[0] != DFS_MAGIC) {
         dfs_state[device] = DOS_ST_BLANK;   /* ours, wrong format: start over */
         return;
+    }
+    if (header[1] == DFS_VERSION_SPACE) {
+        /* a compressed volume: with the SPACESAVE driver on, the V32DFS volume
+         * inside it is the one that is mounted; without, it is locked */
+        lay = dos_driver_for_format(DFS_VERSION_SPACE);
+        if (lay == 0) {
+            dfs_state[device] = DOS_ST_BLANK;
+            return;
+        }
+        if (!lay->loaded || lay->serves == 0 || !lay->serves(device)) {
+            dfs_drv[device] = lay;
+            dfs_locked[device] = 1;
+            dfs_state[device] = DOS_ST_FOREIGN;
+            return;
+        }
+        words = lay->layer_open(device);
+        if (words <= 0) {
+            dfs_state[device] = DOS_ST_BLANK;   /* damaged: start over */
+            return;
+        }
+        dfs_layer[device] = lay;
+        dfs_lspan[device] = words;
+        dfs_wread(device, sig, 0, 20);
+        kind = dfs_sig_kind(sig);
+        if (kind != DOS_ST_READY) {
+            dfs_state[device] = kind == DOS_ST_FOREIGN ? DOS_ST_BLANK : kind;
+            return;
+        }
+        dfs_wread(device, (char *)header, 20, 2);
+        if (header[0] != DFS_MAGIC || header[1] == DFS_VERSION_SPACE) {
+            dfs_state[device] = DOS_ST_BLANK;
+            return;
+        }
     }
     if (header[1] != DFS_VERSION) {
         /* another on-card format: some driver's. Usable only while that
@@ -481,7 +542,8 @@ static void dfs_format(int device)
 {
     char sig[20];
     int header[4];
-    int i, ended;
+    int i, ended, want, words;
+    struct dos_driver *lay;
 
     if (device == DOS_DEV_CART) {
         dos_errno = DOS_ERR_RDONLY;
@@ -534,6 +596,46 @@ static void dfs_format(int device)
         }
     }
     header[0] = DFS_MAGIC;
+    header[1] = DFS_VERSION_SPACE;
+    header[2] = 0;
+    header[3] = 0;
+    /* compressed? FORMAT /Sn makes the container (and it is formatted anew
+     * inside), /S0 drops it, and without either an existing one is kept */
+    want = dfs_format_space;
+    if (!dfs_is_card(device)) {
+        if (want > 0) {
+            dos_errno = DOS_ERR_BADMODE;
+            return;
+        }
+        want = 0;
+    }
+    if (want < 0)
+        want = dfs_layer[device] != 0 ? -1 : 0;
+    if (want != -1) {
+        if (dfs_layer[device] != 0) {
+            dfs_layer[device]->layer_close(device);
+            dfs_layer[device] = 0;
+            dfs_lspan[device] = 0;
+        }
+        if (want > 0) {
+            lay = dos_driver_for_format(DFS_VERSION_SPACE);
+            if (lay == 0 || !lay->loaded || lay->layer_make == 0 ||
+                lay->serves == 0 || !lay->serves(device)) {
+                dos_errno = DOS_ERR_BADMODE;
+                return;
+            }
+            dfs_wwrite(device, sig, 0, 20);
+            dfs_wwrite(device, (char *)header, 20, 4);
+            if (!lay->layer_make(device, want) ||
+                (words = lay->layer_open(device)) <= 0) {
+                dos_errno = DOS_ERR_DISKFULL;
+                dfs_state[device] = DOS_ST_BLANK;
+                return;
+            }
+            dfs_layer[device] = lay;
+            dfs_lspan[device] = words;
+        }
+    }
     header[1] = DFS_VERSION;
     header[2] = 0;                   /* no boot sector: this is a volume */
     header[3] = 0;
@@ -688,7 +790,7 @@ static int card_partition(int count, int *size, int *mode)
 
 /* ---- the cartridge: the install disk, baked into the ROM ----------------- */
 
-#define DOS_CART_FILES 7               /* the files in the root */
+#define DOS_CART_FILES 8               /* the files in the root */
 
 static char *cart_names[DOS_CART_FILES] = {
     "README.TXT",
@@ -697,7 +799,8 @@ static char *cart_names[DOS_CART_FILES] = {
     "AUTOEXEC.BAT",
     "BYTEADDR.SYS",
     "COMMAND.COM",
-    "BYTEADDR.TXT"
+    "BYTEADDR.TXT",
+    "SPACESAVE.SYS"
 };
 
 /* ...and C:\DOS\*.COM, one command each (cmdtab.c) */
@@ -726,9 +829,15 @@ static char *cart_readme =
     "BYTE ADDRESSING\n"
     "  CONFIG.SYS is read at every boot. With the line\n"
     "       DEVICE=BYTEADDR.SYS\n"
-    "  in it, MEM: and RAM: are prepared four bytes to a word: four times\n"
-    "  the room. FDISK or FORMAT then make byte-addressed volumes; cards\n"
-    "  prepared before keep working as they were. Read C:\\BYTEADDR.TXT.\n"
+    "  in it, RAM disks are made four bytes to a word, four times the room,\n"
+    "  and FORMAT MEM2: /B (or the B answer of FDISK's P) makes such a\n"
+    "  volume of the card; a volume keeps the addressing it has. Read\n"
+    "  C:\\BYTEADDR.TXT.\n"
+    "\n"
+    "COMPRESSED VOLUMES\n"
+    "  DEVICE=SPACESAVE.SYS (see the REM in C:\\CONFIG.SYS) lets a volume of\n"
+    "  the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume\n"
+    "  you boot from cannot be. SPACESAVE shows how they are doing.\n"
     "\n"
     "Without a formatted card in the slot V32DOS boots from CART:\n"
     "and runs the AUTOEXEC.BAT found here.\n"
@@ -782,10 +891,15 @@ static char *cart_configsys =
     "REM\n"
     "REM SHELL=<file> names the command interpreter (default COMMAND.COM).\n"
     "REM\n"
-    "REM DEVICE=BYTEADDR.SYS turns on byte addressing (four bytes to a\n"
-    "REM word, four times the room) for devices prepared from now on.\n"
-    "REM Add /MEM or /RAM to serve only one of them. See C:\\BYTEADDR.TXT.\n"
-    "DEVICE=BYTEADDR.SYS\n";
+    "REM DEVICE=BYTEADDR.SYS turns on byte addressing: volumes of four bytes\n"
+    "REM to a word, four times the room (FORMAT /B makes one; RAM disks are\n"
+    "REM made so). Add /MEM or /RAM to serve only one of them. See\n"
+    "REM C:\\BYTEADDR.TXT.\n"
+    "DEVICE=BYTEADDR.SYS\n"
+    "REM\n"
+    "REM DEVICE=SPACESAVE.SYS lets V32DOS use compressed volumes of the\n"
+    "REM memory card (FORMAT MEM2: /S makes one; not the boot volume).\n"
+    "REM DEVICE=SPACESAVE.SYS\n";
 
 /* BYTEADDR.SYS is a real driver file on the install disk: a loadable module
  * (mod/byteaddr.c, built by tools/v32mod, baked in as mod/modfiles.h). What
@@ -801,14 +915,17 @@ static char *cart_byteaddr =
     "\n"
     "USE\n"
     "  In CONFIG.SYS, on the boot device:\n"
-    "       DEVICE=BYTEADDR.SYS            MEM: and RAM:\n"
-    "       DEVICE=BYTEADDR.SYS /MEM       only the memory card\n"
-    "       DEVICE=BYTEADDR.SYS /RAM       only the RAM disk\n"
+    "       DEVICE=BYTEADDR.SYS            the card and the RAM disks\n"
+    "       DEVICE=BYTEADDR.SYS /MEM       only the card (its byte-addressed volumes)\n"
+    "       DEVICE=BYTEADDR.SYS /RAM       only the RAM disks\n"
     "  or, at the prompt:   BYTEADDR ON [/MEM] [/RAM]\n"
     "\n"
-    "  With the driver on, FDISK and FORMAT prepare byte-addressed volumes.\n"
-    "       FORMAT MEM: /B     byte-addressed (the driver's default)\n"
-    "       FORMAT MEM: /W     word-addressed, readable without the driver\n"
+    "  With the driver on, a RAM disk is made byte-addressed, and\n"
+    "       FORMAT MEM2: /B    makes a byte-addressed volume of the card\n"
+    "       FORMAT MEM2: /W    a word-addressed one, readable without the driver\n"
+    "  A card volume otherwise keeps the addressing it has (a blank one is\n"
+    "  word-addressed). Each volume has its own: MEM: can be word-addressed\n"
+    "  while MEM2: is byte-addressed. FDISK's P asks for each volume.\n"
     "\n"
     "NOTES\n"
     "  - A volume prepared before keeps its format and keeps working. To\n"
@@ -887,6 +1004,8 @@ static void dfs_mount_cart(void)
     cart_packed[4] = 1;
     cart_data[5] = cart_command;
     cart_data[6] = cart_byteaddr;
+    cart_data[7] = modfile_spacesave;         /* a binary file */
+    cart_packed[7] = 1;
     stub_make();
 
     for (i = 0; i < DFS_ENTRIES; i++) {
@@ -901,6 +1020,8 @@ static void dfs_mount_cart(void)
         dfs_dir[DOS_DEV_CART][i].size = slen(cart_data[i]);
         if (i == 4)                         /* the module is not text */
             dfs_dir[DOS_DEV_CART][i].size = MODFILE_BYTEADDR_SIZE;
+        if (i == 7)
+            dfs_dir[DOS_DEV_CART][i].size = MODFILE_SPACESAVE_SIZE;
     }
     /* the directory C:\DOS and the command stubs in it */
     n = DOS_CART_FILES;
@@ -1018,7 +1139,15 @@ static int dfs_free_words(int device)
         if (dfs_dir[device][i].path[0] != '\0' &&
             dfs_dir[device][i].size > 0)
             used += dfs_dir[device][i].size;
-    return dfs_total(device) - dfs_dstart(device) - used;
+    used = dfs_total(device) - dfs_dstart(device) - used;
+    if (dfs_layer[device] != 0) {                  /* ...and what the card has room for */
+        i = dfs_layer[device]->layer_free(device);
+        if (dfs_drv[device] != 0)
+            i *= dfs_drv[device]->per_word;
+        if (i < used)
+            used = i;
+    }
+    return used;
 }
 
 /* ---- directory lookups ----------------------------------------------------- */
@@ -1457,6 +1586,10 @@ static int dos_fclose(int h)
             scopy(dfs_dir[f->drive][idx].path, f->path);
         }
         start = dfs_find_room(f->drive, f->size, idx);
+        if (start >= 0 && dfs_layer[f->drive] != 0 &&
+            f->size > dfs_layer[f->drive]->layer_free(f->drive) *
+                      (dfs_drv[f->drive] != 0 ? dfs_drv[f->drive]->per_word : 1))
+            start = -1;                           /* the compressed volume is full */
         if (start < 0) {
             if (f->data != NULL && !f->borrowed)
                 free(f->data);
@@ -1465,8 +1598,18 @@ static int dos_fclose(int h)
             dos_errno = DOS_ERR_DISKFULL;
             return -1;
         }
+        dfs_io_error = 0;
         if (f->size > 0)
             dfs_write(f->drive, (char *)f->data, start, f->size);
+        if (dfs_io_error) {                       /* the card ran out while writing */
+            dfs_io_error = 0;
+            if (f->data != NULL && !f->borrowed)
+                free(f->data);
+            f->data = NULL;
+            f->used = 0;
+            dos_errno = DOS_ERR_DISKFULL;
+            return -1;
+        }
         dfs_dir[f->drive][idx].start = start;
         dfs_dir[f->drive][idx].size = f->size;
         dfs_make_parents(f->drive, f->path);

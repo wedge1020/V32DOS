@@ -71,6 +71,12 @@ is used. Should even that be missing, the built-in commands are called
 directly and the prompt still works. Then `AUTOEXEC.BAT` runs: automatically, from the root of
 the boot device, if it is there; `CONFIG.SYS` does not name it.
 
+## Compressed volumes
+
+`DEVICE=SPACESAVE.SYS` (or `SPACESAVE ON`) lets V32DOS use compressed volumes of the memory card; `FORMAT MEM2: /S[n]`
+makes one (n:1, 2 to 6, default 3; `/S0` makes it plain again). `SPACESAVE` alone shows each compressed volume. The boot
+volume cannot be compressed. See [SPACESAVE.md](SPACESAVE.md).
+
 ## RAM disks
 
 There are up to eight RAM disks: `RAM:`, made at boot (128K words), and `RAM1:` ... `RAM7:`,

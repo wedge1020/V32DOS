@@ -26,6 +26,7 @@ build() {                       # kind name
     cat obj/mod/$2.h >> $OUT
 }
 build -d byteaddr BYTEADDR.SYS
+build -d spacesave SPACESAVE.SYS
 for m in hello keys zm asm ramdisk echo ver cls date time type md rd ren free dir copy del sys; do
     build -p $m $(echo $m | tr a-z A-Z).COM
 done
