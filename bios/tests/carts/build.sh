@@ -2,8 +2,8 @@
 # usage: build.sh name   (builds name.c -> name.v32)
 set -e
 n=$1
-compile -g $n.c -o $n.asm
-assemble -g program $n.asm -o $n.vbin
+v32cc --null 0 -g -o $n.asm $n.c
+v32as -g --map $n.asm.debug -o $n.vbin $n.asm
 cat > $n.xml <<XML
 <?xml version="1.0" encoding="UTF-8" standalone="no" ?>
 <rom-definition version="1.0">

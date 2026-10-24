@@ -71,8 +71,8 @@ Esc, Y = boot menu, L/R = `-`/`+`). Held keys repeat at the SETUP rate.
 
 (From the V32DOS project's base directory, `make bios`, `make full` and `make bios-install` do the same.)
 
-Needs   `v32c++`,   `compile`,   `assemble`,   `packrom`,   `png2vircon`,
-`wav2vircon` in  the PATH. Optional debugging  hooks in `inc/config.hpp`:
+Needs   `v32c++`   (V32BIOS   is   C++),   `v32cc`,   `v32as`,   `packrom`,   `png2vircon`,
+`wav2vircon` in  the PATH (`v32c++` only for the first step: C++ to Vircon32 C; `v32cc -b` and `v32as -b` do the rest). Optional debugging  hooks in `inc/config.hpp`:
 `MEMTEST_FAULT_AT` (pretend a word is bad to see the failure path).
 
 ## Layout

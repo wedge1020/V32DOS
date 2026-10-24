@@ -186,11 +186,13 @@ v32mod -d -o BYTEADDR.SYS mod/byteaddr.c
 v32mod -p -o HELLO.COM    mod/hello.c
 ```
 
-`v32mod` (`tools/v32mod.c`, a host program) runs `v32c`, `compile` and
-`assemble`, so those must be in `PATH`. Options: `-d`/`-p`/`-b` kind, `-I dir`
+`v32mod` (`tools/v32mod.c`, a host program) runs `v32cc` and `v32as`, so those must be in `PATH`
+(it used to run `v32c`, `compile` and `assemble`; the old version is `attic/v32mod-v32c.c`). The code relocations are
+the list `v32as -r` writes (the words that hold an address resolved from a label); the data ones come from building twice with
+`v32cc --data-base 0` and `--data-base 16` and comparing. Options: `-d`/`-p`/`-b` kind, `-I dir`
 include path (the source's own directory is always searched), `-w dir` for the
 intermediate files (kept for inspection), `-O` to run `v32opt -O3` on each
-variant (about 3 % smaller), `-c name file.h` to also write the module as a C
+variant (about 3 % smaller with the stock compiler's output; not tried with v32cc's), `-c name file.h` to also write the module as a C
 array, which is how a module is baked into the cartridge as one of its files.
 `mod/build.sh` does exactly this for every module and writes `mod/modfiles.h`,
 which is kept in the tree so that building the cartridge alone still works;
@@ -272,8 +274,7 @@ commands left in the cartridge are the internal `CD PATH EXIT`, and the built-in
 SPACESAVE` that the stubs name (and `?`, which runs HELP). BASIC is the largest program (about 40,000 words; SETUP
 treats it as a big command, like ZM and ASM). A module has no libc: `mod/modio.h` is its `printf`/`sprintf`, and
 `mod/basic.c` starts with a small prelude of macros that map the interpreter's `malloc`, `v32term_putc`... onto the table.
-**`os` must be the module's first global**: it has to be data word 0 (`v32mod` now refuses a module where it is not;
-a string literal with a control character, like `"\b"`, makes v32c++ put a hidden array before the globals).
+**`os` must be the module's first global**: it has to be data word 0 (`v32mod` refuses a module where it is not; v32cc, built with `--data-base 0`, puts it there).
 
 ## Things that are still missing
 

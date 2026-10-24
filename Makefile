@@ -1,19 +1,18 @@
 # ****************************************************************************
 # *  v32DOS -- GNU Makefile
 # *
-# *  The console build is driven by the transpiler-generated Make.sh (or
-# *  Make.bat): running the step-1 transpiler without --no-build-scripts
-# *  writes both scripts, and they carry the whole pipeline (transpile ->
-# *  compile -> [optimize] -> assemble -> packrom) with all byproducts in
-# *  obj/ and the final CARTs in bin/. This Makefile makes sure the scripts
-# *  exist -- initializing them with v32c if they are missing -- calls the
-# *  one that is there, and builds the host-side tools in tools/.
+# *  The console build is  v32cc (C -> assembly) -> v32as (assembly -> VBIN) ->
+# *  packrom (tools/mkrom.sh), with all byproducts in obj/ and the final CART in
+# *  bin/. (The stock `compile`/`assemble` and the v32c++ transpiler are no
+# *  longer used for V32DOS itself; V32BIOS is C++ and still needs v32c++ for its
+# *  first step: see bios/Makefile.) Make.sh / Make.bat do the same without make.
+# *  This Makefile also builds the host-side tools in tools/.
 # *
 # *  Targets:
 # *    all       (default) the CARTs in bin/ and every tool in tools/
 # *    full      everything: all, then V32BIOS with this V32DOS linked into it
 # *              (bin/v32dos.v32, the tools and bin/V32BIOS.v32)
-# *    cart      the console build only (via Make.sh / Make.bat)
+# *    cart      the console build only
 # *    bios      V32BIOS (bios/), the whole chain: the modules and the cart, the
 # *              ROM volume (the install set), the BIOS, this V32DOS linked in
 # *              as the BIOS: boot device; the result is bios/bin/V32BIOS.v32
@@ -29,7 +28,7 @@
 # *              V=today) sets it first. BV=1.01 does the same for V32BIOS.
 # *    mods      the loadable modules (mod/*.c) rebuilt with tools/v32mod and
 # *              baked into mod/modfiles.h, which the cart includes; needs
-# *              v32c, compile and assemble in PATH. The generated header is
+# *              v32cc and v32as in PATH. The generated header is
 # *              kept in the tree, so `cart` works without this step until a
 # *              module or mod/dosapi.h changes.
 # *    tools     every tools/*.c, built into bin/ with the host compiler
@@ -48,8 +47,13 @@
 PROJECT    := v32dos
 CART       := bin/$(PROJECT).v32
 
-V32C       := v32c
-V32C_FLAGS :=
+# the toolchain (see tools/env.sh, which `make bootstrap` prepares): v32cc, v32as, packrom, wav2vircon
+V32CC      ?= v32cc
+V32AS      ?= v32as
+# v32dos.c includes <v32libc.c>: the terminal, printf, malloc, the on-screen keyboard (v32cxx's libc)
+V32LIBC    ?= $(firstword $(wildcard $(V32DOS_TOOLCHAIN)/src/v32cxx/libc $(V32CXX_LIBC) ../v32cxx/libc /usr/local/Vircon32/v32tools/v32cxx/libc))
+# V32DOS is written with 0 as the null pointer (v32cc's default, like the stock compiler's, is -1)
+CCFLAGS    := --null 0 -I . $(if $(V32LIBC),-I $(V32LIBC))
 
 CFLAGS     := -O2 -Wall -Wextra
 ARCHIVE    := $(PROJECT)-project.zip
@@ -68,7 +72,7 @@ TOOL_SRC := $(wildcard tools/*.c)
 TOOLS    := $(TOOL_SRC:tools/%.c=bin/%)
 
 .DEFAULT_GOAL := all
-.PHONY: all full cart mods tools clean archive put bootsim version \
+.PHONY: all full cart mods tools clean archive put bootsim version bootstrap \
         bios V32BIOS bios-plain bios-install bios-installOpt bios-clean
 
 all: cart tools
@@ -116,8 +120,7 @@ obj/mod/SETUP.COM:
 # B:\\DOS, the ROM volume, has them), assembled only (bios/tools/embedkernel.sh links it)
 obj/rom/v32dos.asm: $(SOURCES)
 	@mkdir -p obj/rom
-	$(V32C) --no-build-scripts -DV32DOS_ROMHOST -o obj/rom/v32dos.c v32dos.c
-	compile obj/rom/v32dos.c -o $@
+	$(V32CC) $(CCFLAGS) -DV32DOS_ROMHOST -o $@ v32dos.c
 
 # examples/bootsim.c: the BIOS's side of the boot sector (docs/BOOT.md), a
 # cartridge to try against a card image:  V32SHOT_CARD=card.memc v32shot ...
@@ -125,32 +128,24 @@ bootsim: bin/bootsim.v32
 
 bin/bootsim.v32: examples/bootsim.c
 	@mkdir -p obj/bootsim bin
-	$(V32C) --no-build-scripts -o obj/bootsim/bootsim.c examples/bootsim.c
-	compile obj/bootsim/bootsim.c -o obj/bootsim/bootsim.asm
-	assemble obj/bootsim/bootsim.asm -o obj/bootsim/bootsim.vbin
-	packrom obj/bootsim/bootsim.xml -o bin/bootsim.v32
+	$(V32CC) $(CCFLAGS) --rom-xml obj/bootsim/bootsim.xml -o obj/bootsim/bootsim.asm examples/bootsim.c
+	$(V32AS) -o obj/bootsim/bootsim.vbin obj/bootsim/bootsim.asm
+	sh tools/mkrom.sh obj/bootsim/bootsim.xml $@
 
-# The console build: call the existing script. If there is none, run the
-# step-1 transpiler once -- it writes Make.sh and Make.bat -- then call
-# the script it wrote.
+# The console build: v32cc -> v32as -> packrom. The debug files (-g) are the C-line map that
+# v32sim reads (v32sim -L C --source --cart-c-debug=obj/v32dos.vbin.debug bin/v32dos.v32); v32as is
+# run in obj/ so that the map's assembly file name (v32cc writes it without a directory) matches.
 $(CART): $(SOURCES)
 	@mkdir -p obj bin
-	@if [ -f Make.sh ]; then \
-	    sh ./Make.sh; \
-	elif [ -f Make.bat ]; then \
-	    cmd //c Make.bat; \
-	else \
-	    echo "No Make.sh/Make.bat: initializing them with $(V32C)"; \
-	    $(V32C) $(V32C_FLAGS) -o obj/$(PROJECT).c $(PROJECT).c || exit 1; \
-	    if [ -f Make.sh ]; then \
-	        sh ./Make.sh; \
-	    elif [ -f Make.bat ]; then \
-	        cmd //c Make.bat; \
-	    else \
-	        echo "ERROR: $(V32C) did not generate Make.sh/Make.bat"; \
-	        exit 1; \
-	    fi; \
-	fi
+	$(V32CC) $(CCFLAGS) -g --rom-xml obj/$(PROJECT).xml -o obj/$(PROJECT).asm $(PROJECT).c
+	cd obj && $(V32AS) -g --map $(PROJECT).asm.debug -o $(PROJECT).vbin $(PROJECT).asm
+	sh tools/mkrom.sh obj/$(PROJECT).xml $(CART)
+
+# the toolchain: v32nix-style bootstrap archive -> toolchain/ (tools/bootstrap.sh); then
+#   . tools/env.sh
+bootstrap:
+	@test -n "$(BOOT)" || { echo "usage: make bootstrap BOOT=/path/to/v32dos-bootstrap-YYYYMMDD.tar.gz"; exit 1; }
+	sh tools/bootstrap.sh "$(BOOT)"
 
 # host tools: every tools/*.c becomes bin/<name>
 tools: $(TOOLS)
@@ -160,7 +155,7 @@ bin/%: tools/%.c
 	$(CC) $(CFLAGS) -o $@ $<
 
 # remove everything the build and the put target made; the generated
-# Make.sh / Make.bat stay (the transpiler owns them)
+# Make.sh / Make.bat stay (they are hand-written)
 clean:
 	rm -rf bin obj put *.zip *.patch ../$(ARCHIVE)
 
@@ -168,7 +163,7 @@ clean:
 # entries are relative, so it unpacks directly into the project base
 archive: clean
 	rm -f ../$(ARCHIVE)
-	zip -r ../$(ARCHIVE) . -x 'obj/*' 'bin/*' 'put/*' 'bios/obj/*' 'bios/bin/*' 'bios/put/*' '.git/*' '*.zip'
+	zip -r ../$(ARCHIVE) . -x 'obj/*' 'bin/*' 'put/*' 'bios/obj/*' 'bios/bin/*' 'bios/put/*' '.git/*' '*.zip' 'bootstrap/*'
 	@echo "../$(ARCHIVE) written"
 
 # the context-library reload bundle: Makefile as text, every .md file

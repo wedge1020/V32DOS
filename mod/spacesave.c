@@ -25,6 +25,15 @@
  * ****************************************************************************/
 
 #include "dosmod.h"
+
+/* the four functions ss_core.h calls and this file defines (below): declared first, since
+ * ISO C (and v32cc) does not take a call to a static function that is only defined later */
+struct ss_vol;
+static void ss_pread(struct ss_vol *v, int *dst, int off, int n);
+static void ss_pwrite(struct ss_vol *v, int *src, int off, int n);
+static int *ss_alloc(int words);
+static void ss_release(int *p);
+
 #include "ss_core.h"
 
 static struct dos_driver ss_driver;

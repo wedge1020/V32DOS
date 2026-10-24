@@ -8,7 +8,7 @@
 # which is where the kernel then starts: 0x10000000 + window), the BIOS's code is put into
 # the padding (tools/v32link.c in the V32DOS project: V32DOS_TOOLS, default ../tools), and the
 # BIOS ROM is packed again. The BIOS has to be built first (Make.sh); this replaces
-# obj/V32BIOS.vbin and bin/V32BIOS.v32. Needs assemble and packrom in the PATH.
+# obj/V32BIOS.vbin and bin/V32BIOS.v32. Needs v32as and packrom in the PATH.
 set -e
 cd "$(dirname "$0")/.."
 ASM=${1:?usage: embedkernel.sh KERNEL.asm [window]}
@@ -30,7 +30,7 @@ fi
     done
     cat "$ASM"
 } > obj/kernel.asm
-assemble -b obj/kernel.asm -o obj/kernel.vbin
+v32as -b -o obj/kernel.vbin obj/kernel.asm
 obj/v32link obj/V32BIOS.base.vbin obj/kernel.vbin "$WINDOW" obj/V32BIOS.linked.vbin
 cp obj/V32BIOS.linked.vbin obj/V32BIOS.vbin
 packrom obj/V32BIOS.xml -o bin/V32BIOS.v32

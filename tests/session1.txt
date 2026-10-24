@@ -1,0 +1,25 @@
+# one command per line: [FRAMES:]command. The command is typed after the previous screen has been dumped; FRAMES is how
+# long to wait for it to finish (default 120). The screen is dumped after every command.
+# (the first, empty line dismisses the SETUP /P screen the cartridge's AUTOEXEC.BAT shows)
+
+ver
+dir ram:
+md ram:\work
+copy readme.txt ram:\work\r.txt
+dir ram:\work
+type ram:\work\r.txt
+ren ram:\work\r.txt q.txt
+del ram:\work\q.txt
+dir ram:\work
+rd ram:\work
+mem:
+dir
+900:asm hello.asm
+300:hello
+600:basic t.bas
+format ram:
+y
+copy t.bas ram:
+ram:
+dir
+echo done

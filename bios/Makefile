@@ -1,20 +1,17 @@
 # ****************************************************************************
 # *  V32BIOS -- GNU Makefile
 # *
-# *  The BIOS  build is  driven by  the transpiler-generated  Make.sh (or
-# *  Make.bat):  running v32c++  without  --no-build-scripts writes  both
-# *  scripts, and they carry the  whole pipeline (transpile -> compile ->
-# *  assemble -> packrom) with all byproducts  in obj/ and the final BIOS
-# *  in bin/. This Makefile makes  sure the scripts exist -- initializing
-# *  them with v32c++  if they are missing  -- and calls the  one that is
-# *  there.
+# *  The BIOS build is v32c++ (V32BIOS is C++: C++ -> Vircon32 C), then v32cc -b
+# *  (C -> assembly), v32as -b (assembly -> VBIN) and packrom; the byproducts are
+# *  in obj/ and the final BIOS in bin/. Make.sh / Make.bat (hand-written) do the
+# *  same without make.
 # *
 # *  With the V32DOS project beside it (DOS, default ..), the build is the whole
 # *  chain: V32DOS's modules and cartridge, then the ROM volume (BIOS:, the
 # *  install set: tools/stageromvol.py + tools/mkromvol.sh -> inc/romvol.inc),
 # *  then the BIOS, then the V32DOS kernel linked into it (tools/embedkernel.sh).
-# *  The tools it needs (v32c, v32c++, compile, assemble, packrom, a C compiler
-# *  and python3) must be in the PATH.
+# *  The tools it needs (v32c++, v32cc, v32as, packrom, png2vircon, wav2vircon, a C
+# *  compiler and python3) must be in the PATH (tools/env.sh, see ../README.md).
 # *
 # *  Targets:
 # *    all         (default) the BIOS in bin/, with the ROM volume and the V32DOS
@@ -38,10 +35,8 @@
 # *
 # *  The emulator is $(EMU) (default /usr/local/Vircon32/Emulator); the V32DOS project is $(DOS).
 # *
-# *  The transpiler is $(V32CXX) with $(V32CXX_FLAGS) (used only to create
-# *  the build scripts when they are missing); override with e.g.
-# *    make V32CXX=/opt/v32/v32c++ V32CXX_FLAGS="-b --other"
-# *  and the V32DOS project's directory with   =/path/to/v32dos"
+# *  The transpiler is $(V32CXX); override with e.g.  make V32CXX=/opt/v32/v32c++
+# *  and the V32DOS project's directory with   DOS=/path/to/v32dos
 # * ****************************************************************************
 
 PROJECT      := V32BIOS
@@ -50,8 +45,9 @@ BIOS         := bin/$(PROJECT).v32
 DOS          ?= ..
 EMU          ?= /usr/local/Vircon32/Emulator
 WINDOW       ?= 393216
-V32CXX       := v32c++
-V32CXX_FLAGS := -b
+V32CXX       ?= v32c++
+V32CC        ?= v32cc
+V32AS        ?= v32as
 
 ARCHIVE      := $(PROJECT)-project.zip
 
@@ -88,35 +84,25 @@ plain: $(BIOS)
 embed: $(BIOS)
 	V32DOS_TOOLS=$(DOS)/tools sh tools/embedkernel.sh $(DOS)/obj/rom/v32dos.asm $(WINDOW)
 
-# The BIOS build: call the existing script. If there is none, run the
-# transpiler once -- it writes Make.sh and Make.bat -- then call the script
-# it wrote.
+# The BIOS build: v32c++ -> v32cc -b -> v32as -b -> packrom. (--no-signed-shift: v32cc does signed >> itself,
+# arithmetically; the sequence v32c++ would write assumes the stock logical shift and would be wrong twice over.) v32c++ also writes the ROM
+# definition (obj/V32BIOS.xml: the texture and the sound, #define'd as ids in the C). The debug
+# files (-g) are the C-line map v32sim reads; v32as runs in obj/ so the asm file's name matches.
 $(BIOS): $(SOURCES) $(HEADERS) $(ASSETS)
 	@mkdir -p obj bin
-	@if [ -f Make.sh ]; then \
-	    sh ./Make.sh; \
-	elif [ -f Make.bat ]; then \
-	    cmd //c Make.bat; \
-	else \
-	    echo "No Make.sh/Make.bat: initializing them with $(V32CXX)"; \
-	    $(V32CXX) $(V32CXX_FLAGS) -o obj/$(PROJECT).c $(PROJECT).cpp || exit 1; \
-	    if [ -f Make.sh ]; then \
-	        sh ./Make.sh; \
-	    elif [ -f Make.bat ]; then \
-	        cmd //c Make.bat; \
-	    else \
-	        echo "ERROR: $(V32CXX) did not generate Make.sh/Make.bat"; \
-	        exit 1; \
-	    fi; \
-	fi
+	$(V32CXX) -b --no-build-scripts --no-signed-shift -o obj/$(PROJECT).c $(PROJECT).cpp
+	$(V32CC) -b --null 0 -g -o obj/$(PROJECT).asm obj/$(PROJECT).c
+	cd obj && $(V32AS) -b -g --map $(PROJECT).asm.debug -o $(PROJECT).vbin $(PROJECT).asm
+	png2vircon assets/BiosTexture.png -o obj/BiosTexture.vtex
+	wav2vircon assets/BiosSound.wav -o obj/BiosSound.vsnd
+	packrom obj/$(PROJECT).xml -o $@
 
 # the BIOS sound (the stock chime and the cells appended to it) and the header with their
 # positions are generated, deterministically
 assets/BiosSound.wav inc/sounds.hpp: tools/mksound.py assets/BiosSound.stock.wav
 	python3 tools/mksound.py
 
-# remove everything the build and the put target made; the generated
-# Make.sh / Make.bat stay (the transpiler owns them)
+# remove everything the build and the put target made; Make.sh / Make.bat stay
 clean:
 	rm -rf bin obj put *.zip ../$(ARCHIVE)
 	rm -rf romvol/DOS romvol/SETUP.COM romvol/BYTEADDR.SYS romvol/SPACESAVE.SYS inc/romvol.inc

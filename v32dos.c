@@ -40,18 +40,17 @@
  *            program). All of them are files in C:\DOS, and all but CD, PATH,
  *            SET and EXIT are programs (mod/*.c) or drivers.
  *
- *  Build: one translation unit, in C, through v32c++'s C mode. v32c++
- *  expands the program's own #include lines, so the src/*.c files
- *  below must sit in a src directory next to this file:
+ *  Build: one translation unit, in C, with v32cc (the files below are
+ *  #included by their path from this directory), then v32as, then packrom:
  *
- *      v32c++ -I <v32c++>/libc v32dos.c
+ *      v32cc --null 0 -I . -I <v32cxx>/libc --rom-xml obj/v32dos.xml -o obj/v32dos.asm v32dos.c
+ *      v32as -o obj/v32dos.vbin obj/v32dos.asm        (make / Make.sh do all of it)
  *
  *  (the #include <v32libc.c> below pulls in the terminal, printf,
- *  malloc, the time functions and the on-screen keyboard), then compile
- *  the generated Vircon32 C with the Vircon32 C compiler and
- *  assemble/pack the cartridge with the standard Vircon32 tools,
- *  exactly as for any other v32c++ program. The cart-packing XML is
- *  generated for you.
+ *  malloc, the time functions and the on-screen keyboard from v32cxx's
+ *  libc directory). V32DOS takes 0 as the null pointer: --null 0.
+ *  The cart-packing XML is written by v32cc; tools/mkrom.sh converts the
+ *  sound and runs packrom.
  *
  *  Keyboard needs the v32io USB adapter or a modified emulator with the
  *  v32kbd device; see the v32io project.
@@ -62,6 +61,10 @@
 /* the one sound in the cart: a square wave that PLAY/SOUND/BEEP of BASIC.COM pitch (mod/snd.h;
  * os->tone_sound tells the program where it is) */
 #sound SND_TONE "assets/tone.wav"
+#ifdef __V32CC__
+/* v32c++ turned the name of a #sound into its id; v32cc leaves it alone: the id is the position in the list */
+#define SND_TONE 0
+#endif
 
 /* ---- configuration ------------------------------------------------------ */
 

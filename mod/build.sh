@@ -9,7 +9,7 @@
 # each module as a `char modfile_<name>[]` array with a MODFILE_<NAME>_SIZE.
 # The header is kept in the source tree so that a build without the host tools
 # (Make.sh alone) still works; rerun this script (or `make mods`) after a
-# module or mod/dosapi.h changes. Needs v32c, compile and assemble in PATH.
+# module or mod/dosapi.h changes. Needs v32cc and v32as in PATH.
 set -e
 cd "$(dirname "$0")/.."
 V32MOD=${1:-}

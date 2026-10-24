@@ -9,6 +9,7 @@ DEVICES
   R: (RAM:)            the RAM disk, emptied at power off
   C: (CART:)           this install disk, read-only
   B: (BIOS:)           the BIOS ROM disk (with V32BIOS), read-only
+  D: (DISK:)           a host disk: DISK2: DISK3: DISK4: too (V32DEV.SYS)
 
 GETTING STARTED
   1. Insert a memory card.

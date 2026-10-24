@@ -10,12 +10,13 @@ EDIT    Edit a text file:  EDIT MEM:\NOTES.TXT
 COPY    Copy files:  COPY C:\README.TXT MEM:   COPY *.BAS R:
 MOVE    Move or rename files:  MOVE GORILLA.BAS ..
 DEL     Delete files (wildcards allowed)
-REN     Rename a file:  REN old new
+REN     Rename files:  REN old new   REN *.BAS *.BAK
 FREE    Show free space on the current device
 FORMAT  Prepare a device:  FORMAT MEM:
 FDISK   Show the devices, prepare MEM: or RAM:, partition the card (P)
 SYS     Install a boot image in the card's boot sector:  SYS file | SYS /R
 BYTEADDR  Show or turn on byte addressing:  BYTEADDR ON
+V32DEV  Look for host disks (DISK:) on the card's v32dev mailbox
 DATE    Show the current date
 TIME    Show the current time
 ECHO    Print text

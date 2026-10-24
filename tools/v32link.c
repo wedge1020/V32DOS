@@ -3,8 +3,8 @@
  *
  *    v32link BIOS.vbin KERNEL.vbin WINDOW OUT.vbin
  *
- *  BIOS.vbin is the assembled BIOS (assemble -b). KERNEL.vbin is the kernel
- *  assembled for the BIOS's address range (assemble -b) behind WINDOW words of
+ *  BIOS.vbin is the assembled BIOS (v32as -b). KERNEL.vbin is the kernel
+ *  assembled for the BIOS's address range (v32as -b) behind WINDOW words of
  *  padding, so that every code address in it is already right: it begins at
  *  word WINDOW of the BIOS ROM, 0x10000000 + WINDOW. OUT.vbin is the kernel
  *  image with the BIOS's code in the window: one program, the BIOS first and

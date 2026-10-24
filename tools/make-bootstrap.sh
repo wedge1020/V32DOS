@@ -1,0 +1,114 @@
+#!/bin/sh
+# tools/make-bootstrap.sh -- pack the prerequisite sources of V32DOS into ONE slim "bootstrap" archive.
+#
+#   tools/make-bootstrap.sh [--from OLD.tar.gz] INPUT_DIR [OUTPUT.tar.gz]
+#
+# INPUT_DIR holds the project archives (any file name containing the key) or already-extracted project directories:
+#
+#     v32cc  v32as  v32sim  v32cxx  ComputerSoftware
+#
+# A key that is NOT in INPUT_DIR is taken from OLD.tar.gz (--from: the last bootstrap, or a v32nix one: it has the same
+# src/<project>/ layout), so a new v32cc zip alone is enough to re-cut. Every project has to come from somewhere.
+# Output (default ./v32dos-bootstrap-<date>.tar.gz) unpacks to  v32dos-bootstrap/  containing
+#     src/<project>/     slimmed sources (no binaries, translations, demos or build products)
+#     tools/             wav2vircon.py (a stand-in for the SDL2 one), kept here so a bare archive is enough
+#     MANIFEST.txt       sha256 of every source archive used, file count of every project
+#     README.md          what is where, and how to build it (tools/bootstrap.sh does)
+# Making one needs flex and bison ONLY when v32as or v32sim is cut from a zip (the generated scanners/parsers are put
+# in each project's gen/ so that building from the archive needs a C compiler alone).
+set -e
+FROM=""
+if [ "$1" = "--from" ]; then FROM=${2:?--from needs OLD.tar.gz}; shift 2; fi
+IN=${1:?usage: make-bootstrap.sh [--from OLD.tar.gz] INPUT_DIR [OUTPUT.tar.gz]}
+OUT=${2:-$(pwd)/v32dos-bootstrap-$(date +%Y%m%d).tar.gz}
+HERE=$(cd "$(dirname "$0")" && pwd)
+W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+B="$W/v32dos-bootstrap"; mkdir -p "$W/raw" "$B/src" "$B/tools"
+: > "$B/MANIFEST.txt"
+if [ -n "$FROM" ]; then
+    mkdir -p "$W/old"; tar -xzf "$FROM" -C "$W/old" 2>/dev/null
+    OLD=$(ls -d "$W"/old/*/ | head -1)       # v32dos-bootstrap/ or v32nix-bootstrap/
+fi
+have() { for f in "$IN"/*"$1"*; do [ -e "$f" ] && return 0; done; return 1; }
+
+get() {   # get KEY -> echoes the extracted directory
+    key=$1; found=""
+    for f in "$IN"/*"$key"*; do
+        [ -e "$f" ] || continue
+        if [ -d "$f" ]; then found=$f
+        else
+            d="$W/raw/$key"; mkdir -p "$d"; unzip -q -o "$f" -d "$d"
+            echo "$key  $(sha256sum "$f" | cut -c1-16)  $(basename "$f")" >> "$B/MANIFEST.txt"
+            found=$d
+        fi
+        break
+    done
+    # descend through single wrapper directories
+    while [ "$(ls -A "$found" | wc -l)" = 1 ] && [ -d "$found/$(ls -A "$found")" ]; do found="$found/$(ls -A "$found")"; done
+    echo "$found"
+}
+slim() {  # slim SRC DST exclude-patterns...
+    s_=$1; t_=$2; shift 2
+    ex=""; for p in "$@"; do ex="$ex --exclude=$p"; done
+    mkdir -p "$t_"; ( cd "$s_" && tar $ex -cf - . ) | tar -xf - -C "$t_"
+}
+cutproj() {  # cutproj KEY DIRNAME exclude-patterns...
+    k=$1; d=$2; shift 2
+    if have "$k"; then
+        echo "  cutting $k from $IN" >&2
+        slim "$(get "$k")" "$B/src/$d" "$@"
+        eval "CUT_$d=1"
+    elif [ -n "$FROM" ] && [ -d "$OLD/src/$d" ]; then
+        echo "  taking $k from $FROM" >&2
+        cp -r "$OLD/src/$d" "$B/src/$d"
+        echo "$k  (carried over from $(basename "$FROM"))" >> "$B/MANIFEST.txt"
+    else
+        echo "make-bootstrap: no $k in $IN and none to carry over (--from)" >&2; exit 1
+    fi
+}
+gen() {   # gen DIR -- flex/bison output into gen/, for the projects cut from a zip in this run
+    d="$B/src/$1"
+    eval "[ \"\${CUT_$1:-}\" = 1 ]" || return 0
+    command -v flex >/dev/null && command -v bison >/dev/null || { echo "make-bootstrap: $1 needs flex and bison to make gen/ (not found)" >&2; exit 1; }
+    mkdir -p "$d/gen"
+    case $1 in
+        v32as)  ( cd "$d/gen" && bison -d -o parser.tab.c ../src/parser.y && flex -o lexer.c ../src/lexer.l ) ;;
+        v32sim) ( cd "$d/gen" && bison --defines=parser.h -o parser.c ../src/parser.y && flex -o lexer.c ../src/lexer.l &&
+                  bison -p asm --defines=asm_parser.h -o asm_parser.c ../src/asm_parser.y && flex -P asm -o asm_lexer.c ../src/asm_lexer.l ) ;;
+    esac
+}
+cutproj v32cc v32cc ./bin ./build ./.git ./obj
+cutproj v32as v32as ./.git ./build ./bin
+cutproj v32sim v32sim ./.git ./obj ./bin
+cutproj v32cxx v32cxx ./demos ./man/es ./man/fr './docs/*.es.md' './docs/*.fr.md' ./README.es.md ./README.fr.md \
+    ./out ./bin ./obj ./put ./.git ./tools/vircon32/bin ./tools/vircon32/ComputerSoftware
+cutproj ComputerSoftware ComputerSoftware ./DevelopmentTools/Runtime ./DesktopEmulator/Runtime ./DesktopEmulator/build \
+    ./DesktopEmulator/Resources ./DesktopEmulator/ExternalLibraries ./DesktopEmulator/ExternalPrograms ./.git './*.jpg' './*.png'
+gen v32as
+gen v32sim
+cp "$HERE/wav2vircon.py" "$B/tools/wav2vircon.py"
+for p in "$B"/src/*; do echo "$(basename "$p")  $(find "$p" -type f | wc -l) files" >> "$B/MANIFEST.txt"; done
+cat > "$B/README.md" <<'EOT'
+# v32dos bootstrap
+
+Prerequisite sources for building and developing V32DOS / V32BIOS, slimmed (no binaries, no translated docs, no demos).
+Attach this together with the latest `v32dos-project.zip` at the start of a session, then (from the unpacked project):
+
+    make bootstrap BOOT=/path/to/this-archive.tar.gz      # about 80 s: builds the toolchain into toolchain/
+    . tools/env.sh                                         # toolchain/bin on PATH, V32CXX_LIBC, V32DOS_BIOS ...
+    make full && sh tests/run.sh                           # cart, 28 modules, V32BIOS; headless regression session
+
+| src/ directory    | what it is                                              | used for |
+|-------------------|---------------------------------------------------------|----------|
+| v32cc/            | C compiler (stock Vircon32 C + ISO C), linker, ISO libc | compiles V32DOS, the modules, V32BIOS's C |
+| v32as/            | assembler with preprocessor, `v32ld` linker; gen/ = flex/bison output | assembles everything; `-r` relocation list for v32mod |
+| v32cxx/           | v32c++ transpiler, libc (`v32libc.c`: v32term, printf, malloc, OSK), tools/vircon32 runners | V32BIOS (C++ -> C); `#include <v32libc.c>` in v32dos.c |
+| ComputerSoftware/ | official DevelopmentTools + emulator core (ConsoleLogic) | `packrom`, `png2vircon`, headless `v32run/v32shot/v32peek`, StandardBios |
+| v32sim/           | debugger/simulator with v32kbd, text console; gen/      | `tests/run.sh`, debugging with C-line maps (`-g`) |
+
+`tools/wav2vircon.py` stands in for `wav2vircon` where SDL2 is missing. `MANIFEST.txt` lists the archives this was cut from (sha256).
+Not in here on purpose: built binaries (the toolchain is rebuilt every session), the GUI emulator, demos, v32io, v32nix.
+Re-cut it with `tools/make-bootstrap.sh --from THIS.tar.gz DIR-WITH-THE-CHANGED-ZIPS` when an upstream project changes.
+EOT
+tar -czf "$OUT" -C "$W" v32dos-bootstrap
+echo "wrote $OUT ($(du -h "$OUT" | cut -f1))"
