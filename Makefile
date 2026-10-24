@@ -1,5 +1,5 @@
 # ****************************************************************************
-# *  v32DOS -- GNU Makefile
+# *  V32DOS -- GNU Makefile
 # *
 # *  The console build is  v32cc (C -> assembly) -> v32as (assembly -> VBIN) ->
 # *  packrom (tools/mkrom.sh), with all byproducts in obj/ and the final CART in
@@ -11,7 +11,7 @@
 # *  Targets:
 # *    all       (default) the CARTs in bin/ and every tool in tools/
 # *    full      everything: all, then V32BIOS with this V32DOS linked into it
-# *              (bin/v32dos.v32, the tools and bin/V32BIOS.v32)
+# *              (bin/V32DOS.v32, the tools and bin/V32BIOS.v32)
 # *    cart      the console build only
 # *    bios      V32BIOS (bios/), the whole chain: the modules and the cart, the
 # *              ROM volume (the install set), the BIOS, this V32DOS linked in
@@ -44,7 +44,7 @@
 # *  override with e.g.  make bios-install EMU=$$HOME/Vircon32/Emulator
 # * ****************************************************************************
 
-PROJECT    := v32dos
+PROJECT    := V32DOS
 CART       := bin/$(PROJECT).v32
 
 # the toolchain (see tools/env.sh, which `make bootstrap` prepares): v32cc, v32as, packrom, wav2vircon
@@ -137,7 +137,7 @@ bin/bootsim.v32: examples/bootsim.c
 # run in obj/ so that the map's assembly file name (v32cc writes it without a directory) matches.
 $(CART): $(SOURCES)
 	@mkdir -p obj bin
-	$(V32CC) $(CCFLAGS) -g --rom-xml obj/$(PROJECT).xml -o obj/$(PROJECT).asm $(PROJECT).c
+	$(V32CC) $(CCFLAGS) -g --rom-xml obj/$(PROJECT).xml -o obj/$(PROJECT).asm v32dos.c
 	cd obj && $(V32AS) -g --map $(PROJECT).asm.debug -o $(PROJECT).vbin $(PROJECT).asm
 	sh tools/mkrom.sh obj/$(PROJECT).xml $(CART)
 
