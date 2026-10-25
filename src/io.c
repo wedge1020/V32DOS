@@ -219,10 +219,47 @@ static int kbd_next_key(void)
     return -1;
 }
 
+/* ---- redirection: where the standard output goes and where the standard input comes from -----
+ * The shell (shell.c) points these at open files for `cmd > file`, `cmd < file` and `a | b`. v32dos.c
+ * then renames v32term_putc and v32term_puts to the functions below, so every printed character of
+ * the shell, the built-in commands, printf and the modules goes through one place. */
+static int dos_out_h = -1;              /* an open file the output is written to, -1: the screen */
+static int dos_in_h = -1;               /* an open file the keys are read from, -1: the keyboard */
+static int dos_in_eof = 0;              /* the redirected input has just ended */
+static int dos_fputc(int h, int c);
+static int dos_fgetc(int h);
+
+static void dos_out_putc(int c)
+{
+    if (dos_out_h == -2)
+        return;                         /* > NUL */
+    if (dos_out_h >= 0) {
+        dos_fputc(dos_out_h, c);
+        return;
+    }
+    v32term_putc(c);
+}
+
+static void dos_out_puts(const char *s)
+{
+    while (*s != '\0') {
+        dos_out_putc(*s);
+        s++;
+    }
+}
+
 static int dos_raw_key(void)
 {
     int c;
 
+    if (dos_in_h >= 0) {                    /* `< file`: the file's characters, then a line end, then the keyboard */
+        c = dos_fgetc(dos_in_h);
+        if (c >= 0)
+            return c & 255;
+        dos_in_h = -1;
+        dos_in_eof = 1;
+        return 10;
+    }
     if (!kbd_connected())
         return v32osk_getkey();
     for (;;) {
@@ -266,26 +303,33 @@ int v32dos_getkey(void)
 static int dos_read_line(char *buf, int max)
 {
     int i = 0, c;
+    int echo = dos_in_h < 0;                /* keys from a file are not echoed */
 
     if (max < 1)
         return 0;
     buf[0] = '\0';
+    if (dos_in_eof)
+        return -1;                          /* the redirected input has ended (the shell clears this) */
     for (;;) {
         c = dos_raw_key();
+        if (dos_in_eof && i == 0)
+            return -1;                      /* the redirected input has no more lines */
         if (c == 13 || c == 10)
             break;
         if (c == 8 || c == 127) {
             if (i > 0) {
                 i--;
                 buf[i] = '\0';
-                v32term_puts("\b \b");
+                if (echo)
+                    v32term_puts("\b \b");
             }
             continue;
         }
         if (c == 27) {
             while (i > 0) {
                 i--;
-                v32term_puts("\b \b");
+                if (echo)
+                    v32term_puts("\b \b");
             }
             buf[0] = '\0';
             continue;
@@ -296,9 +340,11 @@ static int dos_read_line(char *buf, int max)
             buf[i] = c;
             i++;
             buf[i] = '\0';
-            v32term_putc(c);
+            if (echo)
+                v32term_putc(c);
         }
     }
-    v32term_putc('\n');
+    if (echo)
+        v32term_putc('\n');
     return i;
 }

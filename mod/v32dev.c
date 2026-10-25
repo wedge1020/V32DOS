@@ -88,6 +88,7 @@ struct chan {
     int tag;
     int disk;                            /* the DISKn: device number it is, -1: none */
     int words;                           /* the size it was registered with */
+    int changed;                         /* the host (re)started serving the channel since V32DOS looked */
 };
 
 static struct chan ch[MB_CHANNELS];
@@ -127,6 +128,8 @@ static void ch_open(int c)
     ch[c].sectors = h[H_DESC + DESC_SECTORS];
     ch[c].flags = h[H_DESC + DESC_FLAGS];
     ch[c].max_sectors = h[H_DESC + DESC_MAX];
+    if (ch[c].disk >= 0)
+        ch[c].changed = 1;               /* a host came back: it may serve another image */
 }
 
 /* look at the mailbox for this frame (more calls in the same frame do nothing) */
@@ -194,6 +197,8 @@ static void mb_probe(void)
                 ch[c].flags = h[H_DESC + DESC_FLAGS];
                 ch[c].max_sectors = h[H_DESC + DESC_MAX];
                 ch[c].reset = 1;
+                if (ch[c].disk >= 0)
+                    ch[c].changed = 1;   /* the host restarted: it may serve another image */
             }
         } else if (before == S_READY) {
             ch[c].reset = 1;
@@ -487,11 +492,79 @@ static void say_type(int type)
         printf("class %d", cl);
 }
 
+/* Make the DISK: of a channel, or bring the one it has up to date with what the host serves (a new image
+ * of the same size is read again, another size gets the disk made again). Says what it did.
+ * 1 if the channel has a disk afterwards. */
+static int channel_update(int c)
+{
+    int dev, words;
+
+    ch[c].changed = 0;
+    if (ch[c].state != S_READY) {
+        if (ch[c].disk >= 0) {               /* the host went away: the disk stays, its calls fail */
+            printf("V32DEV: channel %d: no host (%s: not answering)\n", c, dfs_devname(ch[c].disk));
+            return 1;
+        }
+        return 0;
+    }
+    if (!is_block(c)) {
+        printf("V32DEV: channel %d: ", c);
+        say_type(ch[c].type);
+        printf(" device (not used by V32DOS)\n");
+        return 0;
+    }
+    if ((ch[c].flags & FLAG_BYTES) != 0 || ch[c].sector_words < 1 || ch[c].sectors < 1) {
+        printf("V32DEV: channel %d: a byte-mode file is not a V32DFS image (serve it without ,bytes)\n", c);
+        return 0;
+    }
+    if (ch[c].max_sectors * ch[c].sector_words > MB_MSGMAX - 4)
+        ch[c].max_sectors = (MB_MSGMAX - 4) / ch[c].sector_words;
+    if (ch[c].max_sectors < 1) {
+        printf("V32DEV: channel %d: a sector of %d words does not fit a message\n", c, ch[c].sector_words);
+        return 0;
+    }
+    words = ch[c].sectors * ch[c].sector_words;
+    if (ch[c].sectors > 0x7FFFFFFF / ch[c].sector_words)
+        words = 0x7FFFFFFF;
+    if (ch[c].disk >= 0) {
+        if (words == ch[c].words) {          /* the same size: the host may have swapped the image */
+            disks[c].readonly = (ch[c].flags & FLAG_RDONLY) != 0;
+            os->disk_remount(ch[c].disk);
+            printf("V32DEV: channel %d is %s\n", c, dfs_devname(ch[c].disk));
+            return 1;
+        }
+        if (!os->disk_remove(ch[c].disk)) {  /* another size: the old one has to go first */
+            printf("V32DEV: channel %d changed size, but %s is busy: ", c, dfs_devname(ch[c].disk));
+            os->print_error();
+            ch[c].changed = 1;               /* try again at the next prompt */
+            return 1;
+        }
+        ch[c].disk = -1;
+    }
+    disks[c].name = names[c];
+    disks[c].words = words;
+    disks[c].readonly = (ch[c].flags & FLAG_RDONLY) != 0;
+    disks[c].id = c;
+    disks[c].read = dsk_read;
+    disks[c].write = dsk_write;
+    dev = os->disk_register(&disks[c]);
+    if (dev < 0) {
+        printf("V32DEV: channel %d: ", c);
+        os->print_error();
+        return 0;
+    }
+    ch[c].disk = dev;
+    ch[c].words = words;
+    printf("V32DEV: channel %d is %s (%d words%s)\n", c, dfs_devname(dev), words,
+           disks[c].readonly ? ", read-only" : "");
+    return 1;
+}
+
 /* Look at the mailbox and make a DISK: of every word-mode block channel that has none yet (and bring
  * the one it already has up to date). Says what it finds. Returns the number of disks. */
 static int v32dev_scan(void)
 {
-    int c, dev, n = 0, words, served = 0;
+    int c, n = 0, served = 0;
 
     mb_settle();
     if (!os->card_present()) {
@@ -511,68 +584,8 @@ static int v32dev_scan(void)
     if (served == 0 && n == 0) {
         printf("V32DEV: the mailbox is there, but no host serves it (v32dev.py serve CARD --ch0 storage:FILE)\n");
     }
-    for (c = 0; c < MB_CHANNELS; c++) {
-        if (ch[c].state != S_READY) {
-            if (ch[c].disk >= 0) {           /* the host went away: the disk stays, its calls fail */
-                printf("V32DEV: channel %d: no host (%s: not answering)\n", c,
-                       dfs_devname(ch[c].disk));
-                n++;
-            }
-            continue;
-        }
-        if (!is_block(c)) {
-            printf("V32DEV: channel %d: ", c);
-            say_type(ch[c].type);
-            printf(" device (not used by V32DOS)\n");
-            continue;
-        }
-        if ((ch[c].flags & FLAG_BYTES) != 0 || ch[c].sector_words < 1 || ch[c].sectors < 1) {
-            printf("V32DEV: channel %d: a byte-mode file is not a V32DFS image (serve it without ,bytes)\n", c);
-            continue;
-        }
-        if (ch[c].max_sectors * ch[c].sector_words > MB_MSGMAX - 4)
-            ch[c].max_sectors = (MB_MSGMAX - 4) / ch[c].sector_words;
-        if (ch[c].max_sectors < 1) {
-            printf("V32DEV: channel %d: a sector of %d words does not fit a message\n", c, ch[c].sector_words);
-            continue;
-        }
-        words = ch[c].sectors * ch[c].sector_words;
-        if (ch[c].sectors > 0x7FFFFFFF / ch[c].sector_words)
-            words = 0x7FFFFFFF;
-        if (ch[c].disk >= 0) {
-            if (words == ch[c].words) {      /* the same disk: the host may have swapped the image */
-                disks[c].readonly = (ch[c].flags & FLAG_RDONLY) != 0;
-                os->disk_remount(ch[c].disk);
-                printf("V32DEV: channel %d is %s\n", c, dfs_devname(ch[c].disk));
-                n++;
-                continue;
-            }
-            if (!os->disk_remove(ch[c].disk)) {          /* another size: the old one has to go first */
-                printf("V32DEV: channel %d changed size, but %s is busy: ", c, dfs_devname(ch[c].disk));
-                os->print_error();
-                n++;
-                continue;
-            }
-            ch[c].disk = -1;
-        }
-        disks[c].name = names[c];
-        disks[c].words = words;
-        disks[c].readonly = (ch[c].flags & FLAG_RDONLY) != 0;
-        disks[c].id = c;
-        disks[c].read = dsk_read;
-        disks[c].write = dsk_write;
-        dev = os->disk_register(&disks[c]);
-        if (dev < 0) {
-            printf("V32DEV: channel %d: ", c);
-            os->print_error();
-            continue;
-        }
-        ch[c].disk = dev;
-        ch[c].words = words;
-        n++;
-        printf("V32DEV: channel %d is %s (%d words%s)\n", c, dfs_devname(dev), words,
-               disks[c].readonly ? ", read-only" : "");
-    }
+    for (c = 0; c < MB_CHANNELS; c++)
+        n += channel_update(c);
     return n;
 }
 
@@ -593,6 +606,18 @@ static void v32dev_show(void)
         if (ch[c].disk >= 0)
             n++;
     printf("V32DEV.SYS is loaded: %d disk(s)\n", n);
+}
+
+/* Before each prompt: has the host come back or swapped an image under a DISK:? (Cheap: the mailbox is
+ * looked at once a frame.) If so the disk is mounted again, and it says so. */
+static void v32dev_poll(void)
+{
+    int c;
+
+    mb_probe();
+    for (c = 0; c < MB_CHANNELS; c++)
+        if (ch[c].disk >= 0 && ch[c].changed && ch[c].state == S_READY)
+            channel_update(c);
 }
 
 /* The V32DEV command: look again (a host started since, or swapped an image) and say what there is. */
@@ -619,5 +644,6 @@ void main(void)
     v32dev_driver.load = v32dev_load;
     v32dev_driver.show = v32dev_show;
     v32dev_driver.run = v32dev_run;
+    v32dev_driver.poll = v32dev_poll;
     dos_driver_register(&v32dev_driver);
 }

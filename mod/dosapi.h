@@ -23,7 +23,7 @@
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     11
+#define DOSAPI_VERSION     12
 #define DOSAPI_MIN_VERSION 7       /* older modules saw another device table or driver struct */
 
 #define DOS_LINE_MAX       96      /* longest command line */
@@ -67,7 +67,7 @@
 #define DOS_ERR_IO         18      /* a DISK: could not be read or written (the host did not answer) */
 
 #define DOS_MAX_PATH       63      /* longest full path, in characters */
-#define DOS_DEVICES        18      /* the device table: 0-6 fixed, 7-13 RAM disks, 14-17 DISK: (a driver registers each) */
+#define DOS_DEVICES        22      /* the device table: 0-6 fixed, 7-13 RAM disks, 14-17 DISK: (a driver registers each), 18-21 MEM5:..MEM8: */
 #define DOS_DEV_MEM        0       /* the memory card (its first volume) */
 #define DOS_DEV_RAM        1       /* the RAM disk */
 #define DOS_DEV_CART       2       /* the cartridge (read-only) */
@@ -79,6 +79,14 @@
 #define DOS_DEV_RAM7       13
 #define DOS_DEV_DISK       14      /* DISK: (D:), DISK2: ... DISK4: are 14 to 17: disks a driver gives (V32DEV.SYS: the */
 #define DOS_DEV_DISK4      17      /* block channels of the memory card's mailbox); absent until it registers one */
+#define DOS_DEV_MEM5       18      /* the memory card's fifth volume... (version 12: the card has up to eight) */
+#define DOS_DEV_MEM6       19
+#define DOS_DEV_MEM7       20
+#define DOS_DEV_MEM8       21
+/* the card's volume number i (0 is MEM:, 1 is MEM2:...) as a device number, and the other way round */
+#define DOS_VOL_DEV(i)     ((i) == 0 ? DOS_DEV_MEM : ((i) < 4 ? DOS_DEV_MEM2 + (i) - 1 : DOS_DEV_MEM5 + (i) - 4))
+#define DOS_DEV_IS_CARD(d) ((d) == DOS_DEV_MEM || ((d) >= DOS_DEV_MEM2 && (d) <= DOS_DEV_MEM4) || \
+                            ((d) >= DOS_DEV_MEM5 && (d) <= DOS_DEV_MEM8))
 #define DOS_DISKS          4
 #define DOS_RAMDISKS       8       /* RAM: and RAM1: ... RAM7: */
 #define DOS_RAMDISK_MIN    16384   /* a RAM disk holds at least this many words, */
@@ -121,7 +129,7 @@
 #define BOOT_FIXED         1               /* boot sector version 1: load at word 2 */
 #define BOOT_RELOC         2               /* version 2: relocatable module body */
 #define BOOT_PARTS         16              /* entries in the partition table */
-#define DOS_VOLUMES        4               /* ...of which V32DOS mounts this many: MEM:, MEM2:..MEM4: */
+#define DOS_VOLUMES        8               /* ...of which V32DOS mounts this many: MEM:, MEM2:..MEM8: */
 #define BOOT_PART_AT       8               /* ...which starts at this word */
 #define BOOT_PART_WORDS    8               /* ...8 words an entry */
 #define PART_NONE          0               /* partition types */
@@ -206,6 +214,10 @@ struct dos_driver {
     void (*layer_read)(int device, int *dst, int off, int n);
     int  (*layer_write)(int device, int *src, int off, int n);   /* 0: the card is full */
     int  (*layer_free)(int device);         /* words that can probably still be written */
+
+    /* version 12: called by the shell before each prompt (a loaded driver only); it must be quick and
+     * print only when something changed. V32DEV.SYS watches its host disks with it. NULL: none. */
+    void (*poll)(void);
 };
 
 /* a function a program hands to V32DOS (os->set_pump). (A function pointer as the parameter of a
@@ -392,6 +404,17 @@ struct dos_api {
     int  (*disk_remove)(int device);
     int  (*disk_device)(struct dos_disk *d);
     void (*disk_remount)(int device);
+
+    /* version 12: redirection and pipes (`prog < file`, `a | prog`). stdin_redirected: 1 while the
+     * program's input is a file or a pipe, not the keyboard. Then getline returns -1 at the end of
+     * the input (a last line without a line end is still returned first) and does not echo; getkey
+     * and keyhit are not for such input. Output needs nothing: puts and putc already follow the
+     * redirection of the line the program was started from; output_is_screen says whether that is
+     * the screen (1) or a file, a pipe or NUL (0). getkey_tty waits for a key of the keyboard
+     * itself, whatever the input is (MORE asks with it). */
+    int  (*stdin_redirected)(void);
+    int  (*output_is_screen)(void);
+    int  (*getkey_tty)(void);
 };
 
 #define DOS_RGB(r, g, b)   (0xFF000000 + ((b) << 16) + ((g) << 8) + (r))   /* 0-255 each */

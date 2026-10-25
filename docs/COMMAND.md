@@ -7,7 +7,7 @@ command except three is a **file** you can list, copy and replace. `DIR C:\DOS`:
 HELP.COM   CLS.COM    DIR.COM    MD.COM     MKDIR.COM  RD.COM     RMDIR.COM
 TYPE.COM   COPY.COM   DEL.COM    ERASE.COM  REN.COM    EDIT.COM   FREE.COM
 FORMAT.COM FDISK.COM  BYTEADDR.COM  DATE.COM  TIME.COM  ECHO.COM  KBD.COM
-VER.COM    BASIC.COM  MOVE.COM
+VER.COM    BASIC.COM  MOVE.COM   FIND.COM   SORT.COM   MORE.COM
 ```
 
 Only `CD`, `PATH`, `SET`, `EXIT` and a bare device name (`M:`) are **internal**: they
@@ -80,8 +80,9 @@ volume cannot be compressed. See [SPACESAVE.md](SPACESAVE.md).
 ## Host disks (DISK:)
 
 `DEVICE=V32DEV.SYS` (or the `V32DEV` command) turns the block channels of a v32dev mailbox into `DISK:` ... `DISK4:`
-(aliases `D:` ... `D4:`): host files that are V32DFS volumes, used like any drive (`DIR D:`, `COPY X D:\`, `FORMAT D:`).
-They need the patched emulator and `v32dev.py serve`; without them nothing changes. See [V32DEV.md](V32DEV.md).
+(aliases `D:` ... `D4:`): host files that are V32DFS volumes, used like any drive (`DIR D:`, `COPY X D:\`, `FORMAT D:`). When the host stops and serves another image (or the same one again) the
+prompt notices and mounts the disk again by itself, saying so. They need the patched emulator (or v32sim) and
+`v32dev.py serve`; without them nothing changes. See [V32DEV.md](V32DEV.md).
 
 ## RAM disks
 
@@ -103,8 +104,8 @@ too; `FDISK` lists them all.
 
 `SYS` is a command with no built-in twin: a program in `C:\DOS\SYS.COM` that installs
 a boot image in the memory card's boot sector (`SYS file`, `SYS` to look, `SYS /R` to
-remove). `FDISK` gained `P` to partition the card; the devices `MEM2:`..`MEM4:` are
-the other volumes. All in [BOOT.md](BOOT.md).
+remove). `FDISK` gained `P` to partition the card; the devices `MEM2:`..`MEM8:` are
+the other volumes (up to eight). All in [BOOT.md](BOOT.md).
 
 ## In the source
 
@@ -151,9 +152,9 @@ each RAM disk.
 
 **SETUP** (`C:\DOS\SETUP.COM`) installs V32DOS on the memory card, in yellow on a
 blue screen (the old colours come back when it ends). It asks for
-the number of volumes (1-4); for each volume its size (words, `K`, `M`, or
+the number of volumes (1-8); for each volume its size (words, `K`, `M`, or
 ENTER for an equal share of what is left), word or byte addressing, and, for
-volumes 2-4, SpaceSave compression (2:1 to 6:1). The first volume is the boot
+volumes 2-8, SpaceSave compression (2:1 to 6:1). The first volume is the boot
 volume and cannot be compressed (the kernel has no decompressor, and
 CONFIG.SYS must be read from it first). It then loads BYTEADDR.SYS /
 SPACESAVE.SYS as needed, partitions and formats the card, writes `CONFIG.SYS`
@@ -168,7 +169,8 @@ prepared card offers the installer.
 | `SETUP /P` | ask "Run SETUP now?" first |
 | `SETUP /D` | the defaults, no questions: one volume the size of the card, word addressing, the commands copied (ZM and ASM when they fit). On a card that already has V32DOS it repairs instead; `/D /F` erases it anyway |
 | `SETUP /R` | repair, no questions |
-| `SETUP /V` | reformat one data volume (`MEM2:` .. `MEM4:`) with the addressing and compression you pick; `MEM:` and the other volumes are left alone, and `CONFIG.SYS` is rewritten for the drivers the card then needs. A new volume or a different division needs Erase |
+| `SETUP /S:D:` | install from that device, not from `B:` or `C:`: it needs the install set -- the commands in `\DOS\*.COM` and, in the root, `COMMAND.COM`, `BYTEADDR.SYS`, `SPACESAVE.SYS`. A host disk (`DISK:`), a RAM disk or another card volume will do. Combine with `/D` or `/R` |
+| `SETUP /V` | reformat one data volume (`MEM2:` .. `MEM8:`) with the addressing and compression you pick; `MEM:` and the other volumes are left alone, and `CONFIG.SYS` is rewritten for the drivers the card then needs. A new volume or a different division needs Erase |
 
 **A small boot volume (the "trampoline").** With two or more volumes SETUP asks which one gets the commands.
 Choose a later one and `MEM:` stays a small word-addressed volume that only boots: it holds `CONFIG.SYS` and
@@ -194,7 +196,7 @@ cannot be written because the card is full is removed again and named, rather th
 SETUP's exit status is 0 when it installed or repaired something and 1 otherwise (`IF ERRORLEVEL 1` in a batch file).
 
 SETUP installs from `B:` (the BIOS ROM disk) when it has the install set
-(`B:\DOS\DIR.COM`), else from `C:`. `B:` holds SETUP.COM, CONFIG.SYS,
+(`B:\DOS\DIR.COM`), else from `C:`, or from the device `/S:` names. `B:` holds SETUP.COM, CONFIG.SYS,
 AUTOEXEC.BAT, COMMAND.COM, the drivers and docs at its root and every command of
 `C:\DOS` (minus SETUP.COM) in `B:\DOS`. `C:` stays as the baked-in fallback.
 
@@ -207,21 +209,50 @@ control always returns to the caller).
 | line | meaning |
 |------|---------|
 | `REM text` | a comment |
-| `:label` | a label for GOTO (also `::`); not echoed |
+| `:label` | a label for GOTO and CALL (also `::`); not echoed |
 | `GOTO label`, `GOTO :EOF` | continue at the label (the file is read again from the top; ESC stops a loop that jumps back), or end the file |
+| `CALL :label args` | run the file from that label on, as a subroutine with its own `%1`..`%9`; `GOTO :EOF` (or the end of the file) returns to the line after the `CALL`. Variables are shared. Each call uses one of the 8 nesting levels |
+| `SHIFT` | `%2` becomes `%1`, and so on (`%*` is what is left) |
 | `IF [NOT] EXIST file cmd` | run `cmd` if the file is there |
 | `IF [NOT] ERRORLEVEL n cmd` | run `cmd` if the last command's exit status is at least n |
 | `IF [NOT] a==b cmd` | run `cmd` if the two words are equal (case matters): `IF "%1"=="" GOTO usage` |
+| `FOR %%v IN (set) DO cmd` | run `cmd` once for each item of the set, `%%v` replaced by it (`%v` at the prompt). Items are separated by blanks, commas or semicolons; an item with `*` or `?` is the files that match (up to 32, in directory order, with the directory part as written): `FOR %%f IN (*.TXT M:\DOC\*.BAK) DO TYPE %%f` |
 | `PAUSE` | "Press any key to continue . . ." |
 | `ECHO OFF`, `ECHO ON`, `@cmd` | echo of the lines; `ECHO.` prints a blank line (ON again when the outermost file ends) |
 | `SET NAME=value` | a variable (16 at most, names to 11 characters, upper-cased; `SET NAME=` removes it); `SET` lists them; `SET /P NAME=prompt` reads a line into one |
 | `%1`..`%9`, `%0`, `%*` | the arguments, the file's name, all the arguments |
-| `%NAME%`, `%%` | a variable; a percent sign |
+| `%NAME%`, `%%` | a variable; a percent sign. `%ERRORLEVEL%` is the last command's exit status (and `%PATH%` the search path) |
 
-`IF` can be nested (`IF EXIST X IF NOT "%1"=="" GOTO go`). Variables and parameters are expanded before the line is
-looked at, so `%1` can hold a command.
+`IF` can be nested (`IF EXIST X IF NOT "%1"=="" GOTO go`), and its command may be a `FOR` or the reverse. Variables and
+parameters are expanded before the line is looked at, so `%1` can hold a command. Typed at the prompt, a line has its
+`%NAME%`, `%ERRORLEVEL%` and `%%` expanded too, and `FOR` works there (`FOR %i IN (A B) DO ECHO %i`); `GOTO`, `CALL`,
+`IF`, `SHIFT` and `PAUSE` are for batch files and say so.
 
-**Exit status.** Before each command V32DOS clears the status; a command that prints an error through the system
-(`print_error`: File not found, Disk full...) sets it to 1, an unknown command sets 1, and a program module can set it
-itself with `os->set_errorlevel(n)` (API 9). `IF ERRORLEVEL 1` after `COPY` therefore tells whether the copy failed.
-SETUP sets it too. Not done: `FOR`, `SHIFT`, `%ERRORLEVEL%`, redirection and pipes, `CALL :label`.
+**Exit status.** Before each command V32DOS clears the status (except before `ECHO`, `SET` and `PATH`, so that
+`ECHO %ERRORLEVEL%` shows it); a command that prints an error through the system (`print_error`: File not found, Disk
+full...) sets it to 1, an unknown command sets 1, and a program module can set it itself with `os->set_errorlevel(n)`
+(API 9). `IF ERRORLEVEL 1` after `COPY` therefore tells whether the copy failed. `DIR` sets it to 1 when it finds
+nothing, `FIND` when no line matched (2 for a bad call). SETUP sets it too.
+
+## Redirection and pipes
+
+    cmd > file        the output goes to the file (made empty first)
+    cmd >> file       ...appended to it
+    cmd < file        the input comes from the file
+    cmd1 | cmd2       cmd1's output is cmd2's input
+    cmd > NUL         the output is thrown away
+
+Words in "quotes" are left alone (`ECHO "a>b"`). Everything that is printed follows the redirection: the built-in
+commands, programs (`os->puts`/`putc`), error messages too. A pipe is run in two steps: `cmd1` writes
+`%TEMP%\PIPE0.TMP` (the current directory when `TEMP` is not set -- `SET TEMP=R:\` keeps the card from being written),
+then `cmd2` reads it and the file is deleted; the two never run at the same time. Up to four pipes in a line.
+The keyboard is what a program reads when nothing is redirected. A program reading redirected input with
+`os->getline` gets -1 at the end of the input (API 12: `os->stdin_redirected()` tells it the input is a file;
+`os->output_is_screen()` and `os->getkey_tty()` are for a program that must still talk to the person, as MORE does).
+In a `FOR` the redirection belongs to the command inside it (so `FOR %%i IN (A B) DO ECHO %%i >> OUT.TXT` appends twice).
+
+The filters are programs: `FIND [/V] [/I] [/C] [/N] "text" [file]` (lines that contain a text; `/V` the others, `/I`
+ignoring case, `/C` only counting, `/N` numbering), `SORT [/R] [file]` (the lines in order, to 400 of them) and
+`MORE [file]` (a screenful at a time when the output is the screen; ESC stops). `TYPE FILE | FIND "x"`,
+`FIND "x" < FILE` and `DIR | SORT` do what they say.
+

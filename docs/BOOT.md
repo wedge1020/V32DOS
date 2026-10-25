@@ -75,9 +75,9 @@ A table entry is `type, first word, length in words, flags, 4 reserved`. Types:
 | 1 | a V32DFS volume |
 | 2 | **v32dev's mailbox** (the card's last 16384 words; FDISK and `v32mem` enter it, so that any tool can see what is taken) |
 
-V32DOS makes the volumes `MEM:`, `MEM2:`, `MEM3:`, `MEM4:` out of the first four
+V32DOS makes the volumes `MEM:`, `MEM2:` ... `MEM8:` out of the first eight
 **mountable** type-1 entries, **in table order** (so an unused first entry does not leave `MEM:` empty); further
-type-1 entries are left alone until the device table is dynamic. An entry is mountable (`mod/partok.h`, shared by the
+type-1 entries are left alone (the table has 16). An entry is mountable (`mod/partok.h`, shared by the
 kernel and FDISK's `T`) when it lies between the end of the boot sector and word 245760, **overlaps no type-2 entry**
 (a v32dev partition anywhere on the card is v32dev's, not just the one at the end) and overlaps no earlier volume; `T`
 shows the others as "ignored".
@@ -183,13 +183,13 @@ image (the volumes stay).
 
 * **Mounting** (`dfs_mount_card`, at boot and when FDISK is run): a plain card is
   `MEM:`, the whole card up to word 245760; a version-4 card is read through its
-  boot sector and each of the first four type-1 partitions is mounted as a volume. A damaged boot
+  boot sector and each of the first eight type-1 partitions is mounted as a volume. A damaged boot
   sector makes `MEM:` "another program's card": nothing is written to it.
-* **Names**: `MEM:` (also `M:`, `MEMCARD:`), `MEM2:` (`M2:`), `MEM3:`, `MEM4:`.
+* **Names**: `MEM:` (also `M:`, `MEMCARD:`), `MEM2:` (`M2:`), `MEM3:` ... `MEM8:`.
   They work wherever a device does: `DIR MEM2:\`, `COPY X MEM3:\Y`, `MEM4:`,
   `DEVICE=MEM2:` in `CONFIG.SYS`.
 * **Byte addressing** is per card: `BYTEADDR.SYS` serves `MEM:` and so also
-  `MEM2:`…`MEM4:`; each volume is word- or byte-addressed as it was formatted.
+  `MEM2:`…`MEM8:`; each volume is word- or byte-addressed as it was formatted.
 * **FDISK**: `P` partitions the card (`0` = one plain volume with no boot area,
   `1`–`4` = a settings block, a boot sector and that many volumes of the sizes you
   type, or equal shares), keeping a boot image and the BIOS settings that are

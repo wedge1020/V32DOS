@@ -4,8 +4,8 @@
  *
  *    FDISK      shows the devices (MEM:, MEM2:..., RAM disks, C:, B:) and asks
  *               what to do:
- *                 M, 2, 3, 4, R   prepare (format) MEM:, MEM2:..MEM4: or RAM:
- *                 P               partition the card: 1-4 volumes of chosen
+ *                 M, 2-8, R   prepare (format) MEM:, MEM2:..MEM8: or RAM:
+ *                 P               partition the card: 1-8 volumes of chosen
  *                                 sizes, each word- or byte-addressed
  *                 T               the card's partition table, entry by entry
  *               ENTER leaves FDISK.
@@ -98,7 +98,7 @@ static int fdisk_size(char *s)
     return n;
 }
 
-/* P: lay the card out as one plain volume or as 1-4 partitions, each of a
+/* P: lay the card out as one plain volume or as 1-8 partitions, each of a
  * size typed in or an equal share of what is left */
 static void fdisk_partition(void)
 {
@@ -114,12 +114,12 @@ static void fdisk_partition(void)
     }
     printf("\nPartition the memory card\n");
     printf("  0      one plain volume, MEM:, no boot area and no settings\n");
-    printf("  1 - 4  a settings block, a boot area and that many volumes:\n");
-    printf("         MEM:, MEM2:, MEM3:, MEM4:\n");
+    printf("  1 - 8  a settings block, a boot area and that many volumes:\n");
+    printf("         MEM:, MEM2:, MEM3:... up to MEM8:\n");
     printf("A boot image and the BIOS settings are kept; all files are lost.\n");
-    printf("Number of partitions (0-4, ENTER to cancel)? ");
+    printf("Number of partitions (0-8, ENTER to cancel)? ");
     c = key();
-    if (c < '0' || c > '4') {
+    if (c < '0' || c > '8') {
         printf("\nCancelled.\n");
         return;
     }
@@ -135,7 +135,7 @@ static void fdisk_partition(void)
         printf("1024 words; at least %d K) or ENTER for an equal share of the rest.\n",
                PART_MIN / 1024);
         for (i = 0; i < count; i++) {
-            printf("  %s ? ", dfs_devname(i == 0 ? DOS_DEV_MEM : DOS_DEV_MEM2 + i - 1));
+            printf("  %s ? ", dfs_devname(DOS_VOL_DEV(i)));
             os->flush();
             os->getline(line, 24);
             n = fdisk_size(line);
@@ -184,7 +184,7 @@ static void fdisk_table(void)
     if (n == 0) {
         printf("The card is not partitioned: one volume, MEM:, words 0..%d (%s words).\n",
                CARD_USABLE - 1, num);
-        printf("P partitions it (a settings block, a boot area and up to four volumes).\n");
+        printf("P partitions it (a settings block, a boot area and up to eight volumes).\n");
         return;
     }
     if (n < 0) {
@@ -211,7 +211,7 @@ static void fdisk_table(void)
                 printf(" %2d  %-8s  %-6s  %-10s  %10s %8s  (ignored: out of range or overlapping)\n",
                        p + 1, kind, "-", "-", num, num2);
             } else if (k < DOS_VOLUMES) {
-                d = k == 0 ? DOS_DEV_MEM : DOS_DEV_MEM2 + k - 1;
+                d = DOS_VOL_DEV(k);
                 k++;
                 v = 0;
                 os->card_read((char *)&v, e[1] + 21, 1);
@@ -220,7 +220,7 @@ static void fdisk_table(void)
                        v == DFS_VERSION ? "word" : dfs_state[d] == DOS_ST_BLANK ? "blank" : "?",
                        num, num2, (int)(e[2] / (CARD_USABLE / 100)));
             } else {
-                printf(" %2d  %-8s  %-6s  %-10s  %10s %8s  (not mounted: V32DOS has 4 volumes)\n",
+                printf(" %2d  %-8s  %-6s  %-10s  %10s %8s  (not mounted: V32DOS has 8 volumes)\n",
                        p + 1, kind, "-", "-", num, num2);
             }
         } else if (e[0] == PART_V32DEV) {
@@ -243,7 +243,7 @@ void main(void)
         os->remount();            /* pick up a card inserted meanwhile */
         printf("\n");
         os->show_devices();
-        printf("\nM,2-4,R = prepare MEM:/MEM2:..MEM4:/RAM:   P = partition   T = table\n");
+        printf("\nM,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table\n");
         printf("Which (ENTER to leave FDISK)? ");
         c = key();
         if (c == 13 || c == 10 || c == 27) {
@@ -264,12 +264,8 @@ void main(void)
             device = DOS_DEV_MEM;
         else if (c == 'r' || c == 'R')
             device = DOS_DEV_RAM;
-        else if (c == '2')
-            device = DOS_DEV_MEM2;
-        else if (c == '3')
-            device = DOS_DEV_MEM3;
-        else if (c == '4')
-            device = DOS_DEV_MEM4;
+        else if (c >= '2' && c <= '8')
+            device = DOS_VOL_DEV(c - '1');
         else {
             printf("\n");
             continue;

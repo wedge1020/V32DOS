@@ -5,6 +5,7 @@ SESSION.txt, one line each:
     #...                   a comment
     (empty)                types just Enter
     [N:][{TEXT}]command    types the command on a v32kbd (gamepad port 2), waits until it is done, then dumps the screen
+    [N:][{TEXT}]~keys      the same, but the keys are typed without the Enter (for a program that reads single keys)
     =TEXT                  checks that the screen shows TEXT (v32sim `expect console`: ^ and $ anchor to a row)
 
 Done is the next time the shell prints its prompt: the script sets a breakpoint on dos_print_prompt (the symbol comes from
@@ -49,7 +50,10 @@ for c in cmds:
         wait, c = m.group(1), c[m.end():]
     if wait is not None:
         o.append("unbreak 0")           # a breakpoint stops `run` too: while waiting for TEXT the prompt routine may run (a stray Enter)
-    o.append('kbd type "%s\\n"' % c.replace("\\", "\\\\"))
+    nl = "\\n"
+    if c.startswith("~"):
+        c, nl = c[1:], ""
+    o.append('kbd type "%s%s"' % (c.replace("\\", "\\\\"), nl))
     if wait is None:
         o += ["continue", "run %d" % SETTLE_DRAW]
     else:

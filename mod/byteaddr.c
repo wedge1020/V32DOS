@@ -64,7 +64,7 @@ static int bya_active(int device)
 {
     if (os->is_ram(device))             /* RAM1: ... follow RAM: */
         device = DOS_DEV_RAM;
-    else if (device >= DOS_DEV_MEM2 && device <= DOS_DEV_MEM4)   /* MEM2: ... are volumes of the same card */
+    else if (DOS_DEV_IS_CARD(device))   /* MEM2: ... are volumes of the same card */
         device = DOS_DEV_MEM;
     return bya_driver.loaded && bya_on[device];
 }

@@ -5,7 +5,7 @@
  *
  *    M:   [MEM:, MEMCARD:]  the memory card, kept between sessions. On a
  *                           partitioned card (docs/BOOT.md) MEM: is the
- *                           first volume, MEM2: MEM3: MEM4: the others
+ *                           first volume, MEM2: ... MEM8: the others
  *    R:   [RAM:]            a RAM disk: plain RAM, emptied every time the console
  *                           is on. RAM: is made at boot (DOS_RAMDISK_WORDS words)
  *                           and there can be more, RAM1: ... RAM7:, of any size
@@ -90,6 +90,7 @@ static int dfs_state[DOS_DEVICES];    /* DOS_ST_* per device */
 /* the directories: the fixed devices' are static, a RAM disk's (RAM1: and on) is
  * allocated when the disk is made and freed when it goes; NULL: no such device */
 static struct dfs_entry dfs_dir_fixed[DOS_DEV_RAM1][DFS_ENTRIES];
+static struct dfs_entry dfs_dir_card[DOS_DEV_MEM8 - DOS_DEV_MEM5 + 1][DFS_ENTRIES];   /* MEM5: .. MEM8: */
 static struct dfs_entry *dfs_dir[DOS_DEVICES];
 static struct dfs_entry dfs_dir_none[DFS_ENTRIES];   /* the directory of a device that is not there: always empty */
 static int bios_rom;                  /* B: the address of V32BIOS's ROM volume, 0: none (v32dos.c main) */
@@ -120,10 +121,10 @@ static int dos_errno;
 
 /* ---- device names -------------------------------------------------------- */
 
-/* a volume of the memory card: MEM:, MEM2:, MEM3:, MEM4: */
+/* a volume of the memory card: MEM:, MEM2: ... MEM8: */
 static int dfs_is_card(int device)
 {
-    return device == DOS_DEV_MEM || (device >= DOS_DEV_MEM2 && device <= DOS_DEV_MEM4);
+    return DOS_DEV_IS_CARD(device);
 }
 
 /* DISK: ... DISK4: (the device numbers: a driver may not have registered one) */
@@ -160,12 +161,12 @@ static int dfs_ram_device(int index)
 static char *dev_name[DOS_DEVICES] = {
     "MEM:", "RAM:", "CART:", "BIOS:", "MEM2:", "MEM3:", "MEM4:",
     "RAM1:", "RAM2:", "RAM3:", "RAM4:", "RAM5:", "RAM6:", "RAM7:",
-    "DISK:", "DISK2:", "DISK3:", "DISK4:"
+    "DISK:", "DISK2:", "DISK3:", "DISK4:", "MEM5:", "MEM6:", "MEM7:", "MEM8:"
 };
 static char *dev_alias[DOS_DEVICES] = {
     "M", "R", "C", "B", "M2", "M3", "M4",
     "R1", "R2", "R3", "R4", "R5", "R6", "R7",
-    "D", "D2", "D3", "D4"
+    "D", "D2", "D3", "D4", "M5", "M6", "M7", "M8"
 };
 
 static char *dfs_devname(int device)
@@ -194,6 +195,14 @@ static int dos_dev_by_name(char *name)
         return DOS_DEV_MEM3;
     if (streq(name, "MEMCARD4"))
         return DOS_DEV_MEM4;
+    if (streq(name, "MEMCARD5"))
+        return DOS_DEV_MEM5;
+    if (streq(name, "MEMCARD6"))
+        return DOS_DEV_MEM6;
+    if (streq(name, "MEMCARD7"))
+        return DOS_DEV_MEM7;
+    if (streq(name, "MEMCARD8"))
+        return DOS_DEV_MEM8;
     return -1;
 }
 
@@ -518,8 +527,8 @@ static int card_read_boot(int *bs, int *bootsz)
 
 /* Read the memory card's layout and mount its volumes: a plain card is one
  * volume, MEM:, the whole card (less the v32dev mailbox at its end); a
- * partitioned one has up to four type-1 entries of its 16-entry table, in
- * table order: MEM:, MEM2:, MEM3:, MEM4:. Called at boot, by FDISK to pick up a card
+ * partitioned one has up to eight type-1 entries of its 16-entry table, in
+ * table order: MEM:, MEM2: ... MEM8:. Called at boot, by FDISK to pick up a card
  * inserted meanwhile, and when a driver changes what the volumes are. */
 static void dfs_mount_card(void)
 {
@@ -559,7 +568,7 @@ static void dfs_mount_card(void)
             continue;
         if (k >= DOS_VOLUMES)
             break;                 /* the rest wait for a dynamic device table */
-        d = k == 0 ? DOS_DEV_MEM : DOS_DEV_MEM2 + k - 1;
+        d = DOS_VOL_DEV(k);
         k++;
         dfs_base[d] = e[1];
         dfs_span[d] = e[2];
@@ -849,7 +858,7 @@ static int card_partition(int count, int *size, int *mode)
     free(sec);
     dfs_mount_card();                      /* assigns MEM:, MEM2:... */
     for (i = 0; i < count; i++) {
-        d = i == 0 ? DOS_DEV_MEM : DOS_DEV_MEM2 + i - 1;
+        d = DOS_VOL_DEV(i);
         dfs_format_mode = (mode != NULL && mode[i] == 1) ? 1 : 0;
         dfs_format(d);
         dfs_format_mode = -1;
@@ -884,7 +893,7 @@ static char *cart_readme =
     "\n"
     "DEVICES\n"
     "  M: (MEM:, MEMCARD:)  the memory card, kept between sessions\n"
-    "  MEM2: MEM3: MEM4:    more volumes of a partitioned card (FDISK, P)\n"
+    "  MEM2: ... MEM8:      more volumes of a partitioned card (FDISK, P)\n"
     "  R: (RAM:)            the RAM disk, emptied at power off\n"
     "  C: (CART:)           this install disk, read-only\n"
     "  B: (BIOS:)           the BIOS ROM disk (with V32BIOS), read-only\n"
@@ -1186,6 +1195,8 @@ static void dfs_init(void)
         dos_cwd[i][0] = '\0';
         if (i < DOS_DEV_RAM1)
             dfs_dir[i] = &dfs_dir_fixed[i][0];
+        else if (i >= DOS_DEV_MEM5 && i <= DOS_DEV_MEM8)
+            dfs_dir[i] = &dfs_dir_card[i - DOS_DEV_MEM5][0];
         else
             dfs_dir[i] = &dfs_dir_none[0];
         ram_words[i] = 0;

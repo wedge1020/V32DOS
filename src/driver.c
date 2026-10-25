@@ -145,6 +145,16 @@ static int dos_driver_command(char *cmd, char *tail)
     return 0;
 }
 
+/* Before each prompt: the drivers that watch something (a host disk swapped) look. */
+static void dos_driver_poll_all(void)
+{
+    int i;
+
+    for (i = 0; i < dos_driver_count; i++)
+        if (dos_drivers[i]->loaded && dos_drivers[i]->present && dos_drivers[i]->poll != 0)
+            dos_drivers[i]->poll();
+}
+
 /* Say which drivers are loaded (boot, after CONFIG.SYS) */
 static void dos_driver_show_all(void)
 {

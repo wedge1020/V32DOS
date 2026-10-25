@@ -106,7 +106,7 @@ manual is `C:\BYTEADDR.TXT`.
 
 ## Partitioned cards
 
-On a partitioned card (see [BOOT.md](BOOT.md)) each volume, `MEM:` to `MEM4:`, is
+On a partitioned card (see [BOOT.md](BOOT.md)) each volume, `MEM:` to `MEM8:`, is
 word- or byte-addressed as it was formatted, independently. The driver is on or
 off for the card as a whole: `BYTEADDR ON` (or `DEVICE=BYTEADDR.SYS`) serves
 `MEM:` and with it every volume of the card. Offsets inside a volume are relative

@@ -147,6 +147,26 @@ static int api_keyhit(void)
     return dos_poll_key();
 }
 
+static int api_stdin_redirected(void)
+{
+    return dos_in_h >= 0 || dos_in_eof;
+}
+
+static int api_output_is_screen(void)
+{
+    return dos_out_h == -1;
+}
+
+static int api_getkey_tty(void)
+{
+    int saved = dos_in_h, c;
+
+    dos_in_h = -1;
+    c = dos_raw_key();
+    dos_in_h = saved;
+    return c;
+}
+
 static int api_getline(char *buf, int max)
 {
     return dos_read_line(buf, max);
@@ -221,8 +241,8 @@ static int api_partition(int count, int *size, int *mode)
     int i, ok;
 
     ok = card_partition(count, size, mode);
-    for (i = DOS_DEV_MEM; i <= DOS_DEV_MEM4; i++)
-        dos_cwd[i][0] = '\0';
+    for (i = 0; i < DOS_VOLUMES; i++)
+        dos_cwd[DOS_VOL_DEV(i)][0] = '\0';
     if (dfs_is_card(dos_drive) && dfs_state[dos_drive] == DOS_ST_ABSENT)
         dos_drive = DOS_DEV_MEM;
     return ok;
@@ -504,6 +524,9 @@ static void mod_api_init(void)
     mod_api.disk_remove = dos_disk_remove;
     mod_api.disk_device = dos_disk_device;
     mod_api.disk_remount = dos_disk_remount;
+    mod_api.stdin_redirected = api_stdin_redirected;
+    mod_api.output_is_screen = api_output_is_screen;
+    mod_api.getkey_tty = api_getkey_tty;
 }
 
 /* ---- reading a module file ---------------------------------------------------- */

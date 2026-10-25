@@ -5,7 +5,7 @@ See [BYTEADDR.md](BYTEADDR.md) for `DEVICE=BYTEADDR.SYS` in `CONFIG.SYS`: byte a
 
 See [COMMAND.md](COMMAND.md) for COMMAND.COM: every command is a file in `C:\DOS`, found along `PATH`.
 
-See [BOOT.md](BOOT.md) for partitioned memory cards (`MEM:` .. `MEM4:`), the boot sector the BIOS looks for and boot images (`SYS`).
+See [BOOT.md](BOOT.md) for partitioned memory cards (`MEM:` .. `MEM8:`), the boot sector the BIOS looks for and boot images (`SYS`).
 
 See [SPACESAVE.md](SPACESAVE.md) for `DEVICE=SPACESAVE.SYS`: compressed volumes (`FORMAT MEM2: /S`).
 

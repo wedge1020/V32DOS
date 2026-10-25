@@ -5,7 +5,7 @@ V32DOS 1.1 -- a DOS for the Vircon32 fantasy console
 
 DEVICES
   M: (MEM:, MEMCARD:)  the memory card, kept between sessions
-  MEM2: MEM3: MEM4:    more volumes of a partitioned card (FDISK, P)
+  MEM2: ... MEM8:      more volumes of a partitioned card (FDISK, P)
   R: (RAM:)            the RAM disk, emptied at power off
   C: (CART:)           this install disk, read-only
   B: (BIOS:)           the BIOS ROM disk (with V32BIOS), read-only

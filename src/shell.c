@@ -209,6 +209,7 @@ static void sh_cmd_set(char *tail)
 /* ---- batch files --------------------------------------------------------- */
 
 static void execute_line(char *line);
+static void sh_batch_exec(char *line);
 
 static int sh_echo = 1;                 /* ECHO ON / ECHO OFF */
 static char sh_params[SH_BATCH_DEPTH][DOS_LINE_MAX];   /* each running file's command tail */
@@ -219,10 +220,12 @@ static int sh_stop = 0;                 /* the running batch file ends (GOTO :EO
 /* the n-th blank-separated word of s (1 is the first; 0 the file's name) into out */
 static void sh_param(int level, int n, char *out)
 {
-    char *s = sh_params[level];
+    char *s = sh_params[level < 0 ? 0 : level];
     int i = 0, j = 0, k;
 
     out[0] = '\0';
+    if (level < 0)
+        return;                     /* typed at the prompt: no parameters */
     if (n == 0) {
         scopy(out, sh_names[level]);
         return;
@@ -246,7 +249,7 @@ static void sh_param(int level, int n, char *out)
     }
 }
 
-/* %1..%9, %0, %* (all parameters), %% and %NAME% in a line */
+/* %1..%9, %0, %* (all parameters), %% and %NAME% (%ERRORLEVEL% too) in a line; level -1: typed at the prompt */
 static void sh_expand(int level, char *src, char *dst)
 {
     char tmp[DOS_LINE_MAX];
@@ -267,7 +270,10 @@ static void sh_expand(int level, char *src, char *dst)
             continue;
         }
         if (src[i + 1] == '*') {
-            scopy(tmp, sh_params[level]);
+            if (level >= 0)
+                scopy(tmp, sh_params[level]);
+            else
+                tmp[0] = '\0';
             i += 2;
         } else if (src[i + 1] >= '0' && src[i + 1] <= '9') {
             sh_param(level, src[i + 1] - '0', tmp);
@@ -290,6 +296,10 @@ static void sh_expand(int level, char *src, char *dst)
             e = sh_env_find(name);
             if (e >= 0)
                 scopy(tmp, sh_env_val[e]);
+            else if (streq(name, "PATH"))
+                scopy(tmp, dos_path);
+            else if (streq(name, "ERRORLEVEL"))
+                sprintf(tmp, "%d", dos_errorlevel);       /* the last command's exit status */
             else
                 tmp[0] = '\0';
             i = j + 1;
@@ -393,9 +403,378 @@ static void sh_set_goto(char *label)
     }
 }
 
-/* One line of a batch file, already expanded: the batch-only commands, else a command
- * as typed. */
-static void sh_batch_exec(char *line)
+/* SHIFT: %2 becomes %1, and so on (%0 stays) */
+static void sh_shift(int level)
+{
+    char *s;
+    int i = 0, j = 0;
+
+    if (level < 0)
+        return;
+    s = sh_params[level];
+    while (s[i] == ' ' || s[i] == '\t')
+        i++;
+    while (s[i] != '\0' && s[i] != ' ' && s[i] != '\t')
+        i++;
+    while (s[i] == ' ' || s[i] == '\t')
+        i++;
+    while (s[i] != '\0') {
+        s[j] = s[i];
+        j++;
+        i++;
+    }
+    s[j] = '\0';
+}
+
+/* ---- redirection and pipes ------------------------------------------------------- */
+
+#define SH_PIPE_MAX 4                   /* pipes in one line */
+
+static int sh_pipe_depth = 0;
+
+/* Open `name` to write; with append the file's present contents are copied in first. NUL is a sink (-2).
+ * -1 when it fails (the error is printed). */
+static int sh_open_out(char *name, int append)
+{
+    int h, hr, c;
+    char up[8];
+    int i;
+
+    for (i = 0; i < 7 && name[i] != '\0'; i++)
+        up[i] = upch(name[i]);
+    up[i] = '\0';
+    if (streq(up, "NUL"))
+        return -2;
+    hr = -1;
+    if (append && sh_exists(name))
+        hr = dos_fopen(name, 0);
+    h = dos_fopen(name, 1);
+    if (h < 0) {
+        if (hr >= 0)
+            dos_fclose(hr);
+        dos_print_error();
+        return -1;
+    }
+    if (hr >= 0) {
+        for (;;) {
+            c = dos_fgetc(hr);
+            if (c < 0)
+                break;
+            dos_fputc(h, c);
+        }
+        dos_fclose(hr);
+    }
+    return h;
+}
+
+/* the name of the temporary file stage n of a pipe writes: %TEMP%\PIPEn.TMP, else in the current directory */
+static void sh_pipe_name(char *out, int n)
+{
+    int e = sh_env_find("TEMP");
+    int len;
+
+    out[0] = '\0';
+    if (e >= 0) {
+        scopy(out, sh_env_val[e]);
+        len = slen(out);
+        if (len > 0 && out[len - 1] != '\\' && out[len - 1] != ':')
+            sappend(out, "\\");
+    }
+    sappend(out, "PIPE");
+    len = slen(out);
+    out[len] = '0' + n;
+    out[len + 1] = '\0';
+    sappend(out, ".TMP");
+}
+
+/* Run `fn` on the line with its redirections in place:  cmd < file   cmd > file   cmd >> file   a | b
+ * Words in "quotes" are left alone. A pipe runs `a` with its output in a temporary file, then `b` reading
+ * it (so the two never run at once); the temporary file is deleted afterwards. Where the redirected input
+ * ends, a program reading it sees the end of the input (os->getline returns -1). */
+static void sh_redirected(char *line, void (*fn)(char *))
+{
+    char work[DOS_LINE_MAX];
+    char inf[DOS_MAX_PATH + 1];
+    char outf[DOS_MAX_PATH + 1];
+    char tmp[DOS_MAX_PATH + 16];
+    int i = 0, o = 0, k, n, q = 0, append = 0, pipe = -1;
+    int hi = -1, ho = -1, saved_out, saved_in, saved_eof;
+
+    inf[0] = '\0';
+    outf[0] = '\0';
+    while (line[i] != '\0' && o < DOS_LINE_MAX - 1) {
+        if (line[i] == '"')
+            q = !q;
+        if (!q && (line[i] == '<' || line[i] == '>')) {
+            k = line[i];
+            i++;
+            if (k == '>' && line[i] == '>') {
+                append = 1;
+                i++;
+            } else if (k == '>') {
+                append = 0;
+            }
+            while (line[i] == ' ' || line[i] == '\t')
+                i++;
+            n = 0;
+            while (line[i] != '\0' && line[i] != ' ' && line[i] != '\t' && line[i] != '<' &&
+                   line[i] != '>' && line[i] != '|') {
+                if (n < DOS_MAX_PATH) {
+                    if (k == '<')
+                        inf[n] = line[i];
+                    else
+                        outf[n] = line[i];
+                    n++;
+                }
+                i++;
+            }
+            if (k == '<')
+                inf[n] = '\0';
+            else
+                outf[n] = '\0';
+            if (n == 0) {
+                printf("File name missing after %c\n", k);
+                dos_errorlevel = 1;
+                return;
+            }
+            continue;
+        }
+        if (!q && line[i] == '|') {
+            pipe = i + 1;
+            break;
+        }
+        work[o] = line[i];
+        o++;
+        i++;
+    }
+    while (o > 0 && (work[o - 1] == ' ' || work[o - 1] == '\t'))
+        o--;                            /* "type x > y": no blank left behind x */
+    work[o] = '\0';
+    if (pipe < 0 && inf[0] == '\0' && outf[0] == '\0') {
+        fn(work);
+        return;
+    }
+    saved_out = dos_out_h;
+    saved_in = dos_in_h;
+    saved_eof = dos_in_eof;
+    if (pipe >= 0) {
+        if (sh_pipe_depth >= SH_PIPE_MAX) {
+            printf("Too many pipes\n");
+            dos_errorlevel = 1;
+            return;
+        }
+        sh_pipe_name(tmp, sh_pipe_depth);
+        ho = dos_fopen(tmp, 1);
+        if (ho < 0) {
+            dos_print_error();
+            return;
+        }
+    } else if (outf[0] != '\0') {
+        ho = sh_open_out(outf, append);
+        if (ho == -1)
+            return;
+    }
+    if (inf[0] != '\0') {
+        hi = dos_fopen(inf, 0);
+        if (hi < 0) {
+            dos_print_error();
+            if (ho >= 0)
+                dos_fclose(ho);
+            return;
+        }
+        dos_in_h = hi;
+        dos_in_eof = 0;
+    }
+    if (ho != -1)
+        dos_out_h = ho;
+    fn(work);
+    dos_out_h = saved_out;
+    dos_in_h = saved_in;
+    dos_in_eof = saved_eof;
+    if (hi >= 0)
+        dos_fclose(hi);
+    if (ho >= 0 && dos_fclose(ho) < 0)
+        dos_print_error();
+    if (pipe >= 0) {                    /* the second half reads what the first wrote */
+        hi = dos_fopen(tmp, 0);
+        if (hi < 0) {
+            dos_print_error();
+            return;
+        }
+        dos_in_h = hi;
+        dos_in_eof = 0;
+        sh_pipe_depth++;
+        sh_redirected(line + pipe, fn);
+        sh_pipe_depth--;
+        dos_in_h = saved_in;
+        dos_in_eof = saved_eof;
+        dos_fclose(hi);
+        dos_delete(tmp);
+    }
+}
+
+/* ---- FOR -------------------------------------------------------------------- */
+
+#define SH_FOR_MAX   32                 /* names one wildcard gives */
+#define SH_FOR_NAME  (DOS_MAX_PATH + 1)
+
+/* the files that match a wildcarded item, with the directory part as written, into names (SH_FOR_NAME
+ * characters each). How many. */
+static int sh_for_wild(char *item, char *names, int max)
+{
+    char dirarg[DOS_LINE_MAX];
+    char comp[DOS_LINE_MAX];
+    char dirpath[DOS_MAX_PATH];
+    char dname[DOS_MAX_PATH];
+    int device, i, n = 0;
+
+    dos_split_wild(item, dirarg, comp);
+    if (!dos_parse_path(dirpath, &device, dirarg) || dfs_state[device] != DOS_ST_READY)
+        return 0;
+    for (i = 0; i < DFS_ENTRIES && n < max; i++) {
+        if (dfs_dir[device][i].path[0] == '\0' || dfs_dir[device][i].size < 0)
+            continue;
+        if (!path_list_child(dfs_dir[device][i].path, dirpath, dname) || !wild_match(comp, dname))
+            continue;
+        if (slen(dirarg) + slen(dname) >= SH_FOR_NAME)
+            continue;
+        scopy(names + n * SH_FOR_NAME, dirarg);
+        sappend(names + n * SH_FOR_NAME, dname);
+        n++;
+    }
+    return n;
+}
+
+/* FOR %v IN (item item ...) DO command   -- in a batch file write %%v. An item with * or ? is the
+ * files that match it (in directory order). `body` runs the command once for each item with %v
+ * replaced. A GOTO or a stop in the command ends the loop. */
+static void sh_for(char *t, void (*body)(char *))
+{
+    char cmd[DOS_LINE_MAX];
+    char item[SH_FOR_NAME];
+    char up[8];
+    char *names;
+    char v;
+    int i = 0, a, b, e, j, k, n, m, wild, ni;
+
+    while (t[i] == ' ' || t[i] == '\t')
+        i++;
+    if (t[i] == '%' && t[i + 1] == '%')
+        i++;
+    if (t[i] != '%' || t[i + 1] == '\0' || t[i + 1] == ' ') {
+        printf("Syntax: FOR %%v IN (set) DO command\n");
+        dos_errorlevel = 1;
+        return;
+    }
+    v = t[i + 1];
+    i += 2;
+    for (k = 0; k < 2; k++) {           /* the word IN, then the "(" */
+        while (t[i] == ' ' || t[i] == '\t')
+            i++;
+        if (k == 0) {
+            up[0] = upch(t[i]);
+            up[1] = upch(t[i + 1]);
+            up[2] = '\0';
+            if (!streq(up, "IN") || (t[i + 2] != ' ' && t[i + 2] != '(' && t[i + 2] != '\t')) {
+                printf("Syntax: FOR %%v IN (set) DO command\n");
+                dos_errorlevel = 1;
+                return;
+            }
+            i += 2;
+        }
+    }
+    while (t[i] == ' ' || t[i] == '\t')
+        i++;
+    if (t[i] != '(') {
+        printf("Syntax: FOR %%v IN (set) DO command\n");
+        dos_errorlevel = 1;
+        return;
+    }
+    a = i + 1;
+    e = a;                              /* the ")" ends the set */
+    while (t[e] != '\0' && t[e] != ')')
+        e++;
+    if (t[e] != ')') {
+        printf("Missing ) in FOR\n");
+        dos_errorlevel = 1;
+        return;
+    }
+    i = e + 1;
+    while (t[i] == ' ' || t[i] == '\t')
+        i++;
+    if (upch(t[i]) != 'D' || upch(t[i + 1]) != 'O' || (t[i + 2] != ' ' && t[i + 2] != '\t')) {
+        printf("Syntax: FOR %%v IN (set) DO command\n");
+        dos_errorlevel = 1;
+        return;
+    }
+    i += 3;
+    while (t[i] == ' ' || t[i] == '\t')
+        i++;
+    if (t[i] == '\0') {
+        printf("Command missing after DO\n");
+        dos_errorlevel = 1;
+        return;
+    }
+    names = (char *)malloc(SH_FOR_MAX * SH_FOR_NAME);
+    if (names == NULL) {
+        printf("Out of memory\n");
+        dos_errorlevel = 1;
+        return;
+    }
+    /* the items, one at a time: words separated by blanks, commas or semicolons */
+    j = a;
+    while (j < e && !sh_stop && sh_goto[0] == '\0') {
+        while (j < e && (t[j] == ' ' || t[j] == '\t' || t[j] == ',' || t[j] == ';'))
+            j++;
+        if (j >= e)
+            break;
+        n = 0;
+        wild = 0;
+        while (j < e && t[j] != ' ' && t[j] != '\t' && t[j] != ',' && t[j] != ';') {
+            if (n < SH_FOR_NAME - 1) {
+                item[n] = t[j];
+                n++;
+            }
+            if (t[j] == '*' || t[j] == '?')
+                wild = 1;
+            j++;
+        }
+        item[n] = '\0';
+        if (wild) {
+            m = sh_for_wild(item, names, SH_FOR_MAX);
+        } else {
+            scopy(names, item);
+            m = 1;
+        }
+        for (ni = 0; ni < m && !sh_stop && sh_goto[0] == '\0'; ni++) {
+            /* the command with %v replaced by the item */
+            k = 0;
+            for (n = i; t[n] != '\0' && k < DOS_LINE_MAX - 1; n++) {
+                if (t[n] == '%' && t[n + 1] == v) {
+                    for (b = 0; names[ni * SH_FOR_NAME + b] != '\0' && k < DOS_LINE_MAX - 1; b++) {
+                        cmd[k] = names[ni * SH_FOR_NAME + b];
+                        k++;
+                    }
+                    n++;
+                } else {
+                    cmd[k] = t[n];
+                    k++;
+                }
+            }
+            cmd[k] = '\0';
+            body(cmd);
+        }
+    }
+    free(names);
+}
+
+/* ---- the lines of a batch file -------------------------------------------------- */
+
+static void run_batch(char *path, char *tail, char *label);
+
+/* A command of a batch file or of the prompt after the redirections are taken off: the batch-only commands
+ * (ECHO ON/OFF, ECHO., PAUSE, CALL, SHIFT), else a command as typed. */
+static void sh_batch_simple(char *line)
 {
     char cmd[32];
     int i = 0, j = 0, p;
@@ -411,8 +790,6 @@ static void sh_batch_exec(char *line)
     p = i;
     while (line[p] == ' ' || line[p] == '\t')
         p++;
-    if (cmd[0] == '\0' || streq(cmd, "REM"))
-        return;
     if (streq(cmd, "ECHO")) {
         if (upch(line[p]) == 'O' && upch(line[p + 1]) == 'N' && line[p + 2] == '\0') {
             sh_echo = 1;
@@ -435,12 +812,60 @@ static void sh_batch_exec(char *line)
         printf("\n");
         return;
     }
-    if (streq(cmd, "GOTO")) {
-        sh_set_goto(line + p);
+    if (streq(cmd, "SHIFT")) {
+        sh_shift(sh_batch_depth - 1);
         return;
     }
-    if (streq(cmd, "CALL")) {           /* a batch file already returns to its caller */
-        sh_batch_exec(line + p);
+    if (streq(cmd, "CALL")) {
+        if (line[p] == ':') {           /* CALL :label args -- a subroutine of this file */
+            char lab[SH_LABEL];
+
+            if (sh_batch_depth == 0) {
+                printf("CALL :label works in a batch file\n");
+                dos_errorlevel = 1;
+                return;
+            }
+            j = 0;
+            p++;
+            while (line[p] != '\0' && line[p] != ' ' && line[p] != '\t' && j < SH_LABEL - 1) {
+                lab[j] = upch(line[p]);
+                j++;
+                p++;
+            }
+            lab[j] = '\0';
+            while (line[p] == ' ' || line[p] == '\t')
+                p++;
+            run_batch(sh_names[sh_batch_depth - 1], line + p, lab);
+            return;
+        }
+        sh_batch_exec(line + p);        /* another batch file: it already returns to its caller */
+        return;
+    }
+    execute_line(line);
+}
+
+/* One line of a batch file, already expanded. IF and FOR run the command inside them the same way; the
+ * rest has its redirections taken off first. */
+static void sh_batch_exec(char *line)
+{
+    char cmd[32];
+    int i = 0, j = 0, p;
+
+    while (line[i] == ' ' || line[i] == '\t')
+        i++;
+    while (line[i] != '\0' && line[i] != ' ' && line[i] != '\t' && j < 31) {
+        cmd[j] = upch(line[i]);
+        j++;
+        i++;
+    }
+    cmd[j] = '\0';
+    p = i;
+    while (line[p] == ' ' || line[p] == '\t')
+        p++;
+    if (cmd[0] == '\0' || streq(cmd, "REM"))
+        return;
+    if (streq(cmd, "GOTO")) {
+        sh_set_goto(line + p);
         return;
     }
     if (streq(cmd, "IF")) {
@@ -449,7 +874,11 @@ static void sh_batch_exec(char *line)
             sh_batch_exec(line + p);
         return;
     }
-    execute_line(line);
+    if (streq(cmd, "FOR")) {
+        sh_for(line + p, sh_batch_exec);
+        return;
+    }
+    sh_redirected(line, sh_batch_simple);
 }
 
 /* Read the next line of the batch file into line. 0 at the end of the file. */
@@ -499,26 +928,54 @@ static int sh_is_label(char *line, char *name)
     return streq(w, name);
 }
 
+/* Open the file again and read up to the line after the label. The handle (positioned there), or -1
+ * with the file closed when there is no such label. */
+static int sh_seek_label(int h, char *path, char *label, char *raw)
+{
+    if (h >= 0)
+        dos_fclose(h);
+    h = dos_fopen(path, 0);
+    while (h >= 0 && sh_batch_line(h, raw))
+        if (sh_is_label(raw, label))
+            return h;
+    if (h >= 0)
+        dos_fclose(h);
+    return -1;
+}
+
 /* Run a .BAT file. Each line is expanded (%1 %VAR% %*), echoed unless ECHO is off or the line
- * starts with @, and executed as if typed; REM, :labels, GOTO, IF, PAUSE and CALL are the
- * batch file's own. `tail` is what followed the file's name. */
-static void run_batch(char *path, char *tail)
+ * starts with @, and executed as if typed; REM, :labels, GOTO, IF, FOR, SHIFT, PAUSE and CALL are the
+ * batch file's own. `tail` is what followed the file's name. With a label the file is run from that
+ * label on (CALL :label), up to a GOTO :EOF or the end of the file. */
+static void run_batch(char *path, char *tail, char *label)
 {
     char raw[DOS_LINE_MAX];
     char line[DOS_LINE_MAX];
-    int h, level, quiet, i, found;
+    char file[DOS_MAX_PATH + 16];
+    int h, level, quiet, i;
 
     if (sh_batch_depth >= SH_BATCH_DEPTH) {
         printf("Batch files nested too deeply\n");
+        dos_errorlevel = 1;
         return;
     }
-    h = dos_fopen(path, 0);
-    if (h < 0) {
-        dos_print_error();
-        return;
+    scopy(file, path);                  /* path may be sh_names of the level that is about to be reused */
+    if (label[0] != '\0') {
+        h = sh_seek_label(-1, file, label, raw);
+        if (h < 0) {
+            printf("Label not found: %s\n", label);
+            dos_errorlevel = 1;
+            return;
+        }
+    } else {
+        h = dos_fopen(file, 0);
+        if (h < 0) {
+            dos_print_error();
+            return;
+        }
     }
     level = sh_batch_depth;
-    scopy(sh_names[level], path);
+    scopy(sh_names[level], file);
     for (i = 0; i < DOS_LINE_MAX - 1 && tail[i] != '\0'; i++)
         sh_params[level][i] = tail[i];
     sh_params[level][i] = '\0';
@@ -552,21 +1009,10 @@ static void run_batch(char *path, char *tail)
             printf("Batch file stopped\n");
             break;
         }
-        dos_fclose(h);
-        h = dos_fopen(path, 0);
-        found = 0;
-        while (h >= 0 && sh_batch_line(h, raw))
-            if (sh_is_label(raw, sh_goto)) {
-                found = 1;
-                break;
-            }
-        if (!found) {
+        h = sh_seek_label(h, file, sh_goto, raw);
+        if (h < 0) {
             printf("Label not found: %s\n", sh_goto);
             dos_errorlevel = 1;
-            sh_goto[0] = '\0';
-            if (h >= 0)
-                dos_fclose(h);
-            h = -1;
             break;
         }
     }
@@ -754,7 +1200,7 @@ static void sh_exec_file(char *path, char *tail)
 
     n = slen(path);
     if (n > 4 && streq(path + n - 4, ".BAT")) {
-        run_batch(path, tail);
+        run_batch(path, tail, "");
         return;
     }
     if (mod_is_module(path)) {          /* a program: code, not a stub */
@@ -845,7 +1291,7 @@ static int sh_internal(char *cmd, char *tail)
 
 /* ---- the command line --------------------------------------------------------- */
 
-static void execute_line(char *line)
+static void sh_execute_simple(char *line)
 {
     char cmd[32];
     char tail[DOS_LINE_MAX];
@@ -883,11 +1329,19 @@ static void execute_line(char *line)
     }
     tail[j] = '\0';
 
-    dos_errorlevel = 0;                 /* a command sets it (os->set_errorlevel) or fails (print_error) */
+    if (!streq(cmd, "ECHO") && !streq(cmd, "SET") && !streq(cmd, "PATH"))
+        dos_errorlevel = 0;             /* a command sets it (os->set_errorlevel) or fails (print_error);
+                                           ECHO, SET and PATH leave it, so `echo %ERRORLEVEL%` shows it */
     if (streq(cmd, "?"))
         scopy(cmd, "HELP");             /* "?" is HELP.COM */
     if (sh_internal(cmd, tail))
         return;
+    if (streq(cmd, "SHIFT") || streq(cmd, "FOR") || streq(cmd, "GOTO") || streq(cmd, "CALL") ||
+        streq(cmd, "IF") || streq(cmd, "PAUSE")) {
+        printf("%s works in a batch file\n", cmd);
+        dos_errorlevel = 1;
+        return;
+    }
     if (sh_find(cmd, path)) {
         sh_exec_file(path, tail);
         return;
@@ -896,6 +1350,31 @@ static void execute_line(char *line)
         return;                         /* no COMMAND.COM: the built-ins */
     printf("Bad command or file name\n");
     dos_errorlevel = 1;
+}
+
+/* A line as the prompt, a batch file or FOR gives it: FOR first (its redirections belong to the command
+ * inside it), else the redirections and pipes, then the command. */
+static void execute_line(char *line)
+{
+    int i = 0;
+
+    while (line[i] == ' ' || line[i] == '\t')
+        i++;
+    if (upch(line[i]) == 'F' && upch(line[i + 1]) == 'O' && upch(line[i + 2]) == 'R' &&
+        (line[i + 3] == ' ' || line[i + 3] == '\t')) {
+        sh_for(line + i + 4, execute_line);
+        return;
+    }
+    sh_redirected(line, sh_execute_simple);
+}
+
+/* A line typed at the prompt: %NAME% and %ERRORLEVEL% are replaced first, as in a batch file. */
+static void sh_typed(char *line)
+{
+    char expanded[DOS_LINE_MAX];
+
+    sh_expand(-1, line, expanded);
+    execute_line(expanded);
 }
 
 /* ---- starting the shell ----------------------------------------------------- */

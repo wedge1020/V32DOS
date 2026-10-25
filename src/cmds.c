@@ -240,6 +240,7 @@ static void cmd_dir(char *tail_in)
             i = dfs_find(device, dirpath);
             if (i < 0) {
                 printf("File not found\n");
+                dos_errorlevel = 1;
                 return;
             }
             if (dfs_dir[device][i].size >= 0)
@@ -267,6 +268,7 @@ static void cmd_dir(char *tail_in)
         i = dfs_find(device, full);
         if (i < 0) {
             printf("File not found\n");
+            dos_errorlevel = 1;
             return;
         }
         if (dfs_dir[device][i].size >= 0)
@@ -279,6 +281,7 @@ static void cmd_dir(char *tail_in)
             i = dfs_find(device, dirpath);
             if (i < 0 || dfs_dir[device][i].size >= 0) {
                 printf("Directory not found\n");
+                dos_errorlevel = 1;
                 return;
             }
         }
@@ -374,6 +377,7 @@ static void cmd_dir(char *tail_in)
         }
         if (usepat && listed == 0) {
             printf("File not found\n");
+            dos_errorlevel = 1;
             return;
         }
     }
@@ -875,14 +879,14 @@ static void fdisk_boot_line(void)
  * volumes, the RAM disk, the cartridge, the BIOS */
 static void fdisk_show_all(void)
 {
-    int d;
+    int d, i;
 
     fdisk_status(DOS_DEV_MEM);
     if (card_parted)
         fdisk_boot_line();
-    for (d = DOS_DEV_MEM2; d <= DOS_DEV_MEM4; d++)
-        if (dfs_state[d] != DOS_ST_ABSENT)
-            fdisk_status(d);
+    for (i = 1; i < DOS_VOLUMES; i++)
+        if (dfs_state[DOS_VOL_DEV(i)] != DOS_ST_ABSENT)
+            fdisk_status(DOS_VOL_DEV(i));
     fdisk_status(DOS_DEV_RAM);
     for (d = DOS_DEV_RAM1; d <= DOS_DEV_RAM7; d++)
         if (dfs_state[d] != DOS_ST_ABSENT)
@@ -937,7 +941,7 @@ static void cmd_ver(void)
     printf("\nV32DOS Version %s\n", DOS_VERSION);
     printf("Vircon32 Disk Operating System\n");
     printf("Keyboard through v32io (v32kbd)\n");
-    printf("Devices: MEM: (MEM2:-MEM4:) memory card, R: RAM disk, C: cartridge,\n");
+    printf("Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,\n");
     printf("D: (DISK:-DISK4:) host disks (V32DEV.SYS),\n");
     if (dfs_state[DOS_DEV_BIOS] == DOS_ST_ABSENT)
         printf("B: BIOS ROM disk (needs V32BIOS: not present)\n");

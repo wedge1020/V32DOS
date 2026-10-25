@@ -85,7 +85,7 @@
 #define DOS_KBD_PORT       2       /* default v32kbd gamepad port (0-3) */
 #define DOS_KBD_QUEUE      64      /* queued key events */
 #define DOS_HISTORY        16      /* remembered commands */
-#define DOS_MAX_OPEN       4       /* files open at once */
+#define DOS_MAX_OPEN       8       /* files open at once (a batch file, a redirection, the command's own) */
 #define CFG_MAX            1536    /* longest CONFIG.SYS, in characters */
 #define DOS_RAMDISK_WORDS  131072  /* RAM disk size, in words */
 
@@ -231,6 +231,8 @@ static int wild_match(char *pat, char *name)
 /* ---- the rest of V32DOS, in one translation unit -------------------------- */
 
 #include "src/io.c"      /* the v32kbd keyboard and the OSK fallback */
+#define v32term_putc(c) dos_out_putc(c)     /* from here on, output can be redirected (io.c) */
+#define v32term_puts(s) dos_out_puts(s)
 #ifdef V32DOS_ROMHOST
 #include "mod/modnone.h" /* the kernel inside V32BIOS: no modules of its own, B:\DOS has them */
 #else
@@ -352,7 +354,7 @@ static void run_autoexec(void)
     scopy(path, dfs_devname(dos_boot_dev));
     sappend(path, "\\AUTOEXEC.BAT");
     if (sh_exists(path))
-        run_batch(path, "");
+        run_batch(path, "", "");
 }
 
 static void dos_banner(void)
@@ -394,7 +396,8 @@ void main(void)
     v32_exit_prompt = "Press START to restart V32DOS.";
     v32term_key_source = v32dos_getkey;
     v32term_init();
-    v32_stdio_terminal();            /* printf/getchar on the terminal */
+    v32_stdio_terminal();            /* printf/getchar on the terminal... */
+    v32_set_stdout(dos_out_putc);    /* ...but the output can be redirected */
     kbd_reset(DOS_KBD_PORT);
     drv_register_all();              /* the drivers built into the cartridge */
     sh_register();                   /* the built-in commands, PATH */
@@ -404,6 +407,7 @@ void main(void)
     dos_banner();
 
     for (;;) {
+        dos_driver_poll_all();
         dos_print_prompt();
         v32term_flush();
         dos_getline(line);
@@ -411,7 +415,7 @@ void main(void)
         v32term_flush();
         if (line[0] == '\0')
             continue;
-        execute_line(line);
+        sh_typed(line);
         v32term_flush();
     }
 }

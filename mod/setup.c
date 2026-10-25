@@ -13,8 +13,12 @@
  *    SETUP /R     repair, no questions: the card is NOT erased. CONFIG.SYS gets
  *                 the DEVICE= lines the volumes need, AUTOEXEC.BAT is written
  *                 if it is missing, the commands and drivers are copied again.
+ *    SETUP /S:D:  install from that device: the commands are the \DOS\*.COM of
+ *                 D: (a host disk, a RAM disk, another card volume) and its
+ *                 COMMAND.COM, BYTEADDR.SYS and SPACESAVE.SYS. Without /S the
+ *                 source is B: (V32BIOS's ROM disk) when there is one, else C:.
  *
- *  Interactively it asks how many volumes the card gets (1 to 4), the size of
+ *  Interactively it asks how many volumes the card gets (1 to 8), the size of
  *  each, whether each is word- or byte-addressed and whether it is compressed
  *  (SPACESAVE; not the first volume, which is the one that boots), whether the
  *  big commands ZM, ASM and BASIC go on the volume that holds them (when they fit),
@@ -34,7 +38,8 @@
 #define BLUE   DOS_RGB(0, 0, 170)
 #define TEXT   DOS_INK(3)               /* yellow */
 
-static int src;                        /* the install source: B: (the BIOS ROM disk) or C: */
+static int src;                        /* the install source: B: (the BIOS ROM disk), C:, or what /S: says */
+static char srcname[DOS_LINE_MAX];     /* /S:name -- the device named, "" for none */
 static int old_paper = -1;             /* the paper before SETUP; -1: not changed */
 static int unatt = 0;                  /* /D or /R: no questions, no waiting at the end */
 static int tgt = DOS_DEV_MEM;               /* where the commands go: MEM:, or a volume behind a small boot MEM: */
@@ -50,7 +55,7 @@ static int col;                        /* where the file list is on its line */
 
 static int vol_dev(int i)
 {
-    return i == 0 ? DOS_DEV_MEM : DOS_DEV_MEM2 + i - 1;
+    return DOS_VOL_DEV(i);
 }
 
 /* ---- the look ------------------------------------------------------------ */
@@ -580,7 +585,7 @@ static int find_target(char *text)
         if (text[j] != ':')
             continue;
         d = dos_dev_by_name(name);
-        if (d == DOS_DEV_MEM2 || d == DOS_DEV_MEM3 || d == DOS_DEV_MEM4)
+        if (DOS_DEV_IS_CARD(d) && d != DOS_DEV_MEM)
             return os->part_span(d) > 0 ? d : DOS_DEV_MEM;
     }
     return DOS_DEV_MEM;
@@ -728,11 +733,11 @@ static int install(int dflt)
     count = 1;
     tgt = DOS_DEV_MEM;
     if (!dflt) {
-        os->puts("Number of volumes (1-4, ESC to cancel)? ");
+        os->puts("Number of volumes (1-8, ESC to cancel)? ");
         os->flush();
         for (;;) {
             c = os->getkey();
-            if ((c >= '1' && c <= '4') || c == 27)
+            if ((c >= '1' && c <= '8') || c == 27)
                 break;
         }
         if (c == 27) {
@@ -916,7 +921,7 @@ static int install(int dflt)
 
 /* ---- reformat one data volume --------------------------------------------------- */
 
-/* Gives MEM2: .. MEM4: (a volume that exists) a new format -- word or byte addressing, with or
+/* Gives MEM2: .. MEM8: (a volume that exists) a new format -- word or byte addressing, with or
  * without SpaceSave -- and leaves MEM: and the other volumes alone. CONFIG.SYS is rewritten for the
  * drivers the card then needs. A new volume, or a different division, needs the card laid out
  * again: that is the Erase choice. */
@@ -1034,7 +1039,7 @@ static int volumes(int unattended)
 static void run(void)
 {
     char *t = os->args;
-    int i, c, dflt = 0, rep = 0, vols = 0, force = 0, prompt = 0, have_old;
+    int i, j, n, c, dflt = 0, rep = 0, vols = 0, force = 0, prompt = 0, have_old;
 
     for (i = 0; t[i] != '\0'; i++)
         if (t[i] == '/') {
@@ -1049,14 +1054,31 @@ static void run(void)
                 vols = 1;
             else if (c == 'F')
                 force = 1;
-            else {
+            else if (c == 'S') {
+                j = i + 2;
+                if (t[j] == ':')
+                    j++;
+                while (t[j] == ' ')
+                    j++;
+                n = 0;
+                while (t[j] != '\0' && t[j] != ' ' && t[j] != '/' && n < DOS_LINE_MAX - 1) {
+                    if (t[j] != ':') {
+                        srcname[n] = upch(t[j]);
+                        n++;
+                    }
+                    j++;
+                }
+                srcname[n] = '\0';
+                i = j - 1;
+            } else {
                 unatt = 1;
-                os->puts("SETUP [/P] [/D [/F]] [/R] [/V]\n\n");
+                os->puts("SETUP [/P] [/D [/F]] [/R] [/V] [/S:device]\n\n");
                 os->puts("  /P  ask first whether to run SETUP\n");
                 os->puts("  /D  the defaults, no questions (a card with V32DOS is repaired)\n");
                 os->puts("  /F  with /D: erase a card that has V32DOS on it\n");
                 os->puts("  /R  repair: keep the files, rewrite CONFIG.SYS, copy the commands\n");
-                os->puts("  /V  reformat one data volume (MEM2: .. MEM4:), leaving the rest\n");
+                os->puts("  /V  reformat one data volume (MEM2: .. MEM8:), leaving the rest\n");
+                os->puts("  /S:D:  install from that device (its \\DOS\\*.COM), not from B: or C:\n");
                 return;
             }
         }
@@ -1078,6 +1100,24 @@ static void run(void)
     /* the install source: the BIOS ROM disk when there is one (the whole set), else the cart */
     src = (dfs_state[DOS_DEV_BIOS] == DOS_ST_READY && os->exists("B:\\DOS\\DIR.COM")) ?
           DOS_DEV_BIOS : DOS_DEV_CART;
+    if (srcname[0] != '\0') {                /* /S:device */
+        src = dos_dev_by_name(srcname);
+        if (src < 0 || dfs_state[src] != DOS_ST_READY) {
+            os->puts("The install source ");
+            os->puts(srcname);
+            os->puts(": is not a device with a volume.\n");
+            os->set_errorlevel(1);
+            return;
+        }
+        scopy(pathbuf, dfs_devname(src));
+        sappend(pathbuf, "\\DOS\\DIR.COM");
+        if (!os->exists(pathbuf)) {
+            os->puts(dfs_devname(src));
+            os->puts(" has no V32DOS install set (\\DOS\\DIR.COM and the other commands).\n");
+            os->set_errorlevel(1);
+            return;
+        }
+    }
     os->puts("Install source: ");
     os->puts(dfs_devname(src));
     os->puts("\n\n");
@@ -1112,7 +1152,7 @@ static void run(void)
         os->puts("V32DOS is already installed on this memory card.\n\n");
         os->puts("  R  Repair: rewrite CONFIG.SYS, copy the commands and drivers again.\n");
         os->puts("     Your files are kept.\n");
-        os->puts("  V  Volume: reformat MEM2: .. MEM4: only, leaving MEM: and the rest.\n");
+        os->puts("  V  Volume: reformat MEM2: .. MEM8: only, leaving MEM: and the rest.\n");
         os->puts("  E  Erase the card and install V32DOS from scratch.\n\n");
         os->puts("Repair, Volume or Erase (R/V/E, ESC to cancel)? ");
         os->flush();

@@ -89,7 +89,7 @@ static int parse_device_arg(char *tail, int *device)
 
 static int is_card(int device)
 {
-    return device == DOS_DEV_MEM || (device >= DOS_DEV_MEM2 && device <= DOS_DEV_MEM4);
+    return DOS_DEV_IS_CARD(device);
 }
 
 static int fail(void)

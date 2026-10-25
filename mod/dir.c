@@ -164,6 +164,7 @@ void main(void)
             i = os->find(device, dirpath);
             if (i < 0) {
                 os->puts("File not found\n");
+                os->set_errorlevel(1);
                 return;
             }
             if (dfs_dir[device][i].size >= 0)
@@ -191,6 +192,7 @@ void main(void)
         i = os->find(device, full);
         if (i < 0) {
             os->puts("File not found\n");
+            os->set_errorlevel(1);
             return;
         }
         if (dfs_dir[device][i].size >= 0)
@@ -203,6 +205,7 @@ void main(void)
             i = os->find(device, dirpath);
             if (i < 0 || dfs_dir[device][i].size >= 0) {
                 os->puts("Directory not found\n");
+                os->set_errorlevel(1);
                 return;
             }
         }
@@ -276,6 +279,7 @@ void main(void)
         }
         if (usepat && listed == 0) {
             os->puts("File not found\n");
+            os->set_errorlevel(1);
             return;
         }
     }

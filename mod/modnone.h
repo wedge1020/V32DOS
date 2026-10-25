@@ -61,5 +61,11 @@ char *modfile_fdisk = "";
 char *modfile_edit = "";
 #define MODFILE_BASIC_SIZE 0
 char *modfile_basic = "";
+#define MODFILE_FIND_SIZE 0
+char *modfile_find = "";
+#define MODFILE_SORT_SIZE 0
+char *modfile_sort = "";
+#define MODFILE_MORE_SIZE 0
+char *modfile_more = "";
 #define MODFILE_BOOTDEMO_SIZE 0
 char *modfile_bootdemo = "";

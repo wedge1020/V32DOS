@@ -360,3 +360,20 @@ Host disks (see `V32DEV.md`). Added at the end of `struct dos_api`:
 
 `DOS_DEVICES` is now 18. `mod/v32dev.c` is the example driver (it stays resident: `driver_register`, `DEVICE=V32DEV.SYS`
 or the `V32DEV` command). Disks are word-addressed; BYTEADDR.SYS and SPACESAVE.SYS do not serve them.
+
+## API version 12
+
+Redirection and pipes, and eight card volumes. Added at the end of `struct dos_api`:
+
+- `stdin_redirected()` -- 1 while the input is a file or a pipe (`cmd < file`, `a | cmd`). Then `getline` does not echo and
+  returns **-1 at the end of the input** (a last line with no line end is still returned first). `getkey`/`keyhit` are not
+  meant for such input.
+- `output_is_screen()` -- 0 when `puts`/`putc`/`putd` go to a file, a pipe or NUL. Output needs nothing else from a
+  program: it follows the redirection of the line it was started from.
+- `getkey_tty()` -- waits for a key of the keyboard itself, whatever the input is (`MORE` asks with it).
+
+`struct dos_driver` gained `poll` (called before each prompt for a loaded driver; keep it quick and quiet: V32DEV.SYS
+looks for a swapped host image with it). `DOS_DEVICES` is 22: the card's volumes are `MEM:`, `MEM2:` .. `MEM4:` (4-6)
+and now `MEM5:` .. `MEM8:` (18-21); `DOS_VOLUMES` is 8, and `DOS_VOL_DEV(i)` / `DOS_DEV_IS_CARD(d)` turn a volume number
+into a device and ask whether a device is one. `mod/find.c`, `sort.c` and `more.c` are filter examples.
+

@@ -65,15 +65,36 @@ usable, and `V32DEV` after the host is back reconnects.
   magic. Type 1 entries mount only if in range and overlapping neither a type-2 entry nor an earlier volume
   (`mod/partok.h`). No new type is needed: a host disk is a device, not a region of the card.
 
-## Not done
+## Hot swap, and installing from DISK:
 
-* The limit of **four card volumes** (`DOS_VOLUMES`, MEM:..MEM4:) is unchanged: DISK: does not lift it.
-* Byte-mode channels, serial/pipe/socket classes, and a boot/install source on DISK: (SETUP reads only B:/C:).
-* Hot-swapping the image of a running channel is detected only by `V32DEV` (rescan) or `disk_remount`.
+A running disk follows the host. The channel's **host session** word changes whenever the host starts serving it (a new
+image, a restart) and the channel also drops out and back in when the host's heartbeat stops for two seconds. The driver
+notes either, and **before each prompt** (`struct dos_driver.poll`, API 12) V32DOS asks it: the disk is mounted again
+-- `disk_remount` for an image of the same size, a new `DISKn:` registration for another size, which needs the old one
+not to be busy (it is tried again at the next prompt) -- and it prints `V32DEV: channel 0 is DISK:`. Nothing is
+polled while a command runs, and files open on the disk are not tracked: close them before swapping. `V32DEV` by hand does the same
+at any time.
+
+`SETUP /S:D:` installs V32DOS from the install set found on that device (`\DOS\*.COM`, and `COMMAND.COM`,
+`BYTEADDR.SYS`, `SPACESAVE.SYS` in its root). The shell can also use a host disk as its command source without
+installing: `PATH D:\DOS;C:\DOS` and `SHELL=D:\COMMAND.COM` in `CONFIG.SYS` (after `DEVICE=V32DEV.SYS`).
+
+## Not done, and why
+
+* **Byte-mode channels** (`,bytes`): a byte-mode file holds one byte per word, for plain files (text, a FAT image).
+  V32DOS has no file system for them, and a V32DFS volume does not fit eight bits a word, so they stay refused with a
+  message. (A V32DFS image served in word mode is already four bytes a word on the host.)
+* **Serial, pipe and socket classes**: V32DOS has no use for them; there is no serial console by design (the v32kbd
+  keyboard is the console). `V32DEV` names the channel and leaves it alone.
+* The card's volumes are **eight** now (`DOS_VOLUMES`, MEM:..MEM8:; the partition table has room for 16 entries, the
+  rest of them are ignored with a note in FDISK's `T`).
 
 ## Testing notes
 
-Tested on a patched headless emulator against the real host tool: boot with `DEVICE=V32DEV.SYS`, `DIR`/`COPY` (a large
+`tests/dev.py` runs it all in v32sim (which plays the emulator's part of the mailbox) against the real `v32dev.py serve`:
+`V32DEV_PY=.../v32io/tools/v32dev.py python3 tests/dev.py` -- DISK: appears, FORMAT D:, COPY both ways, a program from D:,
+the host killed mid-copy (error, shell alive), the host back (mounted again at the prompt), the image swapped (blank
+volume seen), `SETUP /S:D:`. Earlier, tested on a patched headless emulator against the real host tool: boot with `DEVICE=V32DEV.SYS`, `DIR`/`COPY` (a large
 file)/`MD`/`FREE`/`DEL`/`FORMAT D:`/`FDISK`; no host (message, device absent); host killed during a COPY (error, shell
 alive); the BIOS-hosted build with the driver in `B:\DOS`. The host needs the emulator to run slowly enough to answer
 (`V32SHOT_FRAME_US=3000` in the headless runner).
