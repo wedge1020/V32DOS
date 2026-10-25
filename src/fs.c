@@ -41,7 +41,7 @@
  *  and open files read straight from that ROM data (borrowed, not
  *  malloc'd, and never written to).
  *
- *  Files are held whole in RAM while open (malloc), like v32libc's
+ *  Files are held whole in RAM while open (malloc), like the libc's
  *  v32file.c; in RAM a file is one character per word.
  *
  *  Two on-media formats (the header's version word says which):

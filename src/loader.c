@@ -208,39 +208,10 @@ static int api_exists(char *path)
     return sh_exists(path);
 }
 
-/* The SDK's allocator keeps one list of blocks over [malloc_start_address,
- * malloc_end_address]; the list does not exist until the first malloc. A block
- * is a header (malloc_block: previous, next, size, free) then its data. */
-#define HEAP_NULL (-1)           /* the SDK's NULL: its list ends with it */
-
+/* the libc allocator's statistics (v32cc's <stdlib.h>: v32_heap_info); the figures are in words */
 static void api_heap_info(int *start, int *end, int *used, int *freew, int *largest)
 {
-    malloc_block *b;
-    int u = 0, f = 0, big = 0;
-
-    for (b = malloc_first_block; (int)b != HEAP_NULL && (int)b != 0; b = b->next) {
-        if (b->free) {
-            f += b->size;
-            if (b->size > big)
-                big = b->size;
-        } else {
-            u += b->size;
-        }
-    }
-    if ((int)malloc_first_block == HEAP_NULL || (int)malloc_first_block == 0) {         /* nothing allocated yet */
-        f = (int)malloc_end_address - (int)malloc_start_address + 1 - sizeof(malloc_block);
-        big = f;
-    }
-    if (start)
-        *start = (int)malloc_start_address;
-    if (end)
-        *end = (int)malloc_end_address;
-    if (used)
-        *used = u;
-    if (freew)
-        *freew = f;
-    if (largest)
-        *largest = big;
+    v32_heap_info(start, end, used, freew, largest);
 }
 
 /* ---- version 8: for SETUP ---- */

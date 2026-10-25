@@ -14,7 +14,11 @@
  *  (above the BIOS's own storage, below the stack), SCRATCH holds the
  *  payload while it is checked.
  * ****************************************************************************/
-#include <v32libc.c>
+#include <stdio.h>
+#include <v32term.h>
+#include <video.h>
+#include <input.h>
+#include <memcard.h>
 
 #define LOAD      0x100000          /* the relocated image */
 #define SCRATCH   0x180000          /* the payload as read from the card */
@@ -39,6 +43,8 @@ void main(void)
     int i, sum, nimage, ndata, ncode, ndatar, *rel, data, w;
     void (*fn)(void);
 
+    v32term_init();
+    v32_stdio_terminal();
     printf("bootsim: the BIOS side of the V32DOS boot sector\n\n");
     if (!card_is_connected()) {
         printf("no card\n");

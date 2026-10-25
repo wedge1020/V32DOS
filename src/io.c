@@ -28,7 +28,7 @@
  *  a plain controller too.
  *
  *  This file is #included by v32dos.c: it needs the configuration
- *  defines (DOS_KBD_PORT, DOS_KBD_QUEUE) and v32libc (v32term, OSK).
+ *  defines (DOS_KBD_PORT, DOS_KBD_QUEUE) and v32cc's libc (<v32term.h>: terminal, OSK).
  * ****************************************************************************/
 
 static int kbd_port = DOS_KBD_PORT;

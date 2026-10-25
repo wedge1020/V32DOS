@@ -1,7 +1,6 @@
 @echo off
 REM Make.bat -- build the V32DOS cartridge without make:  v32cc -> v32as -> packrom.
-REM needs v32cc, v32as, packrom, wav2vircon in the PATH; V32CXX_LIBC names v32cxx's libc directory
-REM (for <v32libc.c>). The ROM packing step (tools\mkrom.sh) is a shell script: here it is spelled out.
+REM needs v32cc, v32as, packrom, wav2vircon in the PATH. The ROM packing step (tools\mkrom.sh) is a shell script: here it is spelled out.
 
 for %%T in (v32cc v32as packrom wav2vircon) do (
     where %%T >nul 2>nul
@@ -10,11 +9,6 @@ for %%T in (v32cc v32as packrom wav2vircon) do (
         goto :failed
     )
 )
-if "%V32CXX_LIBC%"=="" set V32CXX_LIBC=..\v32cxx\libc
-if not exist "%V32CXX_LIBC%\v32libc.c" (
-    echo ERROR: v32libc.c not found: set V32CXX_LIBC to v32cxx's libc directory
-    goto :failed
-)
 
 if not exist bin mkdir bin
 if not exist obj mkdir obj
@@ -22,7 +16,7 @@ if not exist obj mkdir obj
 echo.
 echo Compile the C code
 echo --------------------------
-v32cc --null 0 -I . -I "%V32CXX_LIBC%" -g --rom-xml obj\v32dos.xml -o obj\v32dos.asm v32dos.c || goto :failed
+v32cc --null 0 --hosted -I . -g --rom-xml obj\v32dos.xml -o obj\v32dos.asm v32dos.c || goto :failed
 
 echo.
 echo Assemble the ASM code

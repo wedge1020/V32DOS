@@ -2,7 +2,7 @@
 # tools/bootstrap.sh BOOTSTRAP.tar.gz -- build the V32DOS toolchain from a bootstrap archive (see docs/BOOTSTRAP.md).
 #
 # Result in toolchain/:  bin/{v32cc,v32as,v32ld,v32sim,packrom,png2vircon,wav2vircon,v32run,v32shot,v32peek,
-#                        StandardBios.v32}  src/ (the unpacked sources)  and  libc -> src/v32cxx/libc  (V32CXX_LIBC)
+#                        StandardBios.v32}  src/ (the unpacked sources)  and  libc -> src/v32cxx/libc
 # Needs: cc/g++ (C++17), make, python3 (tests, wav2vircon stand-in), libpng + readline dev files.  NOT flex/bison (gen/ is in
 # the archive).  SDL2 is optional: without it a Python wav2vircon is installed (assets/*.wav only; same output format).
 set -e
@@ -16,7 +16,7 @@ tar -xzf "$ARC" -C "$TC" --strip-components=1 --wildcards '*/tools/wav2vircon.py
 
 echo "== v32cc (compiler + ISO libc)"
 ( cd "$TC/src/v32cc" && make -s >/dev/null )
-cp -f "$TC/src/v32cc/bin/v32cc" "$TC/bin/"
+cp -f "$TC/src/v32cc/bin/v32cc" "$TC/bin/"        # a copy is fine since v32cc 20261025 (it canonicalises include paths)
 # v32cc finds include/ and lib/ relative to its own (resolved) location, so link the support dirs next to the copy
 for d in inc include; do [ -d "$TC/src/v32cc/$d" ] && ln -sfn "$TC/src/v32cc/$d" "$TC/$d"; done   # inc/ since v32cc 20261025, include/ before
 ln -sfn "$TC/src/v32cc/bin/lib" "$TC/lib"

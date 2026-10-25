@@ -46,9 +46,9 @@
  *      v32cc --null 0 -I . -I <v32cxx>/libc --rom-xml obj/v32dos.xml -o obj/v32dos.asm v32dos.c
  *      v32as -o obj/v32dos.vbin obj/v32dos.asm        (make / Make.sh do all of it)
  *
- *  (the #include <v32libc.c> below pulls in the terminal, printf,
- *  malloc, the time functions and the on-screen keyboard from v32cxx's
- *  libc directory). V32DOS takes 0 as the null pointer: --null 0.
+ *  (--hosted: v32cc's own libc supplies the terminal, printf,
+ *  malloc, the time functions and the on-screen keyboard; no source of it is
+ *  compiled into the cartridge any more). V32DOS takes 0 as the null pointer: --null 0.
  *  The cart-packing XML is written by v32cc; tools/mkrom.sh converts the
  *  sound and runs packrom.
  *
@@ -56,7 +56,16 @@
  *  v32kbd device; see the v32io project.
  * ****************************************************************************/
 
-#include <v32libc.c>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include <time.h>
+#include <v32term.h>
+#include <video.h>
+#include <input.h>
+#include <memcard.h>
+#include <audio.h>
 
 /* the one sound in the cart: a square wave that PLAY/SOUND/BEEP of BASIC.COM pitch (mod/snd.h;
  * os->tone_sound tells the program where it is) */
@@ -385,6 +394,7 @@ void main(void)
     v32_exit_prompt = "Press START to restart V32DOS.";
     v32term_key_source = v32dos_getkey;
     v32term_init();
+    v32_stdio_terminal();            /* printf/getchar on the terminal */
     kbd_reset(DOS_KBD_PORT);
     drv_register_all();              /* the drivers built into the cartridge */
     sh_register();                   /* the built-in commands, PATH */
