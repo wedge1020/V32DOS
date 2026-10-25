@@ -102,7 +102,7 @@ Attach this together with the latest `v32dos-project.zip` at the start of a sess
 |-------------------|---------------------------------------------------------|----------|
 | v32cc/            | C compiler (stock Vircon32 C + ISO C), linker, ISO libc | compiles V32DOS, the modules, V32BIOS's C |
 | v32as/            | assembler with preprocessor, `v32ld` linker; gen/ = flex/bison output | assembles everything; `-r` relocation list for v32mod |
-| v32cxx/           | v32c++ transpiler, libc (`v32libc.c`: v32term, printf, malloc, OSK), tools/vircon32 runners | V32BIOS (C++ -> C); `#include <v32libc.c>` in v32dos.c |
+| v32cxx/           | v32c++ transpiler, libc (`v32libc.c`: v32term, printf, malloc, OSK), tools/vircon32 runners | `#include <v32libc.c>` in v32dos.c |
 | ComputerSoftware/ | official DevelopmentTools + emulator core (ConsoleLogic) | `packrom`, `png2vircon`, headless `v32run/v32shot/v32peek`, StandardBios |
 | v32sim/           | debugger/simulator with v32kbd, text console; gen/      | `tests/run.sh`, debugging with C-line maps (`-g`) |
 

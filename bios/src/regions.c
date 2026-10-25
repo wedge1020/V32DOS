@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// regions.cpp - defines EVERY region of the BIOS texture
+// regions.c - defines EVERY region of the BIOS texture
 //
 // A Vircon32 BIOS has one texture (selected as texture -1) and no region is defined
 // until the BIOS defines it. This is the complete table; tools/check_regions.py reads
@@ -10,7 +10,7 @@
 // every region. Keep the lines in this exact shape (one per line, plain numbers).
 //
 // Hotspots are all at the top left of the region, so a region drawn "at x,y" has its
-// top left corner there. See defines.hpp for what each region is.
+// top left corner there. See defines.h for what each region is.
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 

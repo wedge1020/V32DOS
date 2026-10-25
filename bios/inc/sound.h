@@ -1,14 +1,14 @@
 #pragma once
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// sound.hpp - the BIOS's sounds
+// sound.h - the BIOS's sounds
 //
 // The BIOS has one sound (id -1): the stock BIOS sound followed by a few cells added
-// by tools/mksound.py (positions in sounds.hpp). A "cell" is played by starting a
+// by tools/mksound.py (positions in sounds.h). A "cell" is played by starting a
 // channel on the BIOS sound and moving the channel to the cell's first sample.
 //
 //   channel 0   the memory test's tick: the TICK cell, looped, at a fixed speed and
-//               (half) volume, MEMTEST_TICK_SPEED / MEMTEST_TICK_VOLUME in config.hpp
+//               (half) volume, MEMTEST_TICK_SPEED / MEMTEST_TICK_VOLUME in config.h
 //   channel 1   one-shots: the beep, the error beep, the startup chime
 //
 // A channel keeps its speed (and volume) after it stops, and a cartridge that never sets
@@ -21,24 +21,23 @@
 #define  CHANNEL_FX              1
 #define  BIOS_SOUND              -1
 
-class Sound
+typedef struct Sound
 {
-    public:
         int    enabled_tick;     // SETUP: Memory Test Tick
         int    enabled_beep;     // SETUP: POST Beep
         int    buzzing;          // the tick channel is running
+}
+Sound;
 
-        void   init        (Settings *settings);
-        void   apply       (Settings *settings);     // after SETUP changed something
-        void   buzz_start  (float speed);
-        void   buzz_speed  (float speed);
-        void   buzz_stop   (void);
-        void   beep        (void);
-        void   error_beep  (void);
-        void   chime       (void);
-        void   stop_all    (void);
-        void   reset       (void);                   // channels back to normal, for the cartridge
+void sound_init (Sound *self, Settings *settings);
+void sound_apply (Sound *self, Settings *settings);  // after SETUP changed something
+void sound_buzz_start (Sound *self, float speed);
+void sound_buzz_speed (Sound *self, float speed);
+void sound_buzz_stop (Sound *self);
+void sound_beep (Sound *self);
+void sound_error_beep (Sound *self);
+void sound_chime (Sound *self);
+void sound_stop_all (Sound *self);
+void sound_reset (Sound *self);  // channels back to normal, for the cartridge
+void sound_play_cell (Sound *self, int channel, int start, int loop, float speed, float volume);
 
-    private:
-        void   play_cell   (int channel, int start, int loop, float speed, float volume);
-};

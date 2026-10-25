@@ -1,17 +1,17 @@
 # ****************************************************************************
-# *  V32DOS -- GNU Makefile
+# *  v32DOS -- GNU Makefile
 # *
 # *  The console build is  v32cc (C -> assembly) -> v32as (assembly -> VBIN) ->
 # *  packrom (tools/mkrom.sh), with all byproducts in obj/ and the final CART in
-# *  bin/. (The stock `compile`/`assemble` and the v32c++ transpiler are no
-# *  longer used for V32DOS itself; V32BIOS is C++ and still needs v32c++ for its
-# *  first step: see bios/Makefile.) Make.sh / Make.bat do the same without make.
+# *  bin/. (The stock `compile`/`assemble` and the v32c++ transpiler are not
+# *  used any more, for V32DOS or for V32BIOS, which is plain C since 2026-10-25:
+# *  see bios/Makefile.) Make.sh / Make.bat do the same without make.
 # *  This Makefile also builds the host-side tools in tools/.
 # *
 # *  Targets:
 # *    all       (default) the CARTs in bin/ and every tool in tools/
 # *    full      everything: all, then V32BIOS with this V32DOS linked into it
-# *              (bin/V32DOS.v32, the tools and bin/V32BIOS.v32)
+# *              (bin/v32dos.v32, the tools and bin/V32BIOS.v32)
 # *    cart      the console build only
 # *    bios      V32BIOS (bios/), the whole chain: the modules and the cart, the
 # *              ROM volume (the install set), the BIOS, this V32DOS linked in
@@ -44,7 +44,7 @@
 # *  override with e.g.  make bios-install EMU=$$HOME/Vircon32/Emulator
 # * ****************************************************************************
 
-PROJECT    := V32DOS
+PROJECT    := v32dos
 CART       := bin/$(PROJECT).v32
 
 # the toolchain (see tools/env.sh, which `make bootstrap` prepares): v32cc, v32as, packrom, wav2vircon
@@ -137,7 +137,7 @@ bin/bootsim.v32: examples/bootsim.c
 # run in obj/ so that the map's assembly file name (v32cc writes it without a directory) matches.
 $(CART): $(SOURCES)
 	@mkdir -p obj bin
-	$(V32CC) $(CCFLAGS) -g --rom-xml obj/$(PROJECT).xml -o obj/$(PROJECT).asm v32dos.c
+	$(V32CC) $(CCFLAGS) -g --rom-xml obj/$(PROJECT).xml -o obj/$(PROJECT).asm $(PROJECT).c
 	cd obj && $(V32AS) -g --map $(PROJECT).asm.debug -o $(PROJECT).vbin $(PROJECT).asm
 	sh tools/mkrom.sh obj/$(PROJECT).xml $(CART)
 
@@ -163,7 +163,7 @@ clean:
 # entries are relative, so it unpacks directly into the project base
 archive: clean
 	rm -f ../$(ARCHIVE)
-	zip -r ../$(ARCHIVE) . -x 'obj/*' 'bin/*' 'put/*' 'bios/obj/*' 'bios/bin/*' 'bios/put/*' '.git/*' '*.zip' 'bootstrap/*'
+	zip -r ../$(ARCHIVE) . -x 'obj/*' 'bin/*' 'put/*' 'bios/obj/*' 'bios/bin/*' 'bios/put/*' '.git/*' '*.zip'
 	@echo "../$(ARCHIVE) written"
 
 # the context-library reload bundle: Makefile as text, every .md file

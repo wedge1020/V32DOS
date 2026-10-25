@@ -1,7 +1,7 @@
 # v32c++ issues seen building V32DOS / V32BIOS (2026-10-22)
 
 Built with the transpiler from `v32cxx-project.zip` (the 12:05 upload), real Vircon32 toolchain (`compile` v26.04.24).
-The two earlier limitations are fixed and in use (`#include` inside an `asm { }` body: `bios/src/romvol.cpp`; `malloc_block *` member
+The two earlier limitations are fixed and in use (`#include` inside an `asm { }` body: `bios/src/romvol.c`; `malloc_block *` member
 access: `src/loader.c`'s heap walk); behaviour is unchanged (MEM output identical, SETUP and batch tests re-run). What is left, most useful first.
 
 A clean `make full` (DOS cart, 24 modules, BIOS) now prints exactly **four** warnings: items 3, 4 and 5 below (`environ`, `INT_MIN`, and `this` twice). Note that the

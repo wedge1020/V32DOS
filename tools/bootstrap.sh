@@ -1,7 +1,7 @@
 #!/bin/sh
 # tools/bootstrap.sh BOOTSTRAP.tar.gz -- build the V32DOS toolchain from a bootstrap archive (see docs/BOOTSTRAP.md).
 #
-# Result in toolchain/:  bin/{v32cc,v32as,v32ld,v32sim,v32c++,v32c,packrom,png2vircon,wav2vircon,v32run,v32shot,v32peek,
+# Result in toolchain/:  bin/{v32cc,v32as,v32ld,v32sim,packrom,png2vircon,wav2vircon,v32run,v32shot,v32peek,
 #                        StandardBios.v32}  src/ (the unpacked sources)  and  libc -> src/v32cxx/libc  (V32CXX_LIBC)
 # Needs: cc/g++ (C++17), make, python3 (tests, wav2vircon stand-in), libpng + readline dev files.  NOT flex/bison (gen/ is in
 # the archive).  SDL2 is optional: without it a Python wav2vircon is installed (assets/*.wav only; same output format).
@@ -24,11 +24,6 @@ echo "== v32as + v32ld"
 sh "$ROOT/tools/v32as/build.sh" "$TC/src/v32as" "$TC/bin"
 cc -O2 -w -o "$TC/bin/v32ld" "$TC/src/v32as/src/ld.c"
 
-echo "== v32c++ (V32BIOS only)"
-( cd "$TC/src/v32cxx"
-  touch inc/parser.h src/parser.c; sleep 1; touch src/lexer.c   # gen files must look newer than lexer.l/parser.y
-  make -s >/dev/null )
-cp -f "$TC/src/v32cxx/bin/v32c++" "$TC/src/v32cxx/bin/v32c" "$TC/bin/"
 
 echo "== Vircon32 tools (packrom, png2vircon, v32run, v32shot, v32peek, StandardBios)"
 ( cd "$TC/src/v32cxx" && sh tools/vircon32/build-tools.sh "$TC/src/ComputerSoftware" >/dev/null )

@@ -1,7 +1,7 @@
 #pragma once
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// hardware.hpp - what is plugged into the console, and the clock
+// hardware.h - what is plugged into the console, and the clock
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 
@@ -9,9 +9,8 @@
 // the instruction is assembled on the fly and called)
 int  read_port  (int port);
 
-class Hardware
+typedef struct Hardware
 {
-    public:
         // cartridge
         int   cart_present;
         int   cart_words;         // program ROM size in words
@@ -28,16 +27,17 @@ class Hardware
 
         // the four gamepad ports
         int   pad_present[4];
+}
+Hardware;
 
-        void  detect      (void);
-        void  detect_card (void);
-        void  read_card_layout (void);
-};
+void hardware_detect (Hardware *self);
+void hardware_detect_card (Hardware *self);
+void hardware_read_card_layout (Hardware *self);
+
 
 // the clock (the console reads the host computer's), as the parts people read
-class Clock
+typedef struct Clock
 {
-    public:
         int   year;
         int   month;              // 1-12
         int   day;                // 1-31
@@ -45,9 +45,11 @@ class Clock
         int   hours;
         int   minutes;
         int   seconds;
+}
+Clock;
 
-        void  read ();
-};
+void clock_read (Clock *self);
+
 
 // text for the clock, in the formats SETUP offers
 void  clock_date_text    (Clock *clock, int format, Text *out);

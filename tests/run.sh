@@ -1,7 +1,7 @@
 #!/bin/sh
 # tests/run.sh -- run the V32DOS cartridge headless in v32sim and compare what the screen shows with tests/golden/.
 #
-#   sh tests/run.sh [-u] [CART [BIOS]]      -u: write the golden files instead of comparing
+#   sh tests/run.sh [-u] [CART [BIOS]]   (BIOS = bin/V32BIOS.v32 checks the whole thing with V32BIOS)      -u: write the golden files instead of comparing
 #
 # CART defaults to bin/v32dos.v32, BIOS to $V32DOS_BIOS or StandardBios.v32 in the PATH (the toolchain has it).
 # Needs v32sim, and v32mem (built by `make tools`). Each session in tests/sessionN.txt is typed on a v32kbd, a memory card
@@ -16,6 +16,8 @@ BIOS=${2:-${V32DOS_BIOS:-$(command -v StandardBios.v32)}}
 command -v v32sim >/dev/null || { echo "v32sim not found"; exit 2; }
 [ -x bin/v32mem ] || make tools >/dev/null || exit 2
 W=${TMPDIR:-/tmp}/v32dos-test.$$; mkdir -p "$W"; trap 'rm -rf "$W"' EXIT
+# the screens differ a little with the BIOS (the stock one and V32BIOS print different things), so each has its own golden files
+G=tests/golden; case $(basename "$BIOS") in V32BIOS*) G=tests/golden-v32bios;; esac
 fail=0
 for sess in tests/session*.txt; do
     n=$(basename "$sess" .txt)
@@ -28,8 +30,8 @@ for sess in tests/session*.txt; do
             -e 's/Current time is .*/Current time is TT/' -e 's/Current date is .*/Current date is DD/' \
             -e 's/^  \(in use\|free\|allocatable at once\) .*/  \1 N/' > "$W/$n.out"
     if [ $UPDATE = 1 ]; then
-        mkdir -p tests/golden; cp "$W/$n.out" "tests/golden/$n.txt"; echo "wrote tests/golden/$n.txt"
-    elif diff -u "tests/golden/$n.txt" "$W/$n.out" > "$W/$n.diff"; then
+        mkdir -p $G; cp "$W/$n.out" "$G/$n.txt"; echo "wrote $G/$n.txt"
+    elif diff -u "$G/$n.txt" "$W/$n.out" > "$W/$n.diff"; then
         echo "pass $n"
     else
         echo "FAIL $n"; head -40 "$W/$n.diff"; fail=1

@@ -1,13 +1,13 @@
 #pragma once
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// input.hpp - keys: a v32io keyboard and/or the gamepads, as one stream of keys
+// input.h - keys: a v32io keyboard and/or the gamepads, as one stream of keys
 //
 // poll() looks at the devices ONCE PER FRAME (a v32kbd shows one key event per frame and
 // loses it on the next: a frame without a poll can lose a key) and queues keys; get()
 // takes them out. What comes out is
 //
-//   - the key codes of KEY_* in defines.hpp (arrows, Enter, Escape, F1-F12, Delete...)
+//   - the key codes of KEY_* in defines.h (arrows, Enter, Escape, F1-F12, Delete...)
 //   - ordinary characters as they are ('a', '5', ...)
 //   - KEY_SETUP      CTRL+S (DEL arrives as KEY_DELETE and F8 as KEY_F8)
 //   - KEY_BOOTMENU   CTRL+B
@@ -28,9 +28,8 @@
 
 #define  KEY_QUEUE               16
 
-class Input
+typedef struct Input
 {
-    public:
         // configuration (from SETUP)
         int   kbd_on;               // read the keyboard
         int   kbd_port;             // its gamepad port
@@ -59,21 +58,21 @@ class Input
         int   repeat_age;           // frames it has been held
         int   repeat_due;           // age at which it next repeats
         int   frame;                // frame of the latest poll (-1: none yet)
+}
+Input;
 
-        void  init     (Settings *settings);
-        void  configure(Settings *settings);
-        void  poll     (void);
-        int   get      (void);               // next key, KEY_NONE when empty
-        void  flush    (void);
+void input_init (Input *self, Settings *settings);
+void input_configure (Input *self, Settings *settings);
+void input_poll (Input *self);
+int input_get (Input *self);  // next key, KEY_NONE when empty
+void input_flush (Input *self);
+void input_push (Input *self, int key);
+void input_key_event (Input *self, int code, int pressed);
+void input_read_kbd (Input *self, int now);
+void input_read_pads (Input *self);
+void input_start_repeat (Input *self, int key);
+void input_stop_repeat (Input *self, int key);
 
-    private:
-        void  push     (int key);
-        void  key_event(int code, int pressed);
-        void  read_kbd (int now);
-        void  read_pads(void);
-        void  start_repeat (int key);
-        void  stop_repeat  (int key);
-};
 
 // maps the keys a menu does not tell apart: the gamepad's START and A are Enter, B and X
 // are Escape; everything else comes through as it is

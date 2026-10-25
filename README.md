@@ -20,8 +20,7 @@ See [MODULES.md](MODULES.md) for loadable modules: drivers and programs that are
     make version V=today BV=1.01   # show / set and stamp the V32DOS (and V32BIOS) version
 
 Needs `v32cc` (the C compiler), `v32as` (the assembler), `packrom`, `png2vircon`, `wav2vircon`, `python3` and a C compiler in the PATH;
-V32BIOS, which is C++, also needs `v32c++` for its first step. The stock `compile`/`assemble` and `v32c++` are **not** used for V32DOS itself
-any more. V32DOS includes `<v32libc.c>` (the terminal, printf, malloc, the on-screen keyboard) from the v32cxx project's `libc/`: `V32CXX_LIBC`
+The stock `compile`/`assemble` and `v32c++` are **not** used any more: V32BIOS was ported from C++ to plain C on 2026-10-25 (the old sources are in `attic/`). V32DOS includes `<v32libc.c>` (the terminal, printf, malloc, the on-screen keyboard) from the v32cxx project's `libc/`: `V32CXX_LIBC`
 names that directory. `make bootstrap BOOT=v32dos-bootstrap-YYYYMMDD.tar.gz` builds the whole toolchain from one archive (see [BOOTSTRAP.md](docs/BOOTSTRAP.md)),
 then `. tools/env.sh`. What v32cc does differently from v32c++ and the stock tools: [V32CC.md](docs/V32CC.md).
 The V32DOS version is `DOS_VERSION` in `v32dos.c` (the only place to edit; `make version` stamps the comment in `mod/dosapi.h`).

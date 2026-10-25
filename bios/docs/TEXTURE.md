@@ -2,7 +2,7 @@
 
 The BIOS texture (id -1) is `assets/BiosTexture.png`, 480x328 pixels: every sprite is framed in magenta, and
 every region lies against its frame, covering all of the sprite's opaque pixels and none of the frame. All
-regions are defined by `init_regions()` in `src/regions.cpp`, hotspot at the top left, and
+regions are defined by `init_regions()` in `src/regions.c`, hotspot at the top left, and
 `tools/check_regions.py` verifies the table below against the picture's pixels (`--map` writes `regions.png`).
 
 The 256 font cells (ids 0-255) are one 10x20 cell each, in a matrix of 32 columns x 8 rows starting at

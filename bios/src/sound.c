@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// sound.cpp - the BIOS's sounds. See sound.hpp.
+// sound.c - the BIOS's sounds. See sound.h.
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 
@@ -10,23 +10,23 @@
 // channel that buzzes turns looping on, so the one-shots that share the sound are not
 // affected.
 //
-void Sound::init (Settings *settings)
+void sound_init (Sound *self, Settings *settings)
 {
-    buzzing        = FALSE;
+    self->buzzing        = FALSE;
 
     select_sound         (BIOS_SOUND);
     set_sound_loop       (FALSE);
     set_sound_loop_start (SND_TICK_LOOP_START);
     set_sound_loop_end   (SND_TICK_LOOP_END);
 
-    apply (settings);
+    sound_apply (self, settings);
 }
 
-void Sound::apply (Settings *settings)
+void sound_apply (Sound *self, Settings *settings)
 {
-    enabled_tick   = settings->get (S_TICK);
-    enabled_beep   = settings->get (S_BEEP);
-    set_global_volume (volume_level (settings->get (S_VOLUME)));
+    self->enabled_tick   = settings_get (settings, S_TICK);
+    self->enabled_beep   = settings_get (settings, S_BEEP);
+    set_global_volume (volume_level (settings_get (settings, S_VOLUME)));
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -38,7 +38,7 @@ void Sound::apply (Settings *settings)
 // loop and the speed are written AFTER the play command. The SPU mixes once per frame,
 // after the CPU has run, so nothing is heard from the wrong place.
 //
-void Sound::play_cell (int channel, int start, int loop, float speed, float volume)
+void sound_play_cell (Sound *self, int channel, int start, int loop, float speed, float volume)
 {
     stop_channel          (channel);
     assign_channel_sound  (channel, BIOS_SOUND);
@@ -50,19 +50,19 @@ void Sound::play_cell (int channel, int start, int loop, float speed, float volu
     set_channel_speed     (speed);
 }
 
-void Sound::buzz_start (float speed)
+void sound_buzz_start (Sound *self, float speed)
 {
-    if (enabled_tick == 0)
+    if (self->enabled_tick == 0)
     {
         return;
     }
-    play_cell (CHANNEL_TICK, SND_TICK_START, TRUE, speed, MEMTEST_TICK_VOLUME);
-    buzzing        = TRUE;
+    sound_play_cell (self, CHANNEL_TICK, SND_TICK_START, TRUE, speed, MEMTEST_TICK_VOLUME);
+    self->buzzing        = TRUE;
 }
 
-void Sound::buzz_speed (float speed)
+void sound_buzz_speed (Sound *self, float speed)
 {
-    if (buzzing    == FALSE)
+    if (self->buzzing    == FALSE)
     {
         return;
     }
@@ -70,47 +70,47 @@ void Sound::buzz_speed (float speed)
     set_channel_speed (speed);
 }
 
-void Sound::buzz_stop (void)
+void sound_buzz_stop (Sound *self)
 {
-    if (buzzing    == FALSE)
+    if (self->buzzing    == FALSE)
     {
         return;
     }
     stop_channel (CHANNEL_TICK);
-    buzzing        = FALSE;
+    self->buzzing        = FALSE;
 }
 
-void Sound::beep (void)
+void sound_beep (Sound *self)
 {
-    if (enabled_beep == 0)
+    if (self->enabled_beep == 0)
     {
         return;
     }
-    play_cell (CHANNEL_FX, SND_BEEP_START, FALSE, 1.0, 1.0);
+    sound_play_cell (self, CHANNEL_FX, SND_BEEP_START, FALSE, 1.0, 1.0);
 }
 
 // an error always beeps, whatever SETUP says
-void Sound::error_beep (void)
+void sound_error_beep (Sound *self)
 {
-    play_cell (CHANNEL_FX, SND_ERROR_START, FALSE, 1.0, 1.0);
+    sound_play_cell (self, CHANNEL_FX, SND_ERROR_START, FALSE, 1.0, 1.0);
 }
 
-void Sound::chime (void)
+void sound_chime (Sound *self)
 {
-    play_cell (CHANNEL_FX, SND_STOCK_START, FALSE, 1.0, 1.0);
+    sound_play_cell (self, CHANNEL_FX, SND_STOCK_START, FALSE, 1.0, 1.0);
 }
 
-void Sound::stop_all (void)
+void sound_stop_all (Sound *self)
 {
     stop_all_channels ();
-    buzzing        = FALSE;
+    self->buzzing        = FALSE;
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 // reset(): leave the SPU the way a cartridge expects to find it
 //
-void Sound::reset (void)
+void sound_reset (Sound *self)
 {
     int  channel   = 0;
 
@@ -132,5 +132,5 @@ void Sound::reset (void)
     set_sound_loop_end   (SND_TOTAL_LENGTH - 1);
 
     set_global_volume (1.0);
-    buzzing        = FALSE;
+    self->buzzing        = FALSE;
 }

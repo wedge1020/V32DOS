@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// settings.cpp - the settings' names, choices, help texts and defaults
+// settings.c - the settings' names, choices, help texts and defaults
 //
 // Everything here is a switch returning a string literal: the literals live in the
 // BIOS ROM. (A table of strings would be a global array, and global arrays live in
@@ -254,7 +254,7 @@ float volume_level (int choice)
 //
 // the Settings object
 //
-void Settings::load_defaults (int which)
+void settings_load_defaults (Settings *self, int which)
 {
     int  id        = 0;
 
@@ -262,24 +262,24 @@ void Settings::load_defaults (int which)
          id       <  NUM_SETTINGS;
          id        = id + 1)
     {
-        v[id]      = setting_default (id, which);
+        self->v[id]      = setting_default (id, which);
     }
 }
 
-int Settings::get (int id)
+int settings_get (Settings *self, int id)
 {
-    return v[id];
+    return self->v[id];
 }
 
-void Settings::set (int id, int value)
+void settings_set (Settings *self, int id, int value)
 {
-    v[id]          = value;
+    self->v[id]          = value;
 }
 
-void Settings::change (int id, int direction)
+void settings_change (Settings *self, int id, int direction)
 {
     int  count     = setting_choices (id);
-    int  value     = v[id] + direction;
+    int  value     = self->v[id] + direction;
 
     if (value     <  0)
     {
@@ -289,10 +289,10 @@ void Settings::change (int id, int direction)
     {
         value      = 0;
     }
-    v[id]          = value;
+    self->v[id]          = value;
 }
 
-void Settings::copy_from (Settings *other)
+void settings_copy_from (Settings *self, Settings *other)
 {
     int  id        = 0;
 
@@ -300,7 +300,7 @@ void Settings::copy_from (Settings *other)
          id       <  NUM_SETTINGS;
          id        = id + 1)
     {
-        v[id]      = other->v[id];
+        self->v[id]      = other->v[id];
     }
 }
 
@@ -317,7 +317,7 @@ void Settings::copy_from (Settings *other)
 // save_card() writes the whole block. Neither touches a card that is not a partitioned
 // V32DOS card: Hardware::detect_card() has to have said so.
 //
-int Settings::load_card (void)
+int settings_load_card (Settings *self)
 {
     int  *card      = (int *) ADDR_MEMCARD;
     int  *block     = card + CARD_SETTINGS_AT;
@@ -351,13 +351,13 @@ int Settings::load_card (void)
     {
         if ((block[3 + index] >= 0) && (block[3 + index] < setting_choices (index)))
         {
-            v[index] = block[3 + index];
+            self->v[index] = block[3 + index];
         }
     }
     return TRUE;
 }
 
-int Settings::save_card (void)
+int settings_save_card (Settings *self)
 {
     int  *card      = (int *) ADDR_MEMCARD;
     int  *block     = card + CARD_SETTINGS_AT;
@@ -378,7 +378,7 @@ int Settings::save_card (void)
     block[2]        = NUM_SETTINGS;
     for (index = 0; index < NUM_SETTINGS; index = index + 1)
     {
-        block[3 + index] = v[index];
+        block[3 + index] = self->v[index];
     }
     for (index = NUM_SETTINGS; index < (CARD_SETTINGS_WORDS - 4); index = index + 1)
     {
@@ -393,7 +393,7 @@ int Settings::save_card (void)
     return TRUE;
 }
 
-int Settings::same_as (Settings *other)
+int settings_same_as (Settings *self, Settings *other)
 {
     int  id        = 0;
 
@@ -401,7 +401,7 @@ int Settings::same_as (Settings *other)
          id       <  NUM_SETTINGS;
          id        = id + 1)
     {
-        if (v[id] != other->v[id])
+        if (self->v[id] != other->v[id])
         {
             return FALSE;
         }

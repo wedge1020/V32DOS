@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// V32BIOS.cpp - a Vircon32 BIOS that presents itself like a PC BIOS
+// V32BIOS.c - a Vircon32 BIOS that presents itself like a PC BIOS
 //
 // POST with a memory test, DEL / CTRL+S for SETUP, F8 / CTRL+B for the boot menu.
 // Build with Make.sh (or Make.bat); see README.md.
@@ -20,31 +20,31 @@
 #include "misc.h"
 #include "memcard.h"
 
-#include "inc/config.hpp"
-#include "inc/defines.hpp"
-#include "inc/sounds.hpp"
-#include "inc/text.hpp"
-#include "inc/settings.hpp"
-#include "inc/hardware.hpp"
-#include "inc/sound.hpp"
-#include "inc/input.hpp"
-#include "inc/ui.hpp"
-#include "inc/memtest.hpp"
-#include "inc/bios.hpp"
+#include "inc/config.h"
+#include "inc/defines.h"
+#include "inc/sounds.h"
+#include "inc/text.h"
+#include "inc/settings.h"
+#include "inc/hardware.h"
+#include "inc/sound.h"
+#include "inc/input.h"
+#include "inc/ui.h"
+#include "inc/memtest.h"
+#include "inc/bios.h"
 
-#include "src/regions.cpp"
-#include "src/settings.cpp"
-#include "src/hardware.cpp"
-#include "src/sound.cpp"
-#include "src/input.cpp"
-#include "src/ui.cpp"
-#include "src/memtest.cpp"
-#include "src/romvol.cpp"
-#include "src/bios.cpp"
-#include "src/post.cpp"
-#include "src/setup.cpp"
-#include "src/boot.cpp"
-#include "src/error.cpp"
+#include "src/regions.c"
+#include "src/settings.c"
+#include "src/hardware.c"
+#include "src/sound.c"
+#include "src/input.c"
+#include "src/ui.c"
+#include "src/memtest.c"
+#include "src/romvol.c"
+#include "src/bios.c"
+#include "src/post.c"
+#include "src/setup.c"
+#include "src/boot.c"
+#include "src/error.c"
 
 void main (void)
 {
@@ -53,29 +53,29 @@ void main (void)
     int   device   = DEV_NONE;
 
     init_regions ();
-    bios.init ();
+    bios_init (&bios);
 
-    action         = bios.post ();
+    action         = bios_post (&bios);
 
     while (TRUE)
     {
         if (action == POST_SETUP)
         {
-            bios.setup ();
+            bios_setup (&bios);
             // the settings may have changed: start again, without the long tests
             bios.warm  = TRUE;
-            action     = bios.post ();
+            action     = bios_post (&bios);
         }
         else
         {
             device     = DEV_NONE;
             if (action == POST_BOOTMENU)
             {
-                device = bios.boot_menu ();
+                device = bios_boot_menu (&bios);
             }
             if (device >= 0)
             {
-                if (bios.boot (device))
+                if (bios_boot (&bios, device))
                 {
                     action = POST_SETUP;
                 }

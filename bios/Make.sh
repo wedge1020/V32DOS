@@ -1,15 +1,12 @@
 #!/bin/sh
 # Make.sh -- build V32BIOS (the BIOS alone: no ROM volume refresh, no V32DOS kernel; `make` does the whole chain).
 #
-#   sh Make.sh        needs v32c++ (V32BIOS is C++), v32cc, v32as, png2vircon, wav2vircon, packrom in the PATH
+#   sh Make.sh        needs v32cc, v32as, png2vircon, wav2vircon, packrom in the PATH
 #
-#   v32c++ (C++ -> Vircon32 C)  ->  v32cc -b (C -> assembly)  ->  v32as -b (assembly -> VBIN)  ->  packrom
+#   v32cc -b (C -> assembly)  ->  v32as -b (assembly -> VBIN)  ->  packrom
 #
-# V32BIOS.cpp is the one source that still needs v32c++: it uses C++ (classes, templates...). Once it is
-# plain C the first step goes away. v32c++ writes the ROM definition (obj/V32BIOS.xml); v32cc only compiles.
-#
-# --no-signed-shift: v32c++ would turn a signed `>>` into a shift-and-xor sequence that assumes the stock compiler's
-# LOGICAL shift; v32cc shifts signed values arithmetically itself (as C says), and would then get it wrong twice.
+# V32BIOS is plain C. (It used to be C++ and went through v32c++ first; the old sources are in ../attic.) v32cc writes the ROM
+# definition (obj/V32BIOS.xml) with the unconverted file names; the sed below points it at the converted ones.
 
 abort_build()
 {
@@ -23,7 +20,6 @@ need_tool()
     command -v "$1" >/dev/null 2>&1 || { echo "ERROR: $1 is needed to build, but was not found in PATH"; abort_build; }
 }
 
-need_tool v32c++
 need_tool v32cc
 need_tool v32as
 need_tool png2vircon
@@ -33,14 +29,9 @@ need_tool packrom
 mkdir -p bin obj
 
 echo
-echo Transpile to Vircon32 C
-echo --------------------------
-v32c++ -b --no-build-scripts --no-signed-shift -o obj/V32BIOS.c V32BIOS.cpp || abort_build
-
-echo
 echo Compile the C code
 echo --------------------------
-v32cc -b --null 0 -g -o obj/V32BIOS.asm obj/V32BIOS.c || abort_build
+v32cc -b --null 0 -g -I . --rom-xml obj/V32BIOS.xml -o obj/V32BIOS.asm V32BIOS.c || abort_build
 
 echo
 echo Assemble the ASM code
@@ -60,7 +51,8 @@ wav2vircon assets/BiosSound.wav -o obj/BiosSound.vsnd || abort_build
 echo
 echo Pack the ROM
 echo --------------------------
-packrom obj/V32BIOS.xml -o bin/V32BIOS.v32 || abort_build
+sed -e 's|assets/\([^"]*\)\.png|\1.vtex|' -e 's|assets/\([^"]*\)\.wav|\1.vsnd|' obj/V32BIOS.xml > obj/V32BIOS.pack.xml || abort_build
+packrom obj/V32BIOS.pack.xml -o bin/V32BIOS.v32 || abort_build
 
 echo
 echo BUILD SUCCESSFUL

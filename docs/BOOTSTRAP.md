@@ -21,7 +21,7 @@ archive), SDL2 (a Python `wav2vircon` stand-in is installed when it is missing).
 |---|---|---|
 | `v32cc` | v32cc-project.zip | the C compiler and its ISO libc (built by `tools/bootstrap.sh`) |
 | `v32as` | v32as-project.zip + `gen/` | `v32as`, `v32ld`; `gen/` is flex/bison output so only cc is needed |
-| `v32cxx` | v32cxx-project.zip, no demos/translations | `v32c++` (V32BIOS only), `libc/` (`<v32libc.c>`), `tools/vircon32` runners |
+| `v32cxx` | v32cxx-project.zip, no demos/translations | `libc/` (`<v32libc.c>`; its v32c++ transpiler is no longer built), `tools/vircon32` runners |
 | `ComputerSoftware` | official Vircon32 sources | `packrom`, `png2vircon`, `v32run/shot/peek`, StandardBios |
 | `v32sim` | v32sim + `gen/` | debugger/simulator used by `tests/run.sh` |
 

@@ -8,7 +8,7 @@ What differs, in decreasing order of importance:
    Without it zero-initialised pointers are non-null (symptom: the cart halted at IP 0x20, a call through a null `layer_close`).
    This is the cause of nearly all sweep differences; it is a convention clash, not a bug.
 2. **Signed `>>` is arithmetic natively.** v32c++ lowers signed shifts assuming a logical-shift target. Running v32c++ output
-   through v32cc lowers twice. The BIOS therefore uses `v32c++ --no-signed-shift`.
+   through v32cc lowers twice. The BIOS needed `v32c++ --no-signed-shift` until it was ported to C (2026-10-25); now moot.
 3. **`#sound NAME "file"` defines no id `NAME`** in v32cc (stock does). V32DOS adds `#define SND_TONE 0` under `__V32CC__`.
 4. **`--rom-xml` names the unconverted .wav/.png.** Stock expects converted files; `tools/mkrom.sh` runs `wav2vircon` and
    `png2vircon` and rewrites the xml before `packrom`.
@@ -21,4 +21,4 @@ What differs, in decreasing order of importance:
    still compiles v32cxx's libc as source.
 10. Quoted includes resolve relative to the including file (stock does too, so `-I .` is needed for `src/*.c` including `mod/*.h`).
 
-Not a gap but open: `(T*)0` stock-compatibility spelling, `v32opt` (Opt builds) untried on v32cc output, BIOS still C++ (needs v32c++).
+Not a gap but open: `(T*)0` stock-compatibility spelling, `v32opt` (Opt builds) untried on v32cc output, the BIOS is C now (see `bios/`).

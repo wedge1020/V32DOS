@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// input.cpp - keys from a v32io keyboard and gamepads. See input.hpp.
+// input.c - keys from a v32io keyboard and gamepads. See input.h.
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 
@@ -45,37 +45,37 @@ int menu_key (int key)
 // reset, so the strobe side it shows is taken as the starting point (the old event
 // must not be read as a new one), and gamepad buttons that are down count as held.
 //
-void Input::init (Settings *settings)
+void input_init (Input *self, Settings *settings)
 {
     int  port      = 0;
     int  state     = 0;
 
-    head           = 0;
-    tail           = 0;
-    repeating      = 0;
-    repeat_age     = 0;
-    repeat_due     = 0;
-    frame          = -1;
-    kbd_present    = FALSE;
-    kbd_strobe     = 0;
-    kbd_page       = 0;
-    kbd_page_frame = 0;
-    ctrl           = 0;
-    last_code      = 0;
-    last_pressed   = 0;
-    last_raw       = 0;
-    events         = 0;
-    pad_held       = 0;
+    self->head           = 0;
+    self->tail           = 0;
+    self->repeating      = 0;
+    self->repeat_age     = 0;
+    self->repeat_due     = 0;
+    self->frame          = -1;
+    self->kbd_present    = FALSE;
+    self->kbd_strobe     = 0;
+    self->kbd_page       = 0;
+    self->kbd_page_frame = 0;
+    self->ctrl           = 0;
+    self->last_code      = 0;
+    self->last_pressed   = 0;
+    self->last_raw       = 0;
+    self->events         = 0;
+    self->pad_held       = 0;
 
-    configure (settings);
+    input_configure (self, settings);
 
-    if (kbd_on)
+    if (self->kbd_on)
     {
-        select_gamepad (kbd_port);
+        select_gamepad (self->kbd_port);
         if (gamepad_is_connected ())
         {
-            kbd_present = TRUE;
-            kbd_strobe  = read_controls () & KBD_STROBE;
+            self->kbd_present = TRUE;
+            self->kbd_strobe  = read_controls () & KBD_STROBE;
         }
     }
 
@@ -83,7 +83,7 @@ void Input::init (Settings *settings)
          port     <  4;
          port      = port + 1)
     {
-        if ((kbd_on == FALSE) || (port != kbd_port))
+        if ((self->kbd_on == FALSE) || (port != self->kbd_port))
         {
             select_gamepad (port);
             if (gamepad_is_connected ())
@@ -92,51 +92,51 @@ void Input::init (Settings *settings)
             }
         }
     }
-    pad_held       = state;
+    self->pad_held       = state;
 
     select_gamepad (0);
 }
 
-void Input::configure (Settings *settings)
+void input_configure (Input *self, Settings *settings)
 {
-    kbd_on         = settings->get (S_KBD);
-    kbd_port       = settings->get (S_KBDPORT);
-    pad_on         = settings->get (S_PADNAV);
-    repeat_rate    = repeat_frames (settings->get (S_REPEAT));
+    self->kbd_on         = settings_get (settings, S_KBD);
+    self->kbd_port       = settings_get (settings, S_KBDPORT);
+    self->pad_on         = settings_get (settings, S_PADNAV);
+    self->repeat_rate    = repeat_frames (settings_get (settings, S_REPEAT));
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 // the queue (a ring; when it is full the newest key is dropped)
 //
-void Input::push (int key)
+void input_push (Input *self, int key)
 {
-    int  next      = (tail + 1) % KEY_QUEUE;
+    int  next      = (self->tail + 1) % KEY_QUEUE;
 
-    if (next      != head)
+    if (next      != self->head)
     {
-        queue[tail] = key;
-        tail        = next;
+        self->queue[self->tail] = key;
+        self->tail        = next;
     }
 }
 
-int Input::get (void)
+int input_get (Input *self)
 {
     int  key       = KEY_NONE;
 
-    if (head      != tail)
+    if (self->head      != self->tail)
     {
-        key         = queue[head];
-        head        = (head + 1) % KEY_QUEUE;
+        key         = self->queue[self->head];
+        self->head        = (self->head + 1) % KEY_QUEUE;
     }
     return key;
 }
 
-void Input::flush (void)
+void input_flush (Input *self)
 {
-    head           = 0;
-    tail           = 0;
-    repeating      = 0;
+    self->head           = 0;
+    self->tail           = 0;
+    self->repeating      = 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -149,21 +149,21 @@ static int repeats (int key)
            (key == KEY_PLUS) || (key == KEY_MINUS);
 }
 
-void Input::start_repeat (int key)
+void input_start_repeat (Input *self, int key)
 {
     if (repeats (key))
     {
-        repeating  = key;
-        repeat_age = 0;
-        repeat_due = REPEAT_DELAY;
+        self->repeating  = key;
+        self->repeat_age = 0;
+        self->repeat_due = REPEAT_DELAY;
     }
 }
 
-void Input::stop_repeat (int key)
+void input_stop_repeat (Input *self, int key)
 {
-    if (repeating == key)
+    if (self->repeating == key)
     {
-        repeating  = 0;
+        self->repeating  = 0;
     }
 }
 
@@ -174,23 +174,23 @@ void Input::stop_repeat (int key)
 // The modifier keys are not keys here: Ctrl is only counted. Ctrl+S and Ctrl+B are the
 // shortcuts for SETUP and the boot menu; other Ctrl combinations do nothing.
 //
-void Input::key_event (int code, int pressed)
+void input_key_event (Input *self, int code, int pressed)
 {
     int  key       = code;
 
-    last_code      = code;
-    last_pressed   = pressed;
-    events         = events + 1;
+    self->last_code      = code;
+    self->last_pressed   = pressed;
+    self->events         = self->events + 1;
 
     if ((code == KEY_LCTRL) || (code == KEY_RCTRL))
     {
         if (pressed)
         {
-            ctrl   = ctrl + 1;
+            self->ctrl   = self->ctrl + 1;
         }
-        else if (ctrl > 0)
+        else if (self->ctrl > 0)
         {
-            ctrl   = ctrl - 1;
+            self->ctrl   = self->ctrl - 1;
         }
         return;
     }
@@ -213,25 +213,25 @@ void Input::key_event (int code, int pressed)
 
     if (pressed    == FALSE)
     {
-        stop_repeat (key);
+        input_stop_repeat (self, key);
         return;
     }
 
-    if (ctrl       >  0)
+    if (self->ctrl       >  0)
     {
         if (code   == 's')
         {
-            push (KEY_SETUP);
+            input_push (self, KEY_SETUP);
         }
         else if (code == 'b')
         {
-            push (KEY_BOOTMENU);
+            input_push (self, KEY_BOOTMENU);
         }
         return;
     }
 
-    push         (key);
-    start_repeat (key);
+    input_push (self, key);
+    input_start_repeat (self, key);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -244,66 +244,66 @@ void Input::key_event (int code, int pressed)
 // arrive as a codepage prefix and then a payload event, which must not be mistaken for
 // keys (this BIOS has no use for them, so both are dropped).
 //
-void Input::read_kbd (int now)
+void input_read_kbd (Input *self, int now)
 {
     int  raw       = 0;
     int  side      = 0;
     int  code      = 0;
 
-    select_gamepad (kbd_port);
+    select_gamepad (self->kbd_port);
 
     if (!gamepad_is_connected ())
     {
-        kbd_present = FALSE;
-        kbd_page    = 0;
-        ctrl        = 0;
-        repeating   = 0;
+        self->kbd_present = FALSE;
+        self->kbd_page    = 0;
+        self->ctrl        = 0;
+        self->repeating   = 0;
         return;
     }
 
     // just plugged in: its history starts over, and it shows every control released
     // whatever the device really holds
-    if (kbd_present == FALSE)
+    if (self->kbd_present == FALSE)
     {
-        kbd_present = TRUE;
-        kbd_strobe  = 0;
-        kbd_page    = 0;
+        self->kbd_present = TRUE;
+        self->kbd_strobe  = 0;
+        self->kbd_page    = 0;
     }
 
     raw            = read_controls ();
-    last_raw       = raw;
+    self->last_raw       = raw;
     side           = raw & KBD_STROBE;
 
     if ((side     == 0) ||
-        (side     == kbd_strobe))
+        (side     == self->kbd_strobe))
     {
         return;
     }
 
-    kbd_strobe     = side;
+    self->kbd_strobe     = side;
     code           = (raw >> KBD_CODE_SHIFT) & KBD_CODE_MASK;
 
     // a prefix is waiting: this event is its payload, whatever its code (one that waited
     // too long was lost with its payload: forget it)
-    if (kbd_page  != 0)
+    if (self->kbd_page  != 0)
     {
-        if ((now - kbd_page_frame) <= KBD_PAGE_TIMEOUT)
+        if ((now - self->kbd_page_frame) <= KBD_PAGE_TIMEOUT)
         {
-            kbd_page = 0;
+            self->kbd_page = 0;
             return;
         }
-        kbd_page    = 0;
+        self->kbd_page    = 0;
     }
 
     if ((code     == KEY_PAGE_HIGH) ||
         (code     == KEY_PAGE_LOW))
     {
-        kbd_page       = code;
-        kbd_page_frame = now;
+        self->kbd_page       = code;
+        self->kbd_page_frame = now;
     }
     else if (code  >  0)
     {
-        key_event (code, (raw & KBD_PRESSED) != 0);
+        input_key_event (self, code, (raw & KBD_PRESSED) != 0);
     }
 }
 
@@ -312,7 +312,7 @@ void Input::read_kbd (int now)
 // read_pads(): every gamepad port but the keyboard's, together, as one gamepad. A button
 // that goes down becomes a key.
 //
-void Input::read_pads (void)
+void input_read_pads (Input *self)
 {
     int  port      = 0;
     int  state     = 0;
@@ -323,7 +323,7 @@ void Input::read_pads (void)
          port     <  4;
          port      = port + 1)
     {
-        if ((kbd_on == FALSE) || (port != kbd_port))
+        if ((self->kbd_on == FALSE) || (port != self->kbd_port))
         {
             select_gamepad (port);
             if (gamepad_is_connected ())
@@ -333,28 +333,28 @@ void Input::read_pads (void)
         }
     }
 
-    edge           = state & (~pad_held);
-    released       = pad_held & (~state);
-    pad_held       = state;
+    edge           = state & (~self->pad_held);
+    released       = self->pad_held & (~state);
+    self->pad_held       = state;
 
-    if (edge & 0x001) { push (KEY_LEFT);  start_repeat (KEY_LEFT);  }
-    if (edge & 0x002) { push (KEY_RIGHT); start_repeat (KEY_RIGHT); }
-    if (edge & 0x004) { push (KEY_UP);    start_repeat (KEY_UP);    }
-    if (edge & 0x008) { push (KEY_DOWN);  start_repeat (KEY_DOWN);  }
-    if (edge & 0x010) { push (KEY_PAD_START); }
-    if (edge & 0x020) { push (KEY_PAD_A); }
-    if (edge & 0x040) { push (KEY_PAD_B); }
-    if (edge & 0x080) { push (KEY_PAD_X); }
-    if (edge & 0x100) { push (KEY_PAD_Y); }
-    if (edge & 0x200) { push (KEY_MINUS); start_repeat (KEY_MINUS); }
-    if (edge & 0x400) { push (KEY_PLUS);  start_repeat (KEY_PLUS);  }
+    if (edge & 0x001) { input_push (self, KEY_LEFT);  input_start_repeat (self, KEY_LEFT);  }
+    if (edge & 0x002) { input_push (self, KEY_RIGHT); input_start_repeat (self, KEY_RIGHT); }
+    if (edge & 0x004) { input_push (self, KEY_UP);    input_start_repeat (self, KEY_UP);    }
+    if (edge & 0x008) { input_push (self, KEY_DOWN);  input_start_repeat (self, KEY_DOWN);  }
+    if (edge & 0x010) { input_push (self, KEY_PAD_START); }
+    if (edge & 0x020) { input_push (self, KEY_PAD_A); }
+    if (edge & 0x040) { input_push (self, KEY_PAD_B); }
+    if (edge & 0x080) { input_push (self, KEY_PAD_X); }
+    if (edge & 0x100) { input_push (self, KEY_PAD_Y); }
+    if (edge & 0x200) { input_push (self, KEY_MINUS); input_start_repeat (self, KEY_MINUS); }
+    if (edge & 0x400) { input_push (self, KEY_PLUS);  input_start_repeat (self, KEY_PLUS);  }
 
-    if (released & 0x001) { stop_repeat (KEY_LEFT);  }
-    if (released & 0x002) { stop_repeat (KEY_RIGHT); }
-    if (released & 0x004) { stop_repeat (KEY_UP);    }
-    if (released & 0x008) { stop_repeat (KEY_DOWN);  }
-    if (released & 0x200) { stop_repeat (KEY_MINUS); }
-    if (released & 0x400) { stop_repeat (KEY_PLUS);  }
+    if (released & 0x001) { input_stop_repeat (self, KEY_LEFT);  }
+    if (released & 0x002) { input_stop_repeat (self, KEY_RIGHT); }
+    if (released & 0x004) { input_stop_repeat (self, KEY_UP);    }
+    if (released & 0x008) { input_stop_repeat (self, KEY_DOWN);  }
+    if (released & 0x200) { input_stop_repeat (self, KEY_MINUS); }
+    if (released & 0x400) { input_stop_repeat (self, KEY_PLUS);  }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -362,40 +362,40 @@ void Input::read_pads (void)
 // poll(): once per frame (a second call in the same frame does nothing). Gamepad 1 is
 // left selected, as a cartridge expects to find it.
 //
-void Input::poll (void)
+void input_poll (Input *self)
 {
     int  now       = get_frame_counter ();
     int  delta     = 1;
 
-    if (now       == frame)
+    if (now       == self->frame)
     {
         return;
     }
-    if (frame     >= 0)
+    if (self->frame     >= 0)
     {
-        delta      = now - frame;
+        delta      = now - self->frame;
     }
-    frame          = now;
+    self->frame          = now;
 
-    if (kbd_on)
+    if (self->kbd_on)
     {
-        read_kbd (now);
+        input_read_kbd (self, now);
     }
-    if (pad_on)
+    if (self->pad_on)
     {
-        read_pads ();
+        input_read_pads (self);
     }
 
     select_gamepad (0);
 
     // a held key repeats
-    if (repeating != 0)
+    if (self->repeating != 0)
     {
-        repeat_age = repeat_age + delta;
-        if (repeat_age >= repeat_due)
+        self->repeat_age = self->repeat_age + delta;
+        if (self->repeat_age >= self->repeat_due)
         {
-            push       (repeating);
-            repeat_due = repeat_age + repeat_rate;
+            input_push (self, self->repeating);
+            self->repeat_due = self->repeat_age + self->repeat_rate;
         }
     }
 }

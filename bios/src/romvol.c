@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// romvol.cpp - the BIOS's ROM volume
+// romvol.c - the BIOS's ROM volume
 //
 // A V32DOS volume (read-only, word-addressed, the files of romvol/) that is part of the
 // BIOS ROM. V32DOS mounts it as B: (BIOS:). inc/romvol.inc is made by tools/mkromvol.sh:

@@ -1,7 +1,7 @@
 # ****************************************************************************
 # *  V32BIOS -- GNU Makefile
 # *
-# *  The BIOS build is v32c++ (V32BIOS is C++: C++ -> Vircon32 C), then v32cc -b
+# *  The BIOS build is v32cc -b
 # *  (C -> assembly), v32as -b (assembly -> VBIN) and packrom; the byproducts are
 # *  in obj/ and the final BIOS in bin/. Make.sh / Make.bat (hand-written) do the
 # *  same without make.
@@ -10,7 +10,7 @@
 # *  chain: V32DOS's modules and cartridge, then the ROM volume (BIOS:, the
 # *  install set: tools/stageromvol.py + tools/mkromvol.sh -> inc/romvol.inc),
 # *  then the BIOS, then the V32DOS kernel linked into it (tools/embedkernel.sh).
-# *  The tools it needs (v32c++, v32cc, v32as, packrom, png2vircon, wav2vircon, a C
+# *  The tools it needs (v32cc, v32as, packrom, png2vircon, wav2vircon, a C
 # *  compiler and python3) must be in the PATH (tools/env.sh, see ../README.md).
 # *
 # *  Targets:
@@ -30,12 +30,12 @@
 # *                file, and the test scripts and CARTs, all flat
 # *    install     install normal build to the emulator's Bios directory ($(EMU)/Bios)
 # *    installOpt  install optimized build to the same place
-# *    version     show the V32BIOS version (inc/config.hpp BIOS_VERSION is the source) and
-# *                stamp it into V32BIOS.cpp's #version; `make version V=1.01` sets it first
+# *    version     show the V32BIOS version (inc/config.h BIOS_VERSION is the source) and
+# *                stamp it into V32BIOS.c's #version; `make version V=1.01` sets it first
 # *
 # *  The emulator is $(EMU) (default /usr/local/Vircon32/Emulator); the V32DOS project is $(DOS).
 # *
-# *  The transpiler is $(V32CXX); override with e.g.  make V32CXX=/opt/v32/v32c++
+# *  Override the tools with e.g.  make V32CC=/opt/v32/v32cc
 # *  and the V32DOS project's directory with   DOS=/path/to/v32dos
 # * ****************************************************************************
 
@@ -45,14 +45,13 @@ BIOS         := bin/$(PROJECT).v32
 DOS          ?= ..
 EMU          ?= /usr/local/Vircon32/Emulator
 WINDOW       ?= 393216
-V32CXX       ?= v32c++
 V32CC        ?= v32cc
 V32AS        ?= v32as
 
 ARCHIVE      := $(PROJECT)-project.zip
 
-SOURCES      := $(PROJECT).cpp $(wildcard src/*.cpp)
-HEADERS      := $(wildcard inc/*.hpp inc/*.inc)
+SOURCES      := $(PROJECT).c $(wildcard src/*.c)
+HEADERS      := $(wildcard inc/*.h inc/*.inc)
 ASSETS       := $(wildcard assets/*)
 
 .DEFAULT_GOAL := all
@@ -73,7 +72,7 @@ dos:
 
 # the ROM volume: romvol/ is filled with the install set from the V32DOS build, and
 # packed into inc/romvol.inc (CONFIG.SYS and AUTOEXEC.BAT in romvol/ are hand-written)
-romvol: inc/sounds.hpp
+romvol: inc/sounds.h
 	python3 tools/stageromvol.py $(DOS)
 	V32DOS_TOOLS=$(DOS)/tools sh tools/mkromvol.sh
 
@@ -84,22 +83,22 @@ plain: $(BIOS)
 embed: $(BIOS)
 	V32DOS_TOOLS=$(DOS)/tools sh tools/embedkernel.sh $(DOS)/obj/rom/v32dos.asm $(WINDOW)
 
-# The BIOS build: v32c++ -> v32cc -b -> v32as -b -> packrom. (--no-signed-shift: v32cc does signed >> itself,
-# arithmetically; the sequence v32c++ would write assumes the stock logical shift and would be wrong twice over.) v32c++ also writes the ROM
-# definition (obj/V32BIOS.xml: the texture and the sound, #define'd as ids in the C). The debug
-# files (-g) are the C-line map v32sim reads; v32as runs in obj/ so the asm file's name matches.
+# The BIOS build: v32cc -b -> v32as -b -> packrom. V32BIOS is plain C (it used to be C++ and went through v32c++). Signed >> is
+# arithmetic, as C says. v32cc writes the ROM definition (obj/V32BIOS.xml) with the unconverted file names; the sed
+# points it at the converted ones. The debug files (-g) are the C-line map v32sim reads; v32as runs in obj/ so the asm
+# file's name matches.
 $(BIOS): $(SOURCES) $(HEADERS) $(ASSETS)
 	@mkdir -p obj bin
-	$(V32CXX) -b --no-build-scripts --no-signed-shift -o obj/$(PROJECT).c $(PROJECT).cpp
-	$(V32CC) -b --null 0 -g -o obj/$(PROJECT).asm obj/$(PROJECT).c
+	$(V32CC) -b --null 0 -g -I . --rom-xml obj/$(PROJECT).xml -o obj/$(PROJECT).asm $(PROJECT).c
 	cd obj && $(V32AS) -b -g --map $(PROJECT).asm.debug -o $(PROJECT).vbin $(PROJECT).asm
 	png2vircon assets/BiosTexture.png -o obj/BiosTexture.vtex
 	wav2vircon assets/BiosSound.wav -o obj/BiosSound.vsnd
-	packrom obj/$(PROJECT).xml -o $@
+	sed -e 's|assets/\([^"]*\)\.png|\1.vtex|' -e 's|assets/\([^"]*\)\.wav|\1.vsnd|' obj/$(PROJECT).xml > obj/$(PROJECT).pack.xml
+	packrom obj/$(PROJECT).pack.xml -o $@
 
 # the BIOS sound (the stock chime and the cells appended to it) and the header with their
 # positions are generated, deterministically
-assets/BiosSound.wav inc/sounds.hpp: tools/mksound.py assets/BiosSound.stock.wav
+assets/BiosSound.wav inc/sounds.h: tools/mksound.py assets/BiosSound.stock.wav
 	python3 tools/mksound.py
 
 # remove everything the build and the put target made; Make.sh / Make.bat stay
@@ -119,9 +118,9 @@ archive: clean
 # so it goes in as tests-README.md). Everything lands flat in put/.
 put:
 	@mkdir -p              put
-	@cp -v $(PROJECT).cpp  put/
-	@cp -v src/*.cpp       put/
-	@cp -v inc/*.hpp inc/*.inc put/
+	@cp -v $(PROJECT).c  put/
+	@cp -v src/*.c       put/
+	@cp -v inc/*.h inc/*.inc put/
 	@cp -v Makefile        put/Makefile.txt
 	@cp -v *.md docs/*.md  put/
 	@cp -v tests/README.md put/tests-README.md
@@ -135,13 +134,13 @@ install:
 installOpt:
 	@cp -v bin/V32BIOSOpt.v32 $(EMU)/Bios/V32BIOS.v32
 
-# the V32BIOS version: BIOS_VERSION in inc/config.hpp is the single source; V32BIOS.cpp's
+# the V32BIOS version: BIOS_VERSION in inc/config.h is the single source; V32BIOS.c's
 # `#version` (the cartridge header's) is stamped from it. `make version V=1.01` sets it first.
 version:
 ifneq ($(strip $(V)),)
-	@sed "s/^\(#define[[:space:]]*BIOS_VERSION[[:space:]]*\)\"[^\"]*\"/\1\"$(V)\"/" inc/config.hpp > inc/config.hpp.tmp && mv inc/config.hpp.tmp inc/config.hpp
-	@echo "inc/config.hpp: BIOS_VERSION is now $(V)"
+	@sed "s/^\(#define[[:space:]]*BIOS_VERSION[[:space:]]*\)\"[^\"]*\"/\1\"$(V)\"/" inc/config.h > inc/config.h.tmp && mv inc/config.h.tmp inc/config.h
+	@echo "inc/config.h: BIOS_VERSION is now $(V)"
 endif
-	@v=$$(sed -n 's/^#define[[:space:]]*BIOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' inc/config.hpp); \
-	sed "s/^\(#version[[:space:]]*\)[0-9.]*/\1$$v/" $(PROJECT).cpp > $(PROJECT).cpp.tmp && mv $(PROJECT).cpp.tmp $(PROJECT).cpp; \
-	echo "V32BIOS $$v (V32BIOS.cpp stamped)"
+	@v=$$(sed -n 's/^#define[[:space:]]*BIOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' inc/config.h); \
+	sed "s/^\(#version[[:space:]]*\)[0-9.]*/\1$$v/" $(PROJECT).c > $(PROJECT).c.tmp && mv $(PROJECT).c.tmp $(PROJECT).c; \
+	echo "V32BIOS $$v (V32BIOS.c stamped)"

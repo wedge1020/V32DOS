@@ -3,16 +3,16 @@
 A BIOS for the Vircon32 console that presents itself the way a PC BIOS of
 the Award era does:  a POST screen with a memory  check, `DEL` / `CTRL+S`
 for SETUP, `F8` /  `CTRL+B` for a boot menu, a blue  SETUP utility with a
-two-column menu,  and a boot-device order.  It is written in  C++ for the
-[v32c++](../v32cxx)  transpiler  (`-b`,  BIOS  mode); the  logo  and  the
-drawing style follow `debuggerBIOS-ng`.
+two-column menu,  and a boot-device order.  It is written in  plain C for `v32cc -b`
+(it was C++ for the v32c++ transpiler until 2026-10-25; `../attic/v32bios-cxx-sources.tar.gz` has those sources). The logo and the
+drawing style follow `debuggerBIOS-ng`. The old classes are structs with functions named after them: `Bios::post()` is `bios_post (&bios)`.
 
 ## What it does
 
-**POST** (`src/post.cpp`)
+**POST** (`src/post.c`)
 
 1. The V32BIOS logo, name and the Vircon32 wordmark, alone for a moment.
-2. The **memory check**, 0 to 4096 kW, counted up on screen. It really tests RAM (`src/memtest.cpp`): patterns
+2. The **memory check**, 0 to 4096 kW, counted up on screen. It really tests RAM (`src/memtest.c`): patterns
    `0x55555555` / `0xAAAAAAAA` over every 1 kW block, an address-in-address test in FULL mode, and every
    block left zeroed. The BIOS's own storage (bottom 1 kW, top 4 kW) is tested without being destroyed.
    `ESC` (or gamepad X/B) skips it. A failure is reported with the address, the expected and the found value,
@@ -26,7 +26,7 @@ drawing style follow `debuggerBIOS-ng`.
 gamepad Y for the boot menu. They can be pressed at any time during POST;
 they are acted on once the memory test is over (or skipped).
 
-**SETUP** (`src/setup.cpp`): cursor keys to  navigate; `ENTER` on a value
+**SETUP** (`src/setup.c`): cursor keys to  navigate; `ENTER` on a value
 opens  a list,  `LEFT`/`RIGHT` or  `+`/`-`  change it,  `ESC` or `BACKSPACE` (or gamepad B/X) goes  back,
 `F6`/`F7` load failsafe/optimized defaults, `F10` saves and exits.
 
@@ -40,7 +40,7 @@ opens  a list,  `LEFT`/`RIGHT` or  `+`/`-`  change it,  `ESC` or `BACKSPACE` (or
 | Hardware Monitor | CPU speed, cycles used this frame, uptime, RAM, cartridge, memory card, gamepads, date |
 | Input Device Test | the latest keyboard event and every control of the four gamepads |
 
-**Boot** (`src/boot.cpp`): the boot menu  lists CART: and MEM: (grey when
+**Boot** (`src/boot.c`): the boot menu  lists CART: and MEM: (grey when
 empty) and "Enter  SETUP". The cartridge is started with  RAM zeroed, the
 sound channels and drawing  state reset, and SP/BP at the  top of RAM. If
 nothing boots, a "No bootable device" screen waits for a cartridge, which
@@ -52,7 +52,7 @@ address relocated) and starts it as it starts a cartridge. A card without a boot
 sector, without an image or with a damaged one is skipped, and the "No bootable
 device" screen says which ("no boot sector", "no boot image", "boot image is damaged").
 
-**Error screen** (`src/error.cpp`): the  hardware error handler shows the
+**Error screen** (`src/error.c`): the  hardware error handler shows the
 error name and R0-R3.
 
 ## Input
@@ -66,18 +66,18 @@ Esc, Y = boot menu, L/R = `-`/`+`). Held keys repeat at the SETUP rate.
     make            # bin/V32BIOS.v32  (the whole chain with the V32DOS project in ..: modules, ROM volume, BIOS, kernel)
     make plain      # the BIOS alone, with the ROM volume and kernel as last made
     make install    # copy it to $(EMU)/Bios (EMU defaults to /usr/local/Vircon32/Emulator)
-    make version V=1.01   # show / set the BIOS version (inc/config.hpp BIOS_VERSION; stamps V32BIOS.cpp's #version)
+    make version V=1.01   # show / set the BIOS version (inc/config.h BIOS_VERSION; stamps V32BIOS.c's #version)
     make archive    # V32BIOS-project.zip
 
 (From the V32DOS project's base directory, `make bios`, `make full` and `make bios-install` do the same.)
 
-Needs   `v32c++`   (V32BIOS   is   C++),   `v32cc`,   `v32as`,   `packrom`,   `png2vircon`,
-`wav2vircon` in  the PATH (`v32c++` only for the first step: C++ to Vircon32 C; `v32cc -b` and `v32as -b` do the rest). Optional debugging  hooks in `inc/config.hpp`:
+Needs   `v32cc`,   `v32as`,   `packrom`,   `png2vircon`   and
+`wav2vircon` in  the PATH (`v32cc -b` and `v32as -b` do the compiling and assembling). Optional debugging  hooks in `inc/config.h`:
 `MEMTEST_FAULT_AT` (pretend a word is bad to see the failure path).
 
 ## Layout
 
-    V32BIOS.cpp        main file: #includes and main()
+    V32BIOS.c        main file: #includes and main()
     inc/               declarations (config, defines with all texture regions, settings, ...)
     src/               definitions (POST, SETUP, boot, memtest, input, sound, ui, regions, error)
     assets/            BiosTexture.png, BiosSound.wav (stock sound + added cells)

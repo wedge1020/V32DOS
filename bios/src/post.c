@@ -1,8 +1,8 @@
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// post.cpp - POST: the power-on self test and its screen
+// post.c - POST: the power-on self test and its screen
 //
-// The stages (see bios.hpp): the logo and header for a moment; the memory test, with its
+// The stages (see bios.h): the logo and header for a moment; the memory test, with its
 // steady tick; the device list, a line at a time; the beep; and the boot
 // delay, during which DEL / CTRL+S, F8 / CTRL+B and ESC are looked for, as they are all
 // the way through. The screen is drawn from scratch every frame by post_draw().
@@ -43,7 +43,7 @@ static int is_escape_key (int key)
 //
 // post_memory_line(): "Memory Test    : ..." and, when it failed, the details
 //
-void Bios::post_memory_line (int row)
+void bios_post_memory_line (Bios *self, int row)
 {
     int   buffer[64];
     Text  line;
@@ -52,43 +52,43 @@ void Bios::post_memory_line (int row)
     ui_text (0, row, "Memory Test", COLOR_POST_TEXT);
     ui_text (VALUE_COL - 2, row, ":", COLOR_POST_TEXT);
 
-    line.init (buffer);
+    text_init (&line, buffer);
 
-    if (memtest.state == MT_FAILED)
+    if (self->memtest.state == MT_FAILED)
     {
-        line.str  ("FAILED at ");
-        line.hex32 (memtest.fail_address);
-        ui_text   (VALUE_COL, row, line.text (), COLOR_BAD);
+        text_str (&line, "FAILED at ");
+        text_hex32 (&line, self->memtest.fail_address);
+        ui_text   (VALUE_COL, row, text_text (&line), COLOR_BAD);
 
-        line.init (buffer);
-        line.str  ("expected ");
-        line.hex32 (memtest.fail_expected);
-        line.str  (", found ");
-        line.hex32 (memtest.fail_found);
-        ui_text   (VALUE_COL, row + 1, line.text (), COLOR_BAD);
+        text_init (&line, buffer);
+        text_str (&line, "expected ");
+        text_hex32 (&line, self->memtest.fail_expected);
+        text_str (&line, ", found ");
+        text_hex32 (&line, self->memtest.fail_found);
+        ui_text   (VALUE_COL, row + 1, text_text (&line), COLOR_BAD);
         return;
     }
 
-    line.decw (memtest.kw (), 4);
-    line.str  ("kW");
+    text_decw (&line, memtest_kw (&self->memtest), 4);
+    text_str (&line, "kW");
 
-    if (memtest.state == MT_RUNNING)
+    if (self->memtest.state == MT_RUNNING)
     {
-        ui_text (VALUE_COL, row, line.text (), color);
+        ui_text (VALUE_COL, row, text_text (&line), color);
         return;
     }
 
     // finished (or not run)
-    ui_text (VALUE_COL, row, line.text (), color);
-    if (p_note     == PN_SKIPPED)
+    ui_text (VALUE_COL, row, text_text (&line), color);
+    if (self->p_note     == PN_SKIPPED)
     {
         ui_text (VALUE_COL + 8, row, "(skipped)", COLOR_WARN);
     }
-    else if (p_note == PN_DISABLED)
+    else if (self->p_note == PN_DISABLED)
     {
         ui_text (VALUE_COL + 8, row, "(test disabled)", COLOR_WARN);
     }
-    else if (p_note == PN_WARM)
+    else if (self->p_note == PN_WARM)
     {
         ui_text (VALUE_COL + 8, row, "OK (restart: not repeated)", COLOR_OK);
     }
@@ -102,7 +102,7 @@ void Bios::post_memory_line (int row)
 //
 // post_device_lines(): what is plugged in, one line at a time as p_lines says
 //
-void Bios::post_device_lines (int row)
+void bios_post_device_lines (Bios *self, int row)
 {
     int   buffer[80];
     Text  line;
@@ -113,29 +113,29 @@ void Bios::post_device_lines (int row)
     int   first    = TRUE;
 
     // CART:
-    if (p_lines > 0)
+    if (self->p_lines > 0)
     {
         ui_text (0, row, "CART", COLOR_POST_TEXT);
         ui_text (VALUE_COL - 2, row, ":", COLOR_POST_TEXT);
-        if (hardware.cart_present)
+        if (self->hardware.cart_present)
         {
-            line.init (buffer);
-            line.str  ("Vircon32 Cartridge, ");
-            if (hardware.cart_words >= 1024)
+            text_init (&line, buffer);
+            text_str (&line, "Vircon32 Cartridge, ");
+            if (self->hardware.cart_words >= 1024)
             {
-                line.dec (hardware.cart_words / 1024);
-                line.str ("kW ROM, ");
+                text_dec (&line, self->hardware.cart_words / 1024);
+                text_str (&line, "kW ROM, ");
             }
             else
             {
-                line.dec (hardware.cart_words);
-                line.str ("W ROM, ");
+                text_dec (&line, self->hardware.cart_words);
+                text_str (&line, "W ROM, ");
             }
-            line.dec  (hardware.cart_textures);
-            line.str  (" tex, ");
-            line.dec  (hardware.cart_sounds);
-            line.str  (" snd");
-            ui_text   (VALUE_COL, row, line.text (), COLOR_POST_BRIGHT);
+            text_dec (&line, self->hardware.cart_textures);
+            text_str (&line, " tex, ");
+            text_dec (&line, self->hardware.cart_sounds);
+            text_str (&line, " snd");
+            ui_text   (VALUE_COL, row, text_text (&line), COLOR_POST_BRIGHT);
         }
         else
         {
@@ -144,31 +144,31 @@ void Bios::post_device_lines (int row)
     }
 
     // MEM:
-    if (p_lines > 1)
+    if (self->p_lines > 1)
     {
         ui_text (0, row + 1, "MEM", COLOR_POST_TEXT);
         ui_text (VALUE_COL - 2, row + 1, ":", COLOR_POST_TEXT);
-        if (hardware.card_present)
+        if (self->hardware.card_present)
         {
-            line.init (buffer);
-            line.str  ("Memory Card, ");
-            line.dec  (MEMCARD_KWORDS);
-            line.str  ("kW  ");
-            if (hardware.card_blank)
+            text_init (&line, buffer);
+            text_str (&line, "Memory Card, ");
+            text_dec (&line, MEMCARD_KWORDS);
+            text_str (&line, "kW  ");
+            if (self->hardware.card_blank)
             {
-                line.str ("[blank]");
+                text_str (&line, "[blank]");
             }
-            else if (hardware.card_label[0] != 0)
+            else if (self->hardware.card_label[0] != 0)
             {
-                line.add ('[');
-                line.str (hardware.card_label);
-                line.add (']');
+                text_add (&line, '[');
+                text_str (&line, self->hardware.card_label);
+                text_add (&line, ']');
             }
             else
             {
-                line.str ("[unlabeled]");
+                text_str (&line, "[unlabeled]");
             }
-            ui_text (VALUE_COL, row + 1, line.text (), COLOR_POST_BRIGHT);
+            ui_text (VALUE_COL, row + 1, text_text (&line), COLOR_POST_BRIGHT);
         }
         else
         {
@@ -177,7 +177,7 @@ void Bios::post_device_lines (int row)
     }
 
     // BIOS: the V32DOS kernel in this BIOS's ROM
-    if (p_lines > 2)
+    if (self->p_lines > 2)
     {
         ui_text (0, row + 2, "BIOS", COLOR_POST_TEXT);
         ui_text (VALUE_COL - 2, row + 2, ":", COLOR_POST_TEXT);
@@ -192,7 +192,7 @@ void Bios::post_device_lines (int row)
     }
 
     // the four gamepad ports; the keyboard's is marked
-    if (p_lines > 3)
+    if (self->p_lines > 3)
     {
         ui_text (0, row + 3, "Gamepads", COLOR_POST_TEXT);
         ui_text (VALUE_COL - 2, row + 3, ":", COLOR_POST_TEXT);
@@ -200,85 +200,85 @@ void Bios::post_device_lines (int row)
              port <  4;
              port  = port + 1)
         {
-            line.init (buffer);
-            line.dec  (port + 1);
-            line.add  (':');
-            if (hardware.pad_present[port] == FALSE)
+            text_init (&line, buffer);
+            text_dec (&line, port + 1);
+            text_add (&line, ':');
+            if (self->hardware.pad_present[port] == FALSE)
             {
-                line.str ("--");
-                ui_text  (VALUE_COL + (port * 8), row + 3, line.text (), COLOR_GREY);
+                text_str (&line, "--");
+                ui_text  (VALUE_COL + (port * 8), row + 3, text_text (&line), COLOR_GREY);
             }
-            else if (settings.get (S_KBD) && (settings.get (S_KBDPORT) == port))
+            else if (settings_get (&self->settings, S_KBD) && (settings_get (&self->settings, S_KBDPORT) == port))
             {
-                line.str ("Kbd");
-                ui_text  (VALUE_COL + (port * 8), row + 3, line.text (), COLOR_POST_HINT);
+                text_str (&line, "Kbd");
+                ui_text  (VALUE_COL + (port * 8), row + 3, text_text (&line), COLOR_POST_HINT);
             }
             else
             {
-                line.str ("Pad");
-                ui_text  (VALUE_COL + (port * 8), row + 3, line.text (), COLOR_POST_BRIGHT);
+                text_str (&line, "Pad");
+                ui_text  (VALUE_COL + (port * 8), row + 3, text_text (&line), COLOR_POST_BRIGHT);
             }
         }
     }
 
     // the keyboard
-    if (p_lines > 4)
+    if (self->p_lines > 4)
     {
         ui_text (0, row + 4, "Keyboard", COLOR_POST_TEXT);
         ui_text (VALUE_COL - 2, row + 4, ":", COLOR_POST_TEXT);
-        if (settings.get (S_KBD) == 0)
+        if (settings_get (&self->settings, S_KBD) == 0)
         {
             ui_text (VALUE_COL, row + 4, "Disabled in SETUP", COLOR_GREY);
         }
         else
         {
-            line.init (buffer);
-            line.str  ("v32io, Gamepad ");
-            line.dec  (settings.get (S_KBDPORT) + 1);
-            line.str  (": ");
-            if (hardware.pad_present[settings.get (S_KBDPORT)])
+            text_init (&line, buffer);
+            text_str (&line, "v32io, Gamepad ");
+            text_dec (&line, settings_get (&self->settings, S_KBDPORT) + 1);
+            text_str (&line, ": ");
+            if (self->hardware.pad_present[settings_get (&self->settings, S_KBDPORT)])
             {
-                line.str ("found");
-                ui_text  (VALUE_COL, row + 4, line.text (), COLOR_POST_BRIGHT);
+                text_str (&line, "found");
+                ui_text  (VALUE_COL, row + 4, text_text (&line), COLOR_POST_BRIGHT);
             }
             else
             {
-                line.str ("not found");
-                ui_text  (VALUE_COL, row + 4, line.text (), COLOR_WARN);
+                text_str (&line, "not found");
+                ui_text  (VALUE_COL, row + 4, text_text (&line), COLOR_WARN);
             }
         }
     }
 
     // the boot order
-    if (p_lines > 5)
+    if (self->p_lines > 5)
     {
         ui_text (0, row + 5, "Boot Order", COLOR_POST_TEXT);
         ui_text (VALUE_COL - 2, row + 5, ":", COLOR_POST_TEXT);
-        line.init (buffer);
+        text_init (&line, buffer);
         for (order  = 0;
              order <  3;
              order  = order + 1)
         {
-            device  = settings.get (S_BOOT1 + order);
+            device  = settings_get (&self->settings, S_BOOT1 + order);
             if (device != DEV_NONE)
             {
                 if (first == FALSE)
                 {
-                    line.str (", ");
+                    text_str (&line, ", ");
                 }
-                line.str (setting_choice_text (S_BOOT1, device));
+                text_str (&line, setting_choice_text (S_BOOT1, device));
                 first   = FALSE;
                 shown   = shown + 1;
             }
         }
         if (shown == 0)
         {
-            line.str ("none (all disabled)");
-            ui_text  (VALUE_COL, row + 5, line.text (), COLOR_WARN);
+            text_str (&line, "none (all disabled)");
+            ui_text  (VALUE_COL, row + 5, text_text (&line), COLOR_WARN);
         }
         else
         {
-            ui_text  (VALUE_COL, row + 5, line.text (), COLOR_POST_BRIGHT);
+            ui_text  (VALUE_COL, row + 5, text_text (&line), COLOR_POST_BRIGHT);
         }
     }
 }
@@ -287,7 +287,7 @@ void Bios::post_device_lines (int row)
 //
 // post_draw(): the whole POST screen for the state POST is in
 //
-void Bios::post_draw (void)
+void bios_post_draw (Bios *self)
 {
     int   buffer[80];
     Text  line;
@@ -301,46 +301,46 @@ void Bios::post_draw (void)
     // the header: the logo, the name, and the Vircon32 logo that this BIOS is for
     ui_logo     (6, 4, 1.0);
     ui_text     (12, ROW_TITLE, BIOS_NAME, COLOR_POST_BRIGHT);
-    line.init   (buffer);
-    line.str    (BIOS_NAME);
-    line.str    (" v");
-    line.str    (BIOS_VERSION);
-    line.str    (" - Vircon32 Compatible BIOS");
-    ui_text     (12, ROW_TITLE, line.text (), COLOR_POST_BRIGHT);
+    text_init (&line, buffer);
+    text_str (&line, BIOS_NAME);
+    text_str (&line, " v");
+    text_str (&line, BIOS_VERSION);
+    text_str (&line, " - Vircon32 Compatible BIOS");
+    ui_text     (12, ROW_TITLE, text_text (&line), COLOR_POST_BRIGHT);
     ui_text     (12, ROW_TITLE + 1, BIOS_COPYRIGHT, COLOR_POST_TEXT);
-    line.init   (buffer);
-    line.str    ("BIOS date ");
-    line.str    (BIOS_DATE);
-    ui_text     (12, ROW_TITLE + 2, line.text (), COLOR_GREY);
+    text_init (&line, buffer);
+    text_str (&line, "BIOS date ");
+    text_str (&line, BIOS_DATE);
+    ui_text     (12, ROW_TITLE + 2, text_text (&line), COLOR_GREY);
     ui_wordmark (493, 44, 0.5);
 
     // the processor
     ui_text (0, ROW_CPU, "Main Processor", COLOR_POST_TEXT);
     ui_text (VALUE_COL - 2, ROW_CPU, ":", COLOR_POST_TEXT);
-    line.init (buffer);
-    line.str  ("V32 CPU @ ");
-    line.dec  (CPU_MHZ);
-    line.str  (" MHz, 32-bit");
-    ui_text   (VALUE_COL, ROW_CPU, line.text (), COLOR_POST_BRIGHT);
+    text_init (&line, buffer);
+    text_str (&line, "V32 CPU @ ");
+    text_dec (&line, CPU_MHZ);
+    text_str (&line, " MHz, 32-bit");
+    ui_text   (VALUE_COL, ROW_CPU, text_text (&line), COLOR_POST_BRIGHT);
 
     // the memory test is shown from the moment it starts
-    if (p_phase >= POST_PHASE_MEMORY)
+    if (self->p_phase >= POST_PHASE_MEMORY)
     {
-        post_memory_line (ROW_MEMORY);
+        bios_post_memory_line (self, ROW_MEMORY);
     }
 
     // the devices
-    if (p_phase >= POST_PHASE_DEVICES)
+    if (self->p_phase >= POST_PHASE_DEVICES)
     {
-        post_device_lines (ROW_DEVICES);
+        bios_post_device_lines (self, ROW_DEVICES);
     }
 
     // the hint, and the line under it that says what is happening
     ui_text (1, ROW_HINT, "Press DEL or CTRL+S to enter SETUP, F8 or CTRL+B for Boot Menu", COLOR_POST_HINT);
 
-    if (p_wanted)
+    if (self->p_wanted)
     {
-        if (p_want == POST_SETUP)
+        if (self->p_want == POST_SETUP)
         {
             ui_text (1, ROW_STATUS, "Entering SETUP ...", COLOR_POST_BRIGHT);
         }
@@ -348,37 +348,37 @@ void Bios::post_draw (void)
         {
             ui_text (1, ROW_STATUS, "Entering Boot Menu ...", COLOR_POST_BRIGHT);
         }
-        if (p_phase == POST_PHASE_MEMORY)
+        if (self->p_phase == POST_PHASE_MEMORY)
         {
             ui_text (24, ROW_STATUS, "(after the memory test: ESC skips it)", COLOR_GREY);
         }
     }
-    else if (p_phase == POST_PHASE_ERROR)
+    else if (self->p_phase == POST_PHASE_ERROR)
     {
         ui_text (1, ROW_STATUS, "Press ENTER to continue, DEL to enter SETUP", COLOR_WARN);
     }
-    else if (p_phase == POST_PHASE_MEMORY)
+    else if (self->p_phase == POST_PHASE_MEMORY)
     {
         ui_text (1, ROW_STATUS, "Press ESC to skip memory test", COLOR_POST_TEXT);
     }
-    else if ((p_phase == POST_PHASE_DONE) && (p_countdown > 0))
+    else if ((self->p_phase == POST_PHASE_DONE) && (self->p_countdown > 0))
     {
         // "Booting from CART: in 3 ..." -- the first device that is enabled
         for (order = 2; order >= 0; order = order - 1)
         {
-            if (settings.get (S_BOOT1 + order) != DEV_NONE)
+            if (settings_get (&self->settings, S_BOOT1 + order) != DEV_NONE)
             {
-                device = settings.get (S_BOOT1 + order);
+                device = settings_get (&self->settings, S_BOOT1 + order);
             }
         }
-        seconds     = (p_countdown + 59) / 60;
-        line.init   (buffer);
-        line.str    ("Booting from ");
-        line.str    (setting_choice_text (S_BOOT1, device));
-        line.str    (" in ");
-        line.dec    (seconds);
-        line.str    (" ...");
-        ui_text     (1, ROW_STATUS, line.text (), COLOR_POST_BRIGHT);
+        seconds     = (self->p_countdown + 59) / 60;
+        text_init (&line, buffer);
+        text_str (&line, "Booting from ");
+        text_str (&line, setting_choice_text (S_BOOT1, device));
+        text_str (&line, " in ");
+        text_dec (&line, seconds);
+        text_str (&line, " ...");
+        ui_text     (1, ROW_STATUS, text_text (&line), COLOR_POST_BRIGHT);
     }
 
     // the BIOS id string, as at the bottom of every award of this kind
@@ -390,7 +390,7 @@ void Bios::post_draw (void)
 // post(): run POST. Returns what the user asked for: POST_SETUP, POST_BOOTMENU, or
 // POST_BOOT for neither.
 //
-int Bios::post (void)
+int bios_post (Bios *self)
 {
     int    key         = 0;
     int    escape      = FALSE;
@@ -398,24 +398,24 @@ int Bios::post (void)
     int    timer       = 0;
     int    line_timer  = 0;
     int    quick       = FALSE;
-    int    test_mode   = settings.get (S_MEMTEST);
+    int    test_mode   = settings_get (&self->settings, S_MEMTEST);
 
-    p_phase        = POST_PHASE_LOGO;
-    p_lines        = 0;
-    p_errors       = 0;
-    p_want         = POST_BOOT;
-    p_wanted       = FALSE;
-    p_countdown    = 0;
-    p_note         = PN_NONE;
+    self->p_phase        = POST_PHASE_LOGO;
+    self->p_lines        = 0;
+    self->p_errors       = 0;
+    self->p_want         = POST_BOOT;
+    self->p_wanted       = FALSE;
+    self->p_countdown    = 0;
+    self->p_note         = PN_NONE;
 
-    hardware.detect ();
+    hardware_detect (&self->hardware);
 
-    quick          = warm || settings.get (S_QUICKPOST);
-    if (warm == FALSE)
+    quick          = self->warm || settings_get (&self->settings, S_QUICKPOST);
+    if (self->warm == FALSE)
     {
-        if (settings.get (S_CHIME))
+        if (settings_get (&self->settings, S_CHIME))
         {
-            sound.chime ();
+            sound_chime (&self->sound);
         }
     }
 
@@ -425,20 +425,20 @@ int Bios::post (void)
     //
     while (TRUE)
     {
-        input.poll ();
+        input_poll (&self->input);
 
-        key            = input.get ();
+        key            = input_get (&self->input);
         while (key    != KEY_NONE)
         {
             if (is_setup_key (key))
             {
-                p_want   = POST_SETUP;
-                p_wanted = TRUE;
+                self->p_want   = POST_SETUP;
+                self->p_wanted = TRUE;
             }
             else if (is_menu_key (key))
             {
-                p_want   = POST_BOOTMENU;
-                p_wanted = TRUE;
+                self->p_want   = POST_BOOTMENU;
+                self->p_wanted = TRUE;
             }
             else if (is_escape_key (key))
             {
@@ -448,60 +448,60 @@ int Bios::post (void)
             {
                 enter    = TRUE;
             }
-            key        = input.get ();
+            key        = input_get (&self->input);
         }
 
         //////////////////////////////////////////////////////////////////////////////
         //
         // the stages
         //
-        switch (p_phase)
+        switch (self->p_phase)
         {
             case POST_PHASE_LOGO:
                 timer      = timer + 1;
-                if (warm || (timer >= POST_LOGO_FRAMES))
+                if (self->warm || (timer >= POST_LOGO_FRAMES))
                 {
-                    p_phase = POST_PHASE_MEMORY;
+                    self->p_phase = POST_PHASE_MEMORY;
                     timer   = 0;
-                    if (warm)
+                    if (self->warm)
                     {
-                        memtest.init (MEMTEST_QUICK);
-                        memtest.skip ();
-                        p_note  = PN_WARM;
+                        memtest_init (&self->memtest, MEMTEST_QUICK);
+                        memtest_skip (&self->memtest);
+                        self->p_note  = PN_WARM;
                     }
                     else if (test_mode == MEMTEST_OFF)
                     {
-                        memtest.init (MEMTEST_QUICK);
-                        memtest.skip ();
-                        p_note  = PN_DISABLED;
+                        memtest_init (&self->memtest, MEMTEST_QUICK);
+                        memtest_skip (&self->memtest);
+                        self->p_note  = PN_DISABLED;
                     }
                     else
                     {
-                        memtest.init (test_mode);
-                        sound.buzz_start (MEMTEST_TICK_SPEED);
+                        memtest_init (&self->memtest, test_mode);
+                        sound_buzz_start (&self->sound, MEMTEST_TICK_SPEED);
                     }
                 }
                 break;
 
             case POST_PHASE_MEMORY:
-                if (memtest.state == MT_RUNNING)
+                if (self->memtest.state == MT_RUNNING)
                 {
                     if (escape)
                     {
-                        memtest.skip ();
-                        p_note  = PN_SKIPPED;
+                        memtest_skip (&self->memtest);
+                        self->p_note  = PN_SKIPPED;
                         escape  = FALSE;
                     }
                 }
-                if (memtest.state != MT_RUNNING)
+                if (self->memtest.state != MT_RUNNING)
                 {
-                    sound.buzz_stop ();
-                    if (memtest.state == MT_FAILED)
+                    sound_buzz_stop (&self->sound);
+                    if (self->memtest.state == MT_FAILED)
                     {
-                        p_errors = p_errors + 1;
-                        sound.error_beep ();
+                        self->p_errors = self->p_errors + 1;
+                        sound_error_beep (&self->sound);
                     }
-                    p_phase    = POST_PHASE_DEVICES;
+                    self->p_phase    = POST_PHASE_DEVICES;
                     timer      = 0;
                     line_timer = 0;
                 }
@@ -510,18 +510,18 @@ int Bios::post (void)
             case POST_PHASE_DEVICES:
                 // a line at a time, unless nobody is waiting to see them
                 line_timer = line_timer + 1;
-                if (quick || p_wanted || (line_timer >= POST_LINE_FRAMES))
+                if (quick || self->p_wanted || (line_timer >= POST_LINE_FRAMES))
                 {
                     line_timer = 0;
-                    p_lines    = p_lines + 1;
-                    if (quick || p_wanted)
+                    self->p_lines    = self->p_lines + 1;
+                    if (quick || self->p_wanted)
                     {
-                        p_lines = POST_DEVICE_LINES;
+                        self->p_lines = POST_DEVICE_LINES;
                     }
                 }
-                if (p_lines >= POST_DEVICE_LINES)
+                if (self->p_lines >= POST_DEVICE_LINES)
                 {
-                    p_phase    = POST_PHASE_DONE;
+                    self->p_phase    = POST_PHASE_DONE;
                     timer      = 0;
                 }
                 break;
@@ -530,30 +530,30 @@ int Bios::post (void)
                 timer          = timer + 1;
                 if (timer     == POST_DONE_FRAMES)
                 {
-                    if (p_errors == 0)
+                    if (self->p_errors == 0)
                     {
-                        sound.beep ();
+                        sound_beep (&self->sound);
                     }
                     else
                     {
-                        p_phase = POST_PHASE_ERROR;
+                        self->p_phase = POST_PHASE_ERROR;
                     }
-                    p_countdown = delay_seconds (settings.get (S_BOOTDELAY)) * 60;
+                    self->p_countdown = delay_seconds (settings_get (&self->settings, S_BOOTDELAY)) * 60;
                 }
                 if (timer      > POST_DONE_FRAMES)
                 {
-                    if (p_wanted)
+                    if (self->p_wanted)
                     {
                         // let "Entering SETUP ..." be read
                         if (timer > (POST_DONE_FRAMES + 12))
                         {
-                            return p_want;
+                            return self->p_want;
                         }
                     }
-                    else if (p_countdown > 0)
+                    else if (self->p_countdown > 0)
                     {
-                        p_countdown = p_countdown - 1;
-                        if (p_countdown == 0)
+                        self->p_countdown = self->p_countdown - 1;
+                        if (self->p_countdown == 0)
                         {
                             return POST_BOOT;
                         }
@@ -567,9 +567,9 @@ int Bios::post (void)
 
             case POST_PHASE_ERROR:
                 // a failure stops POST until someone has seen it
-                if (p_wanted)
+                if (self->p_wanted)
                 {
-                    return p_want;
+                    return self->p_want;
                 }
                 if (enter)
                 {
@@ -583,12 +583,12 @@ int Bios::post (void)
         //
         // the picture, and then whatever is left of the frame's cycles for the memory test
         //
-        post_draw ();
+        bios_post_draw (self);
 
-        if ((p_phase == POST_PHASE_MEMORY) &&
-            (memtest.state == MT_RUNNING))
+        if ((self->p_phase == POST_PHASE_MEMORY) &&
+            (self->memtest.state == MT_RUNNING))
         {
-            memtest.step ();
+            memtest_step (&self->memtest);
         }
 
         end_frame ();

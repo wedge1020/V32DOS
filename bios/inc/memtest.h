@@ -1,7 +1,7 @@
 #pragma once
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// memtest.hpp - the memory test (RAM: 4096 kW, 0x00000000 - 0x003FFFFF)
+// memtest.h - the memory test (RAM: 4096 kW, 0x00000000 - 0x003FFFFF)
 //
 // The test is run a little each frame by POST: step() tests blocks of MEMTEST_BLOCK
 // words until the frame's cycle budget is used, and the count it has reached (kW()) is
@@ -30,9 +30,8 @@
 #define  MT_SKIPPED              2
 #define  MT_FAILED               3
 
-class MemTest
+typedef struct MemTest
 {
-    public:
         int   mode;             // MEMTEST_FULL or MEMTEST_QUICK
         int   state;            // MT_*
         int   low_done;         // the bottom window has been tested
@@ -44,14 +43,14 @@ class MemTest
         int   fail_address;
         int   fail_expected;
         int   fail_found;
+}
+MemTest;
 
-        void  init     (int test_mode);
-        void  step     (void);                  // a frame's worth
-        void  skip     (void);
-        int   kw       (void);                  // kilowords tested so far (0-4096)
+void memtest_init (MemTest *self, int test_mode);
+void memtest_step (MemTest *self);  // a frame's worth
+void memtest_skip (MemTest *self);
+int memtest_kw (MemTest *self);  // kilowords tested so far (0-4096)
+int memtest_test_block (MemTest *self, int *block, int *pattern_a, int *pattern_b);
+int memtest_test_window (MemTest *self, int *first, int *last);
+void memtest_fail (MemTest *self, int address, int expected, int found);
 
-    private:
-        int   test_block  (int *block, int *pattern_a, int *pattern_b);
-        int   test_window (int *first, int *last);
-        void  fail        (int address, int expected, int found);
-};

@@ -1,57 +1,57 @@
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// memtest.cpp - the memory test. See memtest.hpp.
+// memtest.c - the memory test. See memtest.h.
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 
-void MemTest::init (int test_mode)
+void memtest_init (MemTest *self, int test_mode)
 {
-    mode           = test_mode;
-    state          = MT_RUNNING;
-    low_done       = FALSE;
-    next_block     = 0;
-    high_done      = FALSE;
-    fail_address   = 0;
-    fail_expected  = 0;
-    fail_found     = 0;
-    blocks         = (RAM_WORDS - MEMTEST_LOW_RESERVED - MEMTEST_HIGH_RESERVED) / MEMTEST_BLOCK;
+    self->mode           = test_mode;
+    self->state          = MT_RUNNING;
+    self->low_done       = FALSE;
+    self->next_block     = 0;
+    self->high_done      = FALSE;
+    self->fail_address   = 0;
+    self->fail_expected  = 0;
+    self->fail_found     = 0;
+    self->blocks         = (RAM_WORDS - MEMTEST_LOW_RESERVED - MEMTEST_HIGH_RESERVED) / MEMTEST_BLOCK;
 }
 
-void MemTest::fail (int address, int expected, int found)
+void memtest_fail (MemTest *self, int address, int expected, int found)
 {
-    state          = MT_FAILED;
-    fail_address   = address;
-    fail_expected  = expected;
-    fail_found     = found;
+    self->state          = MT_FAILED;
+    self->fail_address   = address;
+    self->fail_expected  = expected;
+    self->fail_found     = found;
 }
 
-void MemTest::skip (void)
+void memtest_skip (MemTest *self)
 {
-    if (state     == MT_RUNNING)
+    if (self->state     == MT_RUNNING)
     {
-        state      = MT_SKIPPED;
+        self->state      = MT_SKIPPED;
     }
 }
 
-int MemTest::kw (void)
+int memtest_kw (MemTest *self)
 {
     int  done      = 0;
 
-    if (state     == MT_DONE)
+    if (self->state     == MT_DONE)
     {
         return RAM_KWORDS;
     }
-    if (state     == MT_SKIPPED)
+    if (self->state     == MT_SKIPPED)
     {
         return RAM_KWORDS;
     }
 
-    if (low_done)
+    if (self->low_done)
     {
         done       = done + (MEMTEST_LOW_RESERVED / 1024);
     }
-    done           = done + (next_block * (MEMTEST_BLOCK / 1024));
-    if (high_done)
+    done           = done + (self->next_block * (MEMTEST_BLOCK / 1024));
+    if (self->high_done)
     {
         done       = done + (MEMTEST_HIGH_RESERVED / 1024);
     }
@@ -68,7 +68,7 @@ int MemTest::kw (void)
 // function's own frame, which is why the caller keeps this function's frame out of the
 // range) holds its pattern for a few instructions only.
 //
-int MemTest::test_window (int *first, int *last)
+int memtest_test_window (MemTest *self, int *first, int *last)
 {
     int  *word     = first;
     int   saved    = 0;
@@ -83,7 +83,7 @@ int MemTest::test_window (int *first, int *last)
         if (found != 0x55555555)
         {
             *word  = saved;
-            fail ((int) word, 0x55555555, found);
+            memtest_fail (self, (int) word, 0x55555555, found);
             return FALSE;
         }
 
@@ -92,7 +92,7 @@ int MemTest::test_window (int *first, int *last)
         if (found != 0xAAAAAAAA)
         {
             *word  = saved;
-            fail ((int) word, 0xAAAAAAAA, found);
+            memtest_fail (self, (int) word, 0xAAAAAAAA, found);
             return FALSE;
         }
 
@@ -109,7 +109,7 @@ int MemTest::test_window (int *first, int *last)
 // 0x55555555 and 0xAAAAAAAA throughout, to compare with. Returns FALSE (after recording
 // the failure) when anything is wrong.
 //
-int MemTest::test_block (int *block, int *pattern_a, int *pattern_b)
+int memtest_test_block (MemTest *self, int *block, int *pattern_a, int *pattern_b)
 {
     int   index    = 0;
     int   expect   = 0;
@@ -133,7 +133,7 @@ int MemTest::test_block (int *block, int *pattern_a, int *pattern_b)
         {
             if (block[index] != 0x55555555)
             {
-                fail (address + index, 0x55555555, block[index]);
+                memtest_fail (self, address + index, 0x55555555, block[index]);
                 return FALSE;
             }
         }
@@ -147,14 +147,14 @@ int MemTest::test_block (int *block, int *pattern_a, int *pattern_b)
         {
             if (block[index] != 0xAAAAAAAA)
             {
-                fail (address + index, 0xAAAAAAAA, block[index]);
+                memtest_fail (self, address + index, 0xAAAAAAAA, block[index]);
                 return FALSE;
             }
         }
     }
 
     // every eighth word holds its own address
-    if (mode      == MEMTEST_FULL)
+    if (self->mode      == MEMTEST_FULL)
     {
         for (index = 0; index < MEMTEST_BLOCK; index = index + 8)
         {
@@ -165,7 +165,7 @@ int MemTest::test_block (int *block, int *pattern_a, int *pattern_b)
             expect = address + index;
             if (block[index] != expect)
             {
-                fail (address + index, expect, block[index]);
+                memtest_fail (self, address + index, expect, block[index]);
                 return FALSE;
             }
         }
@@ -181,7 +181,7 @@ int MemTest::test_block (int *block, int *pattern_a, int *pattern_b)
         {
             if (block[index] != 0)
             {
-                fail (address + index, 0, block[index]);
+                memtest_fail (self, address + index, 0, block[index]);
                 return FALSE;
             }
         }
@@ -194,7 +194,7 @@ int MemTest::test_block (int *block, int *pattern_a, int *pattern_b)
 //
 // step(): a frame's worth of testing
 //
-void MemTest::step (void)
+void memtest_step (MemTest *self)
 {
     int   pattern_a[MEMTEST_BLOCK];
     int   pattern_b[MEMTEST_BLOCK];
@@ -204,7 +204,7 @@ void MemTest::step (void)
     int  *first     = 0;
     int  *last      = 0;
 
-    if (state      != MT_RUNNING)
+    if (self->state      != MT_RUNNING)
     {
         return;
     }
@@ -213,22 +213,22 @@ void MemTest::step (void)
     memset (pattern_b, 0xAAAAAAAA, MEMTEST_BLOCK);
 
     // the bottom window comes first
-    if (low_done   == FALSE)
+    if (self->low_done   == FALSE)
     {
         first       = (int *) ADDR_RAM_FIRST;
         last        = (int *) (ADDR_RAM_FIRST + MEMTEST_LOW_RESERVED - 1);
-        if (test_window (first, last) == FALSE)
+        if (memtest_test_window (self, first, last) == FALSE)
         {
             return;
         }
-        low_done    = TRUE;
+        self->low_done    = TRUE;
     }
 
     // then the blocks, until the frame's budget (or quota) is used
-    while ((next_block < blocks) &&
-           (state     == MT_RUNNING))
+    while ((self->next_block < self->blocks) &&
+           (self->state     == MT_RUNNING))
     {
-        if (mode      == MEMTEST_FULL)
+        if (self->mode      == MEMTEST_FULL)
         {
             if (get_cycle_counter () >= MEMTEST_FRAME_BUDGET)
             {
@@ -244,15 +244,15 @@ void MemTest::step (void)
             quota   = quota - 1;
         }
 
-        block       = (int *) (ADDR_RAM_FIRST + MEMTEST_LOW_RESERVED + (next_block * MEMTEST_BLOCK));
-        if (test_block (block, pattern_a, pattern_b) == FALSE)
+        block       = (int *) (ADDR_RAM_FIRST + MEMTEST_LOW_RESERVED + (self->next_block * MEMTEST_BLOCK));
+        if (memtest_test_block (self, block, pattern_a, pattern_b) == FALSE)
         {
             return;
         }
-        next_block  = next_block + 1;
+        self->next_block  = self->next_block + 1;
     }
 
-    if (state      != MT_RUNNING)
+    if (self->state      != MT_RUNNING)
     {
         return;
     }
@@ -267,12 +267,12 @@ void MemTest::step (void)
     last            = (int *) (stack - 256);
     if (last        > first)
     {
-        if (test_window (first, last) == FALSE)
+        if (memtest_test_window (self, first, last) == FALSE)
         {
             return;
         }
     }
 
-    high_done       = TRUE;
-    state           = MT_DONE;
+    self->high_done       = TRUE;
+    self->state           = MT_DONE;
 }

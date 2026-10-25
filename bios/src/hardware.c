@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// hardware.cpp - what is plugged in, and the clock
+// hardware.c - what is plugged in, and the clock
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 
@@ -44,21 +44,21 @@ int read_port (int port)
 // memory when there is no card is a memory error, so the card is only touched when
 // the port says it is there.
 //
-void Hardware::detect_card (void)
+void hardware_detect_card (Hardware *self)
 {
     int  *card      = (int *) ADDR_MEMCARD;
     int   index     = 0;
     int   word      = 0;
     int   any       = 0;
 
-    card_present    = (read_port (PORT_MEM_CONNECTED) != 0);
-    card_blank      = TRUE;
-    card_label[0]   = 0;
-    card_parted     = FALSE;
-    card_boot_words = 0;
-    card_image      = FALSE;
+    self->card_present    = (read_port (PORT_MEM_CONNECTED) != 0);
+    self->card_blank      = TRUE;
+    self->card_label[0]   = 0;
+    self->card_parted     = FALSE;
+    self->card_boot_words = 0;
+    self->card_image      = FALSE;
 
-    if (card_present == FALSE)
+    if (self->card_present == FALSE)
     {
         return;
     }
@@ -70,7 +70,7 @@ void Hardware::detect_card (void)
         word        = card[index];
         if (word   != 0)
         {
-            card_blank = FALSE;
+            self->card_blank = FALSE;
         }
 
         // the label is the signature's text: stop at the first word that is not a
@@ -79,8 +79,8 @@ void Hardware::detect_card (void)
             (word   >= 32) &&
             (word   <  127))
         {
-            card_label[index]     = word;
-            card_label[index + 1] = 0;
+            self->card_label[index]     = word;
+            self->card_label[index + 1] = 0;
         }
         else
         {
@@ -88,7 +88,7 @@ void Hardware::detect_card (void)
         }
     }
 
-    read_card_layout ();
+    hardware_read_card_layout (self);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -99,13 +99,13 @@ void Hardware::detect_card (void)
 // else is a plain volume, another program's card or a blank one: no settings block, no
 // boot sector. The boot sector's word 3 is the boot image's size: 0 means there is none.
 //
-void Hardware::read_card_layout (void)
+void hardware_read_card_layout (Hardware *self)
 {
     int  *card      = (int *) ADDR_MEMCARD;
 
-    card_parted     = FALSE;
-    card_boot_words = 0;
-    card_image      = FALSE;
+    self->card_parted     = FALSE;
+    self->card_boot_words = 0;
+    self->card_image      = FALSE;
 
     if ((card[20] == CARD_MAGIC) &&
         (card[21] == CARD_VERSION_PART) &&
@@ -114,9 +114,9 @@ void Hardware::read_card_layout (void)
         (card[23] <= CARD_BOOT_AREA) &&
         (card[CARD_BOOT_AT] == CARD_BOOT_MAGIC))
     {
-        card_parted     = TRUE;
-        card_boot_words = card[23];
-        card_image      = (card[CARD_BOOT_AT + 3] > 0);
+        self->card_parted     = TRUE;
+        self->card_boot_words = card[23];
+        self->card_image      = (card[CARD_BOOT_AT + 3] > 0);
     }
 }
 
@@ -124,32 +124,32 @@ void Hardware::read_card_layout (void)
 //
 // detect(): look at the cartridge slot, the card slot and the four gamepad ports
 //
-void Hardware::detect (void)
+void hardware_detect (Hardware *self)
 {
     int  port       = 0;
 
-    cart_present    = (read_port (PORT_CAR_CONNECTED) != 0);
+    self->cart_present    = (read_port (PORT_CAR_CONNECTED) != 0);
 #ifdef TEST_NO_CART
-    cart_present    = FALSE;       // for testing the 'no bootable device' path
+    self->cart_present    = FALSE;       // for testing the 'no bootable device' path
 #endif
-    cart_words      = 0;
-    cart_textures   = 0;
-    cart_sounds     = 0;
-    if (cart_present)
+    self->cart_words      = 0;
+    self->cart_textures   = 0;
+    self->cart_sounds     = 0;
+    if (self->cart_present)
     {
-        cart_words      = read_port (PORT_CAR_ROMSIZE);
-        cart_textures   = read_port (PORT_CAR_TEXTURES);
-        cart_sounds     = read_port (PORT_CAR_SOUNDS);
+        self->cart_words      = read_port (PORT_CAR_ROMSIZE);
+        self->cart_textures   = read_port (PORT_CAR_TEXTURES);
+        self->cart_sounds     = read_port (PORT_CAR_SOUNDS);
     }
 
-    detect_card ();
+    hardware_detect_card (self);
 
     for (port       = 0;
          port      <  4;
          port       = port + 1)
     {
         select_gamepad (port);
-        pad_present[port] = (gamepad_is_connected () != 0);
+        self->pad_present[port] = (gamepad_is_connected () != 0);
     }
     select_gamepad (0);
 }
@@ -160,7 +160,7 @@ void Hardware::detect (void)
 // time the seconds since midnight. time.h's own translate_date() takes a C struct that
 // the C++ subset cannot name, so it is done here.
 //
-void Clock::read ()
+void clock_read (Clock *self)
 {
     int   date      = get_date ();
     int   seconds_in_day = get_time ();
@@ -170,10 +170,10 @@ void Clock::read ()
     int   m         = 0;
     int   y         = 0;
 
-    year            = date >> 16;
-    leap            = (((year % 4) == 0) && ((year % 100) != 0)) || ((year % 400) == 0);
+    self->year            = date >> 16;
+    leap            = (((self->year % 4) == 0) && ((self->year % 100) != 0)) || ((self->year % 400) == 0);
 
-    month           = 1;
+    self->month           = 1;
     for (m          = 1;
          m         <= 12;
          m          = m + 1)
@@ -189,39 +189,39 @@ void Clock::read ()
         }
         if ((days  <  length) || (m == 12))
         {
-            month   = m;
+            self->month   = m;
             break;
         }
         days        = days - length;
     }
-    day             = days + 1;
+    self->day             = days + 1;
 
-    hours           = seconds_in_day / 3600;
-    minutes         = (seconds_in_day % 3600) / 60;
-    seconds         = seconds_in_day % 60;
+    self->hours           = seconds_in_day / 3600;
+    self->minutes         = (seconds_in_day % 3600) / 60;
+    self->seconds         = seconds_in_day % 60;
 
     // day of the week (Sakamoto's method; 0 = Sunday)
-    y               = year;
-    if (month      <  3)
+    y               = self->year;
+    if (self->month      <  3)
     {
         y           = y - 1;
     }
-    switch (month)
+    switch (self->month)
     {
-        case 1:   weekday = 0; break;
-        case 2:   weekday = 3; break;
-        case 3:   weekday = 2; break;
-        case 4:   weekday = 5; break;
-        case 5:   weekday = 0; break;
-        case 6:   weekday = 3; break;
-        case 7:   weekday = 5; break;
-        case 8:   weekday = 1; break;
-        case 9:   weekday = 4; break;
-        case 10:  weekday = 6; break;
-        case 11:  weekday = 2; break;
-        default:  weekday = 4; break;
+        case 1:   self->weekday = 0; break;
+        case 2:   self->weekday = 3; break;
+        case 3:   self->weekday = 2; break;
+        case 4:   self->weekday = 5; break;
+        case 5:   self->weekday = 0; break;
+        case 6:   self->weekday = 3; break;
+        case 7:   self->weekday = 5; break;
+        case 8:   self->weekday = 1; break;
+        case 9:   self->weekday = 4; break;
+        case 10:  self->weekday = 6; break;
+        case 11:  self->weekday = 2; break;
+        default:  self->weekday = 4; break;
     }
-    weekday         = (y + (y / 4) - (y / 100) + (y / 400) + weekday + day) % 7;
+    self->weekday         = (y + (y / 4) - (y / 100) + (y / 400) + self->weekday + self->day) % 7;
 }
 
 int *weekday_name (int weekday)
@@ -242,27 +242,27 @@ void clock_date_text (Clock *clock, int format, Text *out)
 {
     if (format == 1)
     {
-        out->dec2 (clock->day);
-        out->add  ('/');
-        out->dec2 (clock->month);
-        out->add  ('/');
-        out->dec4 (clock->year);
+        text_dec2 (out, clock->day);
+        text_add (out, '/');
+        text_dec2 (out, clock->month);
+        text_add (out, '/');
+        text_dec4 (out, clock->year);
     }
     else if (format == 2)
     {
-        out->dec4 (clock->year);
-        out->add  ('-');
-        out->dec2 (clock->month);
-        out->add  ('-');
-        out->dec2 (clock->day);
+        text_dec4 (out, clock->year);
+        text_add (out, '-');
+        text_dec2 (out, clock->month);
+        text_add (out, '-');
+        text_dec2 (out, clock->day);
     }
     else
     {
-        out->dec2 (clock->month);
-        out->add  ('/');
-        out->dec2 (clock->day);
-        out->add  ('/');
-        out->dec4 (clock->year);
+        text_dec2 (out, clock->month);
+        text_add (out, '/');
+        text_dec2 (out, clock->day);
+        text_add (out, '/');
+        text_dec4 (out, clock->year);
     }
 }
 
@@ -279,21 +279,21 @@ void clock_time_text (Clock *clock, int format, Text *out)
         }
     }
 
-    out->dec2 (hours);
-    out->add  (':');
-    out->dec2 (clock->minutes);
-    out->add  (':');
-    out->dec2 (clock->seconds);
+    text_dec2 (out, hours);
+    text_add (out, ':');
+    text_dec2 (out, clock->minutes);
+    text_add (out, ':');
+    text_dec2 (out, clock->seconds);
 
     if (format     == 1)
     {
         if (clock->hours >= 12)
         {
-            out->str (" PM");
+            text_str (out, " PM");
         }
         else
         {
-            out->str (" AM");
+            text_str (out, " AM");
         }
     }
 }

@@ -2,8 +2,8 @@
 """
 check_regions.py - verify V32BIOS's region table against the BIOS texture
 
-Reads the DEFINE_REGION lines of src/regions.cpp (and the font matrix call), the
-region numbers of inc/defines.hpp, and the pixels of assets/BiosTexture.png, and
+Reads the DEFINE_REGION lines of src/regions.c (and the font matrix call), the
+region numbers of inc/defines.h, and the pixels of assets/BiosTexture.png, and
 checks that
 
   1. every region lies inside the texture;
@@ -17,8 +17,8 @@ checks that
 
 Exit status 0 when everything holds. Needs Pillow and numpy.
 
-usage: tools/check_regions.py [--png assets/BiosTexture.png] [--src src/regions.cpp]
-                              [--defs inc/defines.hpp] [--map]
+usage: tools/check_regions.py [--png assets/BiosTexture.png] [--src src/regions.c]
+                              [--defs inc/defines.h] [--map]
   --map  also write regions.png, the texture with every region outlined and numbered
 """
 import argparse, re, sys
@@ -62,8 +62,8 @@ def parse(args):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--png', default='assets/BiosTexture.png')
-    ap.add_argument('--src', default='src/regions.cpp')
-    ap.add_argument('--defs', default='inc/defines.hpp')
+    ap.add_argument('--src', default='src/regions.c')
+    ap.add_argument('--defs', default='inc/defines.h')
     ap.add_argument('--map', action='store_true')
     args = ap.parse_args()
 

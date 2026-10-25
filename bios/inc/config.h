@@ -1,10 +1,10 @@
 #pragma once
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// config.hpp - build-time settings for V32BIOS
+// config.h - build-time settings for V32BIOS
 //
 // Everything in here is a plain pre-processor value. The values the user can change
-// from the SETUP screen (and their defaults) are in settings.hpp, not here.
+// from the SETUP screen (and their defaults) are in settings.h, not here.
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 
@@ -39,7 +39,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// the memory test (see memtest.cpp)
+// the memory test (see memtest.c)
 //
 //   MEMTEST_BLOCK        words per block (a power of two; the test's two pattern buffers
 //                        are this big and live on the BIOS stack)
@@ -60,7 +60,7 @@
 
 // words kept out of the destructive test: the BIOS's own working storage. The bottom
 // window holds compiler globals, the top window the stack and the BIOS object. They
-// are tested word by word WITHOUT destroying them instead (see memtest.cpp).
+// are tested word by word WITHOUT destroying them instead (see memtest.c).
 #define  MEMTEST_LOW_RESERVED    1024
 #define  MEMTEST_HIGH_RESERVED   4096
 

@@ -21,7 +21,7 @@ Headless checks with `v32shot` / `v32peek` of v32sim (screenshots as `.ppm`).
 | divz.c | division by zero: the error screen |
 
 Other checks: `python3 tools/check_regions.py` (texture regions), `-DMEMTEST_FAULT_AT` build (failure path),
-building with `TEST_NO_CART` defined in `inc/config.hpp` (the "No bootable device" screen).
+building with `TEST_NO_CART` defined in `inc/config.h` (the "No bootable device" screen).
 
 ## The memory card (layout v4)
 

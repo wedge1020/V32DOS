@@ -1,11 +1,11 @@
 #pragma once
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// ui.hpp - drawing: text cells, rectangles, frames, the logos
+// ui.h - drawing: text cells, rectangles, frames, the logos
 //
 // Everything is drawn from the BIOS texture (texture -1). Coordinates are either
 // PIXELS (x, y: the screen is 640x360) or CELLS (col, row: 64x18 cells of 10x20, one
-// per character of the font). A "color" is a Vircon32 color, 0xAABBGGRR (defines.hpp).
+// per character of the font). A "color" is a Vircon32 color, 0xAABBGGRR (defines.h).
 //
 // Nothing is kept between frames: a screen is drawn from scratch every frame.
 //

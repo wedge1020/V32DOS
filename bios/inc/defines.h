@@ -1,7 +1,7 @@
 #pragma once
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// defines.hpp - constants shared by every part of V32BIOS: screen geometry, the
+// defines.h - constants shared by every part of V32BIOS: screen geometry, the
 //               regions of the BIOS texture, glyph codes, colors, key codes and
 //               address ranges.
 //
@@ -216,7 +216,7 @@
 #define  DEV_NONE                0      // "Disabled"
 #define  DEV_CART                1      // CART:  the cartridge
 #define  DEV_MEM                 2      // MEM:   the memory card
-#define  DEV_ROM                 3      // BIOS:  the V32DOS kernel in this BIOS (romvol.cpp), if it has one
+#define  DEV_ROM                 3      // BIOS:  the V32DOS kernel in this BIOS (romvol.c), if it has one
 #define  NUM_DEVICES             4
 
 // what trying a boot device gives

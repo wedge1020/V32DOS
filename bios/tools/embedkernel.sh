@@ -33,4 +33,4 @@ fi
 v32as -b -o obj/kernel.vbin obj/kernel.asm
 obj/v32link obj/V32BIOS.base.vbin obj/kernel.vbin "$WINDOW" obj/V32BIOS.linked.vbin
 cp obj/V32BIOS.linked.vbin obj/V32BIOS.vbin
-packrom obj/V32BIOS.xml -o bin/V32BIOS.v32
+packrom obj/V32BIOS.pack.xml -o bin/V32BIOS.v32

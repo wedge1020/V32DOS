@@ -1,7 +1,7 @@
 #pragma once
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// bios.hpp - the BIOS object: everything V32BIOS remembers
+// bios.h - the BIOS object: everything V32BIOS remembers
 //
 // A BIOS has no safe globals (the compiler puts globals at the bottom of RAM, which the
 // memory test overwrites; see README), so all state lives in one object, a local of
@@ -9,9 +9,9 @@
 //
 // The parts of the BIOS are methods of this object, each in its own source file:
 //
-//   post.cpp     POST: the power-on screen, the memory test, the device list
-//   setup.cpp    the SETUP utility
-//   boot.cpp     the boot menu, the boot devices, handing over to the cartridge
+//   post.c     POST: the power-on screen, the memory test, the device list
+//   setup.c    the SETUP utility
+//   boot.c     the boot menu, the boot devices, handing over to the cartridge
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 
@@ -30,9 +30,8 @@
 
 #define  POST_DEVICE_LINES       6
 
-class Bios
+typedef struct Bios
 {
-    public:
         Settings   settings;       // the settings in force
         Input      input;
         Sound      sound;
@@ -52,24 +51,28 @@ class Bios
         int        p_note;         // PN_*: why the memory test did not run to the end
         int        b_result[NUM_DEVICES];   // BOOT_* of each device tried in the latest boot attempt
 
-        void  init          (void);
-        int   post          (void);             // POST_BOOT, POST_SETUP or POST_BOOTMENU
-        int   setup         (void);             // returns when SETUP is left
-        int   boot_menu     (void);             // a DEV_* to boot, DEV_NONE for "use the usual order", -1 for SETUP
-        int   boot          (int device);       // tries `device` and then the settings' order; returns (1: SETUP wanted) only if nothing boots
+        // post.c
 
-        void  new_frame     (void);             // start of a frame: ui_begin and poll
-        void  hardware_error_screen (void);
+        // boot.c
+}
+Bios;
 
-    private:
-        // post.cpp
-        void  post_draw     (void);
-        void  post_memory_line  (int row);
-        void  post_device_lines (int row);
+void bios_init (Bios *self);
+int bios_post (Bios *self);  // POST_BOOT, POST_SETUP or POST_BOOTMENU
+int bios_setup (Bios *self);  // returns when SETUP is left
+int bios_boot_menu (Bios *self);  // a DEV_* to boot, DEV_NONE for "use the usual order", -1 for SETUP
+int bios_boot (Bios *self, int device);  // tries `device` and then the settings' order; returns (1: SETUP wanted) only if nothing boots
+void bios_new_frame (Bios *self);  // start of a frame: ui_begin and poll
+void bios_hardware_error_screen (Bios *self);
 
-        // boot.cpp
-        int   boot_try      (int device);
-        void  boot_handoff  (int entry);            // the address to start at
-        int   boot_card     (void);                 // the memory card's boot image: BOOT_*, or does not return
-        int   boot_failure  (void);                 // nothing booted; 1 if SETUP was asked for
-};
+// post.c
+void bios_post_draw (Bios *self);
+void bios_post_memory_line (Bios *self, int row);
+void bios_post_device_lines (Bios *self, int row);
+
+// boot.c
+int bios_boot_try (Bios *self, int device);
+void bios_boot_handoff (Bios *self, int entry);  // the address to start at
+int bios_boot_card (Bios *self);  // the memory card's boot image: BOOT_*, or does not return
+int bios_boot_failure (Bios *self);  // nothing booted; 1 if SETUP was asked for
+

@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// setup.cpp - the SETUP utility
+// setup.c - the SETUP utility
 //
 // The main menu has two columns of entries; the first five open a page of settings, the
 // others are the monitor, the input test, the defaults and the exits. Everything is
@@ -152,7 +152,7 @@ static void setup_screen (int *title, int *help, int *footer)
 // what "save" means just now: onto the memory card if it has a settings block, else to RAM
 static int *save_question (Bios *b)
 {
-    b->hardware.detect_card ();
+    hardware_detect_card (&b->hardware);
     if (b->hardware.card_parted)
     {
         return "SAVE to the memory card and exit?";
@@ -166,12 +166,12 @@ static int setup_confirm (Bios *b, int *question)
     int   key      = 0;
     int   width    = ui_length (question) + 8;
 
-    b->input.flush ();
+    input_flush (&b->input);
     while (TRUE)
     {
-        b->new_frame ();
+        bios_new_frame (b);
 
-        key        = menu_key (b->input.get ());
+        key        = menu_key (input_get (&b->input));
         while (key != KEY_NONE)
         {
             if ((key == KEY_Y) || (key == 89) || (key == KEY_ENTER))
@@ -182,7 +182,7 @@ static int setup_confirm (Bios *b, int *question)
             {
                 return FALSE;
             }
-            key    = menu_key (b->input.get ());
+            key    = menu_key (input_get (&b->input));
         }
 
         ui_clear  (COLOR_BG_DEEP);
@@ -198,13 +198,13 @@ static int setup_confirm (Bios *b, int *question)
 // settings changed live take effect at once
 static void setup_apply (Bios *b)
 {
-    b->input.configure (&b->settings);
-    b->sound.apply     (&b->settings);
+    input_configure (&b->input, &b->settings);
+    sound_apply (&b->sound, &b->settings);
 }
 
 static void setup_load_defaults (Bios *b, int which)
 {
-    b->settings.load_defaults (which);
+    settings_load_defaults (&b->settings, which);
     setup_apply (b);
 }
 
@@ -228,14 +228,14 @@ static int setup_settings_page (Bios *b, int page)
     int   top      = 0;
     int   x        = 0;
 
-    b->input.flush ();
+    input_flush (&b->input);
     while (TRUE)
     {
-        b->new_frame ();
-        b->clock.read ();
+        bios_new_frame (b);
+        clock_read (&b->clock);
         id         = page_setting (page, cursor);
 
-        key        = menu_key (b->input.get ());
+        key        = menu_key (input_get (&b->input));
         while (key != KEY_NONE)
         {
             if (popup)
@@ -250,7 +250,7 @@ static int setup_settings_page (Bios *b, int page)
                 }
                 else if (key == KEY_ENTER)
                 {
-                    b->settings.set (id, choice);
+                    settings_set (&b->settings, id, choice);
                     setup_apply (b);
                     popup  = FALSE;
                 }
@@ -269,19 +269,19 @@ static int setup_settings_page (Bios *b, int page)
             }
             else if ((key == KEY_LEFT) || (key == KEY_MINUS))
             {
-                b->settings.change (id, -1);
+                settings_change (&b->settings, id, -1);
                 setup_apply (b);
             }
             else if ((key == KEY_RIGHT) || (key == KEY_PLUS))
             {
-                b->settings.change (id, 1);
+                settings_change (&b->settings, id, 1);
                 setup_apply (b);
             }
             else if (key == KEY_ENTER)
             {
                 popup   = TRUE;
                 choices = setting_choices (id);
-                choice  = b->settings.get (id);
+                choice  = settings_get (&b->settings, id);
             }
             else if (key == KEY_ESCAPE)
             {
@@ -306,7 +306,7 @@ static int setup_settings_page (Bios *b, int page)
                 }
             }
             id     = page_setting (page, cursor);
-            key    = menu_key (b->input.get ());
+            key    = menu_key (input_get (&b->input));
         }
 
         setup_screen (page_title (page), setting_help (id),
@@ -317,30 +317,30 @@ static int setup_settings_page (Bios *b, int page)
         // the standard page begins with the clock
         if (page == PAGE_STANDARD)
         {
-            line.init (buffer);
-            clock_date_text (&b->clock, b->settings.get (S_DATEFMT), &line);
+            text_init (&line, buffer);
+            clock_date_text (&b->clock, settings_get (&b->settings, S_DATEFMT), &line);
             ui_text (4, 4, "Date", COLOR_TEXT);
             ui_text (24, 4, weekday_name (b->clock.weekday), COLOR_DIM);
-            ui_text (30, 4, line.text (), COLOR_VALUE);
-            line.init (buffer);
-            clock_time_text (&b->clock, b->settings.get (S_TIMEFMT), &line);
+            ui_text (30, 4, text_text (&line), COLOR_VALUE);
+            text_init (&line, buffer);
+            clock_time_text (&b->clock, settings_get (&b->settings, S_TIMEFMT), &line);
             ui_text (4, 5, "Time", COLOR_TEXT);
-            ui_text (30, 5, line.text (), COLOR_VALUE);
+            ui_text (30, 5, text_text (&line), COLOR_VALUE);
             row    = 7;
         }
 
         for (index = 0; index < count; index = index + 1)
         {
             id     = page_setting (page, index);
-            line.init (buffer);
-            line.str  (setting_choice_text (id, b->settings.get (id)));
+            text_init (&line, buffer);
+            text_str (&line, setting_choice_text (id, settings_get (&b->settings, id)));
 
             if (index == cursor)
             {
                 ui_cells (3, row + index, 58, 1, COLOR_BAR);
             }
             ui_text (4, row + index, setting_name (id), COLOR_TEXT);
-            ui_text (40, row + index, line.text (), COLOR_VALUE);
+            ui_text (40, row + index, text_text (&line), COLOR_VALUE);
         }
 
         if (page == PAGE_STANDARD)
@@ -404,7 +404,7 @@ static int setup_settings_page (Bios *b, int page)
 static void monitor_row (int row, int *name, Text *value, int color)
 {
     ui_text (4, row, name, COLOR_TEXT);
-    ui_text (30, row, value->text (), color);
+    ui_text (30, row, text_text (value), color);
 }
 
 static void setup_monitor (Bios *b)
@@ -415,114 +415,114 @@ static void setup_monitor (Bios *b)
     int   port     = 0;
     int   secs     = 0;
 
-    b->input.flush ();
+    input_flush (&b->input);
     while (TRUE)
     {
-        b->new_frame ();
-        b->clock.read ();
-        b->hardware.detect ();
+        bios_new_frame (b);
+        clock_read (&b->clock);
+        hardware_detect (&b->hardware);
 
-        key        = menu_key (b->input.get ());
+        key        = menu_key (input_get (&b->input));
         while (key != KEY_NONE)
         {
             if (key == KEY_ESCAPE)
             {
                 return;
             }
-            key    = menu_key (b->input.get ());
+            key    = menu_key (input_get (&b->input));
         }
 
         setup_screen (page_title (PAGE_MONITOR), "Live status of the console", "ESC/BKSP Back");
 
-        line.init (buffer);
-        line.dec  (CPU_MHZ);
-        line.str  (" MHz   (250000 cycles per frame)");
+        text_init (&line, buffer);
+        text_dec (&line, CPU_MHZ);
+        text_str (&line, " MHz   (250000 cycles per frame)");
         monitor_row (3, "Main Processor", &line, COLOR_VALUE);
 
-        line.init (buffer);
-        line.dec  (get_cycle_counter ());
-        line.str  (" cycles used so far this frame");
+        text_init (&line, buffer);
+        text_dec (&line, get_cycle_counter ());
+        text_str (&line, " cycles used so far this frame");
         monitor_row (4, "Frame Load", &line, COLOR_VALUE);
 
         secs       = get_frame_counter () / 60;
-        line.init (buffer);
-        line.dec  (secs / 60);
-        line.add  (':');
-        line.dec2 (secs % 60);
-        line.str  ("   (frame ");
-        line.dec  (get_frame_counter ());
-        line.add  (')');
+        text_init (&line, buffer);
+        text_dec (&line, secs / 60);
+        text_add (&line, ':');
+        text_dec2 (&line, secs % 60);
+        text_str (&line, "   (frame ");
+        text_dec (&line, get_frame_counter ());
+        text_add (&line, ')');
         monitor_row (5, "Uptime", &line, COLOR_VALUE);
 
-        line.init (buffer);
-        line.str  ("4096 kW  0x00000000 - 0x003FFFFF");
+        text_init (&line, buffer);
+        text_str (&line, "4096 kW  0x00000000 - 0x003FFFFF");
         monitor_row (6, "RAM", &line, COLOR_VALUE);
 
-        line.init (buffer);
-        line.str  (BIOS_NAME);
-        line.add  (' ');
-        line.str  (BIOS_VERSION);
-        line.str  ("  (ROM at 0x10000000)");
+        text_init (&line, buffer);
+        text_str (&line, BIOS_NAME);
+        text_add (&line, ' ');
+        text_str (&line, BIOS_VERSION);
+        text_str (&line, "  (ROM at 0x10000000)");
         monitor_row (7, "BIOS", &line, COLOR_VALUE);
 
-        line.init (buffer);
+        text_init (&line, buffer);
         if (b->hardware.cart_present)
         {
-            line.dec (b->hardware.cart_words);
-            line.str (" words, ");
-            line.dec (b->hardware.cart_textures);
-            line.str (" textures, ");
-            line.dec (b->hardware.cart_sounds);
-            line.str (" sounds");
+            text_dec (&line, b->hardware.cart_words);
+            text_str (&line, " words, ");
+            text_dec (&line, b->hardware.cart_textures);
+            text_str (&line, " textures, ");
+            text_dec (&line, b->hardware.cart_sounds);
+            text_str (&line, " sounds");
         }
         else
         {
-            line.str ("not present");
+            text_str (&line, "not present");
         }
         monitor_row (8, "Cartridge", &line, COLOR_VALUE);
 
-        line.init (buffer);
+        text_init (&line, buffer);
         if (b->hardware.card_present)
         {
-            line.dec (MEMCARD_KWORDS);
-            line.str ("kW  ");
+            text_dec (&line, MEMCARD_KWORDS);
+            text_str (&line, "kW  ");
             if (b->hardware.card_blank)
             {
-                line.str ("[blank]");
+                text_str (&line, "[blank]");
             }
             else
             {
-                line.add ('[');
-                line.str (b->hardware.card_label);
-                line.add (']');
+                text_add (&line, '[');
+                text_str (&line, b->hardware.card_label);
+                text_add (&line, ']');
             }
         }
         else
         {
-            line.str ("not present");
+            text_str (&line, "not present");
         }
         monitor_row (9, "Memory Card", &line, COLOR_VALUE);
 
-        line.init (buffer);
+        text_init (&line, buffer);
         for (port = 0; port < 4; port = port + 1)
         {
-            line.dec (port + 1);
-            line.add (':');
+            text_dec (&line, port + 1);
+            text_add (&line, ':');
             if (b->hardware.pad_present[port])
             {
-                line.str ("yes  ");
+                text_str (&line, "yes  ");
             }
             else
             {
-                line.str ("--   ");
+                text_str (&line, "--   ");
             }
         }
         monitor_row (10, "Gamepads", &line, COLOR_VALUE);
 
-        line.init (buffer);
-        clock_date_text (&b->clock, b->settings.get (S_DATEFMT), &line);
-        line.str  ("  ");
-        clock_time_text (&b->clock, b->settings.get (S_TIMEFMT), &line);
+        text_init (&line, buffer);
+        clock_date_text (&b->clock, settings_get (&b->settings, S_DATEFMT), &line);
+        text_str (&line, "  ");
+        clock_time_text (&b->clock, settings_get (&b->settings, S_TIMEFMT), &line);
         monitor_row (11, "Date / Time", &line, COLOR_VALUE);
 
         end_frame ();
@@ -603,12 +603,12 @@ static void setup_input_test (Bios *b)
     int   code     = 0;
     int   name_ok  = 0;
 
-    b->input.flush ();
+    input_flush (&b->input);
     while (TRUE)
     {
-        b->new_frame ();
+        bios_new_frame (b);
 
-        key        = b->input.get ();
+        key        = input_get (&b->input);
         while (key != KEY_NONE)
         {
             if ((key == KEY_ESCAPE) || (key == KEY_PAD_B) || (key == KEY_PAD_X))
@@ -623,7 +623,7 @@ static void setup_input_test (Bios *b)
             {
                 escapes = 0;
             }
-            key    = b->input.get ();
+            key    = input_get (&b->input);
         }
 
         setup_screen (page_title (PAGE_INPUT_TEST), "Press keys and buttons: they are shown here",
@@ -631,7 +631,7 @@ static void setup_input_test (Bios *b)
 
         // the keyboard
         ui_text (4, 3, "v32io Keyboard", COLOR_TEXT);
-        if (b->settings.get (S_KBD) == 0)
+        if (settings_get (&b->settings, S_KBD) == 0)
         {
             ui_text (24, 3, "disabled in SETUP", COLOR_GREY);
         }
@@ -641,50 +641,50 @@ static void setup_input_test (Bios *b)
         }
         else
         {
-            line.init (buffer);
-            line.str  ("port ");
-            line.dec  (b->settings.get (S_KBDPORT) + 1);
-            ui_text (24, 3, line.text (), COLOR_OK);
+            text_init (&line, buffer);
+            text_str (&line, "port ");
+            text_dec (&line, settings_get (&b->settings, S_KBDPORT) + 1);
+            ui_text (24, 3, text_text (&line), COLOR_OK);
         }
 
         ui_text (4, 4, "Latest event", COLOR_TEXT);
         if (b->input.events > 0)
         {
             code   = b->input.last_code;
-            line.init (buffer);
+            text_init (&line, buffer);
             name_ok = key_label (code)[0];
             if (name_ok != 0)
             {
-                line.str (key_label (code));
+                text_str (&line, key_label (code));
             }
             else if ((code > 32) && (code < 127))
             {
-                line.add ('\'');
-                line.add (code);
-                line.add ('\'');
+                text_add (&line, '\'');
+                text_add (&line, code);
+                text_add (&line, '\'');
             }
-            line.str (" (code ");
-            line.dec (code);
-            line.str (b->input.last_pressed ? ") pressed" : ") released");
-            ui_text (24, 4, line.text (), COLOR_VALUE);
+            text_str (&line, " (code ");
+            text_dec (&line, code);
+            text_str (&line, b->input.last_pressed ? ") pressed" : ") released");
+            ui_text (24, 4, text_text (&line), COLOR_VALUE);
         }
         else
         {
             ui_text (24, 4, "none yet", COLOR_GREY);
         }
-        line.init (buffer);
-        line.dec  (b->input.events);
+        text_init (&line, buffer);
+        text_dec (&line, b->input.events);
         ui_text (4, 5, "Events seen", COLOR_TEXT);
-        ui_text (24, 5, line.text (), COLOR_VALUE);
+        ui_text (24, 5, text_text (&line), COLOR_VALUE);
 
         // the gamepads
         for (port = 0; port < 4; port = port + 1)
         {
             select_gamepad (port);
             ui_text (4, 7 + port, "Gamepad", COLOR_TEXT);
-            line.init (buffer);
-            line.dec  (port + 1);
-            ui_text (12, 7 + port, line.text (), COLOR_TEXT);
+            text_init (&line, buffer);
+            text_dec (&line, port + 1);
+            ui_text (12, 7 + port, text_text (&line), COLOR_TEXT);
 
             if (gamepad_is_connected () == 0)
             {
@@ -730,7 +730,7 @@ static void menu_position (int item, int *col, int *row)
     }
 }
 
-int Bios::setup (void)
+int bios_setup (Bios *self)
 {
     Settings  original;
     int   cursor   = 0;
@@ -741,15 +741,15 @@ int Bios::setup (void)
     int   result   = SETUP_STAY;
     int   changed  = FALSE;
 
-    original.copy_from (&settings);
-    input.flush ();
+    settings_copy_from (&original, &self->settings);
+    input_flush (&self->input);
 
     while (TRUE)
     {
-        new_frame ();
+        bios_new_frame (self);
 
         result     = SETUP_STAY;
-        key        = menu_key (input.get ());
+        key        = menu_key (input_get (&self->input));
         while (key != KEY_NONE)
         {
             if (key == KEY_DOWN)
@@ -782,40 +782,40 @@ int Bios::setup (void)
             {
                 if (cursor <= PAGE_PERIPHERALS)
                 {
-                    result = setup_settings_page (this, cursor);
+                    result = setup_settings_page (self, cursor);
                 }
                 else if (cursor == 5)
                 {
-                    setup_monitor (this);
+                    setup_monitor (self);
                 }
                 else if (cursor == 6)
                 {
-                    setup_input_test (this);
+                    setup_input_test (self);
                 }
                 else if (cursor == MENU_FAILSAFE)
                 {
-                    if (setup_confirm (this, "Load Failsafe Defaults?"))
+                    if (setup_confirm (self, "Load Failsafe Defaults?"))
                     {
-                        setup_load_defaults (this, DEFAULTS_FAILSAFE);
+                        setup_load_defaults (self, DEFAULTS_FAILSAFE);
                     }
                 }
                 else if (cursor == MENU_OPTIMIZED)
                 {
-                    if (setup_confirm (this, "Load Optimized Defaults?"))
+                    if (setup_confirm (self, "Load Optimized Defaults?"))
                     {
-                        setup_load_defaults (this, DEFAULTS_OPTIMIZED);
+                        setup_load_defaults (self, DEFAULTS_OPTIMIZED);
                     }
                 }
                 else if (cursor == MENU_SAVE_EXIT)
                 {
-                    if (setup_confirm (this, save_question (this)))
+                    if (setup_confirm (self, save_question (self)))
                     {
                         result = SETUP_SAVE;
                     }
                 }
                 else
                 {
-                    if (setup_confirm (this, "Quit without saving?"))
+                    if (setup_confirm (self, "Quit without saving?"))
                     {
                         result = SETUP_DISCARD;
                     }
@@ -823,31 +823,31 @@ int Bios::setup (void)
             }
             else if (key == KEY_F10)
             {
-                if (setup_confirm (this, save_question (this)))
+                if (setup_confirm (self, save_question (self)))
                 {
                     result = SETUP_SAVE;
                 }
             }
             else if (key == KEY_ESCAPE)
             {
-                changed = (settings.same_as (&original) == FALSE);
-                if ((changed == FALSE) || setup_confirm (this, "Quit without saving?"))
+                changed = (settings_same_as (&self->settings, &original) == FALSE);
+                if ((changed == FALSE) || setup_confirm (self, "Quit without saving?"))
                 {
                     result = SETUP_DISCARD;
                 }
             }
             else if (key == KEY_F6)
             {
-                if (setup_confirm (this, "Load Failsafe Defaults?"))
+                if (setup_confirm (self, "Load Failsafe Defaults?"))
                 {
-                    setup_load_defaults (this, DEFAULTS_FAILSAFE);
+                    setup_load_defaults (self, DEFAULTS_FAILSAFE);
                 }
             }
             else if (key == KEY_F7)
             {
-                if (setup_confirm (this, "Load Optimized Defaults?"))
+                if (setup_confirm (self, "Load Optimized Defaults?"))
                 {
-                    setup_load_defaults (this, DEFAULTS_OPTIMIZED);
+                    setup_load_defaults (self, DEFAULTS_OPTIMIZED);
                 }
             }
 
@@ -855,20 +855,20 @@ int Bios::setup (void)
             {
                 break;
             }
-            key    = menu_key (input.get ());
+            key    = menu_key (input_get (&self->input));
         }
 
         if (result == SETUP_SAVE)
         {
-            setup_apply (this);
-            hardware.detect_card ();
-            settings.save_card ();      // onto the memory card, if it is a V32DOS partitioned one
+            setup_apply (self);
+            hardware_detect_card (&self->hardware);
+            settings_save_card (&self->settings);      // onto the memory card, if it is a V32DOS partitioned one
             return 1;
         }
         if (result == SETUP_DISCARD)
         {
-            settings.copy_from (&original);
-            setup_apply (this);
+            settings_copy_from (&self->settings, &original);
+            setup_apply (self);
             return 0;
         }
 

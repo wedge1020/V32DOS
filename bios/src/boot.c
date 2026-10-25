@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// boot.cpp - the boot menu, the boot devices, and the hand-over to the program
+// boot.c - the boot menu, the boot devices, and the hand-over to the program
 //
 // Boot devices: CART: (the cartridge: its program starts at 0x20000000) and MEM: (the
 // memory card). MEM: boots the boot image of a partitioned V32DOS card (layout v4, see
@@ -25,12 +25,12 @@ static int *device_name (int device)
 // boot_handoff(): leave the machine as the cartridge expects to find it, and start it.
 // Never returns.
 //
-void Bios::boot_handoff (int entry)
+void bios_boot_handoff (Bios *self, int entry)
 {
     int   volume   = romvol_address ();
 
-    sound.stop_all ();
-    sound.reset    ();
+    sound_stop_all (&self->sound);
+    sound_reset (&self->sound);
 
     // drawing state as at power-on, and one black frame
     select_texture     (-1);
@@ -47,7 +47,7 @@ void Bios::boot_handoff (int entry)
     // running on. That is cleared by the last instructions, which need no stack (the
     // block instructions take CR = R11, SR = R12 and DR = R13): then the cartridge
     // starts with all of RAM zero -- but for the last word, where the address of the ROM
-    // volume is left for whoever wants it (romvol.cpp).
+    // volume is left for whoever wants it (romvol.c).
     memset ((int *) ADDR_RAM_FIRST, 0, MEMTEST_LOW_RESERVED);
 
     asm
@@ -81,7 +81,7 @@ void Bios::boot_handoff (int entry)
 //                code address in it was built for 0x20000000 and moves by the difference,
 //                every data address by where the globals are. It starts at its first word.
 //
-int Bios::boot_card (void)
+int bios_boot_card (Bios *self)
 {
     int  *card      = (int *) ADDR_MEMCARD;
     int  *sector    = card + CARD_BOOT_AT;
@@ -99,8 +99,8 @@ int Bios::boot_card (void)
     int   data      = 0;
     int   entry     = 0;
 
-    hardware.detect_card ();
-    if (hardware.card_parted == FALSE)
+    hardware_detect_card (&self->hardware);
+    if (self->hardware.card_parted == FALSE)
     {
         return BOOT_NO_SECTOR;
     }
@@ -109,7 +109,7 @@ int Bios::boot_card (void)
     {
         return BOOT_NO_IMAGE;
     }
-    if (words      >  (hardware.card_boot_words - CARD_BOOT_HEADER))
+    if (words      >  (self->hardware.card_boot_words - CARD_BOOT_HEADER))
     {
         return BOOT_BAD_IMAGE;
     }
@@ -133,7 +133,7 @@ int Bios::boot_card (void)
             return BOOT_BAD_IMAGE;
         }
         memcpy ((int *) load, payload, words);
-        boot_handoff (entry);
+        bios_boot_handoff (self, entry);
     }
     if (sector[1]  != 2)
     {
@@ -176,7 +176,7 @@ int Bios::boot_card (void)
     {
         code[list[ncode + index]] = code[list[ncode + index]] + data;
     }
-    boot_handoff (load + sector[4]);
+    bios_boot_handoff (self, load + sector[4]);
     return BOOT_BAD_IMAGE;
 }
 
@@ -185,17 +185,17 @@ int Bios::boot_card (void)
 // boot_try(): try one device. Returns BOOT_ABSENT or BOOT_NO_SECTOR; does not return
 // when it boots.
 //
-int Bios::boot_try (int device)
+int bios_boot_try (Bios *self, int device)
 {
-    hardware.detect ();
+    hardware_detect (&self->hardware);
 
     if (device == DEV_CART)
     {
-        if (hardware.cart_present == FALSE)
+        if (self->hardware.cart_present == FALSE)
         {
             return BOOT_ABSENT;
         }
-        boot_handoff (ADDR_CART_START);
+        bios_boot_handoff (self, ADDR_CART_START);
     }
 
     if (device == DEV_ROM)
@@ -204,16 +204,16 @@ int Bios::boot_try (int device)
         {
             return BOOT_ABSENT;
         }
-        boot_handoff (romvol_kernel ());
+        bios_boot_handoff (self, romvol_kernel ());
     }
 
     if (device == DEV_MEM)
     {
-        if (hardware.card_present == FALSE)
+        if (self->hardware.card_present == FALSE)
         {
             return BOOT_ABSENT;
         }
-        return boot_card ();
+        return bios_boot_card (self);
     }
 
     return BOOT_ABSENT;
@@ -224,7 +224,7 @@ int Bios::boot_try (int device)
 // boot_failure(): "no bootable device". Waits, and tries again when a cartridge shows
 // up. Returns 1 when the user asks for SETUP, 0 for the boot menu.
 //
-int Bios::boot_failure (void)
+int bios_boot_failure (Bios *self)
 {
     int   buffer[80];
     Text  line;
@@ -235,10 +235,10 @@ int Bios::boot_failure (void)
 
     while (TRUE)
     {
-        new_frame ();
+        bios_new_frame (self);
         frames     = frames + 1;
 
-        key        = input.get ();
+        key        = input_get (&self->input);
         while (key != KEY_NONE)
         {
             if (is_setup_key (key))
@@ -249,16 +249,16 @@ int Bios::boot_failure (void)
             {
                 return 0;
             }
-            key    = input.get ();
+            key    = input_get (&self->input);
         }
 
         // a cartridge put in now boots
         if ((frames % 20) == 0)
         {
-            hardware.detect ();
-            if (hardware.cart_present)
+            hardware_detect (&self->hardware);
+            if (self->hardware.cart_present)
             {
-                boot_try (DEV_CART);
+                bios_boot_try (self, DEV_CART);
             }
         }
 
@@ -279,27 +279,27 @@ int Bios::boot_failure (void)
         {
             if (device != DEV_NONE)
             {
-                line.init (buffer);
-                line.str  (device_name (device));
-                line.pad  (8);
-                switch (b_result[device])
+                text_init (&line, buffer);
+                text_str (&line, device_name (device));
+                text_pad (&line, 8);
+                switch (self->b_result[device])
                 {
                     case BOOT_ABSENT:
                         if (device == DEV_ROM)
                         {
-                            line.str ("no V32DOS in this BIOS");
+                            text_str (&line, "no V32DOS in this BIOS");
                         }
                         else
                         {
-                            line.str ("nothing inserted");
+                            text_str (&line, "nothing inserted");
                         }
                         break;
-                    case BOOT_NO_SECTOR: line.str ("no boot sector");        break;
-                    case BOOT_NO_IMAGE:  line.str ("no boot image");         break;
-                    case BOOT_BAD_IMAGE: line.str ("boot image is damaged"); break;
-                    default:             line.str ("not tried (disabled)");  break;
+                    case BOOT_NO_SECTOR: text_str (&line, "no boot sector");        break;
+                    case BOOT_NO_IMAGE:  text_str (&line, "no boot image");         break;
+                    case BOOT_BAD_IMAGE: text_str (&line, "boot image is damaged"); break;
+                    default:             text_str (&line, "not tried (disabled)");  break;
                 }
-                ui_text (26, 7 + device, line.text (), COLOR_POST_TEXT);
+                ui_text (26, 7 + device, text_text (&line), COLOR_POST_TEXT);
             }
         }
         ui_text (26, 11, "Insert a cartridge to start it.", COLOR_POST_TEXT);
@@ -316,7 +316,7 @@ int Bios::boot_failure (void)
 //
 // boot(): `device` first (unless DEV_NONE), then the devices in the order SETUP has set
 //
-int Bios::boot (int device)
+int bios_boot (Bios *self, int device)
 {
     int   order    = 0;
     int   next     = 0;
@@ -326,24 +326,24 @@ int Bios::boot (int device)
     {
         for (next = 0; next < NUM_DEVICES; next = next + 1)
         {
-            b_result[next] = BOOT_NOT_TRIED;
+            self->b_result[next] = BOOT_NOT_TRIED;
         }
 
         if (device != DEV_NONE)
         {
-            b_result[device] = boot_try (device);
+            self->b_result[device] = bios_boot_try (self, device);
         }
         for (order = 0; order < 3; order = order + 1)
         {
-            next       = settings.get (S_BOOT1 + order);
+            next       = settings_get (&self->settings, S_BOOT1 + order);
             if ((next != DEV_NONE) && (next != device))
             {
-                b_result[next] = boot_try (next);
+                self->b_result[next] = bios_boot_try (self, next);
             }
         }
 
         // nothing started
-        result         = boot_failure ();
+        result         = bios_boot_failure (self);
         if (result    == 0)
         {
             // the boot menu was asked for: leave it to the caller
@@ -359,7 +359,7 @@ int Bios::boot (int device)
 // boot_menu(): F8's list of devices. Returns the device chosen, DEV_NONE for "the usual
 // order" (ESC), or -1 for SETUP.
 //
-int Bios::boot_menu (void)
+int bios_boot_menu (Bios *self)
 {
     int   buffer[80];
     Text  line;
@@ -369,14 +369,14 @@ int Bios::boot_menu (void)
     int   item     = 0;
     int   color    = 0;
 
-    hardware.detect ();
-    input.flush ();
+    hardware_detect (&self->hardware);
+    input_flush (&self->input);
 
     while (TRUE)
     {
-        new_frame ();
+        bios_new_frame (self);
 
-        key        = menu_key (input.get ());
+        key        = menu_key (input_get (&self->input));
         while (key != KEY_NONE)
         {
             if (key == KEY_UP)
@@ -407,7 +407,7 @@ int Bios::boot_menu (void)
             {
                 return DEV_NONE;
             }
-            key    = menu_key (input.get ());
+            key    = menu_key (input_get (&self->input));
         }
 
         ui_clear (COLOR_POST_BG);
@@ -420,39 +420,39 @@ int Bios::boot_menu (void)
 
         for (item = 0; item < count; item = item + 1)
         {
-            line.init (buffer);
+            text_init (&line, buffer);
             if (item == 0)
             {
-                line.str ("CART:  Cartridge");
-                if (hardware.cart_present == FALSE)
+                text_str (&line, "CART:  Cartridge");
+                if (self->hardware.cart_present == FALSE)
                 {
-                    line.str (" (empty)");
+                    text_str (&line, " (empty)");
                 }
             }
             else if (item == 1)
             {
-                line.str ("MEM:   Memory Card");
-                if (hardware.card_present == FALSE)
+                text_str (&line, "MEM:   Memory Card");
+                if (self->hardware.card_present == FALSE)
                 {
-                    line.str (" (empty)");
+                    text_str (&line, " (empty)");
                 }
             }
             else if (item == 2)
             {
-                line.str ("BIOS:  V32DOS (ROM)");
+                text_str (&line, "BIOS:  V32DOS (ROM)");
                 if (romvol_kernel () == 0)
                 {
-                    line.str (" (none)");
+                    text_str (&line, " (none)");
                 }
             }
             else
             {
-                line.str ("Enter SETUP");
+                text_str (&line, "Enter SETUP");
             }
 
             color      = COLOR_POST_BRIGHT;
-            if (((item == 0) && (hardware.cart_present == FALSE)) ||
-                ((item == 1) && (hardware.card_present == FALSE)) ||
+            if (((item == 0) && (self->hardware.cart_present == FALSE)) ||
+                ((item == 1) && (self->hardware.card_present == FALSE)) ||
                 ((item == 2) && (romvol_kernel () == 0)))
             {
                 color  = COLOR_GREY;
@@ -460,11 +460,11 @@ int Bios::boot_menu (void)
 
             if (item == cursor)
             {
-                ui_bar (18, 8 + item, 28, line.text (), COLOR_BAR_TEXT, COLOR_BAR);
+                ui_bar (18, 8 + item, 28, text_text (&line), COLOR_BAR_TEXT, COLOR_BAR);
             }
             else
             {
-                ui_text (18, 8 + item, line.text (), color);
+                ui_text (18, 8 + item, text_text (&line), color);
             }
         }
 

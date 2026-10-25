@@ -3,7 +3,7 @@
 A Vircon32 BIOS has exactly one sound. `assets/BiosSound.wav` is the stock BIOS sound, **bit for bit**
 (samples 0-105727, the startup chime), with three short "cells" appended; the BIOS plays a cell by assigning
 the sound to a channel and setting the channel position. `tools/mksound.py` builds the wav and writes
-`inc/sounds.hpp` with the offsets (output is deterministic; the stock sound is `assets/BiosSound.stock.wav`).
+`inc/sounds.h` with the offsets (output is deterministic; the stock sound is `assets/BiosSound.stock.wav`).
 
 | cell | start | length | what |
 |------|------:|-------:|------|
@@ -12,7 +12,7 @@ the sound to a channel and setting the channel position. `tools/mksound.py` buil
 | ERROR | 129100 | 30869 | 400 Hz, 450 ms, then silence: memory failure |
 | TONE | 160000 | 1312 | V32DOS's voice: a square wave (+-9000), 32 samples to the cycle, 40 looped cycles (loop end = start + 1279) and one of padding. Played at speed f / 1378.125 it sounds f Hz. V32DOS finds start and loop end in words 4 and 5 of the ROM volume's header, so BASIC's PLAY/SOUND/BEEP work when it runs from the BIOS with no cartridge |
 
-Rules observed (`src/sound.cpp`): `play` resets the position and loop, so those are set after it; a sound is
+Rules observed (`src/sound.c`): `play` resets the position and loop, so those are set after it; a sound is
 assigned only to a stopped channel; loop points belong to the sound (restored by `Sound::reset`); channel speed
 persists, so `reset` returns channels 0-1 to speed 1.0, no loop, and the global volume to 1.0 before the
-cartridge starts. The memory test's tick is steady: `MEMTEST_TICK_SPEED` (0.5) and `MEMTEST_TICK_VOLUME` (0.5) in `inc/config.hpp`; it no longer speeds up with the count.
+cartridge starts. The memory test's tick is steady: `MEMTEST_TICK_SPEED` (0.5) and `MEMTEST_TICK_VOLUME` (0.5) in `inc/config.h`; it no longer speeds up with the count.

@@ -1,10 +1,10 @@
 #pragma once
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// settings.hpp - what SETUP can change (the "CMOS")
+// settings.h - what SETUP can change (the "CMOS")
 //
 // Every setting is a small number: an index into a list of choices. The names of the
-// settings, of their choices and their help texts are looked up by number (settings.cpp),
+// settings, of their choices and their help texts are looked up by number (settings.c),
 // so SETUP's pages are just lists of setting numbers.
 //
 // The console has no battery-backed storage, so the settings are kept on the memory card:
@@ -51,17 +51,18 @@ int   delay_seconds        (int choice);       // boot delay choice -> seconds
 int   repeat_frames        (int choice);       // key repeat choice -> frames between repeats
 float volume_level         (int choice);       // volume choice -> SPU global volume
 
-class Settings
+typedef struct Settings
 {
-    public:
         int  v[NUM_SETTINGS];
+}
+Settings;
 
-        void  load_defaults (int which);
-        int   get           (int id);
-        void  set           (int id, int value);
-        void  change        (int id, int direction);     // wraps around
-        void  copy_from     (Settings *other);
-        int   same_as       (Settings *other);
-        int   load_card     (void);       // from the memory card's settings block; TRUE if it had them
-        int   save_card     (void);       // to it; FALSE if the card has no such block (or none)
-};
+void settings_load_defaults (Settings *self, int which);
+int settings_get (Settings *self, int id);
+void settings_set (Settings *self, int id, int value);
+void settings_change (Settings *self, int id, int direction);  // wraps around
+void settings_copy_from (Settings *self, Settings *other);
+int settings_same_as (Settings *self, Settings *other);
+int settings_load_card (Settings *self);  // from the memory card's settings block; TRUE if it had them
+int settings_save_card (Settings *self);  // to it; FALSE if the card has no such block (or none)
+
