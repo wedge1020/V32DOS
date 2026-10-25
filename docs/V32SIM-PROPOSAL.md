@@ -1,5 +1,7 @@
 # Proposal to v32sim: what V32DOS would like, and why
 
+> **Status 2026-10-25:** No newer v32sim has been seen: all requests outstanding; see `PROPOSAL-STATUS.md`.
+
 From: the V32DOS project. Against: `v32sim 20261024-dev` (the archive of 2026-10-24).
 
 V32DOS's regression test (`tests/run.sh`) drives a whole DOS session through `v32sim` headless: a v32kbd is attached, a command is

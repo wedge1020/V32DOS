@@ -1,5 +1,7 @@
 # Proposal to v32cc: what V32DOS would like, and why
 
+> **Status 2026-10-25:** All eight requests were answered in v32cc 20261025-dev: see `PROPOSAL-STATUS.md`.
+
 From: the V32DOS project (an MS-DOS-like operating system for Vircon32: one cartridge, 28 loadable modules, and the V32BIOS).
 Against: `v32cc 20261024-dev` with `v32as`/`v32ld` from the 2026-10-24 archive.
 

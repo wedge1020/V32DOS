@@ -1,5 +1,7 @@
 # v32cc / v32as vs. stock Vircon32 C and v32c++
 
+> **Update 2026-10-25:** v32cc 20261025-dev fixes or answers items 3, 4, 5, 6, 8 and 9 below (and 10 is unchanged); the list is kept as it was found. See `PROPOSAL-STATUS.md`.
+
 V32DOS (the cart, its 28 modules, the BIOS's C and the embedded kernel) builds with `v32cc` + `v32as`. The differential sweep
 over the 135 v32cxx test programs (stock vs v32cc vs v32cc `--null 0`) compiles and assembles all of them with v32cc/v32as.
 What differs, in decreasing order of importance:

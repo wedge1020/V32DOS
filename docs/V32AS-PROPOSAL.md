@@ -1,5 +1,7 @@
 # Proposal to v32as / v32ld: what V32DOS would like, and why
 
+> **Status 2026-10-25:** VA-1 was implemented (with a bug, `docs/repro/`); VA-2, VA-3, VA-4 and VA-5 are outstanding: see `PROPOSAL-STATUS.md`.
+
 From: the V32DOS project. Against: the 2026-10-24 `v32as-project.zip` (README "Round-9 additions").
 
 First, thanks: the round-9 work answered what the V32DOS port to `v32cc` ran into. In particular `--map` matching by base name (the

@@ -53,6 +53,8 @@ V32AS      ?= v32as
 # v32dos.c includes <v32libc.c>: the terminal, printf, malloc, the on-screen keyboard (v32cxx's libc)
 V32LIBC    ?= $(firstword $(wildcard $(V32DOS_TOOLCHAIN)/src/v32cxx/libc $(V32CXX_LIBC) ../v32cxx/libc /usr/local/Vircon32/v32tools/v32cxx/libc))
 # V32DOS is written with 0 as the null pointer (v32cc's default, like the stock compiler's, is -1)
+# v32cc 20261025 and later: --rom-xml-ext keeps the source directory in the ROM definition (tools/mkrom.sh needs it)
+ROMXML   := $(shell $(V32CC) --help 2>&1 | grep -q -e --rom-xml-ext && echo --rom-xml-ext)
 CCFLAGS    := --null 0 -I . $(if $(V32LIBC),-I $(V32LIBC))
 
 CFLAGS     := -O2 -Wall -Wextra
@@ -128,7 +130,7 @@ bootsim: bin/bootsim.v32
 
 bin/bootsim.v32: examples/bootsim.c
 	@mkdir -p obj/bootsim bin
-	$(V32CC) $(CCFLAGS) --rom-xml obj/bootsim/bootsim.xml -o obj/bootsim/bootsim.asm examples/bootsim.c
+	$(V32CC) $(CCFLAGS) $(ROMXML) --rom-xml obj/bootsim/bootsim.xml -o obj/bootsim/bootsim.asm examples/bootsim.c
 	$(V32AS) -o obj/bootsim/bootsim.vbin obj/bootsim/bootsim.asm
 	sh tools/mkrom.sh obj/bootsim/bootsim.xml $@
 
@@ -137,7 +139,7 @@ bin/bootsim.v32: examples/bootsim.c
 # run in obj/ so that the map's assembly file name (v32cc writes it without a directory) matches.
 $(CART): $(SOURCES)
 	@mkdir -p obj bin
-	$(V32CC) $(CCFLAGS) -g --rom-xml obj/$(PROJECT).xml -o obj/$(PROJECT).asm $(PROJECT).c
+	$(V32CC) $(CCFLAGS) -g $(ROMXML) --rom-xml obj/$(PROJECT).xml -o obj/$(PROJECT).asm $(PROJECT).c
 	cd obj && $(V32AS) -g --map $(PROJECT).asm.debug -o $(PROJECT).vbin $(PROJECT).asm
 	sh tools/mkrom.sh obj/$(PROJECT).xml $(CART)
 

@@ -34,7 +34,8 @@ mkdir -p bin obj
 echo
 echo Compile the C code
 echo --------------------------
-v32cc --null 0 -I . -I "$LIBC" -g --rom-xml obj/v32dos.xml -o obj/v32dos.asm v32dos.c || abort_build
+XEXT=; v32cc --help 2>&1 | grep -q -e --rom-xml-ext && XEXT=--rom-xml-ext
+v32cc --null 0 -I . -I "$LIBC" -g $XEXT --rom-xml obj/v32dos.xml -o obj/v32dos.asm v32dos.c || abort_build
 
 echo
 echo Assemble the ASM code

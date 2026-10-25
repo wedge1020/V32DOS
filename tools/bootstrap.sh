@@ -18,7 +18,8 @@ echo "== v32cc (compiler + ISO libc)"
 ( cd "$TC/src/v32cc" && make -s >/dev/null )
 cp -f "$TC/src/v32cc/bin/v32cc" "$TC/bin/"
 # v32cc finds include/ and lib/ relative to its own (resolved) location, so link the support dirs next to the copy
-ln -sfn "$TC/src/v32cc/include" "$TC/include"; ln -sfn "$TC/src/v32cc/bin/lib" "$TC/lib"
+for d in inc include; do [ -d "$TC/src/v32cc/$d" ] && ln -sfn "$TC/src/v32cc/$d" "$TC/$d"; done   # inc/ since v32cc 20261025, include/ before
+ln -sfn "$TC/src/v32cc/bin/lib" "$TC/lib"
 
 echo "== v32as + v32ld"
 sh "$ROOT/tools/v32as/build.sh" "$TC/src/v32as" "$TC/bin"

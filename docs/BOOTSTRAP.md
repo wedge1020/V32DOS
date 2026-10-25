@@ -37,7 +37,7 @@ Projects missing from DIR are carried over from `--from` (a v32nix bootstrap wor
 `/opt/flex`; `tools/env.sh` adds it to PATH when present).
 
 ## Toolchain layout (toolchain/)
-`bin/` holds the tools; `include` and `lib` are symlinks into `src/v32cc` (v32cc finds its headers and libc next to itself);
+`bin/` holds the tools; `inc` (or `include`, in older v32cc) and `lib` are symlinks into `src/v32cc` (v32cc finds its headers and libc next to itself);
 `libc` is `src/v32cxx/libc`, which `V32CXX_LIBC` and the Makefile use for `#include <v32libc.c>`.
 
 ## Known sandbox limits
