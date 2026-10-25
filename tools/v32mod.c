@@ -183,7 +183,13 @@ static u32 *build(const char *work, const char *tag, int data_base, const char *
         for (q = asmtext; *q; ) {
             /* index,0xVALUE,C|D: v32as -r with a datasym (C: moves with the code, D: with the data) */
             char *eol = strchr(q, '\n');
-            char *kind = eol ? (char *)memrchr(q, ',', (size_t)(eol - q)) : strrchr(q, ',');
+            char *kind = NULL;              /* the last comma of the line (memrchr is GNU-only, so not memrchr) */
+            {
+                char *c;
+                for (c = q; *c && c != eol; c++)
+                    if (*c == ',')
+                        kind = c;
+            }
             if (!kind || (kind[1] != 'C' && kind[1] != 'D'))
                 die("%s: the relocation list has no C/D column (v32as too old?)", path);
             if (kind[1] == 'D')

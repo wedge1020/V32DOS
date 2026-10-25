@@ -10,6 +10,7 @@
 # writes the files exactly as the source names them (assets/tone.wav). This converts every .wav with
 # wav2vircon and every .png with png2vircon into the definition's directory, writes ROM.pack.xml with
 # the converted names (the binary, ROM.vbin, is already beside the definition), and runs packrom.
+# (sed -E, not \| in a basic regular expression: the BSD sed of macOS does not know \|, and the loop below would see no resource at all)
 set -e
 XML=${1:?usage: mkrom.sh ROM.xml OUT.v32}
 OUT=${2:?usage: mkrom.sh ROM.xml OUT.v32}
@@ -17,7 +18,7 @@ DIR=$(dirname "$XML")
 PACK="${XML%.xml}.pack.xml"
 sed_script=$(mktemp); trap 'rm -f "$sed_script"' EXIT
 : > "$sed_script"
-for f in $(sed -n 's/.*<\(sound\|texture\) path="\([^"]*\)".*/\2/p' "$XML"); do
+for f in $(sed -n -E 's/.*<(sound|texture) path="([^"]*)".*/\2/p' "$XML"); do
     orig=$f; base=$(basename "$f"); stem=${base%.*}
     case "$f" in
         *.wav|*.WAV) conv=wav2vircon; ext=vsnd ;;

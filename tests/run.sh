@@ -35,9 +35,9 @@ for sess in tests/session*.txt; do
     timeout 600 v32sim -q --batch -x --max-frames=$MAXFRAMES -B "$BIOS" --fast -M "$W/card.memc" \
         --symbol-file="$SYM" --cart-c-debug="$DBG" "$CART" < "$W/$n.cmd" > "$W/$n.raw" 2> "$W/$n.err"
     st=$?
-    sed -e 's/[0-9][0-9,]* \(words\|word(s)\|byte(s)\|bytes\)/N \1/g' \
+    sed -E -e 's/[0-9][0-9,]* (words|word\(s\)|byte\(s\)|bytes)/N \1/g' \
         -e 's/Current time is .*/Current time is TT/' -e 's/Current date is .*/Current date is DD/' \
-        -e 's/^  \(in use\|free\|allocatable at once\) .*/  \1 N/' "$W/$n.raw" > "$W/$n.out"
+        -e 's/^  (in use|free|allocatable at once) .*/  \1 N/' "$W/$n.raw" > "$W/$n.out"
     if [ $st -ne 0 ]; then
         echo "FAIL $n: v32sim exit status $st"; cat "$W/$n.err"; tail -5 "$W/$n.out"; fail=1; continue
     fi
