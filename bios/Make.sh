@@ -31,7 +31,8 @@ mkdir -p bin obj
 echo
 echo Compile the C code
 echo --------------------------
-v32cc -b --null 0 -g -I . --rom-xml obj/V32BIOS.xml -o obj/V32BIOS.asm V32BIOS.c || abort_build
+NOBS=; v32cc --help 2>&1 | grep -q -e --no-build-scripts && NOBS=--no-build-scripts
+v32cc -b --null 0 -g -I . $NOBS --rom-xml obj/V32BIOS.xml -o obj/V32BIOS.asm V32BIOS.c || abort_build
 
 echo
 echo Assemble the ASM code

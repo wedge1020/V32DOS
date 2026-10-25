@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 /* ****************************************************************************
  *  v32mod.c -- build a V32DOS module: a driver or program that is loaded
  *  from a file at run time. A host tool (plain C, any compiler).
@@ -23,17 +24,13 @@
  *          of its files (mod/build.sh does)
  *
  *  A Vircon32 code address is absolute, so code can only be moved if it is
- *  told which of its words are addresses. Two kinds are listed:
- *
- *    CODE addresses (a branch target, a string literal, a function pointer):
- *       v32as -r writes exactly the words that hold an address resolved from a
- *       label, so the list is taken from the assembler (one build, no guessing).
- *    DATA addresses (a RAM address, 0 up): the compiler writes a global's
- *       address as a plain number, so the module is built twice, the second
- *       time with its globals starting PAD_DATA words further up
- *       (v32cc --data-base): a word that is larger by exactly that is a data
- *       relocation; every other word must be the same in both, or the tool
- *       stops: nothing is guessed.
+ *  told which of its words are addresses. The module is compiled ONCE with
+ *  v32cc --pic-data, which writes every global's address as __data_base+N, and
+ *  `v32as -r` lists each address word with its kind: C (a branch target, a string
+ *  literal, a function pointer: moves with the code) or D (a RAM address: moves
+ *  with the module's data). Nothing is guessed. (Until 2026-10-25 the data
+ *  addresses were found by compiling twice with the globals moved and comparing:
+ *  attic/v32mod-double-compile.c.)
  *
  *  The DATA size comes from a sentinel global that is appended last.
  *
@@ -57,7 +54,6 @@
 
 #define MOD_MAGIC      0x4D323356u
 #define CODE_BASE      0x20000000u
-#define PAD_DATA       16       /* words by which the second build moves the globals */
 
 typedef unsigned int u32;
 
@@ -134,19 +130,21 @@ static u32 *read_vbin(const char *path, int *count)
 /* build one variant: its source, through v32cc and v32as, to its words (and, for the
  * first one, the list of the words that are code addresses) */
 static u32 *build(const char *work, const char *tag, int data_base, const char *src,
-                  const char *incs, int opt, int *count, int **rel, int *nrel)
+                  const char *incs, int opt, int *count, int **rel, int *nrel, int **drel, int *ndrel)
 {
     char path[2400], cmd[9000], *asmtext, *p, *q;
+
+    (void)data_base;                    /* kept for the call sites: the data base is always 0 now */
     long n;
-    int *r = NULL, k = 0;
+    int *r = NULL, *dd = NULL, k = 0, kd = 0;
 
     snprintf(path, sizeof path, "%s/%s.c", work, tag);
     spit(path, "", src);
     /* a module is built as the stock dialect has it: the stock headers, no ISO library, the
      * null pointer 0 (V32DOS is written that way), its globals from DATA_BASE up (os is the first) */
     snprintf(cmd, sizeof cmd,
-             "v32cc --null 0 -k __v32mod_end --data-base %d%s -o %s/%s.asm %s/%s.c >%s/%s.log 2>&1",
-             data_base, incs, work, tag, work, tag, work, tag);
+             "v32cc --null 0 -k __v32mod_end --data-base 0 --pic-data%s -o %s/%s.asm %s/%s.c >%s/%s.log 2>&1",
+             incs, work, tag, work, tag, work, tag);
     run("v32cc", cmd);
     if (opt) {
         snprintf(cmd, sizeof cmd, "v32opt -O3 %s/%s.asm -o %s/%s_o.asm >>%s/%s.log 2>&1",
@@ -181,8 +179,17 @@ static u32 *build(const char *work, const char *tag, int data_base, const char *
         snprintf(path, sizeof path, "%s/%s.rel", work, tag);
         asmtext = slurp(path, &n);
         r = (int *)malloc(sizeof(int) * (size_t)(n / 4 + 2));
+        dd = (int *)malloc(sizeof(int) * (size_t)(n / 4 + 2));
         for (q = asmtext; *q; ) {
-            r[k++] = atoi(q);
+            /* index,0xVALUE,C|D: v32as -r with a datasym (C: moves with the code, D: with the data) */
+            char *eol = strchr(q, '\n');
+            char *kind = eol ? (char *)memrchr(q, ',', (size_t)(eol - q)) : strrchr(q, ',');
+            if (!kind || (kind[1] != 'C' && kind[1] != 'D'))
+                die("%s: the relocation list has no C/D column (v32as too old?)", path);
+            if (kind[1] == 'D')
+                dd[kd++] = atoi(q);
+            else
+                r[k++] = atoi(q);
             while (*q && *q != '\n')
                 q++;
             while (*q == '\n')
@@ -191,6 +198,8 @@ static u32 *build(const char *work, const char *tag, int data_base, const char *
         free(asmtext);
         *rel = r;
         *nrel = k;
+        *drel = dd;
+        *ndrel = kd;
     }
     snprintf(path, sizeof path, "%s/%s.vbin", work, tag);
     return read_vbin(path, count);
@@ -259,10 +268,10 @@ int main(int argc, char **argv)
 {
     const char *src = NULL, *out = NULL, *work = NULL, *carr = NULL, *chdr = NULL;
     char incs[2048] = "", workbuf[1100], outbuf[1100], srcdir[1100], tmp[1200];
-    int kind = 1, opt = 0, i, na, nc, g, ncode = 0, ndata = 0;
+    int kind = 1, opt = 0, i, na, g, ncode = 0, ndata = 0;
     int *cr, *dr;
-    char *text, *pad, *sentinel_src;
-    u32 *A, *C, sum = 0;
+    char *text, *sentinel_src;
+    u32 *A, sum = 0;
     long len;
     char *slash;
     FILE *f;
@@ -322,28 +331,17 @@ int main(int argc, char **argv)
     text = slurp(src, &len);
     sentinel_src = (char *)malloc((size_t)len + 64);
     sprintf(sentinel_src, "%s\nint __v32mod_end;\n", text);
-    pad = (char *)malloc(64);
-    sprintf(pad, "int __v32mod_pad[%d];\n", PAD_DATA);
-    A = build(work, "A", 0, sentinel_src, incs, opt, &na, &cr, &ncode);
-    C = build(work, "C", PAD_DATA, sentinel_src, incs, opt, &nc, NULL, NULL);
-    if (nc != na)
-        die("the variants differ in size (%s): not a plain module", src);
+    /* compiled once, with --pic-data: v32as -r lists the code addresses (C) and the references to the data base (D).
+     * (Before 2026-10-25 a module was compiled twice, globals PAD_DATA words apart, and the words that differed were the
+     * data relocations: attic/v32mod-double-compile.c.) */
+    A = build(work, "A", 0, sentinel_src, incs, opt, &na, &cr, &ncode, &dr, &ndata);
     g = data_words(work);
-
-    dr = (int *)malloc(sizeof(int) * (size_t)na);
-    for (i = 0; i < na; i++) {
-        if (C[i] - A[i] == PAD_DATA)
-            dr[ndata++] = i;
-        else if (C[i] != A[i]) {
-            fprintf(stderr, "v32mod: word %d is neither a data address nor constant "
-                            "(A=%08x C=%08x)\n", i, A[i], C[i]);
-            return 1;
-        }
-    }
-    /* a word that is a code address (listed by v32as -r) must not also look like a data one */
     for (i = 0; i < ncode; i++)
-        if (cr[i] < 0 || cr[i] >= na || C[cr[i]] != A[cr[i]])
-            die("inconsistent relocation lists in %s", src);
+        if (cr[i] < 0 || cr[i] >= na)
+            die("relocation index out of range in %s", src);
+    for (i = 0; i < ndata; i++)
+        if (dr[i] < 0 || dr[i] >= na)
+            die("relocation index out of range in %s", src);
     /* the start section: call init / call main / hlt */
     if (na < 5 || A[1] < CODE_BASE || A[3] < CODE_BASE || ncode < 2 ||
         cr[0] != 1 || cr[1] != 3)

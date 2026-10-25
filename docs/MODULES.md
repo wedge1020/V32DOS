@@ -187,9 +187,9 @@ v32mod -p -o HELLO.COM    mod/hello.c
 ```
 
 `v32mod` (`tools/v32mod.c`, a host program) runs `v32cc` and `v32as`, so those must be in `PATH`
-(it used to run `v32c`, `compile` and `assemble`; the old version is `attic/v32mod-v32c.c`). The code relocations are
-the list `v32as -r` writes (the words that hold an address resolved from a label); the data ones come from building twice with
-`v32cc --data-base 0` and `--data-base 16` and comparing. Options: `-d`/`-p`/`-b` kind, `-I dir`
+(it used to run `v32c`, `compile` and `assemble`; the old version is `attic/v32mod-v32c.c`). The module is compiled once with `v32cc --pic-data`
+(globals as `__data_base+N`); `v32as -r` lists every address word as `C` (code) or `D` (data), which become the module's two
+relocation lists. (Before 2026-10-25 the data ones came from building twice with `--data-base 0` and `16` and comparing.) Options: `-d`/`-p`/`-b` kind, `-I dir`
 include path (the source's own directory is always searched), `-w dir` for the
 intermediate files (kept for inspection), `-O` to run `v32opt -O3` on each
 variant (about 3 % smaller with the stock compiler's output; not tried with v32cc's), `-c name file.h` to also write the module as a C

@@ -1,6 +1,6 @@
 # Proposal to v32as / v32ld: what V32DOS would like, and why
 
-> **Status 2026-10-25:** VA-1 was implemented (with a bug, `docs/repro/`); VA-2, VA-3, VA-4 and VA-5 are outstanding: see `PROPOSAL-STATUS.md`.
+> **Status 2026-10-25:** all five requests are done (VA-1 after a bug fix); see `PROPOSAL-STATUS.md`.
 
 From: the V32DOS project. Against: the 2026-10-24 `v32as-project.zip` (README "Round-9 additions").
 

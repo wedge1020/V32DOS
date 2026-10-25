@@ -54,7 +54,7 @@ V32AS      ?= v32as
 V32LIBC    ?= $(firstword $(wildcard $(V32DOS_TOOLCHAIN)/src/v32cxx/libc $(V32CXX_LIBC) ../v32cxx/libc /usr/local/Vircon32/v32tools/v32cxx/libc))
 # V32DOS is written with 0 as the null pointer (v32cc's default, like the stock compiler's, is -1)
 # v32cc 20261025 and later: --rom-xml-ext keeps the source directory in the ROM definition (tools/mkrom.sh needs it)
-ROMXML   := $(shell $(V32CC) --help 2>&1 | grep -q -e --rom-xml-ext && echo --rom-xml-ext)
+ROMXML   := $(shell $(V32CC) --help 2>&1 | grep -q -e --rom-xml-ext && echo --rom-xml-ext) $(shell $(V32CC) --help 2>&1 | grep -q -e --no-build-scripts && echo --no-build-scripts)
 CCFLAGS    := --null 0 -I . $(if $(V32LIBC),-I $(V32LIBC))
 
 CFLAGS     := -O2 -Wall -Wextra

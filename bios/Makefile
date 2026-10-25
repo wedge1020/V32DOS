@@ -47,6 +47,7 @@ EMU          ?= /usr/local/Vircon32/Emulator
 WINDOW       ?= 393216
 V32CC        ?= v32cc
 V32AS        ?= v32as
+NOBS         := $(shell $(V32CC) --help 2>&1 | grep -q -e --no-build-scripts && echo --no-build-scripts)
 
 ARCHIVE      := $(PROJECT)-project.zip
 
@@ -89,7 +90,7 @@ embed: $(BIOS)
 # file's name matches.
 $(BIOS): $(SOURCES) $(HEADERS) $(ASSETS)
 	@mkdir -p obj bin
-	$(V32CC) -b --null 0 -g -I . --rom-xml obj/$(PROJECT).xml -o obj/$(PROJECT).asm $(PROJECT).c
+	$(V32CC) -b --null 0 -g -I . $(NOBS) --rom-xml obj/$(PROJECT).xml -o obj/$(PROJECT).asm $(PROJECT).c
 	cd obj && $(V32AS) -b -g --map $(PROJECT).asm.debug -o $(PROJECT).vbin $(PROJECT).asm
 	png2vircon assets/BiosTexture.png -o obj/BiosTexture.vtex
 	wav2vircon assets/BiosSound.wav -o obj/BiosSound.vsnd

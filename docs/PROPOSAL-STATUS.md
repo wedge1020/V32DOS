@@ -1,4 +1,4 @@
-# Status of the proposals (checked 2026-10-25 against v32cc 20261025-dev and the v32as/v32ld of the same day)
+# Status of the proposals (updated 2026-10-25, second round; first checked against v32cc 20261025-dev and the v32as/v32ld of the same day)
 
 V32DOS was rebuilt against both (cart, 28 modules, BIOS in C): all tests pass. Two small changes were needed in V32DOS, see "Effects".
 
@@ -30,3 +30,11 @@ No new v32sim was supplied: VS-1..VS-8 are all outstanding as far as I can tell.
 * `tools/mkrom.sh` and the Makefile/`Make.sh` pass `--rom-xml-ext` when the compiler has it (the new default xml no longer says where the source file is). Works with both the old and the new v32cc.
 * `v32mod` keeps the compile-twice method until the v32as bug is fixed (the single-compile version is written and verified on the small case; the old one is `attic/v32mod-double-compile.c`).
 * The bootstrap links `inc/` (v32cc's headers moved from `include/`).
+
+## Update: second round (v32as fixes, same day)
+`v32as` fixed the VA-1 bug (an uninitialised `datasym` field in a symbol, visible only when the heap reused freed blocks) and did VA-2
+(`-C --map`), VA-3 (`v32ld -R`, partial link; `-r` already meant the relocation list), VA-4 (C-line notes after errors) and VA-5 (the
+`-r` format is specified). `v32mod` now compiles each module **once** (`--pic-data`); its output (`mod/modfiles.h`, all 28 modules) is
+byte-identical to the compile-twice version. **All v32cc and v32as requests are now closed**; only the v32sim ones (VS-1..VS-8) and
+the optional use of v32cc's own libc remain. One open question from v32as: `--symbols-all` leaves out `__data_base+N` variables; V32DOS
+would like them listed as kind `V` with the offset `N`.
