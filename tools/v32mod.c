@@ -16,7 +16,7 @@
  *      -I  add a directory to the include path (the source's own is always
  *          searched, so "dosmod.h" is found next to it)
  *      -w  where the intermediate files go (default: <output>.work)
- *      -O  run v32opt -O3 on the generated assembly (needs v32opt in PATH)
+ *      -O[LEVEL]  run v32opt on the generated assembly (LEVEL 1, 2, 3 or s; -O alone is -O3; needs v32opt in PATH)
  *      -o  the module file (default: the source name with .mod)
  *      -c  also write a C header with the module's bytes as a string literal
  *          `char *name` (five printable characters to a word) and
@@ -130,7 +130,7 @@ static u32 *read_vbin(const char *path, int *count)
 /* build one variant: its source, through v32cc and v32as, to its words (and, for the
  * first one, the list of the words that are code addresses) */
 static u32 *build(const char *work, const char *tag, int data_base, const char *src,
-                  const char *incs, int opt, int *count, int **rel, int *nrel, int **drel, int *ndrel)
+                  const char *incs, const char *opt, int *count, int **rel, int *nrel, int **drel, int *ndrel)
 {
     char path[2400], cmd[9000], *asmtext, *p, *q;
 
@@ -147,8 +147,8 @@ static u32 *build(const char *work, const char *tag, int data_base, const char *
              incs, work, tag, work, tag, work, tag);
     run("v32cc", cmd);
     if (opt) {
-        snprintf(cmd, sizeof cmd, "v32opt -O3 %s/%s.asm -o %s/%s_o.asm >>%s/%s.log 2>&1",
-                 work, tag, work, tag, work, tag);
+        snprintf(cmd, sizeof cmd, "v32opt %s %s/%s.asm -o %s/%s_o.asm >>%s/%s.log 2>&1",
+                 opt, work, tag, work, tag, work, tag);
         run("v32opt", cmd);
         snprintf(cmd, sizeof cmd, "mv %s/%s_o.asm %s/%s.asm", work, tag, work, tag);
         run("mv", cmd);
@@ -274,7 +274,8 @@ int main(int argc, char **argv)
 {
     const char *src = NULL, *out = NULL, *work = NULL, *carr = NULL, *chdr = NULL;
     char incs[2048] = "", workbuf[1100], outbuf[1100], srcdir[1100], tmp[1200];
-    int kind = 1, opt = 0, i, na, g, ncode = 0, ndata = 0;
+    const char *opt = NULL;
+    int kind = 1, i, na, g, ncode = 0, ndata = 0;
     int *cr, *dr;
     char *text, *sentinel_src;
     u32 *A, sum = 0;
@@ -290,7 +291,9 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "-b"))
             kind = 3;               /* a boot image: runs on its own, no API */
         else if (!strcmp(argv[i], "-O"))
-            opt = 1;
+            opt = "-O3";
+        else if (!strncmp(argv[i], "-O", 2) && strlen(argv[i]) == 3 && strchr("123s", argv[i][2]))
+            opt = argv[i];
         else if (!strcmp(argv[i], "-I") && i + 1 < argc) {
             snprintf(tmp, sizeof tmp, " -I %s", argv[++i]);
             snprintf(incs + strlen(incs), sizeof incs - strlen(incs), "%s", tmp);

@@ -5,7 +5,7 @@
 #
 # INPUT_DIR holds the project archives (any file name containing the key) or already-extracted project directories:
 #
-#     v32cc  v32as  v32sim  v32cxx  ComputerSoftware
+#     v32cc  v32as  v32sim  v32cxx  ComputerSoftware  v32opt (optional: without it, no optimized builds)
 #
 # A key that is NOT in INPUT_DIR is taken from OLD.tar.gz (--from: the last bootstrap, or a v32nix one: it has the same
 # src/<project>/ layout), so a new v32cc zip alone is enough to re-cut. Every project has to come from somewhere.
@@ -84,6 +84,9 @@ cutproj v32cxx v32cxx ./demos ./man/es ./man/fr './docs/*.es.md' './docs/*.fr.md
     ./out ./bin ./obj ./put ./.git ./tools/vircon32/bin ./tools/vircon32/ComputerSoftware
 cutproj ComputerSoftware ComputerSoftware ./DevelopmentTools/Runtime ./DesktopEmulator/Runtime ./DesktopEmulator/build \
     ./DesktopEmulator/Resources ./DesktopEmulator/ExternalLibraries ./DesktopEmulator/ExternalPrograms ./.git './*.jpg' './*.png'
+if have v32opt || { [ -n "$FROM" ] && [ -d "$OLD/src/v32opt" ]; }; then
+    cutproj v32opt v32opt ./.git ./bin ./obj './*.o' './*.d' './src/*.o' './src/*.d' ./README.es.md ./README.fr.md ./man/*.es.1 ./man/*.fr.1 ./doc/es ./doc/fr
+fi
 gen v32as
 gen v32sim
 cp "$HERE/wav2vircon.py" "$B/tools/wav2vircon.py"
@@ -104,6 +107,7 @@ Attach this together with the latest `v32dos-project.zip` at the start of a sess
 | v32as/            | assembler with preprocessor, `v32ld` linker; gen/ = flex/bison output | assembles everything; `-r` relocation list for v32mod |
 | v32cxx/           | v32c++ transpiler, libc (`v32libc.c`: v32term, printf, malloc, OSK), tools/vircon32 runners | `#include <v32libc.c>` in v32dos.c |
 | ComputerSoftware/ | official DevelopmentTools + emulator core (ConsoleLogic) | `packrom`, `png2vircon`, headless `v32run/v32shot/v32peek`, StandardBios |
+| v32opt/           | the assembly optimizer (`-O1/-O2/-O3/-Os`) | `make opt`, `make bios-opt` (optional) |
 | v32sim/           | debugger/simulator with v32kbd, text console; gen/      | `tests/run.sh`, debugging with C-line maps (`-g`) |
 
 `tools/wav2vircon.py` stands in for `wav2vircon` where SDL2 is missing. `MANIFEST.txt` lists the archives this was cut from (sha256).

@@ -15,7 +15,7 @@ import ast, os, re, sys
 dos = sys.argv[1] if len(sys.argv) > 1 else ".."
 fs = open(os.path.join(dos, "src/fs.c")).read()
 ct = open(os.path.join(dos, "src/cmdtab.c")).read()
-mods = os.path.join(dos, "obj/mod")
+mods = os.environ.get("V32DOS_MODDIR") or os.path.join(dos, "obj/mod")
 
 def cstr(name):
     m = re.search(r"static char \*%s =\s*((?:\"(?:[^\"\\]|\\.)*\"\s*)+);" % name, fs)

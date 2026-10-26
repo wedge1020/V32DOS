@@ -236,7 +236,11 @@ static int wild_match(char *pat, char *name)
 #ifdef V32DOS_ROMHOST
 #include "mod/modnone.h" /* the kernel inside V32BIOS: no modules of its own, B:\DOS has them */
 #else
+#ifdef V32DOS_OPTMODS
+#include "obj/modO/modfiles.h" /* make opt: the optimized modules (mod/build.sh with MODOPT) */
+#else
 #include "mod/modfiles.h" /* the modules baked into the cartridge as files */
+#endif
 #endif
 #include "src/driver.c"  /* the driver table: storage drivers register here */
 #include "src/cmdtab.c"  /* C:\DOS\*.COM: one file for each command */

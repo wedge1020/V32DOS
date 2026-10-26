@@ -23,4 +23,4 @@ What differs, in decreasing order of importance:
    still compiles v32cxx's libc as source.
 10. Quoted includes resolve relative to the including file (stock does too, so `-I .` is needed for `src/*.c` including `mod/*.h`).
 
-Not a gap but open: `(T*)0` stock-compatibility spelling, `v32opt` (Opt builds) untried on v32cc output, the BIOS is C now (see `bios/`).
+Not a gap but open: `(T*)0` stock-compatibility spelling, `v32opt` (Opt builds): works on the default v32cc output since the version that scopes `.local` labels per function (`make opt`, `make bios-opt`; sessions 1-5 pass on all four builds), the BIOS is C now (see `bios/`).

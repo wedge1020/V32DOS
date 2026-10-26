@@ -21,6 +21,11 @@ cp -f "$TC/src/v32cc/bin/v32cc" "$TC/bin/"        # a copy is fine since v32cc 2
 for d in inc include; do [ -d "$TC/src/v32cc/$d" ] && ln -sfn "$TC/src/v32cc/$d" "$TC/$d"; done   # inc/ since v32cc 20261025, include/ before
 ln -sfn "$TC/src/v32cc/bin/lib" "$TC/lib"
 
+if [ -d "$TC/src/v32opt" ]; then
+    echo "== v32opt (assembly optimizer: make opt, make bios-opt)"
+    ( cd "$TC/src/v32opt" && make -s >/dev/null 2>&1 ) && cp -f "$TC/src/v32opt/bin/v32opt" "$TC/bin/" || echo "note: v32opt not built: make opt / make bios-opt are not available"
+fi
+
 echo "== v32as + v32ld"
 sh "$ROOT/tools/v32as/build.sh" "$TC/src/v32as" "$TC/bin"
 cc -O2 -w -o "$TC/bin/v32ld" "$TC/src/v32as/src/ld.c"

@@ -59,6 +59,11 @@ CCFLAGS    := --null 0 --hosted -I .
 CFLAGS     := -O2 -Wall -Wextra
 ARCHIVE    := $(PROJECT)-project.zip
 
+# optimized builds (make opt, make bios-opt): v32opt on the assembly, at $(OPT) (-O1 -O2 -O3 -Os)
+V32OPT     ?= v32opt
+OPT        ?= -O2
+OPTCART    := bin/$(PROJECT)Opt.v32
+
 BIOS_DIR   := bios
 EMU        ?= /usr/local/Vircon32/Emulator
 
@@ -74,7 +79,7 @@ TOOLS    := $(TOOL_SRC:tools/%.c=bin/%)
 
 .DEFAULT_GOAL := all
 .PHONY: all full cart mods tools clean archive put bootsim version bootstrap \
-        bios V32BIOS bios-plain bios-install bios-installOpt bios-clean
+        opt mods-opt bios-opt bios V32BIOS bios-plain bios-install bios-installOpt bios-clean
 
 all: cart tools
 
@@ -89,6 +94,14 @@ bios V32BIOS:
 
 bios-plain:
 	$(MAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU) plain
+
+# the optimized V32BIOS (bin/V32BIOSOpt.v32): the same, with the kernel and the modules run through v32opt
+bios-opt: mods-opt obj/rom/v32dosO.asm
+	$(MAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU) KASM=$(CURDIR)/obj/rom/v32dosO.asm MODDIR=$(CURDIR)/obj/modO bios-with-kernel
+	@mkdir -p bin
+	cp -f $(BIOS_DIR)/bin/V32BIOS.v32 bin/V32BIOSOpt.v32
+	@echo "bin/V32BIOSOpt.v32 written (V32DOS $(VERSION) linked in, optimized $(OPT))"
+	@echo "(bios/bin/V32BIOS.v32 now holds the optimized one too: run make bios again for the plain one)"
 
 bios-install: bios
 	$(MAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU) install
@@ -110,6 +123,15 @@ mod/modfiles.h: $(MOD_SRC) tools/v32mod.c
 	$(CC) $(CFLAGS) -o bin/v32mod tools/v32mod.c
 	sh mod/build.sh bin/v32mod
 
+# the same modules, optimized, in obj/modO/ (the plain ones stay)
+mods-opt: obj/modO/SETUP.COM
+
+obj/modO/SETUP.COM: $(MOD_SRC) tools/v32mod.c
+	@command -v $(V32OPT) >/dev/null || { echo "$(V32OPT) not found (it is part of the bootstrap: make bootstrap, . tools/env.sh)"; exit 1; }
+	@mkdir -p bin
+	$(CC) $(CFLAGS) -o bin/v32mod tools/v32mod.c
+	MODOPT=$(OPT) MODDIR=obj/modO MODHDR=obj/modO/modfiles.h sh mod/build.sh bin/v32mod
+
 # mod/modfiles.h comes with the sources (and with patches), so it can be newer than the module
 # files in obj/mod/ that V32BIOS's ROM volume is made from; when those are missing (after a
 # clean, or in a fresh tree), build the modules again
@@ -122,6 +144,27 @@ obj/mod/SETUP.COM:
 obj/rom/v32dos.asm: $(SOURCES)
 	@mkdir -p obj/rom
 	$(V32CC) $(CCFLAGS) -DV32DOS_ROMHOST -o $@ v32dos.c
+
+obj/rom/v32dosO.asm: $(SOURCES) obj/modO/SETUP.COM
+	@mkdir -p obj/rom
+	$(V32CC) $(CCFLAGS) -DV32DOS_ROMHOST -o obj/rom/v32dosR.asm v32dos.c
+	$(V32OPT) $(OPT) obj/rom/v32dosR.asm -o $@
+
+# the optimized cartridge: the same source, the optimized modules, v32opt on the assembly. v32cc's
+# line map does not fit the optimized code, so obj/v32dosOpt.vbin.debug keeps only the labels (v32as -g
+# finds them), plus dos_print_prompt, which tests/run.sh waits for
+opt: $(OPTCART)
+
+$(OPTCART): $(SOURCES) obj/modO/SETUP.COM
+	@command -v $(V32OPT) >/dev/null || { echo "$(V32OPT) not found (it is part of the bootstrap)"; exit 1; }
+	@mkdir -p obj/optraw bin
+	$(V32CC) $(CCFLAGS) -g -DV32DOS_OPTMODS $(ROMXML) --rom-xml obj/$(PROJECT)Opt.xml -o obj/optraw/$(PROJECT)Opt.asm $(PROJECT).c
+	@sed -e 's|obj/optraw/||' obj/$(PROJECT)Opt.xml > obj/$(PROJECT)Opt.xml.t && mv obj/$(PROJECT)Opt.xml.t obj/$(PROJECT)Opt.xml
+	@cp obj/optraw/$(PROJECT)Opt.asm.sym obj/$(PROJECT)Opt.asm.sym
+	$(V32OPT) $(OPT) obj/optraw/$(PROJECT)Opt.asm -o obj/$(PROJECT)Opt.asm
+	cd obj && $(V32AS) -g -o $(PROJECT)Opt.vbin $(PROJECT)Opt.asm
+	@sed -n 's/^\(0x[0-9A-Fa-f]*\),[^,]*,[0-9]*,__function_dos_print_prompt_s0$$/\1,v32dos.c,0,dos_print_prompt/p' obj/$(PROJECT)Opt.vbin.debug >> obj/$(PROJECT)Opt.vbin.debug
+	sh tools/mkrom.sh obj/$(PROJECT)Opt.xml $@
 
 # examples/bootsim.c: the BIOS's side of the boot sector (docs/BOOT.md), a
 # cartridge to try against a card image:  V32SHOT_CARD=card.memc v32shot ...

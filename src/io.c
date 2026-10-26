@@ -37,6 +37,18 @@ static int kbd_polled = -1;         /* frame of the last poll (-1: none) */
 static int kbd_shift = 0;           /* shift keys currently held */
 static int kbd_caps = 0;            /* caps lock state */
 static int kbd_ctrl = 0;            /* ctrl keys currently held */
+/* Auto-repeat: a USB keyboard repeats nothing by itself (the host does that), and the v32io device reports
+ * only presses and releases, so the repeat is made here: a typable or editing key held for DOS_KBD_DELAY
+ * frames is typed again every DOS_KBD_RATE frames until its release is seen. */
+#ifndef DOS_KBD_DELAY
+#define DOS_KBD_DELAY 24            /* frames (60/s) before the first repeat */
+#endif
+#ifndef DOS_KBD_RATE
+#define DOS_KBD_RATE 3              /* frames between repeats */
+#endif
+static int kbd_held = 0;            /* the key code being held (0: none) */
+static int kbd_held_at = 0;         /* frame of its press, then of its last repeat */
+static int kbd_repeating = 0;       /* its first repeat has been made */
 static int kbd_queue[DOS_KBD_QUEUE];
 static int kbd_qhead = 0;
 static int kbd_qcount = 0;
@@ -94,6 +106,7 @@ static void kbd_reset(int port)
     kbd_caps = 0;
     kbd_ctrl = 0;
     kbd_polled = -1;
+    kbd_held = 0;
     kbd_strobe = kbd_scan() & 3;
 }
 
@@ -110,6 +123,14 @@ static void kbd_update(void)
     if (frame == kbd_polled)
         return;
     kbd_polled = frame;
+
+    if (kbd_held != 0 && kbd_qcount == 0 && (kbd_scan() & 3) == kbd_strobe &&   /* (no event waiting: it may be the release) */
+        frame - kbd_held_at >= (kbd_repeating ? DOS_KBD_RATE : DOS_KBD_DELAY)) {
+        kbd_held_at = frame;        /* one more press of the held key */
+        kbd_repeating = 1;
+        kbd_queue[kbd_qhead] = kbd_held + 256;
+        kbd_qcount = 1;
+    }
 
     word = kbd_scan();
     side = word & 3;
@@ -147,6 +168,12 @@ static void kbd_update(void)
     if (code == 12 || code == 26 || code == 28 || code == 29)
         return;                     /* alt and gui keys are tracked nowhere */
 
+    if (pressed) {
+        kbd_held = code;
+        kbd_held_at = frame;
+        kbd_repeating = 0;
+    } else if (code == kbd_held)
+        kbd_held = 0;
     if (kbd_qcount < DOS_KBD_QUEUE) {
         int ev;
 

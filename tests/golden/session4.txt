@@ -410,8 +410,8 @@ Proceed with format (Y/N)? Y
 Format complete (byte-addressed, compressed).
 MEM:\>spacesave
 SPACESAVE.SYS is loaded for the memory card.
-  MEM2: 80,525 holds 238,592 (3:1), 0% full, now 10.6:1
-  MEM3: 80,525 holds 316,928 (4:1), 0% full, now 10.6:1
+  MEM2: 80,525 holds 238,592 (3:1), P% full, now R:1
+  MEM3: 80,525 holds 316,928 (4:1), P% full, now R:1
 MEM:\>
 HELLO.COM
 ECHO.COM
@@ -770,8 +770,8 @@ MEM3:\>echo.com second words
 second words
 MEM3:\>spacesave
 SPACESAVE.SYS is loaded for the memory card.
-  MEM2: 80,525 holds 238,592 (3:1), 36% full, now 6.5:1
-  MEM3: 80,525 holds 316,928 (4:1), 62% full, now 2.3:1
+  MEM2: 80,525 holds 238,592 (3:1), P% full, now R:1
+  MEM3: 80,525 holds 316,928 (4:1), P% full, now R:1
 MEM3:\>
   you boot from cannot be. SPACESAVE shows how they are doing.
 Without a formatted card in the slot V32DOS boots from CART:
@@ -793,7 +793,7 @@ MEM3:\>echo.com second words
 second words
 MEM3:\>spacesave
 SPACESAVE.SYS is loaded for the memory card.
-  MEM2: 80,525 holds 238,592 (3:1), 36% full, now 6.5:1
-  MEM3: 80,525 holds 316,928 (4:1), 62% full, now 2.3:1
+  MEM2: 80,525 holds 238,592 (3:1), P% full, now R:1
+  MEM3: 80,525 holds 316,928 (4:1), P% full, now R:1
 MEM3:\>mem:
 MEM:\>

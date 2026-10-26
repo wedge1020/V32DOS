@@ -151,6 +151,7 @@ static void ss_list(void)
         if (!v->attached)
             continue;
         any = 1;
+        ss_sync(v);        /* what is cached counts: the figures do not depend on when the shell last polled */
         os->comma_num(v->span, a);
         os->comma_num(ss_lwords(v), b);
         pct = v->ncl > 0 ? v->used_cl * 100 / v->ncl : 0;

@@ -23,6 +23,7 @@ archive), SDL2 (a Python `wav2vircon` stand-in is installed when it is missing).
 | `v32as` | v32as-project.zip + `gen/` | `v32as`, `v32ld`; `gen/` is flex/bison output so only cc is needed |
 | `v32cxx` | v32cxx-project.zip, no demos/translations | `tools/vircon32` runners (its `libc/` and v32c++ transpiler are no longer used by V32DOS: it builds with `v32cc --hosted`) |
 | `ComputerSoftware` | official Vircon32 sources | `packrom`, `png2vircon`, `v32run/shot/peek`, StandardBios |
+| `v32opt` (optional) | assembly optimizer | `v32opt` for `make opt` / `make bios-opt` (`-O2` default; the default v32cc output is optimized, no `--standard` needed) |
 | `v32sim` | v32sim + `gen/` | debugger/simulator used by `tests/run.sh` |
 
 `MANIFEST.txt` records the sha256 of each source zip. Deliberately left out: binaries, the GUI emulator, v32io, v32nix, demos.

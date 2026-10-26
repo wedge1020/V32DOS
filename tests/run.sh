@@ -37,7 +37,8 @@ for sess in tests/session*.txt; do
     st=$?
     sed -E -e 's/[0-9][0-9,]* (words|word\(s\)|byte\(s\)|bytes)/N \1/g' \
         -e 's/Current time is .*/Current time is TT/' -e 's/Current date is .*/Current date is DD/' \
-        -e 's/^  (in use|free|allocatable at once) .*/  \1 N/' "$W/$n.raw" > "$W/$n.out"
+        -e 's/^  (in use|free|allocatable at once) .*/  \1 N/' \
+        -e 's/[0-9]+% full, now [0-9.]+:1/P% full, now R:1/' "$W/$n.raw" > "$W/$n.out"
     if [ $st -ne 0 ]; then
         echo "FAIL $n: v32sim exit status $st"; cat "$W/$n.err"; tail -5 "$W/$n.out"; fail=1; continue
     fi

@@ -43,6 +43,8 @@ PROJECT      := V32BIOS
 BIOS         := bin/$(PROJECT).v32
 
 DOS          ?= ..
+KASM         ?= $(DOS)/obj/rom/v32dos.asm
+MODDIR       ?= $(DOS)/obj/mod
 EMU          ?= /usr/local/Vircon32/Emulator
 WINDOW       ?= 393216
 V32CC        ?= v32cc
@@ -56,13 +58,18 @@ HEADERS      := $(wildcard inc/*.h inc/*.inc)
 ASSETS       := $(wildcard assets/*)
 
 .DEFAULT_GOAL := all
-.PHONY: all bios plain dos romvol clean archive put install installOpt version
+.PHONY: all bios bios-with-kernel plain dos romvol clean archive put install installOpt version
 
 all: bios
 
 # the steps in order (a recipe, not prerequisites, so that make -j cannot reorder them)
 bios:
 	$(MAKE) dos
+	$(MAKE) romvol
+	$(MAKE) embed
+
+# the same, with a kernel and modules already made (the root Makefile's bios-opt gives KASM and MODDIR)
+bios-with-kernel:
 	$(MAKE) romvol
 	$(MAKE) embed
 
@@ -74,7 +81,7 @@ dos:
 # the ROM volume: romvol/ is filled with the install set from the V32DOS build, and
 # packed into inc/romvol.inc (CONFIG.SYS and AUTOEXEC.BAT in romvol/ are hand-written)
 romvol: inc/sounds.h
-	python3 tools/stageromvol.py $(DOS)
+	V32DOS_MODDIR=$(MODDIR) python3 tools/stageromvol.py $(DOS)
 	V32DOS_TOOLS=$(DOS)/tools sh tools/mkromvol.sh
 
 # the BIOS alone
@@ -82,7 +89,7 @@ plain: $(BIOS)
 
 # ...and V32DOS linked into it: the BIOS: boot device
 embed: $(BIOS)
-	V32DOS_TOOLS=$(DOS)/tools sh tools/embedkernel.sh $(DOS)/obj/rom/v32dos.asm $(WINDOW)
+	V32DOS_TOOLS=$(DOS)/tools sh tools/embedkernel.sh $(KASM) $(WINDOW)
 
 # The BIOS build: v32cc -b -> v32as -b -> packrom. V32BIOS is plain C (it used to be C++ and went through v32c++). Signed >> is
 # arithmetic, as C says. v32cc writes the ROM definition (obj/V32BIOS.xml) with the unconverted file names; the sed

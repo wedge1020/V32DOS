@@ -16,6 +16,8 @@ See [MODULES.md](MODULES.md) for loadable modules: drivers and programs that are
     make              # the cartridge (bin/v32dos.v32) and the host tools
     make full         # everything: that, and V32BIOS with V32DOS linked in (bin/V32BIOS.v32)
     make bios         # only V32BIOS (the whole chain: modules, ROM volume, BIOS, kernel); same as `make V32BIOS`
+    make opt          # the optimized cart (bin/v32dosOpt.v32): v32opt -O2 on the kernel and the modules (OPT=-O3, -Os ...)
+    make bios-opt     # the optimized V32BIOS (bin/V32BIOSOpt.v32); needs v32opt (in the bootstrap)
     make bios-install # build V32BIOS and copy it to $(EMU)/Bios (default /usr/local/Vircon32/Emulator)
     make version V=today BV=1.01   # show / set and stamp the V32DOS (and V32BIOS) version
 
