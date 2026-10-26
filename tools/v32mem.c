@@ -366,6 +366,8 @@ static void ss_pack_window(void)
     for (b = 0; b < nblk; b++)
         if (!ss_write(&v, (int *)&card[b * SS_B], (int)(b * SS_B), SS_B))
             die("the files do not fit on the compressed volume (they compress less than before)%s", "");
+    if (!ss_sync(&v))
+        die("the files do not fit on the compressed volume (they compress less than before)%s", "");
     ss_close(&v);
 }
 

@@ -362,13 +362,84 @@ static void dfs_write(int device, char *buf, int off, int n)
         dfs_wwrite(device, buf, off, n);
 }
 
-static void dfs_write_dir(int device)
+/* a layer that keeps written data in memory: store it (the card may be full) */
+static void dfs_sync(int device)
+{
+    if (dfs_is_card(device) && dfs_layer[device] != 0 && dfs_layer[device]->layer_sync != 0 &&
+        card_is_connected() && !dfs_layer[device]->layer_sync(device))
+        dfs_io_error = 1;
+}
+
+/* The directory is written back whole by many commands, but a command changes one or two entries. A sum of
+ * every entry as it is on the device (dfs_dsum, valid while dfs_dsum_ok) lets dfs_write_dir write only the entries
+ * that differ: on a compressed or byte-addressed volume the whole directory is a lot of work. */
+static int dfs_dsum[DOS_DEVICES][DFS_ENTRIES];
+static int dfs_dsum_ok[DOS_DEVICES];
+
+static int dfs_entry_sum(struct dfs_entry *e)
+{
+    int i, h = 0x811C9DC5, w;
+
+    for (i = 0; i < DOS_MAX_PATH; i++) {
+        w = e->path[i];
+        h = (h ^ w) * 16777619;
+        h ^= (h >> 15) & 0x1FFFF;
+        if (w == 0)                           /* what follows the end of the path means nothing */
+            break;
+    }
+    h = (h ^ e->start) * 16777619;
+    h = (h ^ e->size) * 16777619;
+    return h;
+}
+
+/* dfs_dir[device] is what the device holds */
+static void dfs_dir_mark(int device)
+{
+    int i;
+
+    for (i = 0; i < DFS_ENTRIES; i++)
+        dfs_dsum[device][i] = dfs_entry_sum(&dfs_dir[device][i]);
+    dfs_dsum_ok[device] = 1;
+}
+
+static void dfs_write_dir_all(int device)
 {
     if (dfs_drv[device] != 0)
         dfs_drv[device]->write_dir(device);
     else
         dfs_wwrite(device, (char *)dfs_dir[device], DFS_DIR_START,
                    DFS_ENTRIES * DFS_ENTRY_WORDS);
+}
+
+static void dfs_write_dir(int device)
+{
+    int i, first = -1, last = -1;
+
+    if (!dfs_dsum_ok[device] ||
+        (dfs_drv[device] != 0 && dfs_drv[device]->write_entry == 0)) {
+        dfs_write_dir_all(device);
+        dfs_dir_mark(device);
+        return;
+    }
+    for (i = 0; i < DFS_ENTRIES; i++) {
+        if (dfs_entry_sum(&dfs_dir[device][i]) == dfs_dsum[device][i])
+            continue;
+        if (dfs_drv[device] != 0) {
+            dfs_drv[device]->write_entry(device, i);
+            dfs_dsum[device][i] = dfs_entry_sum(&dfs_dir[device][i]);
+            continue;
+        }
+        if (first < 0)
+            first = i;
+        last = i;
+    }
+    if (first < 0)
+        return;
+    /* one write from the first changed entry to the last (a host disk answers slowly, or not at all) */
+    dfs_wwrite(device, (char *)&dfs_dir[device][first], DFS_DIR_START + first * DFS_ENTRY_WORDS,
+               (last - first + 1) * DFS_ENTRY_WORDS);
+    for (i = first; i <= last; i++)
+        dfs_dsum[device][i] = dfs_entry_sum(&dfs_dir[device][i]);
 }
 
 static char *dfs_signature = "V32DOS DISK V1";
@@ -403,6 +474,7 @@ static void dfs_clear(int device)
 {
     int i;
 
+    dfs_dsum_ok[device] = 0;                 /* the device may still hold the old directory */
     for (i = 0; i < DFS_ENTRIES; i++) {
         dfs_dir[device][i].path[0] = '\0';
         dfs_dir[device][i].start = 0;
@@ -482,6 +554,7 @@ static void dfs_mount_vol(int device)
             return;
         }
         dfs_drv[device]->read_dir(device);
+        dfs_dir_mark(device);
         /* the ROM disk is read-only, and read with the boot reader: no driver needed */
         if (device == DOS_DEV_BIOS ||
             (dfs_drv[device]->loaded && dfs_drv[device]->serves(device))) {
@@ -494,6 +567,7 @@ static void dfs_mount_vol(int device)
     }
     dfs_wread(device, (char *)dfs_dir[device], DFS_DIR_START,
               DFS_ENTRIES * DFS_ENTRY_WORDS);
+    dfs_dir_mark(device);
     dfs_state[device] = DOS_ST_READY;
 }
 
@@ -1743,21 +1817,25 @@ static int dos_fclose(int h)
             return -1;
         }
         dfs_io_error = 0;
+        dos_errno = 0;
         if (f->size > 0)
             dfs_write(f->drive, (char *)f->data, start, f->size);
-        if (dfs_io_error) {                       /* the card ran out while writing */
+        dfs_sync(f->drive);
+        if (dfs_io_error) {                       /* the card ran out while writing, or the disk did not answer */
             dfs_io_error = 0;
             if (f->data != NULL && !f->borrowed)
                 free(f->data);
             f->data = NULL;
             f->used = 0;
-            dos_errno = DOS_ERR_DISKFULL;
+            if (dos_errno != DOS_ERR_IO)
+                dos_errno = DOS_ERR_DISKFULL;
             return -1;
         }
         dfs_dir[f->drive][idx].start = start;
         dfs_dir[f->drive][idx].size = f->size;
         dfs_make_parents(f->drive, f->path);
         dfs_write_dir(f->drive);
+        dfs_sync(f->drive);
     }
     if (f->data != NULL && !f->borrowed)
         free(f->data);

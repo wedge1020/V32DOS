@@ -23,7 +23,7 @@
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     12
+#define DOSAPI_VERSION     13
 #define DOSAPI_MIN_VERSION 7       /* older modules saw another device table or driver struct */
 
 #define DOS_LINE_MAX       96      /* longest command line */
@@ -218,6 +218,15 @@ struct dos_driver {
     /* version 12: called by the shell before each prompt (a loaded driver only); it must be quick and
      * print only when something changed. V32DEV.SYS watches its host disks with it. NULL: none. */
     void (*poll)(void);
+
+    /* version 13: a layer driver may keep written data in memory. layer_sync(device) stores it and returns 0 if the
+     * card had no room for some of it. The file system calls it when a file is closed and the driver's poll before
+     * each prompt; NULL: the layer writes at once. */
+    int  (*layer_sync)(int device);
+
+    /* version 13: commit directory entry i of dfs_dir[device] only (write_dir does all of them). The file system
+     * writes just the entries that changed since the directory was read or written; NULL: write_dir does it all. */
+    void (*write_entry)(int device, int i);
 };
 
 /* a function a program hands to V32DOS (os->set_pump). (A function pointer as the parameter of a

@@ -33,7 +33,11 @@ when the data compresses n:1. Text and program files (one byte per word in a wor
 * **A power cut while a block is being rewritten can damage that one block** (and, during the rare
   defragmentation, one block being moved). The map is rewritten after the data, so a cut before that loses only the
   write in progress. Back up what matters.
-* Data is compressed block by block, as written; there is no background recompression.
+* Data is compressed block by block; there is no background recompression. Four decoded blocks are kept in memory
+  (a write-back cache): a block is compressed and stored when it is pushed out of the cache, when a file is closed
+  and before every prompt (`layer_sync`, `poll`), so a block is compressed once however many small writes reach it,
+  and writing a block the way it already is costs a decode, not a compression. A program that writes the volume and
+  is stopped by a power cut before its file is closed loses that file, as on any volume.
 * The v32dev mailbox and boot sector are not part of any volume and are never touched.
 
 ## From the host

@@ -109,34 +109,41 @@ static void bya_write(int device, int *src, int boff, int n)
     }
 }
 
-/* the device's directory <- dfs_dir[device] */
-static void bya_write_dir(int device)
+/* directory entry i of the device <- dfs_dir[device][i] */
+static void bya_write_entry(int device, int i)
 {
     int buf[DFS_BENTRY_WORDS];
     struct dfs_entry *e;
-    int i, j, k, w, c, ended;
+    int j, k, w, c, ended;
 
-    for (i = 0; i < DFS_ENTRIES; i++) {
-        e = &dfs_dir[device][i];
-        ended = 0;
-        for (j = 0; j < 16; j++) {
-            w = 0;
-            for (k = 0; k < 4; k++) {
-                c = 0;
-                if (!ended && j * 4 + k < DOS_MAX_PATH) {
-                    c = e->path[j * 4 + k] & 255;
-                    if (c == 0)
-                        ended = 1;
-                }
-                w |= c << (k << 3);
+    e = &dfs_dir[device][i];
+    ended = 0;
+    for (j = 0; j < 16; j++) {
+        w = 0;
+        for (k = 0; k < 4; k++) {
+            c = 0;
+            if (!ended && j * 4 + k < DOS_MAX_PATH) {
+                c = e->path[j * 4 + k] & 255;
+                if (c == 0)
+                    ended = 1;
             }
-            buf[j] = w;
+            w |= c << (k << 3);
         }
-        buf[16] = e->start;
-        buf[17] = e->size;
-        dfs_wwrite(device, (char *)buf, DFS_DIR_START + i * DFS_BENTRY_WORDS,
-                   DFS_BENTRY_WORDS);
+        buf[j] = w;
     }
+    buf[16] = e->start;
+    buf[17] = e->size;
+    dfs_wwrite(device, (char *)buf, DFS_DIR_START + i * DFS_BENTRY_WORDS,
+               DFS_BENTRY_WORDS);
+}
+
+/* the device's directory <- dfs_dir[device] */
+static void bya_write_dir(int device)
+{
+    int i;
+
+    for (i = 0; i < DFS_ENTRIES; i++)
+        bya_write_entry(device, i);
 }
 
 /* ---- loading the driver --------------------------------------------------------- */
@@ -285,6 +292,7 @@ void main(void)
     bya_driver.write = bya_write;
     bya_driver.read_dir = bya_read_dir;
     bya_driver.write_dir = bya_write_dir;
+    bya_driver.write_entry = bya_write_entry;
     bya_driver.show = bya_show;
     bya_driver.run = cmd_byteaddr;
     dos_driver_register(&bya_driver);

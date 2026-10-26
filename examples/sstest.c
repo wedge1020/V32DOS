@@ -75,7 +75,7 @@ int main(void)
                 n = SS_B * (1 + rnd(3));
             }
             fill(tmp, n, kind);
-            if (ss_write(&v, tmp, off, n)) {
+            if (ss_write(&v, tmp, off, n) & ss_sync(&v)) {
                 memcpy(ref + off, tmp, n * sizeof(int));
                 written++;
             } else {

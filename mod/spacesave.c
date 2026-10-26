@@ -118,6 +118,21 @@ static int ss_layer_write(int device, int *src, int off, int n)
     return ss_write(&ss_vols[device], src, off, n);
 }
 
+static int ss_layer_sync(int device)
+{
+    return ss_sync(&ss_vols[device]);
+}
+
+/* before each prompt: nothing a command wrote stays unstored */
+static void ss_poll(void)
+{
+    int d;
+
+    for (d = 0; d < DOS_DEVICES; d++)
+        if (ss_vols[d].attached)
+            ss_sync(&ss_vols[d]);
+}
+
 static int ss_layer_free(int device)
 {
     return ss_free_estimate(&ss_vols[device]);
@@ -219,5 +234,7 @@ void main(void)
     ss_driver.layer_read = ss_layer_read;
     ss_driver.layer_write = ss_layer_write;
     ss_driver.layer_free = ss_layer_free;
+    ss_driver.layer_sync = ss_layer_sync;
+    ss_driver.poll = ss_poll;
     dos_driver_register(&ss_driver);
 }

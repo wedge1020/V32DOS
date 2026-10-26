@@ -45,6 +45,9 @@
 #define SS_C        8
 #define SS_HDR      32
 #define SS_HDRSTART 24
+#ifndef SS_STEPS
+#define SS_STEPS 16        /* hash chain links tried for a match */
+#endif
 
 struct ss_vol {
     int dev;                /* the device (for the includer's use) */
@@ -61,41 +64,38 @@ struct ss_vol {
     int nz;                 /* blocks that take clusters */
     int hint;               /* where the last run was found */
     int failed;             /* a write could not be done: the card is full */
+    int lost;               /* a changed block could not be stored since the last ss_sync */
     int attached;
 };
 
-/* the last block decoded, so that a byte-driver reading the same block ten
- * times decodes it once */
-static struct ss_vol *ss_cvol;
-static int ss_cblk = -1;
-static int ss_cache[SS_B];
-
+/* A small write-back cache of decoded blocks: a block is decoded when first touched, changed in
+ * memory, and compressed and stored only when it is pushed out, or at ss_sync (the file system
+ * calls it when a file is closed and before every prompt), ss_close. Rewriting what a block
+ * already holds (a directory written back whole, again and again) changes nothing and costs
+ * a decode, not a compression. */
+#define SS_NC 4
+static struct ss_vol *ss_cvol[SS_NC];
+static int ss_cblk[SS_NC];              /* -1: the entry is free */
+static int ss_cdirty[SS_NC];
+static int ss_cage[SS_NC];
+static int ss_ctick;
+static int ss_cache[SS_NC][SS_B];
 static int ss_bytes[4 * SS_B + 4];   /* a block, one byte a word */
 static int ss_cbuf[4 * SS_B + 4 * SS_B / 8 + 16];  /* compressed bytes */
 static int ss_head[512];
 static int ss_prev[4 * SS_B + 4];
 static int ss_wbuf[SS_B + SS_C];     /* a block as stored: words */
 static int ss_mbuf[SS_B + SS_C];     /* for moving blocks about */
-static int ss_blk[SS_B];
 
 /* ---- LZ ------------------------------------------------------------------------ */
 
-static void ss_hash_in(int p, int n)
-{
-    int h;
-
-    if (p + 2 >= n)
-        return;
-    h = ((ss_bytes[p] << 4) ^ (ss_bytes[p + 1] << 2) ^ ss_bytes[p + 2]) & 511;
-    ss_prev[p] = ss_head[h];
-    ss_head[h] = p;
-}
-
-/* ss_bytes[0..n) -> ss_cbuf; the number of bytes made */
+/* ss_bytes[0..n) -> ss_cbuf; the number of bytes made. (This is where a file copied onto a compressed
+ * volume spends its time, so the loops are written out: no calls, the hash inserted in place, a
+ * candidate that cannot beat the best match found so far is turned down by one byte compared.) */
 static int ss_lz(int n)
 {
     int i = 0, o = 1, fp = 0, flags = 0, nb = 0;
-    int h, j, k, len, best, bd, steps, limit;
+    int h, j, k, p, len, best, bd, steps, limit;
 
     for (k = 0; k < 512; k++)
         ss_head[k] = -1;
@@ -109,13 +109,17 @@ static int ss_lz(int n)
             limit = n - i;
             if (limit > 66)
                 limit = 66;
-            while (j >= 0 && steps < 16 && i - j <= 1023) {
-                len = 0;
-                while (len < limit && ss_bytes[j + len] == ss_bytes[i + len])
-                    len++;
-                if (len > best) {
-                    best = len;
-                    bd = i - j;
+            while (j >= 0 && steps < SS_STEPS && i - j <= 1023) {
+                if (best == 0 || ss_bytes[j + best] == ss_bytes[i + best]) {
+                    len = 0;
+                    while (len < limit && ss_bytes[j + len] == ss_bytes[i + len])
+                        len++;
+                    if (len > best) {
+                        best = len;
+                        bd = i - j;
+                        if (best >= limit)
+                            break;
+                    }
                 }
                 j = ss_prev[j];
                 steps++;
@@ -126,13 +130,22 @@ static int ss_lz(int n)
             ss_cbuf[o] = (best - 3) | ((bd & 3) << 6);
             ss_cbuf[o + 1] = bd >> 2;
             o += 2;
-            for (k = 0; k < best; k++)
-                ss_hash_in(i + k, n);
-            i += best;
+            k = i + best;
+            for (p = i; p < k; p++)
+                if (p + 2 < n) {
+                    h = ((ss_bytes[p] << 4) ^ (ss_bytes[p + 1] << 2) ^ ss_bytes[p + 2]) & 511;
+                    ss_prev[p] = ss_head[h];
+                    ss_head[h] = p;
+                }
+            i = k;
         } else {
             ss_cbuf[o] = ss_bytes[i];
             o++;
-            ss_hash_in(i, n);
+            if (i + 2 < n) {
+                h = ((ss_bytes[i] << 4) ^ (ss_bytes[i + 1] << 2) ^ ss_bytes[i + 2]) & 511;
+                ss_prev[i] = ss_head[h];
+                ss_head[h] = i;
+            }
             i++;
         }
         nb++;
@@ -401,15 +414,11 @@ static int ss_compact(struct ss_vol *v)
 /* ---- blocks ------------------------------------------------------------------------------ */
 
 /* block b -> out[SS_B]; 1 if sound */
-static int ss_read_block(struct ss_vol *v, int b, int *out)
+/* block b of v, straight from the card, decoded: 1 if sound */
+static int ss_load_block(struct ss_vol *v, int b, int *out)
 {
     int e, cnt, mode, i;
 
-    if (ss_cvol == v && ss_cblk == b) {
-        for (i = 0; i < SS_B; i++)
-            out[i] = ss_cache[i];
-        return 1;
-    }
     e = v->map[b];
     cnt = (e >> 20) & 63;
     mode = (e >> 26) & 3;
@@ -421,24 +430,16 @@ static int ss_read_block(struct ss_vol *v, int b, int *out)
     if ((e & 0xFFFFF) + cnt > v->ncl)
         return 0;
     ss_pread(v, ss_wbuf, v->data_at + (e & 0xFFFFF) * SS_C, cnt * SS_C);
-    if (!ss_decode(mode, cnt * SS_C, out))
-        return 0;
-    ss_cvol = v;
-    ss_cblk = b;
-    for (i = 0; i < SS_B; i++)
-        ss_cache[i] = out[i];
-    return 1;
+    return ss_decode(mode, cnt * SS_C, out);
 }
 
 /* in[SS_B] -> block b. 1 if done, else 0 and v->failed (no room) */
-static int ss_write_block(struct ss_vol *v, int b, int *in)
+static int ss_store_block(struct ss_vol *v, int b, int *in)
 {
     int old = v->map[b];
     int oldn = (old >> 20) & 63;
     int m, mode, cn, at, i;
 
-    if (ss_cvol == v && ss_cblk == b)
-        ss_cblk = -1;
     m = ss_encode(in, &mode);
     if (m == 0) {
         if (oldn != 0)
@@ -481,10 +482,81 @@ static int ss_lwords(struct ss_vol *v)
     return v->nblk * SS_B;
 }
 
+/* push entry i out: compress and store it if it was changed. 1 if done; if the card has no
+ * room, 0 with v->failed, and the changed block is dropped (the stored one stays as it was) */
+static int ss_cflush(int i)
+{
+    int ok = 1;
+
+    if (ss_cblk[i] >= 0 && ss_cdirty[i]) {
+        ok = ss_store_block(ss_cvol[i], ss_cblk[i], ss_cache[i]);
+        ss_cdirty[i] = 0;
+        if (!ok) {
+            ss_cblk[i] = -1;
+            ss_cvol[i]->lost = 1;
+        }
+    }
+    return ok;
+}
+
+/* the cache entry holding block b of v, decoded (a damaged block reads as zeros). *ok: 0 if an entry
+ * pushed out could not be stored */
+static int ss_cget(struct ss_vol *v, int b, int *ok)
+{
+    int i, victim = 0;
+
+    for (i = 0; i < SS_NC; i++)
+        if (ss_cblk[i] == b && ss_cvol[i] == v) {
+            ss_cage[i] = ++ss_ctick;
+            return i;
+        }
+    for (i = 0; i < SS_NC; i++) {
+        if (ss_cblk[i] < 0) {
+            victim = i;
+            break;
+        }
+        if (ss_cage[i] < ss_cage[victim])
+            victim = i;
+    }
+    if (!ss_cflush(victim))
+        *ok = 0;
+    if (!ss_load_block(v, b, ss_cache[victim]))
+        for (i = 0; i < SS_B; i++)
+            ss_cache[victim][i] = 0;
+    ss_cvol[victim] = v;
+    ss_cblk[victim] = b;
+    ss_cdirty[victim] = 0;
+    ss_cage[victim] = ++ss_ctick;
+    return victim;
+}
+
+/* store every changed block of v now. 0 if the card had no room for one of them (v->failed). */
+static int ss_sync(struct ss_vol *v)
+{
+    int i, ok;
+
+    for (i = 0; i < SS_NC; i++)
+        if (ss_cvol[i] == v)
+            ss_cflush(i);
+    ok = !v->lost;
+    v->lost = 0;
+    return ok;
+}
+
+/* forget v's cached blocks (stored or not) */
+static void ss_cdrop(struct ss_vol *v)
+{
+    int i;
+
+    for (i = 0; i < SS_NC; i++)
+        if (ss_cvol[i] == v)
+            ss_cblk[i] = -1;
+}
+
 /* n words from logical word off. Words past the end read as 0. */
 static void ss_read(struct ss_vol *v, int *dst, int off, int n)
 {
-    int b, o, take, i;
+    int b, o, take, i, c, ok = 1;
 
     while (n > 0) {
         b = off / SS_B;
@@ -497,21 +569,20 @@ static void ss_read(struct ss_vol *v, int *dst, int off, int n)
                 dst[i] = 0;
             return;
         }
-        if (!ss_read_block(v, b, ss_blk))
-            for (i = 0; i < SS_B; i++)
-                ss_blk[i] = 0;                      /* a damaged block reads as zeros */
+        c = ss_cget(v, b, &ok);
         for (i = 0; i < take; i++)
-            dst[i] = ss_blk[o + i];
+            dst[i] = ss_cache[c][o + i];
         dst += take;
         off += take;
         n -= take;
     }
 }
 
-/* n words to logical word off. 0 if the card ran out of room (v->failed). */
+/* n words to logical word off, in the cache (ss_sync stores them). 0 if making room in the cache
+ * meant storing a block the card had no room for (v->failed). */
 static int ss_write(struct ss_vol *v, int *src, int off, int n)
 {
-    int b, o, take, i;
+    int b, o, take, i, c, ok = 1;
 
     while (n > 0) {
         b = off / SS_B;
@@ -521,18 +592,14 @@ static int ss_write(struct ss_vol *v, int *src, int off, int n)
             take = n;
         if (off < 0 || b >= v->nblk)
             return 0;
-        if (take < SS_B) {
-            if (!ss_read_block(v, b, ss_blk))
-                for (i = 0; i < SS_B; i++)
-                    ss_blk[i] = 0;
-            for (i = 0; i < take; i++)
-                ss_blk[o + i] = src[i];
-        } else {
-            for (i = 0; i < SS_B; i++)
-                ss_blk[i] = src[i];
-        }
-        if (!ss_write_block(v, b, ss_blk))
+        c = ss_cget(v, b, &ok);
+        if (!ok)
             return 0;
+        for (i = 0; i < take; i++)
+            if (ss_cache[c][o + i] != src[i]) {
+                ss_cache[c][o + i] = src[i];
+                ss_cdirty[c] = 1;
+            }
         src += take;
         off += take;
         n -= take;
@@ -577,6 +644,7 @@ static int ss_make(struct ss_vol *v, int span, int ratio)
     int zero[64];
     int i, at, n;
 
+    ss_cdrop(v);
     if (!ss_geometry(v, span, ratio))
         return 0;
     hdr[0] = SS_MAGIC;
@@ -640,21 +708,21 @@ static int ss_open(struct ss_vol *v, int span)
     ss_rebuild(v);
     v->hint = 0;
     v->failed = 0;
+    v->lost = 0;
     v->attached = 1;
-    if (ss_cvol == v)
-        ss_cblk = -1;
+    ss_cdrop(v);
     return 1;
 }
 
 static void ss_close(struct ss_vol *v)
 {
     if (v->attached) {
+        ss_sync(v);
         ss_release(v->map);
         ss_release(v->bits);
     }
     v->map = 0;
     v->bits = 0;
     v->attached = 0;
-    if (ss_cvol == v)
-        ss_cblk = -1;
+    ss_cdrop(v);
 }

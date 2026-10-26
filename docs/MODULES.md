@@ -361,6 +361,17 @@ Host disks (see `V32DEV.md`). Added at the end of `struct dos_api`:
 `DOS_DEVICES` is now 18. `mod/v32dev.c` is the example driver (it stays resident: `driver_register`, `DEVICE=V32DEV.SYS`
 or the `V32DEV` command). Disks are word-addressed; BYTEADDR.SYS and SPACESAVE.SYS do not serve them.
 
+## API version 13
+
+Speed of compressed and byte-addressed volumes. `struct dos_driver` gained, at the end, `layer_sync(device)` (a layer
+that keeps written data in memory stores it; 0 if the card had no room; called when a file is closed, and the driver's
+`poll` runs before each prompt) and `write_entry(device, i)` (commit directory entry i only). The file system keeps a
+sum of every directory entry as it is on the device and writes back just the entries that changed (one write from the
+first to the last of them), where it used to write the whole directory each time: 192 entries, which a compressed or
+byte-addressed volume had to repack or recompress. A driver without `write_entry` still gets `write_dir`.
+A file that cannot be written because the disk did not answer now says so (`The disk did not answer`) instead of
+`Disk full`.
+
 ## API version 12
 
 Redirection and pipes, and eight card volumes. Added at the end of `struct dos_api`:
