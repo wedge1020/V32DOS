@@ -15,7 +15,8 @@ ASM=${1:?usage: embedkernel.sh KERNEL.asm [window]}
 WINDOW=${2:-393216}
 T=${V32DOS_TOOLS:-../tools}
 mkdir -p obj
-cc -O2 -o obj/v32link "$T/v32link.c"
+rm -rf obj/romvol-link
+cc -O2 -o obj/romvol-link "$T/v32link.c" || { echo "embedkernel: cannot build obj/romvol-link (ls -ld obj obj/romvol-link):" >&2; ls -ld obj obj/romvol-link >&2; exit 1; }
 # obj/V32BIOS.vbin is either a fresh BIOS (Make.sh just made it) or the result of the last
 # run of this script: keep the fresh one as the base to link into
 if [ ! -f obj/V32BIOS.linked.vbin ] || ! cmp -s obj/V32BIOS.vbin obj/V32BIOS.linked.vbin; then
@@ -31,7 +32,7 @@ fi
     cat "$ASM"
 } > obj/kernel.asm
 v32as -b -o obj/kernel.vbin obj/kernel.asm
-obj/v32link obj/V32BIOS.base.vbin obj/kernel.vbin "$WINDOW" obj/V32BIOS.linked.vbin | tee obj/link.log
+obj/romvol-link obj/V32BIOS.base.vbin obj/kernel.vbin "$WINDOW" obj/V32BIOS.linked.vbin | tee obj/link.log
 # the BIOS code and the ROM volume (B:, with EXAMPLES\ and romvol-extra/) share the window: leave 10% of it
 used=$(sed -n 's/^v32link: BIOS \([0-9]*\) words.*/\1/p' obj/link.log)
 if [ -n "$used" ] && [ $((used * 10)) -gt $((WINDOW * 9)) ]; then
