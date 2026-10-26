@@ -31,6 +31,12 @@ fi
     cat "$ASM"
 } > obj/kernel.asm
 v32as -b -o obj/kernel.vbin obj/kernel.asm
-obj/v32link obj/V32BIOS.base.vbin obj/kernel.vbin "$WINDOW" obj/V32BIOS.linked.vbin
+obj/v32link obj/V32BIOS.base.vbin obj/kernel.vbin "$WINDOW" obj/V32BIOS.linked.vbin | tee obj/link.log
+# the BIOS code and the ROM volume (B:, with EXAMPLES\ and romvol-extra/) share the window: leave 10% of it
+used=$(sed -n 's/^v32link: BIOS \([0-9]*\) words.*/\1/p' obj/link.log)
+if [ -n "$used" ] && [ $((used * 10)) -gt $((WINDOW * 9)) ]; then
+    echo "embedkernel: the BIOS and its ROM volume use $used of the $WINDOW words of the window (over 90%): take files out of romvol-extra/ or widen the window" >&2
+    exit 1
+fi
 cp obj/V32BIOS.linked.vbin obj/V32BIOS.vbin
 packrom obj/V32BIOS.pack.xml -o bin/V32BIOS.v32

@@ -58,6 +58,12 @@ the BIOS ROM after the BIOS window (default 393216 words); the volume header's
 word 3 holds the kernel's address (the header is 8 words: `V32R`, version 2, the volume's words, the kernel, the TONE cell's start and loop end in the BIOS sound, two zeros; the volume starts at word 8), so the `BIOS:` boot device jumps straight
 to it. Without a kernel the entry is greyed out in the boot menu.
 
+**`B:\EXAMPLES`.** `stageromvol.py` also puts the V32DOS project's `examples/*.BAS` in `B:\EXAMPLES\BAS\` and
+`examples/*.ASM` in `B:\EXAMPLES\ASM\` (GORILLA, NIBBLES, SHAKEOUT, HELLO; about 13K words in the byte-packed volume), and copies
+whatever is in `bios/romvol-extra/` to `B:` under the same path, so a file added there ships with the BIOS (only files you may
+distribute). They are read where they are: `BASIC B:\EXAMPLES\BAS\GORILLA.BAS`, `ASM -o MEM:\H.COM B:\EXAMPLES\ASM\HELLO.ASM`.
+`embedkernel.sh` stops the build when the BIOS code and the volume use over 90% of the window.
+
 `tools/stageromvol.py` fills `romvol/` with the install set from the V32DOS build
 (`obj/mod`, `src/fs.c`, `src/cmdtab.c`); run it after V32DOS's `mod/build.sh` and before
 `mkromvol.sh`. The ROM volume is then ~268K words, so the BIOS window is 393216 words

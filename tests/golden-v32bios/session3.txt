@@ -6,7 +6,7 @@ Boot device: MEM:
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
 Command interpreter: C:\COMMAND.COM
@@ -20,7 +20,7 @@ Boot device: MEM:
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
 Command interpreter: C:\COMMAND.COM
@@ -33,11 +33,11 @@ V32DOS device setup
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)?
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
 Command interpreter: C:\COMMAND.COM
@@ -50,7 +50,7 @@ V32DOS device setup
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)? P
@@ -71,7 +71,7 @@ V32DOS device setup
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)? P
@@ -94,7 +94,7 @@ V32DOS device setup
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)? P
@@ -117,7 +117,7 @@ V32DOS device setup
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)? P
@@ -140,7 +140,7 @@ V32DOS device setup
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)? P
@@ -163,7 +163,7 @@ V32DOS device setup
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)? P
@@ -186,7 +186,7 @@ V32DOS device setup
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)? P
@@ -209,7 +209,7 @@ N words; at least 16 K) or ENTER for an equal share of the rest.
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)? P
@@ -232,7 +232,7 @@ N words; at least 16 K) or ENTER for an equal share of the rest.
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)? P
@@ -255,7 +255,7 @@ N words; at least 16 K) or ENTER for an equal share of the rest.
   MEM8: ?
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)? P
@@ -297,7 +297,7 @@ MEM7:    memory card partition, N words free
 MEM8:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)?
@@ -321,7 +321,7 @@ MEM7:    memory card partition, N words free
 MEM8:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)?
@@ -344,7 +344,7 @@ MEM7:    memory card partition, N words free
 MEM8:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)?
@@ -366,7 +366,7 @@ MEM7:    memory card partition, N words free
 MEM8:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)?
@@ -388,7 +388,7 @@ MEM7:    memory card partition, N words free
 MEM8:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)?
@@ -400,7 +400,7 @@ MEM:\>
 MEM8:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)?
@@ -561,7 +561,7 @@ MEM7:    memory card partition, N words free
 MEM8:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)?
@@ -585,7 +585,7 @@ MEM7:    memory card partition, N words free
 MEM8:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 55 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 Which (ENTER to leave FDISK)?
