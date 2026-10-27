@@ -69,6 +69,14 @@ cutproj() {  # cutproj KEY DIRNAME exclude-patterns...
 gen() {   # gen DIR -- flex/bison output into gen/, for the projects cut from a zip in this run
     d="$B/src/$1"
     eval "[ \"\${CUT_$1:-}\" = 1 ]" || return 0
+    # grammar sources unchanged since the OLD bootstrap -> reuse its gen/ (no flex/bison needed)
+    if [ -n "$FROM" ] && [ -d "$OLD/src/$1/gen" ]; then
+        same=1
+        for f in $(cd "$OLD/src/$1/src" 2>/dev/null && ls *.y *.l 2>/dev/null); do
+            cmp -s "$OLD/src/$1/src/$f" "$d/src/$f" || same=0
+        done
+        if [ "$same" = 1 ]; then mkdir -p "$d/gen"; cp "$OLD/src/$1/gen/"* "$d/gen/"; echo "  $1: grammar unchanged, reusing gen/" >&2; return 0; fi
+    fi
     command -v flex >/dev/null && command -v bison >/dev/null || { echo "make-bootstrap: $1 needs flex and bison to make gen/ (not found)" >&2; exit 1; }
     mkdir -p "$d/gen"
     case $1 in
