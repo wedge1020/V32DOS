@@ -16,7 +16,8 @@ See [MODULES.md](MODULES.md) for loadable modules: drivers and programs that are
     make              # the cartridge (bin/v32dos.v32) and the host tools
     make full         # everything: that, and V32BIOS with V32DOS linked in (bin/V32BIOS.v32)
     make bios         # only V32BIOS (the whole chain: modules, ROM volume, BIOS, kernel); same as `make V32BIOS`
-    make opt          # the optimized cart (bin/v32dosOpt.v32): v32opt -O2 on the kernel and the modules (OPT=-O3, -Os ...)
+    make opt          # the optimized cart (bin/v32dosOpt.v32): v32opt -O2 on the kernel and the modules (OPT=-O3, -Os ...);
+                      # v32cc gets the same -O level and writes its hints for v32opt (docs/HINTS.md in v32cc); NOHINTS=1 leaves them out
     make bios-opt     # the optimized V32BIOS (bin/V32BIOSOpt.v32); needs v32opt (in the bootstrap)
     make bios-install # build V32BIOS and copy it to $(EMU)/Bios (default /usr/local/Vircon32/Emulator)
     make version V=today BV=1.01   # show / set and stamp the V32DOS (and V32BIOS) version
@@ -32,3 +33,8 @@ The V32DOS version is `DOS_VERSION` in `v32dos.c` (the only place to edit; `make
 (`tests/golden-v32bios/` with `bin/V32BIOS.v32` as the BIOS; `-u` rewrites them). The session is a script, not a list of frame counts: every command is
 done when the shell prints its prompt again (v32sim breaks on `dos_print_prompt`, from `obj/v32dos.asm.sym`), a command that asks something waits for its text
 (`{(Y/N)?$}format ram:`), and `=TEXT` lines are checks on the screen that fail the run (exit status 1, diagnostic on stderr). Format: `tests/mkcmd.py`.
+
+## Profiling
+`python3 tools/profile.py basic|asm [CART]` runs BASIC.COM on `examples/BENCH.BAS` or ASM.COM on a 103 KB assembly file in `v32sim` and says where the
+instructions go, by kernel and module function (`tools/profile.py` has the details; `obj/profile/` gets the results). Compare `make opt` and
+`make opt NOHINTS=1` by copying the cart and its `.asm.sym` / `.vbin.debug` from `obj/` under another name between the two builds.

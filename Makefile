@@ -63,6 +63,13 @@ ARCHIVE    := $(PROJECT)-project.zip
 V32OPT     ?= v32opt
 OPT        ?= -O2
 OPTCART    := bin/$(PROJECT)Opt.v32
+# v32cc 20261027 and later writes hints for v32opt (docs/HINTS.md) with -O1..-O3 (same code, ;@ comments only); the optimized
+# builds give it the level of $(OPT) (-Os counts as -O2). `make opt NOHINTS=1` leaves them out, to compare.
+HAVEHINTS  := $(shell $(V32CC) --help 2>&1 | grep -q -e --emit-hints && echo yes)
+CCOPT      := $(if $(and $(HAVEHINTS),$(NOHINTS)),,$(if $(HAVEHINTS),$(patsubst -Os,-O2,$(OPT))))
+ifneq ($(NOHINTS),)
+export V32MOD_NOHINTS := 1
+endif
 
 BIOS_DIR   := bios
 EMU        ?= /usr/local/Vircon32/Emulator
@@ -147,7 +154,7 @@ obj/rom/v32dos.asm: $(SOURCES)
 
 obj/rom/v32dosO.asm: $(SOURCES) obj/modO/SETUP.COM
 	@mkdir -p obj/rom
-	$(V32CC) $(CCFLAGS) -DV32DOS_ROMHOST -o obj/rom/v32dosR.asm v32dos.c
+	$(V32CC) $(CCFLAGS) $(CCOPT) -DV32DOS_ROMHOST -o obj/rom/v32dosR.asm v32dos.c
 	$(V32OPT) $(OPT) obj/rom/v32dosR.asm -o $@
 
 # the optimized cartridge: the same source, the optimized modules, v32opt on the assembly. v32cc's
@@ -158,7 +165,7 @@ opt: $(OPTCART)
 $(OPTCART): $(SOURCES) obj/modO/SETUP.COM
 	@command -v $(V32OPT) >/dev/null || { echo "$(V32OPT) not found (it is part of the bootstrap)"; exit 1; }
 	@mkdir -p obj/optraw bin
-	$(V32CC) $(CCFLAGS) -g -DV32DOS_OPTMODS $(ROMXML) --rom-xml obj/$(PROJECT)Opt.xml -o obj/optraw/$(PROJECT)Opt.asm $(PROJECT).c
+	$(V32CC) $(CCFLAGS) $(CCOPT) -g -DV32DOS_OPTMODS $(ROMXML) --rom-xml obj/$(PROJECT)Opt.xml -o obj/optraw/$(PROJECT)Opt.asm $(PROJECT).c
 	@sed -e 's|obj/optraw/||' obj/$(PROJECT)Opt.xml > obj/$(PROJECT)Opt.xml.t && mv obj/$(PROJECT)Opt.xml.t obj/$(PROJECT)Opt.xml
 	@cp obj/optraw/$(PROJECT)Opt.asm.sym obj/$(PROJECT)Opt.asm.sym
 	$(V32OPT) $(OPT) obj/optraw/$(PROJECT)Opt.asm -o obj/$(PROJECT)Opt.asm

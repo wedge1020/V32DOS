@@ -1,0 +1,2 @@
+
+asm -c -o zms.vbn zms.asm

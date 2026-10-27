@@ -142,9 +142,14 @@ static u32 *build(const char *work, const char *tag, int data_base, const char *
     spit(path, "", src);
     /* a module is built as the stock dialect has it: the stock headers, no ISO library, the
      * null pointer 0 (V32DOS is written that way), its globals from DATA_BASE up (os is the first) */
+    /* an optimized build (opt) also gives v32cc the same -O level: v32cc does not optimize, it writes the hints
+     * (;@ comments, docs/HINTS.md) that v32opt uses. -Os is -O2 for v32cc; V32MOD_NOHINTS=1 leaves them out (A/B tests) */
+    char hint[16] = "";
+    if (opt && !getenv("V32MOD_NOHINTS"))
+        snprintf(hint, sizeof hint, " -O%c", opt[2] == 's' ? '2' : opt[2]);
     snprintf(cmd, sizeof cmd,
-             "v32cc --null 0 -k __v32mod_end --data-base 0 --pic-data%s -o %s/%s.asm %s/%s.c >%s/%s.log 2>&1",
-             incs, work, tag, work, tag, work, tag);
+             "v32cc --null 0 -k __v32mod_end --data-base 0 --pic-data%s%s -o %s/%s.asm %s/%s.c >%s/%s.log 2>&1",
+             hint, incs, work, tag, work, tag, work, tag);
     run("v32cc", cmd);
     if (opt) {
         snprintf(cmd, sizeof cmd, "v32opt %s %s/%s.asm -o %s/%s_o.asm >>%s/%s.log 2>&1",
