@@ -1115,11 +1115,10 @@ static void bas_expr_pow(int *tp, struct bas_val *out);
 static void bas_expr_atom(int *tp, struct bas_val *out);
 static void bas_gpointfn(int *tp, struct bas_val *out);   /* basgfx.c */
 
-static int bas_tok_isop(int p, int op)
-{
-    return p < bas_ntoks && bas_toks[p].kind == TK_OP &&
-           bas_toks[p].ival == op;
-}
+/* a macro: it is tested all over the parser, and a call costs more than the test.
+ * (p and op are evaluated more than once: no side effects in them) */
+#define bas_tok_isop(p, op) \
+    ((p) < bas_ntoks && bas_toks[(p)].kind == TK_OP && bas_toks[(p)].ival == (op))
 
 static int bas_expect(int *tp, int op)
 {
