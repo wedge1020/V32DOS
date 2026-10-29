@@ -36,5 +36,8 @@
 530 NEXT I
 540 PRINT
 550 FOR I = 1 TO 2: PRINT "loop"; I: NEXT I
+552 FOR I = 1 TO 2: FOR J = 1 TO 3: C(J) = C(J) + I * J: NEXT J, I
+554 PRINT "c:"; C(1); C(2); C(3); "n:"; N%
+556 DIM B(3): B(2) = 7: SWAP B(2), C(1): PRINT "b:"; B(1); B(2); C(1)
 560 PRINT "now an error": PRINT "unterminated
 570 PRINT "not reached"

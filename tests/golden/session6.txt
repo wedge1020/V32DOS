@@ -37,8 +37,6 @@ again
 no 3
 no 4
 MEM:\>
-block one
-sel 1-2
 block two
 sel 1-2
 block lt5: 3
@@ -58,11 +56,11 @@ not two
 x 2x 6
 loop 1
 loop 2
+c: 3 6 9n: 0
+b: 0 3 7
 
 BASIC error: Unterminated string in line 560
 MEM:\>
-block two
-sel 1-2
 block lt5: 3
 sel 3-4
 block lt5: 4
@@ -80,6 +78,8 @@ not two
 x 2x 6
 loop 1
 loop 2
+c: 3 6 9n: 0
+b: 0 3 7
 
 BASIC error: Unterminated string in line 560
 MEM:\>echo done

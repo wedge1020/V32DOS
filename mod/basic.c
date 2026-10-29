@@ -246,6 +246,7 @@ struct bas_val {
     int owned;              /* s is malloc'd and must be freed */
 };
 
+struct basic_var;
 struct bas_tok {
     int kind;               /* TK_* */
     int ival;               /* keyword or operator code */
@@ -253,6 +254,7 @@ struct bas_tok {
     int isflt;              /* TK_NUM: had a '.' or an exponent */
     char *sval;             /* TK_STR: into bas_pool */
     char *name;             /* TK_ID: upper case, with any suffix; into bas_pool */
+    struct basic_var *var;  /* TK_ID: the variable it names, once looked up (bas_tok_var) */
 };
 /* The tokens of the line being run: bas_toks points either into that line's
  * cache block (bas_lines[n].toks, read only: see bas_own) or at bas_lx_toks. */
@@ -744,6 +746,7 @@ static int bas_lex_raw(char *text)
                     break;
                 }
                 bas_lx_toks[t].kind = TK_ID;
+                bas_lx_toks[t].var = NULL;
                 bas_lx_toks[t].name = &bas_pool[bas_pool_used];
                 scopy(bas_lx_toks[t].name, word);
                 bas_pool_used = bas_pool_used + slen(word) + 1;
@@ -891,6 +894,24 @@ static struct basic_var *bas_var_find(char *name)
             streq(bas_vars[i].name, name))
             return &bas_vars[i];
     return NULL;
+}
+
+static struct basic_var *bas_var_get(char *name);
+
+/* The variable named by the TK_ID token p (created when create is set; NULL if
+ * it does not exist, or on error). The answer is kept in the token: variables
+ * are only ever added, so a name always finds the same entry, and a line that
+ * runs many times looks each name up once. */
+static struct basic_var *bas_tok_var(int p, int create)
+{
+    struct basic_var *v;
+
+    v = bas_toks[p].var;
+    if (v != NULL)
+        return v;
+    v = create ? bas_var_get(bas_toks[p].name) : bas_var_find(bas_toks[p].name);
+    bas_toks[p].var = v;
+    return v;
 }
 
 static struct basic_var *bas_var_get(char *name)
@@ -1513,12 +1534,9 @@ static void bas_expr_atom(int *tp, struct bas_val *out)
         return;
     }
     if (bas_toks[p].kind == TK_ID) {
-        v = bas_var_find(bas_toks[p].name);
-        if (v == NULL) {
-            v = bas_var_get(bas_toks[p].name);
-            if (v == NULL)
-                return;
-        }
+        v = bas_tok_var(p, 1);
+        if (v == NULL)
+            return;
         p++;
         if (bas_tok_isop(p, '(')) {
             p++;
@@ -2007,12 +2025,9 @@ static int bas_lvalue(int *tp, struct basic_var **var, int *hasidx, int *idx)
         bas_error("Syntax error");
         return 0;
     }
-    v = bas_var_find(bas_toks[p].name);
-    if (v == NULL) {
-        v = bas_var_get(bas_toks[p].name);
-        if (v == NULL)
-            return 0;
-    }
+    v = bas_tok_var(p, 1);
+    if (v == NULL)
+        return 0;
     p++;
     *hasidx = 0;
     *idx = 0;
@@ -2686,7 +2701,7 @@ static int bas_st_for(int *tp)
         bas_error("Syntax error");
         return BR_ERR;
     }
-    v = bas_var_get(bas_toks[*tp].name);
+    v = bas_tok_var(*tp, 1);
     if (v == NULL)
         return BR_ERR;
     if (v->type == BT_STR) {
@@ -2779,7 +2794,7 @@ static int bas_st_next(int *tp)
             found = 0;
             while (bas_nfor > 0) {
                 f = &bas_fors[bas_nfor - 1];
-                if (streq(f->var->name, bas_toks[*tp].name)) {
+                if (f->var == bas_tok_var(*tp, 0)) {
                     found = 1;
                     break;
                 }

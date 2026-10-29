@@ -105,7 +105,7 @@ static struct basic_var *bas_garray(int *tp)
         bas_error("Array name expected");
         return NULL;
     }
-    av = bas_var_find(bas_toks[*tp].name);
+    av = bas_tok_var(*tp, 0);
     (*tp)++;
     if (av == NULL || !av->is_array || av->type == BT_STR) {
         bas_error("GET and PUT need a numeric array");
