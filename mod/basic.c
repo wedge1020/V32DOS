@@ -101,7 +101,7 @@
 
 #define BAS_MAX_LINES   2048    /* lines in one program */
 #define BAS_LINE_MAX    160     /* longest source line */
-#define BAS_MAX_TOKS    96      /* tokens lexed from one line */
+#define BAS_MAX_TOKS    (BAS_LINE_MAX + 1)  /* tokens lexed from one line: a token is at least a character, so no line is cut off */
 #define BAS_MAX_VARS    512     /* variables and arrays in one program */
 #define BAS_NAME_MAX    16      /* longest variable name, with suffix */
 #define BAS_STACK       64      /* loop / gosub nesting */
@@ -257,7 +257,7 @@ struct bas_tok {
     struct basic_var *var;  /* TK_ID: the variable it names, once looked up (bas_tok_var) */
 };
 /* The tokens of the line being run: bas_toks points either into that line's
- * cache block (bas_lines[n].toks, read only: see bas_own) or at bas_lx_toks. */
+ * cache block (bas_lines[n].toks, read only) or at bas_lx_toks. */
 static struct bas_tok *bas_toks;
 static int bas_ntoks;
 /* the lexer's scratch space: every line is lexed here, then copied into a
@@ -590,6 +590,50 @@ static float bas_atof(char *s, char **end)
 
 /* ---- the lexer ------------------------------------------------------------- */
 
+/* The end of the line, as opposed to the ELSE of a single line IF, which is
+ * also a TK_EOL token (with ival KW_ELSE; the real one has ival 0). */
+static int bas_real_eol(int p)
+{
+    return bas_toks[p].kind == TK_EOL && bas_toks[p].ival == 0;
+}
+
+static int bas_stmt_class(int p);
+
+/* In a line with a single line IF, turn the ELSE tokens that belong to it
+ * (to it or to an IF nested in its branch) into TK_EOL tokens with ival
+ * KW_ELSE. A statement in the branch that is being run then ends at the ELSE
+ * as it ends at the end of the line, wherever the statement is reached from
+ * (a FOR loop in the branch jumps back into the line, a GOSUB returns into
+ * it). bas_st_if finds the ELSE by that mark, and runs the ELSE branch by
+ * stepping over it. */
+static void bas_mark_else(void)
+{
+    int q, p, open;
+
+    q = 0;
+    for (;;) {
+        while (q < bas_ntoks && bas_toks[q].kind == TK_OP && bas_toks[q].ival == ':')
+            q++;
+        if (q >= bas_ntoks || bas_real_eol(q))
+            return;
+        if (bas_stmt_class(q) == BC_SLIFF)
+            break;
+        while (q < bas_ntoks && !bas_real_eol(q) &&
+               !(bas_toks[q].kind == TK_OP && bas_toks[q].ival == ':'))
+            q++;
+    }
+    open = 0;
+    for (p = q; p < bas_ntoks && !bas_real_eol(p); p++) {
+        if (bas_toks[p].kind == TK_KW && bas_toks[p].ival == KW_IF)
+            open++;
+        else if (bas_toks[p].kind == TK_KW && bas_toks[p].ival == KW_ELSE && open > 0) {
+            bas_toks[p].kind = TK_EOL;
+            bas_toks[p].ival = KW_ELSE;
+            open--;
+        }
+    }
+}
+
 /* Lex text into bas_lx_toks / bas_pool. Returns 1, or 0 when it hit an
  * error (bas_error was called; what was lexed up to there is still in place). */
 static int bas_lex_raw(char *text)
@@ -804,6 +848,8 @@ static int bas_lex_raw(char *text)
     bas_lx_toks[t].ival = 0;
     t++;
     bas_ntoks = t;
+    bas_toks = bas_lx_toks;
+    bas_mark_else();
     return ok;
 }
 
@@ -848,20 +894,6 @@ static void bas_lex(int n)
     ln->toks = blk;
     ln->ntoks = bas_ntoks;
     bas_toks = blk;
-}
-
-/* The cached tokens are shared by every pass through the line, so a statement
- * that changes the line's tokens first takes a private copy (the scratch
- * space), which the next bas_lex of any line discards. */
-static void bas_own(void)
-{
-    int i;
-
-    if (bas_toks == bas_lx_toks)
-        return;
-    for (i = 0; i < bas_ntoks; i++)
-        bas_lx_toks[i] = bas_toks[i];
-    bas_toks = bas_lx_toks;
 }
 
 /* ---- variables and arrays -------------------------------------------------- */
@@ -2075,7 +2107,7 @@ static int bas_stmt_class(int p)
         while (q < bas_ntoks &&
                !(bas_toks[q].kind == TK_KW && bas_toks[q].ival == KW_THEN))
             q++;
-        if (q + 1 < bas_ntoks && bas_toks[q + 1].kind != TK_EOL)
+        if (q + 1 < bas_ntoks && !bas_real_eol(q + 1))
             return BC_SLIFF;
         return k == KW_IF ? BC_IF : BC_ELSEIF;
     }
@@ -2532,7 +2564,7 @@ static int bas_st_if(int *tp)
         }
         return BR_LINE;
     }
-    if (*tp >= bas_ntoks || bas_toks[*tp].kind == TK_EOL) {
+    if (*tp >= bas_ntoks || bas_real_eol(*tp)) {
         /* block IF */
         if (bas_nif >= BAS_STACK) {
             bas_error("Too many nested IF");
@@ -2560,11 +2592,10 @@ static int bas_st_if(int *tp)
     /* single line IF: find OUR else at depth 0 */
     els = -1;
     depth = 0;
-    for (p = *tp; p < bas_ntoks && bas_toks[p].kind != TK_EOL; p++) {
+    for (p = *tp; p < bas_ntoks && !bas_real_eol(p); p++) {
         if (bas_toks[p].kind == TK_KW && bas_toks[p].ival == KW_IF)
             depth++;
-        else if (bas_toks[p].kind == TK_KW &&
-                 bas_toks[p].ival == KW_ELSE) {
+        else if (bas_toks[p].kind == TK_EOL) {      /* an ELSE (see bas_mark_else) */
             if (depth == 0) {
                 els = p;
                 break;
@@ -2572,13 +2603,8 @@ static int bas_st_if(int *tp)
             depth--;
         }
     }
-    if (truth) {
-        if (els >= 0) {
-            bas_own();                      /* (the line's cached tokens stay as they are) */
-            bas_toks[els].kind = TK_EOL;    /* the ELSE branch is dead */
-        }
-        return BR_CONT;
-    }
+    if (truth)
+        return BR_CONT;                     /* the ELSE branch is dead: its ELSE ends the statement list */
     if (els < 0)
         return BR_LINE;
     *tp = els + 1;

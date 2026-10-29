@@ -1,0 +1,7 @@
+# BASIC: IF..FOR..NEXT..ELSE on one line (the ELSE ends the line after the loop) and a line of more than 96 tokens
+
+basic tokc3.bas
+=^sum: 60$
+=^last$
+echo done
+=^done$

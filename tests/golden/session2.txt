@@ -29,7 +29,6 @@ Command interpreter: C:\COMMAND.COM
 MEM:\>
 MEM:\>mem:
 MEM:\>
-CART:    cartridge, read-only, 48 file(s)
 BIOS:    not present (no V32BIOS)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -47,13 +46,13 @@ file HELLO.ASM
 file T.BAS
 file TOKC1.BAS
 file TOKC2.BAS
+file TOKC3.BAS
 found two
 in sub: one two
 then: two
 back from sub, errorlevel=0
 in sub:
 MEM:\>
-shifted: y z all: y z
 item a
 item b
 item c
@@ -61,6 +60,7 @@ file HELLO.ASM
 file T.BAS
 file TOKC1.BAS
 file TOKC2.BAS
+file TOKC3.BAS
 found two
 in sub: one two
 then: two

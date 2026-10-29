@@ -39,7 +39,7 @@ MEM:\>BASIC GORILLA.BAS
 - `:` separates statements on a line.
 - `REM text` and `' text` start a comment that runs to the end of the line. `'` also works after a statement.
 - Case does not matter for keywords or variable names (`print`, `PRINT`, `Print`).
-- Keep each line under 160 characters. Each line is also limited to 96 tokens; a longer line is silently cut off, with no error.
+- Keep each line under 160 characters. There is no separate token limit: a token is at least one character, so any line that fits is lexed whole.
 - `?` is a shortcut for `PRINT`.
 
 Structured control flow (block `IF`, `SELECT CASE`, `DO`, `WHILE`, `FOR`) works without line numbers. `SUB`, `FUNCTION`, `DEF FN`, `TYPE`, `CONST` and `DECLARE` do not exist. Use `GOSUB` routines and global variables (see [`GORILLA.BAS`](#examples), which uses a two-letter prefix per routine for its parameters and results).
@@ -139,7 +139,7 @@ Syntax: `[ ]` means optional, `...` means more of the same.
 | Statement | |
 |---|---|
 | `GOTO n` · `GOSUB n` · `RETURN` | Line numbers only (the target can be an expression). `GOSUB` must be the last statement on its line. `RETURN` with no `GOSUB` is an error. Up to 64 nested levels. |
-| `IF c THEN stmt [ELSE stmt]` | One line. `THEN` followed by a line number is a `GOTO`. |
+| `IF c THEN stmt [ELSE stmt]` | One line; a statement list may follow `THEN` (`FOR`/`NEXT` and `GOSUB` included). `THEN` followed by a line number is a `GOTO`. |
 | `IF c THEN` … `ELSEIF c THEN` … `ELSE` … `END IF` | Block form: put `THEN` last on the line. |
 | `FOR v = a TO b [STEP s]` … `NEXT [v]` | The loop variable is a number. |
 | `WHILE c` … `WEND` | |
@@ -348,7 +348,7 @@ A runtime error stops the program and prints `BASIC error: <message> in line <n>
 | | |
 |---|---|
 | Program size | 262,144 bytes and 2,048 lines |
-| Line length | 160 characters, 96 tokens (a longer line is cut off silently) |
+| Line length | 160 characters |
 | Variables and arrays | 512 names |
 | Nesting (GOSUB, FOR, WHILE, DO, IF, SELECT) | 64 |
 | String literals in one line | 512 characters |
@@ -399,7 +399,7 @@ V32BASIC re-reads each line from its source text every time it runs (see below),
 The interpreter is one C file of about 3,600 lines plus the graphics and sound modules, built with v32c++ into the V32DOS cart. It is a plain *tree-less* interpreter:
 
 1. **Loading** (`bas_load`). The file is read into one block. Each line is split off, an optional leading number is stored as the line's number, and the text is kept as is.
-2. **Lexing** (`bas_lex`). A line is turned into an array of tokens (number, string, identifier, keyword, operator) the first time it is reached, and the tokens are kept in a heap block of their own (`bas_lines[n].toks`, with the line's strings and names after them), so every later pass through the line costs nothing. Keywords are found through a first-letter index and the search stops at the first match. A line with a lexical error is not cached (the program stops there anyway), and neither is a line that would take the program's cache past `BAS_CACHE_MAX` (262,144 words) or that `malloc` cannot hold: those are lexed again on every pass, as they all were before. The cached tokens are read only; the one statement that changes a line's tokens (a single-line `IF` that kills its `ELSE` branch) first takes a private copy in the scratch space (`bas_own`). Token positions are the same indexes as before, so the `{line, pos}` pairs on the control stacks do not change. The cache is freed with the program (`bas_cleanup`). On `examples/BENCH.BAS` this took the run from 524 M instructions to 96 M (`python3 tools/profile.py basic`).
+2. **Lexing** (`bas_lex`). A line is turned into an array of tokens (number, string, identifier, keyword, operator) the first time it is reached, and the tokens are kept in a heap block of their own (`bas_lines[n].toks`, with the line's strings and names after them), so every later pass through the line costs nothing. Keywords are found through a first-letter index and the search stops at the first match. A line with a lexical error is not cached (the program stops there anyway), and neither is a line that would take the program's cache past `BAS_CACHE_MAX` (262,144 words) or that `malloc` cannot hold: those are lexed again on every pass, as they all were before. The cached tokens are never changed while the program runs (apart from a variable pointer each identifier token remembers, below). In a line with a single-line `IF`, the lexer turns the `ELSE` tokens that belong to it (or to an `IF` nested in its branch) into `TK_EOL` tokens whose `ival` is `KW_ELSE` (`bas_mark_else`), so a statement in the branch ends at its `ELSE` exactly as at the end of the line, however the statement was reached: a `FOR` loop in the branch jumps back into the line, a `GOSUB` returns into it. `bas_st_if` finds its `ELSE` by that mark and runs the `ELSE` branch by stepping over it. Token positions are the same indexes as before, so the `{line, pos}` pairs on the control stacks do not change. The cache is freed with the program (`bas_cleanup`). On `examples/BENCH.BAS` this took the run from 524 M instructions to 96 M (`python3 tools/profile.py basic`).
 3. **Parsing and running.** A recursive-descent parser evaluates expressions directly while it parses them (`bas_expr_or` → `and` → `not` → comparison → `add` → `mul` → `unary` → `pow` → `atom`). Statements are executed as they are parsed (`bas_exec_stmt` dispatches on the keyword). There is no syntax tree and no bytecode.
 4. **Control flow** uses a stack of frames for `FOR`, `WHILE`, `DO`, `IF`, `SELECT` and `GOSUB`. A statement returns one of a few codes (continue, jump, next line, end, error) to the run loop in `bas_run`.
 5. **Variables** are a flat table of up to 512 entries, searched by name (with a quick first-characters test) only the first time a token is run: the token then keeps a pointer to its entry (`bas_tok_var`), which stays valid because entries are only ever added. `NEXT I` compares those pointers instead of names. An array keeps its bounds and a pointer to a heap block of floats or strings.
@@ -487,7 +487,6 @@ Between lines, `bas_run` calls `snd_pump()` and `kbd_update()`, so the v32kbd de
 
 ## Known issues
 
-- Any line with more than 96 tokens is silently cut off at the end.
 - Leaving a block with `GOTO` or `RETURN` leaks a nesting-stack entry.
 - Strings are not garbage-collected, except for the old value when a variable is assigned again.
 - There is no way to stop a runaway loop except resetting the console.
