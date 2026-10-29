@@ -105,7 +105,8 @@
 #define BAS_MAX_VARS    512     /* variables and arrays in one program */
 #define BAS_NAME_MAX    16      /* longest variable name, with suffix */
 #define BAS_STACK       64      /* loop / gosub nesting */
-#define BAS_STR_POOL    512     /* string literals lexed from one line */
+#define BAS_STR_POOL    512     /* string literals and names lexed from one line */
+#define BAS_CACHE_MAX   262144  /* words of cached tokens for a whole program */
 #define BAS_TAB_ZONE    14      /* PRINT ',' column zone width */
 #define BAS_MAX_INPUTS  16      /* variables in one INPUT */
 
@@ -251,12 +252,18 @@ struct bas_tok {
     float fval;             /* TK_NUM: the value */
     int isflt;              /* TK_NUM: had a '.' or an exponent */
     char *sval;             /* TK_STR: into bas_pool */
-    char name[BAS_NAME_MAX];  /* TK_ID: upper case, with any suffix */
+    char *name;             /* TK_ID: upper case, with any suffix; into bas_pool */
 };
-static struct bas_tok bas_toks[BAS_MAX_TOKS];
+/* The tokens of the line being run: bas_toks points either into that line's
+ * cache block (bas_lines[n].toks, read only: see bas_own) or at bas_lx_toks. */
+static struct bas_tok *bas_toks;
 static int bas_ntoks;
+/* the lexer's scratch space: every line is lexed here, then copied into a
+ * cache block of its own (when that works) */
+static struct bas_tok bas_lx_toks[BAS_MAX_TOKS];
 static char bas_pool[BAS_STR_POOL];
 static int bas_pool_used;
+static int bas_cache_words;         /* words held by the line caches */
 
 static char *bas_kwnames[KW_COUNT + 1] = {
     "", "REM", "PRINT", "INPUT", "IF", "THEN", "ELSEIF", "ELSE", "END",
@@ -270,10 +277,30 @@ static char *bas_kwnames[KW_COUNT + 1] = {
     "TIMER", "SCREEN", "COLOR", "PALETTE", "LINE", "CIRCLE", "PAINT", "PSET", "POINT", "GET", "PUT", "PLAY", "SOUND", "BEEP"
 };
 
+/* keywords by first letter: bas_kwhead[c] is the first keyword starting with
+ * upper case c (0: none), bas_kwnext[k] the next one with the same letter */
+static int bas_kwhead[128];
+static int bas_kwnext[KW_COUNT + 1];
+
+static void bas_kw_index(void)
+{
+    int k, c;
+
+    for (c = 0; c < 128; c++)
+        bas_kwhead[c] = 0;
+    for (k = KW_COUNT; k >= 1; k--) {       /* backwards: the lists run in table order */
+        c = bas_kwnames[k][0];
+        bas_kwnext[k] = bas_kwhead[c];
+        bas_kwhead[c] = k;
+    }
+}
+
 /* the program: all line texts live in one malloc'd block */
 struct bas_line {
     int num;                /* line number, -1: none */
     char *text;
+    struct bas_tok *toks;   /* the cached tokens (NULL: not lexed yet), */
+    int ntoks;              /* how many, the final TK_EOL included */
 };
 static struct bas_line bas_lines[BAS_MAX_LINES];
 static int bas_nlines;
@@ -561,10 +588,12 @@ static float bas_atof(char *s, char **end)
 
 /* ---- the lexer ------------------------------------------------------------- */
 
-static void bas_lex(char *text)
+/* Lex text into bas_lx_toks / bas_pool. Returns 1, or 0 when it hit an
+ * error (bas_error was called; what was lexed up to there is still in place). */
+static int bas_lex_raw(char *text)
 {
     char word[BAS_NAME_MAX + 2];
-    int i = 0, t = 0, j, c, n, isflt, en, eneg;
+    int i = 0, t = 0, j, c, n, isflt, en, eneg, ok = 1;
     float v, x;
 
     bas_pool_used = 0;
@@ -601,6 +630,7 @@ static void bas_lex(char *text)
                     break;
                 if (j >= BAS_STR_POOL - 2) {
                     bas_error("Too much text in one line");
+                    ok = 0;
                     break;
                 }
                 bas_pool[j] = text[i];
@@ -610,12 +640,13 @@ static void bas_lex(char *text)
             if (text[i] != '"') {
                 if (bas_errmsg == NULL)
                     bas_error("Unterminated string");
+                ok = 0;
                 break;
             }
             i++;
             bas_pool[j] = '\0';
-            bas_toks[t].kind = TK_STR;
-            bas_toks[t].sval = &bas_pool[bas_pool_used];
+            bas_lx_toks[t].kind = TK_STR;
+            bas_lx_toks[t].sval = &bas_pool[bas_pool_used];
             bas_pool_used = j + 1;
             t++;
             continue;
@@ -666,9 +697,9 @@ static void bas_lex(char *text)
                     en--;
                 }
             }
-            bas_toks[t].kind = TK_NUM;
-            bas_toks[t].fval = v;
-            bas_toks[t].isflt = isflt;
+            bas_lx_toks[t].kind = TK_NUM;
+            bas_lx_toks[t].fval = v;
+            bas_lx_toks[t].isflt = isflt;
             t++;
             continue;
         }
@@ -693,19 +724,29 @@ static void bas_lex(char *text)
                  text[i] == '!' || text[i] == '#' ||
                  text[i] == '$')) {
                 bas_error("Name too long");
+                ok = 0;
                 break;
             }
             word[j] = '\0';
             n = 0;
-            for (j = 1; j <= KW_COUNT; j++)
-                if (bas_kwnames[j][0] == word[0] && streq(bas_kwnames[j], word))
+            for (j = bas_kwhead[(int)word[0]]; j != 0; j = bas_kwnext[j])
+                if (streq(bas_kwnames[j], word)) {
                     n = j;
+                    break;
+                }
             if (n > 0) {
-                bas_toks[t].kind = TK_KW;
-                bas_toks[t].ival = n;
+                bas_lx_toks[t].kind = TK_KW;
+                bas_lx_toks[t].ival = n;
             } else {
-                bas_toks[t].kind = TK_ID;
-                scopy(bas_toks[t].name, word);
+                if (bas_pool_used + slen(word) + 1 > BAS_STR_POOL) {
+                    bas_error("Too much text in one line");
+                    ok = 0;
+                    break;
+                }
+                bas_lx_toks[t].kind = TK_ID;
+                bas_lx_toks[t].name = &bas_pool[bas_pool_used];
+                scopy(bas_lx_toks[t].name, word);
+                bas_pool_used = bas_pool_used + slen(word) + 1;
             }
             t++;
             continue;
@@ -713,32 +754,32 @@ static void bas_lex(char *text)
 
         /* operators */
         if (c == '<' && text[i+1] == '=') {
-            bas_toks[t].kind = TK_OP;
-            bas_toks[t].ival = OP_LE;
+            bas_lx_toks[t].kind = TK_OP;
+            bas_lx_toks[t].ival = OP_LE;
             t++;
             i++;
             i++;
             continue;
         }
         if (c == '>' && text[i+1] == '=') {
-            bas_toks[t].kind = TK_OP;
-            bas_toks[t].ival = OP_GE;
+            bas_lx_toks[t].kind = TK_OP;
+            bas_lx_toks[t].ival = OP_GE;
             t++;
             i++;
             i++;
             continue;
         }
         if (c == '<' && text[i+1] == '>') {
-            bas_toks[t].kind = TK_OP;
-            bas_toks[t].ival = OP_NE;
+            bas_lx_toks[t].kind = TK_OP;
+            bas_lx_toks[t].ival = OP_NE;
             t++;
             i++;
             i++;
             continue;
         }
         if (c == '?') {
-            bas_toks[t].kind = TK_KW;
-            bas_toks[t].ival = KW_PRINT;
+            bas_lx_toks[t].kind = TK_KW;
+            bas_lx_toks[t].ival = KW_PRINT;
             t++;
             i++;
             continue;
@@ -746,19 +787,78 @@ static void bas_lex(char *text)
         if (c == '=' || c == '<' || c == '>' || c == '+' || c == '-' ||
             c == '*' || c == '/' || c == '\\' || c == '^' || c == '(' || c == ')' ||
             c == ',' || c == ';' || c == ':') {
-            bas_toks[t].kind = TK_OP;
-            bas_toks[t].ival = c;
+            bas_lx_toks[t].kind = TK_OP;
+            bas_lx_toks[t].ival = c;
             t++;
             i++;
             continue;
         }
         bas_error("Unexpected character");
+        ok = 0;
         break;
     }
-    bas_toks[t].kind = TK_EOL;
-    bas_toks[t].ival = 0;
+    bas_lx_toks[t].kind = TK_EOL;
+    bas_lx_toks[t].ival = 0;
     t++;
     bas_ntoks = t;
+    return ok;
+}
+
+/* Make line n's tokens the current ones (bas_toks / bas_ntoks). A line is
+ * lexed the first time it is reached and its tokens are kept in a block of
+ * their own, so the next pass costs nothing. A line that has an error, or
+ * that does not fit the cache budget, is just lexed into the scratch space
+ * every time, as before. */
+static void bas_lex(int n)
+{
+    struct bas_line *ln = &bas_lines[n];
+    struct bas_tok *blk;
+    char *pool;
+    int i, words, ok;
+
+    if (ln->toks != NULL) {
+        bas_toks = ln->toks;
+        bas_ntoks = ln->ntoks;
+        return;
+    }
+    ok = bas_lex_raw(ln->text);
+    bas_toks = bas_lx_toks;
+    if (!ok)
+        return;
+    words = bas_ntoks * (int)sizeof(struct bas_tok) + bas_pool_used;
+    if (bas_cache_words + words > BAS_CACHE_MAX)
+        return;
+    blk = (struct bas_tok *)malloc(words);
+    if (blk == NULL)
+        return;
+    pool = (char *)(blk + bas_ntoks);
+    for (i = 0; i < bas_pool_used; i++)
+        pool[i] = bas_pool[i];
+    for (i = 0; i < bas_ntoks; i++) {
+        blk[i] = bas_lx_toks[i];
+        if (blk[i].kind == TK_STR)
+            blk[i].sval = pool + (bas_lx_toks[i].sval - bas_pool);
+        else if (blk[i].kind == TK_ID)
+            blk[i].name = pool + (bas_lx_toks[i].name - bas_pool);
+    }
+    bas_cache_words += words;
+    ln->toks = blk;
+    ln->ntoks = bas_ntoks;
+    bas_toks = blk;
+}
+
+/* The cached tokens are shared by every pass through the line, so a statement
+ * that changes the line's tokens first takes a private copy (the scratch
+ * space), which the next bas_lex of any line discards. */
+static void bas_own(void)
+{
+    int i;
+
+    if (bas_toks == bas_lx_toks)
+        return;
+    for (i = 0; i < bas_ntoks; i++)
+        bas_lx_toks[i] = bas_toks[i];
+    bas_toks = bas_lx_toks;
 }
 
 /* ---- variables and arrays -------------------------------------------------- */
@@ -2005,7 +2105,7 @@ static int bas_scan(int line, int pos, int *targets, int nt,
     int depth = 0, p, cls, i, stop;
 
     while (line < bas_nlines) {
-        bas_lex(bas_lines[line].text);
+        bas_lex(line);
         p = pos;
         pos = 0;
         for (;;) {
@@ -2058,7 +2158,7 @@ static void bas_after(int line, int pos, int *oline, int *opos)
         *opos = 0;
         return;
     }
-    bas_lex(bas_lines[line].text);
+    bas_lex(line);
     p = pos;
     while (p < bas_ntoks && bas_toks[p].kind != TK_EOL &&
            !(bas_toks[p].kind == TK_OP && bas_toks[p].ival == ':'))
@@ -2458,8 +2558,10 @@ static int bas_st_if(int *tp)
         }
     }
     if (truth) {
-        if (els >= 0)
+        if (els >= 0) {
+            bas_own();                      /* (the line's cached tokens stay as they are) */
             bas_toks[els].kind = TK_EOL;    /* the ELSE branch is dead */
+        }
         return BR_CONT;
     }
     if (els < 0)
@@ -3500,7 +3602,7 @@ static void bas_run(void)
         snd_pump();                     /* the music goes on between lines */
         if (kbd_on)
             kbd_update();
-        bas_lex(bas_lines[bas_pc].text);
+        bas_lex(bas_pc);
         r = bas_exec_list(start);
         start = 0;
         if (r == BR_LINE)
@@ -3532,6 +3634,14 @@ static void bas_cleanup(void)
     if (bas_text != NULL)
         free(bas_text);
     bas_text = NULL;
+    for (i = 0; i < bas_nlines; i++)
+        if (bas_lines[i].toks != NULL) {
+            free(bas_lines[i].toks);
+            bas_lines[i].toks = NULL;
+        }
+    bas_cache_words = 0;
+    bas_toks = bas_lx_toks;
+    bas_ntoks = 0;
     bas_nlines = 0;
     for (i = 0; i < bas_nvars; i++) {
         if (bas_vars[i].is_array) {
@@ -3640,6 +3750,8 @@ static int bas_load(char *path)
         }
         bas_lines[bas_nlines].num = num;
         bas_lines[bas_nlines].text = s;
+        bas_lines[bas_nlines].toks = NULL;
+        bas_lines[bas_nlines].ntoks = 0;
         bas_nlines++;
     }
     bas_text = block;
@@ -3658,6 +3770,7 @@ void main(void)
         os->set_errorlevel(1);
         return;
     }
+    bas_kw_index();
     if (!bas_load(tail)) {
         os->set_errorlevel(1);
         return;

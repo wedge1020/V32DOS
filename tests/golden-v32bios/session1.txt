@@ -1,12 +1,12 @@
 
-V32DOS Version 2026.10.22
+V32DOS Version 2026.10.27
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 55 file(s)
+BIOS:    BIOS ROM, read-only, 56 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
 Command interpreter: C:\COMMAND.COM
@@ -14,14 +14,14 @@ Command interpreter: C:\COMMAND.COM
 MEM:\>
 MEM:\>
 
-V32DOS Version 2026.10.22
+V32DOS Version 2026.10.27
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 55 file(s)
+BIOS:    BIOS ROM, read-only, 56 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
 Command interpreter: C:\COMMAND.COM
@@ -29,7 +29,7 @@ Command interpreter: C:\COMMAND.COM
 MEM:\>
 MEM:\>ver
 
-V32DOS Version 2026.10.22
+V32DOS Version 2026.10.27
 Vircon32 Disk Operating System
 Keyboard through v32io (v32kbd)
 Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
@@ -42,7 +42,7 @@ Command interpreter: C:\COMMAND.COM
 MEM:\>
 MEM:\>ver
 
-V32DOS Version 2026.10.22
+V32DOS Version 2026.10.27
 Vircon32 Disk Operating System
 Keyboard through v32io (v32kbd)
 Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
@@ -65,7 +65,7 @@ Command interpreter: C:\COMMAND.COM
 MEM:\>
 MEM:\>ver
 
-V32DOS Version 2026.10.22
+V32DOS Version 2026.10.27
 Vircon32 Disk Operating System
 Keyboard through v32io (v32kbd)
 Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
@@ -87,7 +87,7 @@ MEM:\>
 MEM:\>
 MEM:\>ver
 
-V32DOS Version 2026.10.22
+V32DOS Version 2026.10.27
 Vircon32 Disk Operating System
 Keyboard through v32io (v32kbd)
 Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
@@ -275,30 +275,6 @@ MEM:\>dir ram:\work
      N words free
 MEM:\>rd ram:\work
 MEM:\>mem:
-MEM:\>
-..                  <DIR>
-
-     0 file(s) N words
-     2 dir(s)
-     N words free
-MEM:\>rd ram:\work
-MEM:\>mem:
-MEM:\>dir
-
- Volume in MEM: is V32DOS DISK V1
- Directory of MEM:\
-
-.                   <DIR>
-..                  <DIR>
-BATCH1.BAT                N words
-BATCH2.BAT                N words
-BATCH3.BAT                N words
-HELLO.ASM               N words
-T.BAS                      N words
-
-     5 file(s) N words
-     2 dir(s)
-     N words free
 MEM:\>
      0 file(s) N words
      2 dir(s)
@@ -317,15 +293,37 @@ BATCH2.BAT                N words
 BATCH3.BAT                N words
 HELLO.ASM               N words
 T.BAS                      N words
+TOKC1.BAS                 N words
+TOKC2.BAS               N words
 
-     5 file(s) N words
+     7 file(s) N words
+     2 dir(s)
+     N words free
+MEM:\>
+     N words free
+MEM:\>rd ram:\work
+MEM:\>mem:
+MEM:\>dir
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+.                   <DIR>
+..                  <DIR>
+BATCH1.BAT                N words
+BATCH2.BAT                N words
+BATCH3.BAT                N words
+HELLO.ASM               N words
+T.BAS                      N words
+TOKC1.BAS                 N words
+TOKC2.BAS               N words
+
+     7 file(s) N words
      2 dir(s)
      N words free
 MEM:\>asm hello.asm
 N words, 7 code and 4 data relocations -> hello.COM
 MEM:\>
-     N words free
-MEM:\>rd ram:\work
 MEM:\>mem:
 MEM:\>dir
 
@@ -339,8 +337,10 @@ BATCH2.BAT                N words
 BATCH3.BAT                N words
 HELLO.ASM               N words
 T.BAS                      N words
+TOKC1.BAS                 N words
+TOKC2.BAS               N words
 
-     5 file(s) N words
+     7 file(s) N words
      2 dir(s)
      N words free
 MEM:\>asm hello.asm
@@ -348,8 +348,6 @@ N words, 7 code and 4 data relocations -> hello.COM
 MEM:\>hello
 Hello from assembly! Counting down: 5 4 3 2 1
 MEM:\>
-MEM:\>dir
-
  Volume in MEM: is V32DOS DISK V1
  Directory of MEM:\
 
@@ -360,8 +358,10 @@ BATCH2.BAT                N words
 BATCH3.BAT                N words
 HELLO.ASM               N words
 T.BAS                      N words
+TOKC1.BAS                 N words
+TOKC2.BAS               N words
 
-     5 file(s) N words
+     7 file(s) N words
      2 dir(s)
      N words free
 MEM:\>asm hello.asm
@@ -372,8 +372,6 @@ MEM:\>basic t.bas
 HI  14
  1 4 9
 MEM:\>
- Directory of MEM:\
-
 .                   <DIR>
 ..                  <DIR>
 BATCH1.BAT                N words
@@ -381,8 +379,10 @@ BATCH2.BAT                N words
 BATCH3.BAT                N words
 HELLO.ASM               N words
 T.BAS                      N words
+TOKC1.BAS                 N words
+TOKC2.BAS               N words
 
-     5 file(s) N words
+     7 file(s) N words
      2 dir(s)
      N words free
 MEM:\>asm hello.asm
@@ -396,13 +396,13 @@ MEM:\>format ram:
 
 All data on RAM: will be lost!
 Proceed with format (Y/N)?
-BATCH1.BAT                N words
-BATCH2.BAT                N words
 BATCH3.BAT                N words
 HELLO.ASM               N words
 T.BAS                      N words
+TOKC1.BAS                 N words
+TOKC2.BAS               N words
 
-     5 file(s) N words
+     7 file(s) N words
      2 dir(s)
      N words free
 MEM:\>asm hello.asm
@@ -420,11 +420,11 @@ Proceed with format (Y/N)? Y
 Format complete (word-addressed).
 MEM:\>
 MEM:\>
-BATCH3.BAT                N words
-HELLO.ASM               N words
 T.BAS                      N words
+TOKC1.BAS                 N words
+TOKC2.BAS               N words
 
-     5 file(s) N words
+     7 file(s) N words
      2 dir(s)
      N words free
 MEM:\>asm hello.asm
@@ -444,10 +444,10 @@ MEM:\>
 MEM:\>copy t.bas ram:
     N byte(s) copied
 MEM:\>
-HELLO.ASM               N words
-T.BAS                      N words
+TOKC1.BAS                 N words
+TOKC2.BAS               N words
 
-     5 file(s) N words
+     7 file(s) N words
      2 dir(s)
      N words free
 MEM:\>asm hello.asm

@@ -1,5 +1,5 @@
 
-V32DOS Version 2026.10.22
+V32DOS Version 2026.10.27
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
@@ -14,7 +14,7 @@ Command interpreter: C:\COMMAND.COM
 MEM:\>
 MEM:\>
 
-V32DOS Version 2026.10.22
+V32DOS Version 2026.10.27
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
@@ -29,8 +29,6 @@ Command interpreter: C:\COMMAND.COM
 MEM:\>
 MEM:\>mem:
 MEM:\>
-MEM:     memory card, N words free
-RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
 BIOS:    not present (no V32BIOS)
 
@@ -47,20 +45,22 @@ item b
 item c
 file HELLO.ASM
 file T.BAS
+file TOKC1.BAS
+file TOKC2.BAS
 found two
 in sub: one two
 then: two
 back from sub, errorlevel=0
 in sub:
 MEM:\>
-MEM:\>batch1 x y z
-args: x y z
 shifted: y z all: y z
 item a
 item b
 item c
 file HELLO.ASM
 file T.BAS
+file TOKC1.BAS
+file TOKC2.BAS
 found two
 in sub: one two
 then: two

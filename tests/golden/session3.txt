@@ -1,5 +1,5 @@
 
-V32DOS Version 2026.10.22
+V32DOS Version 2026.10.27
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
@@ -13,7 +13,7 @@ Command interpreter: C:\COMMAND.COM
 
 MEM:\>mem:
 MEM:\>
-V32DOS Version 2026.10.22
+V32DOS Version 2026.10.27
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
