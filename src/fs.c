@@ -1113,11 +1113,13 @@ static char *cart_autoexec =
     "TIME\n";
 
 /* the file contents: the files of the root, then the command stubs */
-static char *cart_data[DOS_CART_FILES + DOS_STUBS + DOS_PROGS];
+#define DOS_CART_GAMES 1               /* story files after the programs: \GAMES\ZORK1.Z3 (mod/gamefiles.h) */
+#define DOS_CART_ALL (DOS_CART_FILES + DOS_STUBS + DOS_PROGS + DOS_CART_GAMES)
+static char *cart_data[DOS_CART_ALL];
 /* 1: cart_data[i] is a binary file packed as printable characters (a module,
  * from mod/modfiles.h: five characters to a 32-bit word, base 85), which
  * cart_decode unpacks when the file is opened */
-static int cart_packed[DOS_CART_FILES + DOS_STUBS + DOS_PROGS];
+static int cart_packed[DOS_CART_ALL];
 
 /* The bytes of a packed file, one per word, in a malloc'd block of `size`
  * words; NULL when memory is short. The alphabet is the characters 35..121
@@ -1195,7 +1197,7 @@ static void dfs_mount_cart(void)
     cart_data[1] = cart_helptxt;
     cart_data[2] = cart_configsys;
     cart_data[3] = cart_autoexec;
-    for (i = 0; i < DOS_CART_FILES + DOS_STUBS + DOS_PROGS; i++)
+    for (i = 0; i < DOS_CART_ALL; i++)
         cart_packed[i] = 0;
     cart_data[4] = modfile_byteaddr;          /* a binary file */
     cart_packed[4] = 1;
@@ -1252,6 +1254,18 @@ static void dfs_mount_cart(void)
         sappend(dfs_dir[DOS_DEV_CART][n].path, prog_file[i]);
         dfs_dir[DOS_DEV_CART][n].start = DOS_CART_FILES + DOS_STUBS + i;
         dfs_dir[DOS_DEV_CART][n].size = prog_size[i];
+        n++;
+    }
+    if (GAME_ZORK1_SIZE > 0) {              /* ...and the story file, when make games baked it in */
+        cart_data[DOS_CART_FILES + DOS_STUBS + DOS_PROGS] = game_zork1;
+        cart_packed[DOS_CART_FILES + DOS_STUBS + DOS_PROGS] = 1;
+        scopy(dfs_dir[DOS_DEV_CART][n].path, "\\GAMES");
+        dfs_dir[DOS_DEV_CART][n].start = 0;
+        dfs_dir[DOS_DEV_CART][n].size = -1;
+        n++;
+        scopy(dfs_dir[DOS_DEV_CART][n].path, "\\GAMES\\ZORK1.Z3");
+        dfs_dir[DOS_DEV_CART][n].start = DOS_CART_FILES + DOS_STUBS + DOS_PROGS;
+        dfs_dir[DOS_DEV_CART][n].size = GAME_ZORK1_SIZE;
         n++;
     }
     dfs_state[DOS_DEV_CART] = DOS_ST_READY;

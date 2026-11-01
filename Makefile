@@ -85,7 +85,7 @@ TOOL_SRC := $(wildcard tools/*.c)
 TOOLS    := $(TOOL_SRC:tools/%.c=bin/%)
 
 .DEFAULT_GOAL := all
-.PHONY: all full cart mods tools clean archive put bootsim version bootstrap \
+.PHONY: games games-clean all full cart mods tools clean archive put bootsim version bootstrap \
         opt mods-opt bios-opt bios V32BIOS bios-plain bios-install bios-installOpt bios-clean
 
 all: cart tools
@@ -129,6 +129,16 @@ mod/modfiles.h: $(MOD_SRC) tools/v32mod.c
 	@mkdir -p bin
 	$(CC) $(CFLAGS) -o bin/v32mod tools/v32mod.c
 	sh mod/build.sh bin/v32mod
+
+# story files (not distributed: tools/getzork.sh fetches them into games/): packed into mod/gamefiles.h, which the
+# cart includes. Without games/ZORK1.Z3 the header is the empty one that ships. `make games-clean` empties it again.
+games: bin/v32pack
+	@test -f games/ZORK1.Z3 || { echo "games/ZORK1.Z3 is missing: sh tools/getzork.sh"; exit 1; }
+	bin/v32pack game_zork1 games/ZORK1.Z3 mod/gamefiles.h
+	@echo "the story is in mod/gamefiles.h: make the cartridge again (C:\\GAMES\\ZORK1.Z3)"
+
+games-clean:
+	sh tools/getzork.sh --remove
 
 # the same modules, optimized, in obj/modO/ (the plain ones stay)
 mods-opt: obj/modO/SETUP.COM

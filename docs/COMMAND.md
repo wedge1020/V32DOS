@@ -262,3 +262,21 @@ ignoring case, `/C` only counting, `/N` numbering), `SORT [/R] [file]` (the line
 `MORE [file]` (a screenful at a time when the output is the screen; ESC stops). `TYPE FILE | FIND "x"`,
 `FIND "x" < FILE` and `DIR | SORT` do what they say.
 
+## Zork and other story files
+
+`ZM.COM` plays Z-machine (version 3) story files, but none comes with V32DOS: they are not ours to distribute.
+`tools/getzork.sh` fetches the Zork I story file from its public repository (github.com/historicalsource/zork1,
+`COMPILED/zork1.z3`) onto your machine, checks that it is a version 3 story file with a matching length (and its
+SHA-256 if you give one: `ZORK1_SHA256=...` or a line in `games/ZORK1.SHA256`), and keeps it as `games/ZORK1.Z3`.
+
+| | |
+|---|---|
+| `sh tools/getzork.sh --cart` | also bakes it into the cartridge (`make games`, then `make`): `C:\GAMES\ZORK1.Z3`, about 109,000 words of ROM |
+| `sh tools/getzork.sh --bios` | also stages it for V32BIOS's ROM disk (`bios/romvol-extra/GAMES`, then rebuild the BIOS): `B:\GAMES\ZORK1.Z3` |
+| `sh tools/getzork.sh --file PATH` | use a copy you already have instead of downloading |
+| `sh tools/getzork.sh --remove` | take it out of both again (`make games-clean`) |
+
+Play it with `ZM C:\GAMES\ZORK1.Z3` (or `B:\GAMES\ZORK1.Z3`); `COPY` it to the card to keep it there. Without the
+script nothing changes: `mod/gamefiles.h` is the empty one, and no `\GAMES` directory exists. A cartridge or BIOS
+built with the story in it is for your own use; do not hand it on. The kernel inside V32BIOS never carries a story of
+its own: B: does.

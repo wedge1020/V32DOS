@@ -7,4 +7,4 @@ under the same path:
 
 B:\EXAMPLES\BAS and B:\EXAMPLES\ASM are filled from the V32DOS project's examples/ (GORILLA.BAS, NIBBLES.BAS,
 SHAKEOUT.BAS, HELLO.ASM) and need nothing here. Mind the room: the BIOS code and the ROM volume share a 393,216-word
-window (see docs/BOOT.md); `make` prints the figures. Only put files here that you may distribute.
+window (see docs/BOOT.md); `make` prints the figures. Only put files here that you may distribute -- or, for a BIOS that is only for yourself, tools/getzork.sh --bios (in the V32DOS project) puts the Zork I story file in GAMES/ here.
