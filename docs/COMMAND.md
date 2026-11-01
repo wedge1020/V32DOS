@@ -169,7 +169,7 @@ prepared card offers the installer.
 |--------|------|
 | `SETUP` | the installer. A card that already has V32DOS first offers **R**epair, **V**olume or **E**rase |
 | `SETUP /P` | ask "Run SETUP now?" first |
-| `SETUP /D` | the defaults, no questions: one volume the size of the card, word addressing, the commands copied (ZM and ASM when they fit). On a card that already has V32DOS it repairs instead; `/D /F` erases it anyway |
+| `SETUP /D` | the defaults, no questions: one volume the size of the card, word addressing, the commands copied (BASIC, ZM and ASM, each one that fits). On a card that already has V32DOS it repairs instead; `/D /F` erases it anyway |
 | `SETUP /R` | repair, no questions |
 | `SETUP /S:D:` | install from that device, not from `B:` or `C:`: it needs the install set -- the commands in `\DOS\*.COM` and, in the root, `COMMAND.COM`, `BYTEADDR.SYS`, `SPACESAVE.SYS`. A host disk (`DISK:`), a RAM disk or another card volume will do. Combine with `/D` or `/R` |
 | `SETUP /V` | reformat one data volume (`MEM2:` .. `MEM8:`) with the addressing and compression you pick; `MEM:` and the other volumes are left alone, and `CONFIG.SYS` is rewritten for the drivers the card then needs. A new volume or a different division needs Erase |
@@ -191,8 +191,10 @@ other line (`RAMDISK=`, `SHELL=`, `REM`) kept -- and writes `AUTOEXEC.BAT` if it
 replaces yours). The commands go first so a small file cannot take the hole a big one needs on a full card.
 
 The installer tells what it is about to copy (files and sizes in the volume's own units) and, before it erases
-anything, how much the first volume will hold. **ZM and ASM** (about 145,000 words) are offered when they fit;
-when they do not, SETUP says so and leaves them out (a larger or byte-addressed first volume takes them). A file that
+anything, how much the first volume will hold. **BASIC** (about 144,000 words), **ZM** (43,000) and **ASM** (94,000) are
+offered one at a time, in that order, each when it fits in what the other commands leave (a byte-addressed volume holds four times as much).
+SETUP says which ones do not fit and leaves them out; with `/D` every one that fits goes in; a repair keeps exactly the ones already
+on the volume and asks nothing about them. A command on the card is read as it is, while one from `C:` is unpacked from the cartridge first. A file that
 cannot be written because the card is full is removed again and named, rather than left empty.
 
 SETUP's exit status is 0 when it installed or repaired something and 1 otherwise (`IF ERRORLEVEL 1` in a batch file).
