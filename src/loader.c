@@ -531,20 +531,51 @@ static void mod_api_init(void)
 
 /* ---- reading a module file ---------------------------------------------------- */
 
-/* the next 32-bit word of the file (4 bytes, low first); -1 in *bad at the end */
+/* the next 32-bit word of the file (4 bytes, low first); -1 in *bad at the end.
+ * A file is in memory whole, one byte per word (src/fs.c), so the bytes are
+ * taken straight from its buffer rather than through four dos_fgetc calls:
+ * reading a module was a fifth of a BASIC run before. */
 static int mod_rdword(int h, int *bad)
 {
-    int i, c, w = 0;
+    struct dos_file *f = &dos_files[h];
+    int *d, w;
 
-    for (i = 0; i < 4; i++) {
-        c = dos_fgetc(h);
-        if (c < 0) {
-            *bad = 1;
-            return 0;
-        }
-        w |= (c & 255) << (i * 8);
+    if (!f->used || f->writing || f->pos + 4 > f->size) {
+        *bad = 1;
+        return 0;
     }
+    d = f->data + f->pos;
+    f->pos += 4;
+    w = d[0] & 255;
+    w |= (d[1] & 255) << 8;
+    w |= (d[2] & 255) << 16;
+    w |= (d[3] & 255) << 24;
     return w;
+}
+
+/* n words of the file into dst, and their sum (wrapping). A short file sets
+ * *bad and leaves the rest of dst as it was. */
+static int mod_rdblock(int h, int *dst, int n, int *bad)
+{
+    struct dos_file *f = &dos_files[h];
+    int *d, i, w, sum = 0;
+
+    if (!f->used || f->writing || f->pos + 4 * n > f->size) {
+        *bad = 1;
+        return 0;
+    }
+    d = f->data + f->pos;
+    f->pos += 4 * n;
+    for (i = 0; i < n; i++) {
+        w = d[0] & 255;
+        w |= (d[1] & 255) << 8;
+        w |= (d[2] & 255) << 16;
+        w |= (d[3] & 255) << 24;
+        d += 4;
+        dst[i] = w;
+        sum += w;
+    }
+    return sum;
 }
 
 /* Is the file a module (does it begin with the magic)? */
@@ -626,11 +657,7 @@ static int mod_run(char *path, int kind, char *tail)
         printf("Not enough memory to load %s\n", path);
         return 0;
     }
-    sum = 0;
-    for (i = 0; i < nimage; i++) {
-        code[i] = mod_rdword(h, &bad);
-        sum += code[i];
-    }
+    sum = mod_rdblock(h, code, nimage, &bad);
     for (i = 0; i < ndata; i++)
         data[i] = 0;
     /* the address lists: fixed as they come, the checksum covers them too */

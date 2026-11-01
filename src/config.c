@@ -21,11 +21,19 @@
  *                                RAMDISK=RAM2,64K makes RAM2:; a size of 0
  *                                takes a named disk away
  *
+ *    PATH=dir;dir;...            the command search path, as the PATH command
+ *                                sets it (the default is M:\DOS;C:\DOS): a
+ *                                card that holds its commands puts them first,
+ *                                and PATH=M:\DOS;B:\DOS;C:\DOS also searches
+ *                                the BIOS ROM disk. PATH=; empties it
+ *
  *  Anything else is reported ("Unrecognized command in CONFIG.SYS") and
  *  skipped. The file is read whole first, from the boot device even when it
  *  is a byte-addressed card that is still locked, since the driver that
  *  unlocks it is named in this very file.
  * ****************************************************************************/
+
+static void sh_cmd_path(char *tail);        /* src/shell.c: the PATH command */
 
 static char cfg_buf[CFG_MAX + 1];
 static char dos_shell_path[DOS_LINE_MAX];   /* SHELL=, or "" for COMMAND.COM */
@@ -249,6 +257,16 @@ static void run_config(void)
                 i++;
             if (line[i] == '=') {
                 cfg_ramdisk(line + i + 1);
+                continue;
+            }
+        }
+        k = cfg_keyword(line + i, "PATH");
+        if (k >= 0) {
+            i += k;
+            while (line[i] == ' ' || line[i] == '\t')
+                i++;
+            if (line[i] == '=') {
+                sh_cmd_path(line + i + 1);
                 continue;
             }
         }

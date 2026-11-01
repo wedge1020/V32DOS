@@ -45,6 +45,8 @@ one at a time without changing how the shell finds things.
 
 `PATH` shows it, `PATH a;b` (or `PATH=a;b`) sets it, `PATH ;` clears it.
 Default: `M:\DOS;C:\DOS`, the memory card first, so a file of yours there wins.
+`PATH=a;b` also works in `CONFIG.SYS`, where it is set before `AUTOEXEC.BAT` runs; `PATH=M:\DOS;B:\DOS;C:\DOS` adds the BIOS ROM disk.
+A command file on the card is read as it is; one from `C:` is first unpacked from the cartridge (about a tenth of loading BASIC.COM).
 
 ```
 MD M:\DOS
