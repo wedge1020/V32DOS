@@ -171,6 +171,8 @@ $(OPTCART): $(SOURCES) obj/modO/SETUP.COM
 	$(V32OPT) $(OPT) obj/optraw/$(PROJECT)Opt.asm -o obj/$(PROJECT)Opt.asm
 	cd obj && $(V32AS) -g -o $(PROJECT)Opt.vbin $(PROJECT)Opt.asm
 	@sed -n 's/^\(0x[0-9A-Fa-f]*\),[^,]*,[0-9]*,__function_dos_print_prompt_s0$$/\1,v32dos.c,0,dos_print_prompt/p' obj/$(PROJECT)Opt.vbin.debug >> obj/$(PROJECT)Opt.vbin.debug
+	@# v32as 20261029 and later (V32DBG markers): the function column of the .debug file is the C name with its _s0 suffix on every entry
+	@sed -n 's/^\(0x[0-9A-Fa-f]*\),[^,]*,[0-9]*,dos_print_prompt_s0$$/\1,v32dos.c,0,dos_print_prompt/p' obj/$(PROJECT)Opt.vbin.debug | head -1 >> obj/$(PROJECT)Opt.vbin.debug
 	sh tools/mkrom.sh obj/$(PROJECT)Opt.xml $@
 
 # examples/bootsim.c: the BIOS's side of the boot sector (docs/BOOT.md), a

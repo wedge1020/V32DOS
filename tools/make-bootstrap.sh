@@ -87,7 +87,7 @@ gen() {   # gen DIR -- flex/bison output into gen/, for the projects cut from a 
 }
 cutproj v32cc v32cc ./bin ./build ./.git ./obj
 cutproj v32as v32as ./.git ./build ./bin
-cutproj v32sim v32sim ./.git ./obj ./bin
+cutproj v32sim v32sim ./.git ./obj ./bin ./screenshots ./bios ./cart
 cutproj v32cxx v32cxx ./demos ./man/es ./man/fr './docs/*.es.md' './docs/*.fr.md' ./README.es.md ./README.fr.md \
     ./out ./bin ./obj ./put ./.git ./tools/vircon32/bin ./tools/vircon32/ComputerSoftware
 cutproj ComputerSoftware ComputerSoftware ./DevelopmentTools/Runtime ./DesktopEmulator/Runtime ./DesktopEmulator/build \
