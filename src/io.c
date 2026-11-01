@@ -46,6 +46,9 @@ static int kbd_ctrl = 0;            /* ctrl keys currently held */
 #ifndef DOS_KBD_RATE
 #define DOS_KBD_RATE 3              /* frames between repeats */
 #endif
+#ifndef DOS_KBD_GAP
+#define DOS_KBD_GAP 2               /* frames without a poll after which a held key is forgotten (its release may have been missed) */
+#endif
 static int kbd_held = 0;            /* the key code being held (0: none) */
 static int kbd_held_at = 0;         /* frame of its press, then of its last repeat */
 static int kbd_repeating = 0;       /* its first repeat has been made */
@@ -122,6 +125,12 @@ static void kbd_update(void)
     frame = kbd_frame_counter();
     if (frame == kbd_polled)
         return;
+    /* The device shows ONE event per frame and we see only the frames we poll. While a command runs (DIR, a
+     * program that reads no keys) nothing polls, and a key RELEASE that comes meanwhile is lost: the held key
+     * would then repeat for good. So after a gap in polling, whatever was held is forgotten; a key really still
+     * down is repeated again from its next press. */
+    if (kbd_polled >= 0 && frame - kbd_polled > DOS_KBD_GAP)
+        kbd_held = 0;
     kbd_polled = frame;
 
     if (kbd_held != 0 && kbd_qcount == 0 && (kbd_scan() & 3) == kbd_strobe &&   /* (no event waiting: it may be the release) */
