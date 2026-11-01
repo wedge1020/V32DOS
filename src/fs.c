@@ -1123,30 +1123,65 @@ static int cart_packed[DOS_CART_FILES + DOS_STUBS + DOS_PROGS];
  * words; NULL when memory is short. The alphabet is the characters 35..121
  * except '?' and '\' (see tools/v32mod.c); a word is its 5 digits, most
  * significant first, and its bytes go out low first. Arithmetic wraps
- * modulo 2^32, which is what makes five digits enough. */
+ * modulo 2^32, which is what makes five digits enough.
+ *
+ * Loading a module from the cart is mostly this loop (a quarter of a BASIC
+ * run), so it is written for speed: the digit values come from a table
+ * (cart_digit, made on first use), the five digits and the four bytes are
+ * unrolled, and only the last, partial word looks at `size`. The result is
+ * byte for byte what the one-digit-at-a-time version made. */
+static int cart_digit[128];
+static int cart_digit_ready = 0;
+
 static int *cart_decode(char *enc, int size)
 {
-    int *buf;
-    int w, k, j, c, d, v, nwords;
+    int *buf, *o, *tab;
+    char *e;
+    int w, k, c, d, v, nwords, full;
 
     buf = (int *)malloc(size > 0 ? size : 1);
     if (buf == NULL)
         return NULL;
+    tab = cart_digit;
+    if (!cart_digit_ready) {
+        for (c = 0; c < 128; c++)
+            tab[c] = 0;
+        for (c = 35; c <= 121; c++)
+            if (c != '?' && c != '\\') {
+                d = c - 35;
+                if (c > 63)
+                    d--;
+                if (c > 92)
+                    d--;
+                tab[c] = d;
+            }
+        cart_digit_ready = 1;
+    }
     nwords = (size + 3) / 4;
-    for (w = 0; w < nwords; w++) {
-        v = 0;
-        for (k = 0; k < 5; k++) {
-            c = enc[w * 5 + k];
-            d = c - 35;
-            if (c > 63)
-                d--;
-            if (c > 92)
-                d--;
-            v = v * 85 + d;
-        }
-        for (j = 0; j < 4; j++)
-            if (w * 4 + j < size)
-                buf[w * 4 + j] = (v >> (8 * j)) & 255;
+    full = size / 4;                    /* words whose four bytes all count */
+    e = enc;
+    o = buf;
+    for (w = 0; w < full; w++) {
+        v = tab[e[0]];
+        v = v * 85 + tab[e[1]];
+        v = v * 85 + tab[e[2]];
+        v = v * 85 + tab[e[3]];
+        v = v * 85 + tab[e[4]];
+        e += 5;
+        o[0] = v & 255;
+        o[1] = (v >> 8) & 255;
+        o[2] = (v >> 16) & 255;
+        o[3] = (v >> 24) & 255;
+        o += 4;
+    }
+    if (full < nwords) {                /* the last word has fewer than four bytes */
+        v = tab[e[0]];
+        v = v * 85 + tab[e[1]];
+        v = v * 85 + tab[e[2]];
+        v = v * 85 + tab[e[3]];
+        v = v * 85 + tab[e[4]];
+        for (k = 0; k < size - full * 4; k++)
+            o[k] = (v >> (8 * k)) & 255;
     }
     return buf;
 }
