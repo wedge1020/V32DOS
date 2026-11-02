@@ -44,7 +44,7 @@
 # *  override with e.g.  make bios-install EMU=$$HOME/Vircon32/Emulator
 # * ****************************************************************************
 
-PROJECT    := v32dos
+PROJECT    := V32DOS
 CART       := bin/$(PROJECT).v32
 
 # the toolchain (see tools/env.sh, which `make bootstrap` prepares): v32cc, v32as, packrom, wav2vircon
