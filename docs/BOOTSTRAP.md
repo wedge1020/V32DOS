@@ -1,7 +1,7 @@
 # Bootstrap: getting a fresh session (or machine) building V32DOS
 
 The sandbox where V32DOS is developed is ephemeral: nothing survives a new chat except the attachments. So the toolchain is
-rebuilt from sources every session, from ONE slim archive, `V32DOS-bootstrap-<date>.tar.gz` (about 3.4 MB), the same idea as
+rebuilt from sources every session, from ONE slim archive, `V32DOS-bootstrap-<date>.tar.gz` (about 4 MB), the same idea as
 v32nix's bootstrap.
 
 ## Starting a session
