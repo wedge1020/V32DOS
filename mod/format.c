@@ -89,7 +89,7 @@ static int parse_device_arg(char *tail, int *device)
 
 static int is_card(int device)
 {
-    return DOS_DEV_IS_CARD(device);
+    return DOS_DEV_IS_CARD(device) || DOS_DEV_IS_DISK(device);      /* a volume SPACESAVE.SYS can compress */
 }
 
 static int fail(void)
@@ -128,7 +128,7 @@ void main(void)
     }
     if (space > 0) {
         if (!is_card(device)) {
-            printf("Only a memory card volume can be compressed\n");
+            printf("Only a memory card or host disk volume can be compressed\n");
             fail();
             return;
         }

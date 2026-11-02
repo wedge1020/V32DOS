@@ -204,6 +204,14 @@ image (the volumes stay).
   would format it on the first write. Do not use a partitioned card with an older
   cartridge.
 
+## Host disks
+
+A host disk (V32DEV, `docs/V32DEV.md`) can use the same layout: signature, header (version 4), the boot sector at word 88
+and type-1 entries from word 4184. `FDISK D` writes it. The boot sector has no boot image of a host disk's own that
+the BIOS could load: a host disk is mounted by V32DOS once V32DEV.SYS runs, so it can't start the machine by itself.
+`BOOT=D:` in the CONFIG.SYS of the card or cartridge the machine started from makes the partition the boot device
+afterwards (see V32DEV.md).
+
 ## From the host
 
 ```

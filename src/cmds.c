@@ -827,7 +827,7 @@ static void fdisk_status(int device)
         else if (dfs_state[device] == DOS_ST_BLANK)
             printf("%s %s: blank (prepare it here)\n", disp, dsk[device]->name);
         else
-            printf("%s %s: not a V32DOS volume (or byte-addressed: use a word image)\n", disp,
+            printf("%s %s: not a V32DOS volume (or byte-addressed or compressed: load the driver)\n", disp,
                    dsk[device]->name);
         return;
     }
@@ -891,9 +891,9 @@ static void fdisk_show_all(void)
     for (d = DOS_DEV_RAM1; d <= DOS_DEV_RAM7; d++)
         if (dfs_state[d] != DOS_ST_ABSENT)
             fdisk_status(d);
-    for (d = DOS_DEV_DISK; d <= DOS_DEV_DISK4; d++)
-        if (dsk[d] != 0)
-            fdisk_status(d);
+    for (i = 0; i < DOS_DISKS; i++)
+        if (dsk[DOS_DISK_DEV(i)] != 0)
+            fdisk_status(DOS_DISK_DEV(i));
     fdisk_status(DOS_DEV_CART);
     fdisk_status(DOS_DEV_BIOS);
 }
@@ -942,7 +942,7 @@ static void cmd_ver(void)
     printf("Vircon32 Disk Operating System\n");
     printf("Keyboard through v32io (v32kbd)\n");
     printf("Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,\n");
-    printf("D: (DISK:-DISK4:) host disks (V32DEV.SYS),\n");
+    printf("D: (DISK:-DISK8:) host disks (V32DEV.SYS),\n");
     if (dfs_state[DOS_DEV_BIOS] == DOS_ST_ABSENT)
         printf("B: BIOS ROM disk (needs V32BIOS: not present)\n");
     else

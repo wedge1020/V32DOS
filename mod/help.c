@@ -47,7 +47,7 @@ static char *text[] = {
     "  R:   RAM:        the RAM disk, emptied at power off",
     "  C:   CART:       this install disk (read-only)",
     "  B:   BIOS:       the BIOS ROM disk (read-only; with V32BIOS)",
-    "  D:   DISK:       a host disk, DISK2:..DISK4: too (V32DEV.SYS)",
+    "  D:   DISK:       a host disk, DISK2:..DISK8: too (V32DEV.SYS)",
     "A device name typed alone switches devices.",
     "The up arrow recalls the previous command.",
     0

@@ -13,7 +13,6 @@ Command interpreter: C:\COMMAND.COM
 
 MEM:\>mem:
 MEM:\>
-V32DOS Version 2026.10.27
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
@@ -36,8 +35,8 @@ CART:    cartridge, read-only, 48 file(s)
 BIOS:    BIOS ROM, read-only, 56 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)?
-BIOS:    BIOS ROM, read-only, 56 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
 Command interpreter: C:\COMMAND.COM
@@ -53,6 +52,7 @@ CART:    cartridge, read-only, 48 file(s)
 BIOS:    BIOS ROM, read-only, 56 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)? P
 
 Partition the memory card
@@ -61,7 +61,6 @@ Partition the memory card
          MEM:, MEM2:, MEM3:... up to MEM8:
 A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)?
-Command interpreter: C:\COMMAND.COM
 
 MEM:\>mem:
 MEM:\>fdisk
@@ -74,6 +73,7 @@ CART:    cartridge, read-only, 48 file(s)
 BIOS:    BIOS ROM, read-only, 56 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)? P
 
 Partition the memory card
@@ -85,7 +85,6 @@ Number of partitions (0-8, ENTER to cancel)? 8
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
   MEM: ?
-
 MEM:\>mem:
 MEM:\>fdisk
 
@@ -97,6 +96,7 @@ CART:    cartridge, read-only, 48 file(s)
 BIOS:    BIOS ROM, read-only, 56 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)? P
 
 Partition the memory card
@@ -109,7 +109,6 @@ The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
   MEM: ?
   MEM2: ?
-MEM:\>mem:
 MEM:\>fdisk
 
 V32DOS device setup
@@ -120,6 +119,7 @@ CART:    cartridge, read-only, 48 file(s)
 BIOS:    BIOS ROM, read-only, 56 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)? P
 
 Partition the memory card
@@ -133,7 +133,6 @@ N words; at least 16 K) or ENTER for an equal share of the rest.
   MEM: ?
   MEM2: ?
   MEM3: ?
-MEM:\>fdisk
 
 V32DOS device setup
 
@@ -143,6 +142,7 @@ CART:    cartridge, read-only, 48 file(s)
 BIOS:    BIOS ROM, read-only, 56 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)? P
 
 Partition the memory card
@@ -157,7 +157,6 @@ N words; at least 16 K) or ENTER for an equal share of the rest.
   MEM2: ?
   MEM3: ?
   MEM4: ?
-
 V32DOS device setup
 
 MEM:     memory card, N words free
@@ -166,6 +165,7 @@ CART:    cartridge, read-only, 48 file(s)
 BIOS:    BIOS ROM, read-only, 56 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)? P
 
 Partition the memory card
@@ -181,7 +181,6 @@ N words; at least 16 K) or ENTER for an equal share of the rest.
   MEM3: ?
   MEM4: ?
   MEM5: ?
-V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
@@ -189,6 +188,7 @@ CART:    cartridge, read-only, 48 file(s)
 BIOS:    BIOS ROM, read-only, 56 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)? P
 
 Partition the memory card
@@ -205,13 +205,13 @@ N words; at least 16 K) or ENTER for an equal share of the rest.
   MEM4: ?
   MEM5: ?
   MEM6: ?
-
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
 BIOS:    BIOS ROM, read-only, 56 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)? P
 
 Partition the memory card
@@ -229,12 +229,12 @@ N words; at least 16 K) or ENTER for an equal share of the rest.
   MEM5: ?
   MEM6: ?
   MEM7: ?
-MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
 BIOS:    BIOS ROM, read-only, 56 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)? P
 
 Partition the memory card
@@ -253,11 +253,11 @@ N words; at least 16 K) or ENTER for an equal share of the rest.
   MEM6: ?
   MEM7: ?
   MEM8: ?
-RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
 BIOS:    BIOS ROM, read-only, 56 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)? P
 
 Partition the memory card
@@ -277,7 +277,6 @@ N words; at least 16 K) or ENTER for an equal share of the rest.
   MEM7: ?
   MEM8: ?
 All data on the memory card will be lost! Proceed (Y/N)?
-  MEM4: ?
   MEM5: ?
   MEM6: ?
   MEM7: ?
@@ -300,30 +299,7 @@ CART:    cartridge, read-only, 48 file(s)
 BIOS:    BIOS ROM, read-only, 56 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
-Which (ENTER to leave FDISK)?
-  3  V32DOS    MEM3:   word            64,578   30,197  12%
-  4  V32DOS    MEM4:   word            94,775   30,197  12%
-  5  V32DOS    MEM5:   word           124,972   30,197  12%
-  6  V32DOS    MEM6:   word           155,169   30,197  12%
-  7  V32DOS    MEM7:   word           185,366   30,197  12%
-  8  V32DOS    MEM8:   word           215,563   30,197  12%
-  9  v32dev    -       -              245,760   16,384  (v32dev's, left alone)
-
-MEM:     memory card partition, N words free
-         BIOS settings: none yet; v32dev mailbox: last N words
-         boot image: none (SYS file installs one)
-MEM2:    memory card partition, N words free
-MEM3:    memory card partition, N words free
-MEM4:    memory card partition, N words free
-MEM5:    memory card partition, N words free
-MEM6:    memory card partition, N words free
-MEM7:    memory card partition, N words free
-MEM8:    memory card partition, N words free
-RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
-BIOS:    BIOS ROM, read-only, 56 file(s)
-
-M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)?
   4  V32DOS    MEM4:   word            94,775   30,197  12%
   5  V32DOS    MEM5:   word           124,972   30,197  12%
@@ -347,9 +323,32 @@ CART:    cartridge, read-only, 48 file(s)
 BIOS:    BIOS ROM, read-only, 56 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+  5  V32DOS    MEM5:   word           124,972   30,197  12%
+  6  V32DOS    MEM6:   word           155,169   30,197  12%
+  7  V32DOS    MEM7:   word           185,366   30,197  12%
+  8  V32DOS    MEM8:   word           215,563   30,197  12%
+  9  v32dev    -       -              245,760   16,384  (v32dev's, left alone)
+
+MEM:     memory card partition, N words free
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+MEM2:    memory card partition, N words free
+MEM3:    memory card partition, N words free
+MEM4:    memory card partition, N words free
+MEM5:    memory card partition, N words free
+MEM6:    memory card partition, N words free
+MEM7:    memory card partition, N words free
+MEM8:    memory card partition, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 48 file(s)
+BIOS:    BIOS ROM, read-only, 56 file(s)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)?
 MEM:\>
-  6  V32DOS    MEM6:   word           155,169   30,197  12%
   7  V32DOS    MEM7:   word           185,366   30,197  12%
   8  V32DOS    MEM8:   word           215,563   30,197  12%
   9  v32dev    -       -              245,760   16,384  (v32dev's, left alone)
@@ -369,11 +368,11 @@ CART:    cartridge, read-only, 48 file(s)
 BIOS:    BIOS ROM, read-only, 56 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)?
 MEM:\>copy c:\dos\hello.com mem8:
     N byte(s) copied
 MEM:\>
-  8  V32DOS    MEM8:   word           215,563   30,197  12%
   9  v32dev    -       -              245,760   16,384  (v32dev's, left alone)
 
 MEM:     memory card partition, N words free
@@ -391,18 +390,19 @@ CART:    cartridge, read-only, 48 file(s)
 BIOS:    BIOS ROM, read-only, 56 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)?
 MEM:\>copy c:\dos\hello.com mem8:
     N byte(s) copied
 MEM:\>copy c:\dos\echo.com mem5:\
     N byte(s) copied
 MEM:\>
-MEM8:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
 BIOS:    BIOS ROM, read-only, 56 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)?
 MEM:\>copy c:\dos\hello.com mem8:
     N byte(s) copied
@@ -541,7 +541,6 @@ MEM8:\>free
     of N words usable
     N words in 1 file(s)
 MEM8:\>
-MEM8:\>free
     N words free on MEM8:
     of N words usable
     N words in 1 file(s)
@@ -564,8 +563,8 @@ CART:    cartridge, read-only, 48 file(s)
 BIOS:    BIOS ROM, read-only, 56 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)?
-  3  V32DOS    MEM3:   word            64,578   30,197  12%
   4  V32DOS    MEM4:   word            94,775   30,197  12%
   5  V32DOS    MEM5:   word           124,972   30,197  12%
   6  V32DOS    MEM6:   word           155,169   30,197  12%
@@ -588,4 +587,5 @@ CART:    cartridge, read-only, 48 file(s)
 BIOS:    BIOS ROM, read-only, 56 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)?

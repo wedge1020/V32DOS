@@ -492,6 +492,22 @@ static void say_type(int type)
         printf("class %d", cl);
 }
 
+/* what a channel's disk is called: "DISK:" for one volume, "partitioned: DISK: DISK2:" for several */
+static void say_volumes(int c)
+{
+    int devs[DOS_DISKS];
+    int n, i;
+
+    n = os->disk_volumes(ch[c].disk, devs);
+    if (n < 2) {
+        printf("%s", dfs_devname(ch[c].disk));
+        return;
+    }
+    printf("partitioned:");
+    for (i = 0; i < n; i++)
+        printf(" %s", dfs_devname(devs[i]));
+}
+
 /* Make the DISK: of a channel, or bring the one it has up to date with what the host serves (a new image
  * of the same size is read again, another size gets the disk made again). Says what it did.
  * 1 if the channel has a disk afterwards. */
@@ -529,8 +545,12 @@ static int channel_update(int c)
     if (ch[c].disk >= 0) {
         if (words == ch[c].words) {          /* the same size: the host may have swapped the image */
             disks[c].readonly = (ch[c].flags & FLAG_RDONLY) != 0;
-            os->disk_remount(ch[c].disk);
-            printf("V32DEV: channel %d is %s\n", c, dfs_devname(ch[c].disk));
+            dev = os->disk_remount(ch[c].disk);        /* (a new table makes the volumes again) */
+            if (dev >= 0)
+                ch[c].disk = dev;
+            printf("V32DEV: channel %d is ", c);
+            say_volumes(c);
+            printf("\n");
             return 1;
         }
         if (!os->disk_remove(ch[c].disk)) {  /* another size: the old one has to go first */
@@ -555,8 +575,9 @@ static int channel_update(int c)
     }
     ch[c].disk = dev;
     ch[c].words = words;
-    printf("V32DEV: channel %d is %s (%d words%s)\n", c, dfs_devname(dev), words,
-           disks[c].readonly ? ", read-only" : "");
+    printf("V32DEV: channel %d is ", c);
+    say_volumes(c);
+    printf(" (%d words%s)\n", words, disks[c].readonly ? ", read-only" : "");
     return 1;
 }
 

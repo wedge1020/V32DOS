@@ -8,6 +8,9 @@
  *                 P               partition the card: 1-8 volumes of chosen
  *                                 sizes, each word- or byte-addressed
  *                 T               the card's partition table, entry by entry
+ *                                 (and those of the host disks)
+ *                 D               partition a host disk (DISK:..DISK8:): 0-8 volumes,
+ *                                 each word- or byte-addressed (API version 15)
  *               ENTER leaves FDISK.
  *
  *  The device list is the one the boot banner prints (os->show_devices).
@@ -207,7 +210,7 @@ static void fdisk_table(void)
         os->comma_num(e[2], num2);
         if (e[0] == PART_DFS) {
             scopy(kind, "V32DOS");
-            if (!part_mountable(bs, bootsz, p)) {
+            if (!part_mountable(bs, bootsz, p, CARD_USABLE)) {
                 printf(" %2d  %-8s  %-6s  %-10s  %10s %8s  (ignored: out of range or overlapping)\n",
                        p + 1, kind, "-", "-", num, num2);
             } else if (k < DOS_VOLUMES) {
@@ -234,6 +237,140 @@ static void fdisk_table(void)
         printf("  (no V32DOS volumes: P partitions the card)\n");
 }
 
+/* the first volume of every host disk, one per disk, in slot order */
+static int disk_heads(int *heads)
+{
+    int i, n = 0, k, j, devs[DOS_DISKS], seen, m;
+
+    for (i = 0; i < DOS_DISKS; i++) {
+        m = os->disk_volumes(DOS_DISK_DEV(i), devs);
+        if (m < 1)
+            continue;
+        seen = 0;
+        for (k = 0; k < n; k++)
+            if (heads[k] == devs[0])
+                seen = 1;
+        if (!seen) {
+            heads[n++] = devs[0];
+            (void)j;
+        }
+    }
+    return n;
+}
+
+/* T for the host disks: how each one is laid out */
+static void disk_table(void)
+{
+    int heads[DOS_DISKS];
+    int devs[DOS_DISKS];
+    int bs[BOOT_HEADER];
+    int bootsz, total, n, h, m, i, kind;
+    char num[24];
+
+    n = disk_heads(heads);
+    for (h = 0; h < n; h++) {
+        m = os->disk_volumes(heads[h], devs);
+        kind = os->disk_layout(heads[h], bs, &bootsz, &total);
+        os->comma_num(total, num);
+        printf("\nHost disk %s: %s words, ", dfs_devname(heads[h]), num);
+        if (kind == 1)
+            printf("partitioned, %d volume(s):", m);
+        else if (kind == 0)
+            printf("one plain volume:");
+        else
+            printf("damaged table (D partitions it again):");
+        for (i = 0; i < m; i++)
+            printf(" %s", dfs_devname(devs[i]));
+        printf("\n");
+        if (kind == 1)
+            for (i = 0; i < BOOT_PARTS; i++) {
+                int *e = bs + BOOT_PART_AT + i * BOOT_PART_WORDS;
+
+                if (e[0] != PART_NONE)
+                    printf("  #%d  type %d  first word %d  %d words%s\n", i + 1, e[0], e[1], e[2],
+                           e[0] == PART_DFS && !part_mountable(bs, bootsz, i, total) ?
+                           "  (ignored)" : "");
+            }
+    }
+}
+
+/* D: partition a host disk */
+static void fdisk_disk(void)
+{
+    int heads[DOS_DISKS];
+    int c, n, h, count, i, v;
+    int size[DOS_VOLUMES];
+    int mode[DOS_VOLUMES];
+    char line[24];
+
+    n = disk_heads(heads);
+    if (n == 0) {
+        printf("No host disk (V32DEV registers them; run V32DEV).\n");
+        return;
+    }
+    printf("\nPartition a host disk. Disks:");
+    for (h = 0; h < n; h++)
+        printf(" %d=%s", h + 1, dfs_devname(heads[h]));
+    printf("\nWhich (1-%d, ENTER to cancel)? ", n);
+    c = key();
+    if (c < '1' || c > '0' + n) {
+        printf("\nCancelled.\n");
+        return;
+    }
+    h = c - '1';
+    printf("%c\n", c);
+    printf("Number of partitions (0-8; 0 = one plain volume, ENTER to cancel)? ");
+    c = key();
+    if (c < '0' || c > '8') {
+        printf("\nCancelled.\n");
+        return;
+    }
+    count = c - '0';
+    printf("%d\n", count);
+    for (i = 0; i < DOS_VOLUMES; i++) {
+        size[i] = 0;
+        mode[i] = 0;
+    }
+    if (count > 0) {
+        printf("Type a size for each (words, or K for 1024 words; at least %d K) or ENTER\n",
+               PART_MIN / 1024);
+        printf("for an equal share of the rest.\n");
+    }
+    for (i = 0; i < (count > 0 ? count : 1); i++) {
+        if (count > 0) {
+            printf("  volume %d ? ", i + 1);
+            os->flush();
+            os->getline(line, 24);
+            v = fdisk_size(line);
+            if (v < 0 || (v > 0 && v < PART_MIN)) {
+                printf("That is not a size. Cancelled.\n");
+                return;
+            }
+            size[i] = v;
+        }
+        if (os->driver_serving(DOS_DEV_DISK, 0)) {
+            printf("      byte-addressed (Y/N, ENTER = N)? ");
+            c = key();
+            mode[i] = (c == 'y' || c == 'Y') ? 1 : 0;
+            printf("%c\n", mode[i] ? 'Y' : 'N');
+        }
+    }
+    printf("All data on %s and its volumes will be lost! Proceed (Y/N)? ", dfs_devname(heads[h]));
+    c = key();
+    if (c != 'y' && c != 'Y') {
+        printf("N\nCancelled.\n");
+        return;
+    }
+    printf("Y\n");
+    if (os->disk_partition(heads[h], count, size, mode)) {
+        printf("Host disk prepared. ");
+        os->show_devices();
+    } else {
+        printf("The disk could not be prepared: ");
+        os->print_error();
+    }
+}
+
 void main(void)
 {
     int c, device;
@@ -244,6 +381,7 @@ void main(void)
         printf("\n");
         os->show_devices();
         printf("\nM,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table\n");
+        printf("D = partition a host disk (DISK:..DISK8:)\n");
         printf("Which (ENTER to leave FDISK)? ");
         c = key();
         if (c == 13 || c == 10 || c == 27) {
@@ -258,6 +396,12 @@ void main(void)
         if (c == 't' || c == 'T') {
             printf("T\n\n");
             fdisk_table();
+            disk_table();
+            continue;
+        }
+        if (c == 'd' || c == 'D') {
+            printf("D\n");
+            fdisk_disk();
             continue;
         }
         if (c == 'm' || c == 'M')

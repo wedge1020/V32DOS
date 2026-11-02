@@ -158,6 +158,36 @@ static int api_breakhit(void)
     return r;
 }
 
+/* version 15: the storage of a volume below any compression layer, and the host disks' layout */
+static int api_media_read(int device, int *dst, int off, int n)
+{
+    if (!(dfs_is_card(device) || dfs_is_disk(device)) || off < 0 || n < 0 || off + n > dfs_span[device])
+        return 0;
+    return dfs_media_read(device, (char *)dst, off, n);
+}
+
+static int api_media_write(int device, int *src, int off, int n)
+{
+    if (!(dfs_is_card(device) || dfs_is_disk(device)) || off < 0 || n < 0 || off + n > dfs_span[device])
+        return 0;
+    return dfs_media_write(device, (char *)src, off, n);
+}
+
+static int api_disk_volumes(int device, int *devs)
+{
+    return dsk_volumes(device, devs);
+}
+
+static int api_disk_partition(int device, int count, int *size, int *mode)
+{
+    return dos_disk_partition(device, count, size, mode);
+}
+
+static int api_disk_layout(int device, int *bs, int *bootsz, int *total)
+{
+    return dos_disk_layout(device, bs, bootsz, total);
+}
+
 static int api_stdin_redirected(void)
 {
     return dos_in_h >= 0 || dos_in_eof;
@@ -539,6 +569,11 @@ static void mod_api_init(void)
     mod_api.output_is_screen = api_output_is_screen;
     mod_api.getkey_tty = api_getkey_tty;
     mod_api.breakhit = api_breakhit;
+    mod_api.media_read = api_media_read;
+    mod_api.media_write = api_media_write;
+    mod_api.disk_volumes = api_disk_volumes;
+    mod_api.disk_partition = api_disk_partition;
+    mod_api.disk_layout = api_disk_layout;
 }
 
 /* ---- reading a module file ---------------------------------------------------- */

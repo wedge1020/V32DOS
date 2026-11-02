@@ -66,7 +66,7 @@ static int bya_active(int device)
         device = DOS_DEV_RAM;
     else if (DOS_DEV_IS_CARD(device))   /* MEM2: ... are volumes of the same card */
         device = DOS_DEV_MEM;
-    else if (device >= DOS_DEV_DISK && device <= DOS_DEV_DISK4)     /* DISK2: ... follow DISK: */
+    else if (DOS_DEV_IS_DISK(device))     /* DISK2: ... follow DISK: */
         device = DOS_DEV_DISK;
     return bya_driver.loaded && bya_on[device];
 }
@@ -152,7 +152,7 @@ static void bya_write_dir(int device)
 
 /* The arguments of the driver, as on a DEVICE= line or after BYTEADDR ON:
  * /MEM, /RAM and /DISK (also MEM: and RAM:, or just M and R) choose the devices (RAM
- * stands for every RAM disk, RAM1: ... RAM7: too, DISK for the host disks DISK: ... DISK4:);
+ * stands for every RAM disk, RAM1: ... RAM7: too, DISK for the host disks DISK: ... DISK8:);
  * none chosen means all. Returns 0 for an argument it does not know. */
 static int bya_parse(char *args, int *mem, int *ram, int *disk)
 {
@@ -186,7 +186,7 @@ static int bya_parse(char *args, int *mem, int *ram, int *disk)
             *mem = 1;
         else if (d >= 0 && os->is_ram(d))
             *ram = 1;
-        else if (d >= DOS_DEV_DISK && d <= DOS_DEV_DISK4)
+        else if (DOS_DEV_IS_DISK(d))
             *disk = 1;
         else
             return 0;

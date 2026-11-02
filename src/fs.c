@@ -109,8 +109,8 @@ static struct dos_driver *dfs_layer[DOS_DEVICES]; /* a compressed volume: the dr
 static int dfs_lspan[DOS_DEVICES];    /* ...and the size of the volume inside, in words */
 static int dfs_io_error;              /* a write could not be done (a compressed volume is full) */
 
-static struct dos_disk *dsk[DOS_DEVICES];  /* DISK: ... DISK4: the disk a driver registered (NULL: none) */
-static int dfs_base[DOS_DEVICES];     /* a card volume: its first word on the card */
+static struct dos_disk *dsk[DOS_DEVICES];  /* DISK: ... DISK8: the host disk a driver registered (NULL: none); a partitioned disk is one `dsk` for several devices */
+static int dfs_base[DOS_DEVICES];     /* a card or host disk volume: its first word on the card / disk */
 static int dfs_span[DOS_DEVICES];     /* ...and its length in words (0: no volume) */
 static int card_parted;               /* the card has a boot sector and partitions */
 
@@ -127,10 +127,10 @@ static int dfs_is_card(int device)
     return DOS_DEV_IS_CARD(device);
 }
 
-/* DISK: ... DISK4: (the device numbers: a driver may not have registered one) */
+/* DISK: ... DISK8: (the device numbers: a driver may not have registered one) */
 static int dfs_is_disk(int device)
 {
-    return device >= DOS_DEV_DISK && device <= DOS_DEV_DISK4;
+    return DOS_DEV_IS_DISK(device);
 }
 
 /* a RAM disk (the device number: it may not have been made): RAM:, RAM1: ... RAM7: */
@@ -161,12 +161,14 @@ static int dfs_ram_device(int index)
 static char *dev_name[DOS_DEVICES] = {
     "MEM:", "RAM:", "CART:", "BIOS:", "MEM2:", "MEM3:", "MEM4:",
     "RAM1:", "RAM2:", "RAM3:", "RAM4:", "RAM5:", "RAM6:", "RAM7:",
-    "DISK:", "DISK2:", "DISK3:", "DISK4:", "MEM5:", "MEM6:", "MEM7:", "MEM8:"
+    "DISK:", "DISK2:", "DISK3:", "DISK4:", "MEM5:", "MEM6:", "MEM7:", "MEM8:",
+    "DISK5:", "DISK6:", "DISK7:", "DISK8:"
 };
 static char *dev_alias[DOS_DEVICES] = {
     "M", "R", "C", "B", "M2", "M3", "M4",
     "R1", "R2", "R3", "R4", "R5", "R6", "R7",
-    "D", "D2", "D3", "D4", "M5", "M6", "M7", "M8"
+    "D", "D2", "D3", "D4", "M5", "M6", "M7", "M8",
+    "D5", "D6", "D7", "D8"
 };
 
 static char *dfs_devname(int device)
@@ -233,7 +235,7 @@ static int dfs_total(int device)
     if (dfs_is_card(device))
         words = dfs_layer[device] != 0 ? dfs_lspan[device] : dfs_span[device];
     if (dfs_is_disk(device) && dsk[device] != 0)
-        words = dsk[device]->words;
+        words = dfs_layer[device] != 0 ? dfs_lspan[device] : dfs_span[device];
     if (dfs_drv[device] != 0)
         return words * dfs_drv[device]->per_word;
     return words;
@@ -254,6 +256,47 @@ static char *dfs_unit(int device)
     return "word";
 }
 
+/* The words of a volume's own storage, below any compression layer: off counts from the volume's first
+ * word and is already inside it. A card volume's are on the card, a host disk volume's on the disk (the
+ * calls may take frames: the host answers through the memory card). 1 if done; 0 if not (a disk that did
+ * not answer reads as zeros and says so in dos_errno and dfs_io_error). */
+static int dfs_media_read(int device, char *buf, int off, int n)
+{
+    if (dfs_is_card(device)) {
+        card_read_data(buf, dfs_base[device] + off, n);
+        return 1;
+    }
+    if (dfs_is_disk(device) && dsk[device] != 0) {
+        if (!dsk[device]->read(dsk[device]->id, (int *)buf, dfs_base[device] + off, n)) {
+            memset(buf, 0, n);               /* the host did not answer: zeros, and the call says so */
+            dos_errno = DOS_ERR_IO;
+            dfs_io_error = 1;
+            return 0;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+static int dfs_media_write(int device, char *buf, int off, int n)
+{
+    if (dfs_is_card(device)) {
+        if (!card_is_connected())
+            return 0;
+        card_write_data(buf, dfs_base[device] + off, n);
+        return 1;
+    }
+    if (dfs_is_disk(device) && dsk[device] != 0 && !dsk[device]->readonly) {
+        if (!dsk[device]->write(dsk[device]->id, (int *)buf, dfs_base[device] + off, n)) {
+            dos_errno = DOS_ERR_IO;
+            dfs_io_error = 1;
+            return 0;
+        }
+        return 1;
+    }
+    return 0;
+}
+
 /* raw words of the device: the signature, the header, packed structures */
 static void dfs_wread(int device, char *buf, int off, int n)
 {
@@ -261,7 +304,7 @@ static void dfs_wread(int device, char *buf, int off, int n)
 
     if (n <= 0)
         return;
-    if (dfs_is_card(device)) {
+    if (dfs_is_card(device) || (dfs_is_disk(device) && dsk[device] != 0)) {
         if (dfs_layer[device] != 0) {        /* the volume inside a compressed one */
             if (off < 0 || off >= dfs_lspan[device])
                 return;
@@ -274,23 +317,13 @@ static void dfs_wread(int device, char *buf, int off, int n)
             return;
         if (off + n > dfs_span[device])
             n = dfs_span[device] - off;      /* never past the volume */
-        card_read_data(buf, dfs_base[device] + off, n);
+        dfs_media_read(device, buf, off, n);
     } else if (dfs_is_ram(device) && ram_words[device] > 0) {
         if (off < 0 || off >= ram_words[device])
             return;
         if (off + n > ram_words[device])
             n = ram_words[device] - off;
         memcpy(buf, (char *)&ram_data[device][off], n);
-    } else if (dfs_is_disk(device) && dsk[device] != 0) {
-        if (off < 0 || off >= dsk[device]->words)
-            return;
-        if (off + n > dsk[device]->words)
-            n = dsk[device]->words - off;
-        if (!dsk[device]->read(dsk[device]->id, (int *)buf, off, n)) {
-            memset(buf, 0, n);               /* the host did not answer: zeros, and the call says so */
-            dos_errno = DOS_ERR_IO;
-            dfs_io_error = 1;
-        }
     } else if (device == DOS_DEV_BIOS && bios_rom != 0) {
         /* the ROM volume: words in the BIOS, read like memory; what lies past the
          * last word stored is zero */
@@ -305,13 +338,13 @@ static void dfs_wwrite(int device, char *buf, int off, int n)
 {
     if (n <= 0)
         return;
-    if (dfs_is_card(device)) {
+    if (dfs_is_card(device) || (dfs_is_disk(device) && dsk[device] != 0)) {
         if (dfs_layer[device] != 0) {
             if (off < 0 || off >= dfs_lspan[device])
                 return;
             if (off + n > dfs_lspan[device])
                 n = dfs_lspan[device] - off;
-            if (card_is_connected() &&
+            if ((dfs_is_disk(device) || card_is_connected()) &&
                 !dfs_layer[device]->layer_write(device, (int *)buf, off, n))
                 dfs_io_error = 1;            /* the card is full */
             return;
@@ -320,8 +353,7 @@ static void dfs_wwrite(int device, char *buf, int off, int n)
             return;
         if (off + n > dfs_span[device])
             n = dfs_span[device] - off;
-        if (card_is_connected())
-            card_write_data(buf, dfs_base[device] + off, n);
+        dfs_media_write(device, buf, off, n);
         return;
     }
     if (dfs_is_ram(device) && ram_words[device] > 0) {
@@ -331,16 +363,6 @@ static void dfs_wwrite(int device, char *buf, int off, int n)
             n = ram_words[device] - off;
         memcpy((char *)&ram_data[device][off], buf, n);
         return;
-    }
-    if (dfs_is_disk(device) && dsk[device] != 0 && !dsk[device]->readonly) {
-        if (off < 0 || off >= dsk[device]->words)
-            return;
-        if (off + n > dsk[device]->words)
-            n = dsk[device]->words - off;
-        if (!dsk[device]->write(dsk[device]->id, (int *)buf, off, n)) {
-            dos_errno = DOS_ERR_IO;
-            dfs_io_error = 1;
-        }
     }
     /* CART: and BIOS: are read-only */
 }
@@ -365,8 +387,8 @@ static void dfs_write(int device, char *buf, int off, int n)
 /* a layer that keeps written data in memory: store it (the card may be full) */
 static void dfs_sync(int device)
 {
-    if (dfs_is_card(device) && dfs_layer[device] != 0 && dfs_layer[device]->layer_sync != 0 &&
-        card_is_connected() && !dfs_layer[device]->layer_sync(device))
+    if ((dfs_is_card(device) || dfs_is_disk(device)) && dfs_layer[device] != 0 && dfs_layer[device]->layer_sync != 0 &&
+        (dfs_is_disk(device) || card_is_connected()) && !dfs_layer[device]->layer_sync(device))
         dfs_io_error = 1;
 }
 
@@ -638,7 +660,7 @@ static void dfs_mount_card(void)
     k = 0;
     for (p = 0; p < BOOT_PARTS; p++) {
         e = bs + BOOT_PART_AT + p * BOOT_PART_WORDS;
-        if (!part_mountable(bs, bootsz, p))
+        if (!part_mountable(bs, bootsz, p, CARD_USABLE))
             continue;
         if (k >= DOS_VOLUMES)
             break;                 /* the rest wait for a dynamic device table */
@@ -754,7 +776,7 @@ static void dfs_format(int device)
     /* compressed? FORMAT /Sn makes the container (and it is formatted anew
      * inside), /S0 drops it, and without either an existing one is kept */
     want = dfs_format_space;
-    if (!dfs_is_card(device)) {
+    if (!dfs_is_card(device) && !dfs_is_disk(device)) {
         if (want > 0) {
             dos_errno = DOS_ERR_BADMODE;
             return;
@@ -793,6 +815,7 @@ static void dfs_format(int device)
     header[3] = 0;
     if (dfs_drv[device] != 0)
         header[1] = dfs_drv[device]->format;
+    dfs_dsum_ok[device] = 0;         /* the media holds something else (a container, an older volume): write all of the directory */
     for (i = 0; i < DFS_ENTRIES; i++) {
         dfs_dir[device][i].path[0] = '\0';
         dfs_dir[device][i].start = 0;
@@ -969,7 +992,7 @@ static char *cart_readme =
     "  R: (RAM:)            the RAM disk, emptied at power off\n"
     "  C: (CART:)           this install disk, read-only\n"
     "  B: (BIOS:)           the BIOS ROM disk (with V32BIOS), read-only\n"
-    "  D: (DISK:)           a host disk: DISK2: DISK3: DISK4: too (V32DEV.SYS)\n"
+    "  D: (DISK:)           a host disk: DISK2: .. DISK8: too (V32DEV.SYS)\n"
     "\n"
     "GETTING STARTED\n"
     "  1. Insert a memory card.\n"
@@ -1350,8 +1373,8 @@ static void dfs_driver_changed(int at_boot)
     if (dfs_state[DOS_DEV_MEM] != DOS_ST_NOCARD)
         dfs_mount(DOS_DEV_MEM);
     for (i = 0; i < DOS_DISKS; i++)         /* a host disk made before the driver was on may be a byte-addressed one */
-        if (dsk[DOS_DEV_DISK + i] != 0)
-            dfs_mount_disk(DOS_DEV_DISK + i);
+        if (dsk[DOS_DISK_DEV(i)] != 0)
+            dfs_mount_disk(DOS_DISK_DEV(i));
     if (at_boot) {
         for (i = 0; i < DOS_RAMDISKS; i++) {
             d = dfs_ram_device(i);
@@ -2229,27 +2252,58 @@ static int dos_ramdisk_remove(int device)
     return 1;
 }
 
-/* ---- DISK: the disks a driver registers (V32DEV.SYS) ----------------------------- */
+/* ---- host disks: the disks a driver registers (V32DEV.SYS) ------------------------ */
 
-/* Make DISK: (or DISK2: .. DISK4:, the first free) out of `d` and mount its volume. The device
- * number, or -1 with dos_errno set. The disk stays the driver's: it must stay valid until
- * dos_disk_remove. The directory is allocated here, as a RAM disk's is. */
-static int dos_disk_register(struct dos_disk *d)
+/* A host disk is one V32DFS volume, or laid out like a memory card (layout v4, docs/BOOT.md: header, boot sector
+ * with a partition table, volumes), and then each mountable type-1 entry is a volume of its own, DISK:, DISK2: ...
+ * in the next free slots. `dsk[device]` is the disk, dfs_base/dfs_span say where on it the volume is. */
+
+static int dsk_busy(int device)
+{
+    return dos_files_on(device) || device == dos_drive;
+}
+
+/* how host disk d is laid out: 0 plain, 1 partitioned (the first BOOT_HEADER words of the boot sector in bs[],
+ * its size in *bootsz), -1 a damaged table, -2 the disk did not answer (dos_errno says so) */
+static int dsk_read_layout(struct dos_disk *d, int *bs, int *bootsz)
+{
+    char sig[20];
+    int hdr[4];
+
+    if (!d->read(d->id, (int *)sig, 0, 20) || !d->read(d->id, hdr, 20, 4)) {
+        dos_errno = DOS_ERR_IO;
+        return -2;
+    }
+    if (dfs_sig_kind(sig) != DOS_ST_READY)
+        return 0;
+    if (hdr[0] != DFS_MAGIC || hdr[1] != DFS_VERSION_PART)
+        return 0;
+    if (hdr[2] != BOOT_START || hdr[3] < BOOT_HEADER || hdr[3] > BOOT_AREA || BOOT_START + hdr[3] > d->words)
+        return -1;
+    if (!d->read(d->id, bs, hdr[2], BOOT_HEADER)) {
+        dos_errno = DOS_ERR_IO;
+        return -2;
+    }
+    if (bs[0] != BOOT_MAGIC)
+        return -1;
+    *bootsz = hdr[3];
+    return 1;
+}
+
+/* Put volume (base, span) of host disk d in the next free DISK: slot and mount it: its device, or -1
+ * with dos_errno set (all eight taken, no memory, the disk did not answer) */
+static int dsk_attach(struct dos_disk *d, int base, int span)
 {
     struct dfs_entry *dir;
     int i, device = -1;
 
     for (i = 0; i < DOS_DISKS; i++)
-        if (dsk[DOS_DEV_DISK + i] == 0) {
-            device = DOS_DEV_DISK + i;
+        if (dsk[DOS_DISK_DEV(i)] == 0) {
+            device = DOS_DISK_DEV(i);
             break;
         }
     if (device < 0) {
-        dos_errno = DOS_ERR_DIRFULL;           /* all four are taken */
-        return -1;
-    }
-    if (d->words < DOS_RAMDISK_MIN) {
-        dos_errno = DOS_ERR_BADSIZE;
+        dos_errno = DOS_ERR_DIRFULL;           /* all eight are taken */
         return -1;
     }
     dir = (struct dfs_entry *)malloc(DFS_ENTRIES * DFS_ENTRY_WORDS);
@@ -2259,9 +2313,13 @@ static int dos_disk_register(struct dos_disk *d)
     }
     dfs_dir[device] = dir;
     dsk[device] = d;
+    dfs_base[device] = base;
+    dfs_span[device] = span;
     dos_cwd[device][0] = '\0';
     if (!dfs_mount_disk(device)) {
         dsk[device] = 0;
+        dfs_base[device] = 0;
+        dfs_span[device] = 0;
         dfs_dir[device] = &dfs_dir_none[0];
         free(dir);
         return -1;
@@ -2269,40 +2327,310 @@ static int dos_disk_register(struct dos_disk *d)
     return device;
 }
 
-/* Take a disk away. 1, or 0 with dos_errno set (a file is open on it, or it is the current drive). */
-static int dos_disk_remove(int device)
+/* take a volume away (nothing is checked) */
+static void dsk_detach(int device)
 {
-    if (!dfs_is_disk(device) || dsk[device] == 0) {
-        dos_errno = DOS_ERR_NODEV;
-        return 0;
-    }
-    if (dos_files_on(device) || device == dos_drive) {
-        dos_errno = DOS_ERR_INUSE;
-        return 0;
-    }
     dfs_clear(device);
     dfs_state[device] = DOS_ST_ABSENT;
     free(dfs_dir[device]);
     dfs_dir[device] = &dfs_dir_none[0];
     dsk[device] = 0;
+    dfs_base[device] = 0;
+    dfs_span[device] = 0;
     dos_cwd[device][0] = '\0';
+}
+
+/* the volumes of the host disk `device` is one of, in the order of the disk (by first word) */
+static int dsk_volumes(int device, int *devs)
+{
+    struct dos_disk *d;
+    int i, j, n = 0, t;
+
+    if (!dfs_is_disk(device) || dsk[device] == 0)
+        return 0;
+    d = dsk[device];
+    for (i = 0; i < DOS_DISKS; i++)
+        if (dsk[DOS_DISK_DEV(i)] == d)
+            devs[n++] = DOS_DISK_DEV(i);
+    for (i = 1; i < n; i++)                  /* a handful: insertion sort by first word */
+        for (j = i; j > 0 && dfs_base[devs[j]] < dfs_base[devs[j - 1]]; j--) {
+            t = devs[j];
+            devs[j] = devs[j - 1];
+            devs[j - 1] = t;
+        }
+    return n;
+}
+
+/* Make the volumes of host disk d: one for every mountable entry of its table, or one for the whole disk.
+ * The first volume's device, or -1 with dos_errno set. Volumes that do not get a slot are left out. */
+static int dsk_mount_all(struct dos_disk *d)
+{
+    int bs[BOOT_HEADER];
+    int att[DOS_VOLUMES];
+    int bootsz = 0, kind, p, dev, i, na = 0;
+    int *e;
+
+    kind = dsk_read_layout(d, bs, &bootsz);
+    if (kind == -2)
+        return -1;
+    if (kind == 1) {
+        for (p = 0; p < BOOT_PARTS && na < DOS_VOLUMES; p++) {
+            e = bs + BOOT_PART_AT + p * BOOT_PART_WORDS;
+            if (!part_mountable(bs, bootsz, p, d->words))
+                continue;
+            dev = dsk_attach(d, e[1], e[2]);
+            if (dev < 0) {
+                if (na == 0 || dos_errno == DOS_ERR_IO) {    /* the disk is not usable: undo */
+                    for (i = 0; i < na; i++)
+                        dsk_detach(att[i]);
+                    return -1;
+                }
+                break;                      /* no more slots: the rest are not mounted */
+            }
+            att[na++] = dev;
+        }
+    }
+    if (na == 0)                            /* plain, or a table with nothing of ours in it: the whole disk */
+        return dsk_attach(d, 0, d->words);
+    return att[0];
+}
+
+/* Make DISK: (or the next free slots DISK2: .. DISK8:) out of `d` and mount its volume(s). The first
+ * volume's device number, or -1 with dos_errno set. The disk stays the driver's: it must stay valid until
+ * dos_disk_remove. The directories are allocated here, as a RAM disk's is. */
+static int dos_disk_register(struct dos_disk *d)
+{
+    if (d->words < DOS_RAMDISK_MIN) {
+        dos_errno = DOS_ERR_BADSIZE;
+        return -1;
+    }
+    return dsk_mount_all(d);
+}
+
+/* Take a disk away (all its volumes). 1, or 0 with dos_errno set (a file is open on one of them, or it is
+ * the current drive). */
+static int dos_disk_remove(int device)
+{
+    int devs[DOS_DISKS];
+    int n, i;
+
+    n = dsk_volumes(device, devs);
+    if (n == 0) {
+        dos_errno = DOS_ERR_NODEV;
+        return 0;
+    }
+    for (i = 0; i < n; i++)
+        if (dsk_busy(devs[i])) {
+            dos_errno = DOS_ERR_INUSE;
+            return 0;
+        }
+    for (i = 0; i < n; i++)
+        dsk_detach(devs[i]);
     return 1;
 }
 
-/* the device `d` was registered as, or -1 */
+/* the first volume `d` was registered as, or -1 */
 static int dos_disk_device(struct dos_disk *d)
 {
+    int devs[DOS_DISKS];
     int i;
 
     for (i = 0; i < DOS_DISKS; i++)
-        if (dsk[DOS_DEV_DISK + i] == d)
-            return DOS_DEV_DISK + i;
+        if (dsk[DOS_DISK_DEV(i)] == d)
+            return dsk_volumes(DOS_DISK_DEV(i), devs) > 0 ? devs[0] : -1;
     return -1;
 }
 
-/* read the volume of a disk again (the host may have changed the image) */
-static void dos_disk_remount(int device)
+/* Read the volumes of a disk again (the host may have changed the image). If the image is laid out the same
+ * way the volumes are just mounted again; if not (another table) they are made again, which needs that no
+ * file is open on them. The first volume it is afterwards, -1 when there is none. */
+static int dos_disk_remount(int device)
 {
-    if (dfs_is_disk(device) && dsk[device] != 0)
-        dfs_mount_disk(device);
+    struct dos_disk *d;
+    int devs[DOS_DISKS];
+    int bs[BOOT_HEADER];
+    int bootsz = 0, kind, n, i, p, same, k;
+    int *e;
+
+    n = dsk_volumes(device, devs);
+    if (n == 0)
+        return -1;
+    d = dsk[device];
+    kind = dsk_read_layout(d, bs, &bootsz);
+    same = 1;
+    if (kind == -2) {
+        same = 1;                            /* it did not answer: what is there stays, and says so below */
+    } else if (kind == 1) {
+        k = 0;
+        for (p = 0; p < BOOT_PARTS; p++) {
+            e = bs + BOOT_PART_AT + p * BOOT_PART_WORDS;
+            if (!part_mountable(bs, bootsz, p, d->words))
+                continue;
+            if (k >= n || dfs_base[devs[k]] != e[1] || dfs_span[devs[k]] != e[2])
+                same = 0;
+            k++;
+        }
+        if (k != n)
+            same = 0;
+    } else {
+        same = n == 1 && dfs_base[devs[0]] == 0 && dfs_span[devs[0]] == d->words;
+    }
+    if (!same) {
+        for (i = 0; i < n; i++)
+            if (dsk_busy(devs[i])) {
+                same = 1;                    /* in use: keep the old layout for now */
+                dos_errno = DOS_ERR_INUSE;
+                break;
+            }
+    }
+    if (same) {
+        for (i = 0; i < n; i++)
+            dfs_mount_disk(devs[i]);
+        return devs[0];
+    }
+    for (i = 0; i < n; i++)
+        dsk_detach(devs[i]);
+    return dsk_mount_all(d);
+}
+
+/* How the host disk of `device` is laid out (see dosapi.h: disk_layout) */
+static int dos_disk_layout(int device, int *bs, int *bootsz, int *total)
+{
+    if (!dfs_is_disk(device) || dsk[device] == 0)
+        return 0;
+    *total = dsk[device]->words;
+    return dsk_read_layout(dsk[device], bs, bootsz);
+}
+
+/* Lay the host disk of `device` out again: count volumes (0: one plain volume) of size[i] words (0: an
+ * equal share), each formatted, word- or byte-addressed as mode[i] says. 1, or 0 with dos_errno set. */
+static int dos_disk_partition(int device, int count, int *size, int *mode)
+{
+    struct dos_disk *d;
+    int devs[DOS_DISKS];
+    char sig[20];
+    int hdr[4];
+    int bs[BOOT_HEADER];
+    int *sec;
+    int *e;
+    int n, i, ended, each, fixed, autos, at, len, kind, bootsz = 0, total, first;
+
+    n = dsk_volumes(device, devs);
+    if (n == 0) {
+        dos_errno = DOS_ERR_NODEV;
+        return 0;
+    }
+    d = dsk[device];
+    if (d->readonly) {
+        dos_errno = DOS_ERR_RDONLY;
+        return 0;
+    }
+    if (count < 0 || count > DOS_VOLUMES) {
+        dos_errno = DOS_ERR_BADMODE;
+        return 0;
+    }
+    for (i = 0; i < n; i++)
+        if (dsk_busy(devs[i])) {
+            dos_errno = DOS_ERR_INUSE;
+            return 0;
+        }
+    total = d->words;
+    fixed = 0;
+    autos = 0;
+    for (i = 0; i < count; i++) {
+        len = size == NULL ? 0 : size[i];
+        if (len == 0)
+            autos++;
+        else if (len < PART_MIN) {
+            dos_errno = DOS_ERR_BADMODE;
+            return 0;
+        } else
+            fixed += len;
+    }
+    each = 0;
+    if (autos > 0)
+        each = (total - PART_FIRST - fixed) / autos;
+    if (count > 0 && (fixed > total - PART_FIRST || (autos > 0 && each < PART_MIN))) {
+        dos_errno = DOS_ERR_DISKFULL;
+        return 0;
+    }
+    ended = 0;
+    for (i = 0; i < 20; i++) {
+        sig[i] = 0;
+        if (!ended) {
+            sig[i] = dfs_signature[i];
+            if (dfs_signature[i] == '\0')
+                ended = 1;
+        }
+    }
+    if (count == 0) {
+        /* the plain layout: forget the table (the volume is made below, over the whole disk) */
+        hdr[0] = 0;
+        hdr[1] = 0;
+        hdr[2] = 0;
+        hdr[3] = 0;
+        if (!d->write(d->id, (int *)sig, 0, 20) || !d->write(d->id, hdr, 20, 4)) {
+            dos_errno = DOS_ERR_IO;
+            return 0;
+        }
+    } else {
+        sec = (int *)malloc(BOOT_AREA);
+        if (sec == NULL) {
+            dos_errno = DOS_ERR_DISKFULL;
+            return 0;
+        }
+        for (i = 0; i < BOOT_AREA; i++)
+            sec[i] = 0;
+        kind = dsk_read_layout(d, bs, &bootsz);     /* keep the boot image there is */
+        if (kind > 0)
+            d->read(d->id, sec, BOOT_START, bootsz);
+        else
+            bootsz = BOOT_HEADER;
+        sec[0] = BOOT_MAGIC;
+        if (kind <= 0 || sec[1] == 0)
+            sec[1] = BOOT_FIXED;
+        if (kind <= 0)
+            for (i = 2; i < BOOT_HEADER; i++)
+                sec[i] = 0;
+        for (i = 0; i < BOOT_PARTS * BOOT_PART_WORDS; i++)
+            sec[BOOT_PART_AT + i] = 0;
+        at = PART_FIRST;
+        for (i = 0; i < count; i++) {
+            len = (size == NULL || size[i] == 0) ? each : size[i];
+            e = sec + BOOT_PART_AT + i * BOOT_PART_WORDS;
+            e[0] = PART_DFS;
+            e[1] = at;
+            e[2] = len;
+            at += len;
+        }
+        hdr[0] = DFS_MAGIC;
+        hdr[1] = DFS_VERSION_PART;
+        hdr[2] = BOOT_START;
+        hdr[3] = bootsz;
+        if (!d->write(d->id, (int *)sig, 0, 20) || !d->write(d->id, hdr, 20, 4) ||
+            !d->write(d->id, sec, BOOT_START, bootsz)) {
+            free(sec);
+            dos_errno = DOS_ERR_IO;
+            return 0;
+        }
+        free(sec);
+    }
+    for (i = 0; i < n; i++)
+        dsk_detach(devs[i]);
+    first = dsk_mount_all(d);
+    if (first < 0)
+        return 0;
+    n = dsk_volumes(first, devs);
+    if (count > 0 && n < count) {            /* not enough free slots for all of them */
+        dos_errno = DOS_ERR_DIRFULL;
+        return 0;
+    }
+    for (i = 0; i < n; i++) {
+        dfs_format_mode = (mode != NULL && i < count && mode[i] == 1) ? 1 : 0;
+        dfs_format(devs[i]);
+        dfs_format_mode = -1;
+        if (dfs_state[devs[i]] != DOS_ST_READY)
+            return 0;
+    }
+    return 1;
 }

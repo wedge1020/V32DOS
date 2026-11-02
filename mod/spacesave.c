@@ -4,8 +4,8 @@
  *  C:\SPACESAVE.SYS and loaded by DEVICE=SPACESAVE.SYS in CONFIG.SYS or by the
  *  SPACESAVE command.
  *
- *  A compressed volume is a memory card partition whose header says "format
- *  5". Inside it V32DOS finds a whole V32DFS volume (word- or byte-addressed,
+ *  A compressed volume is a memory card partition (or, version 15, a volume of a
+ *  host disk) whose header says "format 5". Inside it V32DOS finds a whole V32DFS volume (word- or byte-addressed,
  *  as FORMAT /W and /B choose) of several times the card words, because every
  *  256 words of it are stored compressed, in a block map and clusters (see
  *  ss_core.h for the layout). Make one with
@@ -41,12 +41,12 @@ static struct ss_vol ss_vols[DOS_DEVICES];
 
 static void ss_pread(struct ss_vol *v, int *dst, int off, int n)
 {
-    os->card_read((char *)dst, os->part_base(v->dev) + off, n);
+    os->media_read(v->dev, dst, off, n);
 }
 
 static void ss_pwrite(struct ss_vol *v, int *src, int off, int n)
 {
-    os->card_write((char *)src, os->part_base(v->dev) + off, n);
+    os->media_write(v->dev, src, off, n);
 }
 
 static int *ss_alloc(int words)

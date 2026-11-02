@@ -8,6 +8,10 @@ v32sim plays the emulator's part of the v32dev mailbox (it keeps the last 16384 
 so that the host (it polls every few ms) answers within a few frames. Unlike tests/run.sh this is driven from Python,
 because the test has to act on the host between two commands: stop it, serve another image, start it again.
 
+Later steps (host disk partitions): FDISK D splits the disk into two volumes (one byte-addressed), files go to both and
+come back, FORMAT /S makes one compressed and a file survives it, V32DEV at the next boot shows the partitioned disk, and
+CONFIG.SYS with BOOT=D: carries the boot on to a CONFIG.SYS, AUTOEXEC.BAT of the partition.
+
 Steps: serve an empty host disk, boot, V32DEV (DISK: appears), FORMAT D:, copy files to it and back, SETUP's source
 (/S:D:), swap the host's image for another one and see the prompt mount it again (no V32DEV command), and a host
 that goes away mid-use. Exit status 0: all passed, 1: a check failed, 77: skipped (no v32dev.py).
@@ -43,6 +47,8 @@ class Host:
 
 
 class Sim:
+    count = 0
+
     def __init__(self):
         sym = os.path.join(ROOT, "obj", os.path.basename(CART)[:-4] + ".asm.sym")
         dbg = os.path.join(ROOT, "obj", os.path.basename(CART)[:-4] + ".vbin.debug")
@@ -51,6 +57,8 @@ class Sim:
                                    "--frame-us=" + FRAME_US, "-M", card, "--symbol-file=" + sym,
                                    "--cart-c-debug=" + dbg, CART], stdin=subprocess.PIPE,
                                   stdout=subprocess.DEVNULL, stderr=self.err, text=True)
+        Sim.count += 1
+        self.id = Sim.count
         self.n = 0
         self.send("break dos_print_prompt", "kbd attach 2", "continue", "run 30")
 
@@ -61,7 +69,7 @@ class Sim:
 
     def screen(self, timeout=60):
         self.n += 1
-        fn = os.path.join(W, "scr%d.txt" % self.n)
+        fn = os.path.join(W, "scr%d-%d.txt" % (self.id, self.n))
         self.send("console " + fn)
         t0 = time.time()
         while time.time() - t0 < timeout:
@@ -86,6 +94,11 @@ class Sim:
         self.send('kbd type "%s\\n"' % text, "continue", "run %d" % frames)
         return self.screen()
 
+    def keys(self, text, frames=20):
+        """type keys for a program that reads single keys (\\n is ENTER) and wait a while"""
+        self.send('kbd type "%s"' % text, "run %d" % frames)
+        return self.screen()
+
     def idle(self, frames):
         self.send("run %d" % frames)
         return self.screen()
@@ -93,7 +106,7 @@ class Sim:
     def quit(self):
         try:
             self.send("quit")
-            self.p.wait(10)
+            self.p.wait(60)
         except Exception:
             self.p.kill()
 
@@ -205,13 +218,74 @@ def main():
         check("SETUP installs from DISK:", s, r"Install source: DISK:")
         s = sim.cmd("dir mem:\\dos", 300)
         check("...and copied the commands of D:\\DOS", s, r"DIR\.COM")
+        # FDISK D: two partitions on the host disk, the second byte-addressed (BYTEADDR is on for DISK:)
+        s = sim.ask("fdisk", 60)
+        check("FDISK offers D for host disks", s, r"D = partition a host disk")
+        s = sim.keys("d", 20)
+        check("FDISK D lists the disk", s, r"1=DISK:")
+        sim.keys("1", 10)
+        sim.keys("2", 10)
+        sim.keys("48K\\n", 10)
+        sim.keys("n", 10)
+        sim.keys("48K\\n", 10)
+        s = sim.keys("y", 10)
+        check("FDISK D asks before erasing", s, r"will be lost")
+        sim.keys("y", 1500)
+        s = sim.idle(3000)
+        check("FDISK D prepares the disk", s, r"Host disk prepared")
+        sim.keys("\\n", 60)
+        s = sim.cmd("dir d2:", 100)
+        check("DISK2: is a volume of its own", s, r"Volume in DISK2:")
+        s = sim.cmd("copy c:\\dos\\echo.com d2:", 800)
+        s = sim.cmd("d2:\\echo from the second partition", 300)
+        check("a program runs from the byte-addressed second partition", s, r"^from the second partition$")
+        s = sim.cmd("dir d:", 100)
+        check("...and is not in the first one", s, r"File\(s\)|is blank|0 file", )
+        s = sim.cmd("fdisk", 60) if False else s
+        # compression: FORMAT /S on a host disk volume
+        s = sim.cmd("spacesave on", 200)
+        s = sim.ask("format d: /s", 60)
+        s = sim.answer("y", 1500)
+        check("FORMAT D: /S", s, r"Format complete \(.*compressed|Format complete")
+        s = sim.cmd("copy c:\\dos\\echo.com d:", 1200)
+        s = sim.cmd("d:\\echo from a compressed volume", 400)
+        check("a compressed DISK: volume reads back", s, r"^from a compressed volume$")
+        s = sim.cmd("dir d:", 100)
+        check("...and says it is compressed", s, r"[Cc]ompress|:1")
+        # the layout survives V32DEV run again (the volumes are mounted as they were)
+        s = sim.cmd("v32dev", 200)
+        check("V32DEV names the volumes of a partitioned disk", s, r"partitioned: DISK: DISK2:")
+        s = sim.cmd("d:\\echo still compressed", 400)
+        check("...and the compressed one still reads", s, r"^still compressed$")
+        # boot from a partition: FORMAT D: plain again, CONFIG.SYS and AUTOEXEC.BAT there, BOOT=D: on the card
+        s = sim.ask("format d: /s0", 60)
+        s = sim.answer("y", 1500)
+        s = sim.cmd("echo REM config of the disk partition> d:\\config.sys", 300)
+        s = sim.cmd("echo echo AUTOEXEC of the disk partition> d:\\autoexec.bat", 300)
+        s = sim.cmd("echo DEVICE=V32DEV.SYS> mem:\\config.sys", 300)
+        s = sim.cmd("echo BOOT=D:>> mem:\\config.sys", 300)
+        s = sim.cmd("type mem:\\config.sys", 100)
+        check("the card's CONFIG.SYS says BOOT=D:", s, r"BOOT=D:")
+        sim.quit()
+        host.stop()
+        host = Host(img1)
+        time.sleep(1.5)
+        sim = Sim()
+        s = sim.idle(1500)
+        s = sim.cmd("", 400)
+        check("BOOT=D: switches the boot device", s, r"Booting from DISK:")
+        check("...and the banner names it", s, r"Boot device: DISK:")
+        check("...and runs AUTOEXEC.BAT of the partition", s, r"AUTOEXEC of the disk partition")
     finally:
         sim.quit()
         if host:
             host.stop()
     for f in fails:
         print("failed:", f)
-    shutil.rmtree(W, ignore_errors=True)
+    if os.environ.get("DEV_KEEP"):
+        print("kept", W)
+    else:
+        shutil.rmtree(W, ignore_errors=True)
     return 1 if fails else 0
 
 

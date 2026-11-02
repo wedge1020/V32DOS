@@ -23,8 +23,8 @@
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     14
-#define DOSAPI_MIN_VERSION 7       /* older modules saw another device table or driver struct */
+#define DOSAPI_VERSION     15
+#define DOSAPI_MIN_VERSION 15      /* older modules saw another device table or driver struct */
 
 #define DOS_LINE_MAX       96      /* longest command line */
 
@@ -67,7 +67,7 @@
 #define DOS_ERR_IO         18      /* a DISK: could not be read or written (the host did not answer) */
 
 #define DOS_MAX_PATH       63      /* longest full path, in characters */
-#define DOS_DEVICES        22      /* the device table: 0-6 fixed, 7-13 RAM disks, 14-17 DISK: (a driver registers each), 18-21 MEM5:..MEM8: */
+#define DOS_DEVICES        26      /* the device table: 0-6 fixed, 7-13 RAM disks, 14-17 DISK:..DISK4: (a driver registers each), 18-21 MEM5:..MEM8:, 22-25 DISK5:..DISK8: */
 #define DOS_DEV_MEM        0       /* the memory card (its first volume) */
 #define DOS_DEV_RAM        1       /* the RAM disk */
 #define DOS_DEV_CART       2       /* the cartridge (read-only) */
@@ -83,11 +83,16 @@
 #define DOS_DEV_MEM6       19
 #define DOS_DEV_MEM7       20
 #define DOS_DEV_MEM8       21
+#define DOS_DEV_DISK5      22      /* DISK5: ... DISK8: (version 15: eight host volumes; a partitioned host disk takes several) */
+#define DOS_DEV_DISK8      25
 /* the card's volume number i (0 is MEM:, 1 is MEM2:...) as a device number, and the other way round */
 #define DOS_VOL_DEV(i)     ((i) == 0 ? DOS_DEV_MEM : ((i) < 4 ? DOS_DEV_MEM2 + (i) - 1 : DOS_DEV_MEM5 + (i) - 4))
 #define DOS_DEV_IS_CARD(d) ((d) == DOS_DEV_MEM || ((d) >= DOS_DEV_MEM2 && (d) <= DOS_DEV_MEM4) || \
                             ((d) >= DOS_DEV_MEM5 && (d) <= DOS_DEV_MEM8))
-#define DOS_DISKS          4
+/* the host disk volumes: DISK: .. DISK4: (14-17), then DISK5: .. DISK8: (22-25); i is 0 .. DOS_DISKS-1 */
+#define DOS_DISKS          8
+#define DOS_DISK_DEV(i)    ((i) < 4 ? DOS_DEV_DISK + (i) : DOS_DEV_DISK5 + (i) - 4)
+#define DOS_DEV_IS_DISK(d) (((d) >= DOS_DEV_DISK && (d) <= DOS_DEV_DISK4) || ((d) >= DOS_DEV_DISK5 && (d) <= DOS_DEV_DISK8))
 #define DOS_RAMDISKS       8       /* RAM: and RAM1: ... RAM7: */
 #define DOS_RAMDISK_MIN    16384   /* a RAM disk holds at least this many words, */
 #define DOS_RAMDISK_MAX    1048576 /* ...and at most this many */
@@ -159,9 +164,10 @@ struct dfs_entry {
     int size;
 };
 
-/* A DISK: a driver gives V32DOS (os->disk_register): a store of words, read and written
- * anywhere, that holds a normal V32DFS volume (word-addressed: BYTEADDR.SYS and SPACESAVE.SYS do not
- * serve it). The calls may take frames (V32DEV.SYS asks a host through the memory card). */
+/* A host disk a driver gives V32DOS (os->disk_register): a store of words, read and written
+ * anywhere. It is one V32DFS volume, DISK:, or (version 15) partitioned like a memory card (the same layout v4
+ * table, docs/BOOT.md) into up to eight, which take the next free names DISK:..DISK8:. BYTEADDR.SYS and
+ * SPACESAVE.SYS serve its volumes. The calls may take frames (V32DEV.SYS asks a host through the memory card). */
 struct dos_disk {
     char *name;                 /* where it comes from, for messages: "v32dev channel 0" */
     int   words;                /* its size in words */
@@ -404,7 +410,7 @@ struct dos_api {
     void (*term_text_repaint)(void);
     int  (*tone_sound)(int *loop_start, int *loop_end);
 
-    /* version 11: DISK:. disk_register makes DISK: (or DISK2: .. DISK4:) out of `d` and mounts the
+    /* version 11: DISK:. disk_register makes DISK: (or DISK2: .. DISK8:; a partitioned disk, several) out of `d` and mounts the
      * volume on it: the device number, or -1 when all four are taken (the disk must stay valid until
      * disk_remove). disk_remove takes it away (not while a file is open on it or it is the current
      * drive: 0, else 1). disk_device finds the device a `struct dos_disk` was registered as (-1: none).
@@ -412,7 +418,7 @@ struct dos_api {
     int  (*disk_register)(struct dos_disk *d);
     int  (*disk_remove)(int device);
     int  (*disk_device)(struct dos_disk *d);
-    void (*disk_remount)(int device);
+    int  (*disk_remount)(int device);       /* (version 15) the first volume it is now, -1 when none */
 
     /* version 12: redirection and pipes (`prog < file`, `a | prog`). stdin_redirected: 1 while the
      * program's input is a file or a pipe, not the keyboard. Then getline returns -1 at the end of
@@ -429,6 +435,23 @@ struct dos_api {
      * that works for a long time asks now and then and stops when it says 1; getkey and getline see Ctrl-C
      * as the key 3 (ETX). Ctrl-C is never typed, never queued as a key, and clears when a program starts. */
     int  (*breakhit)(void);
+
+    /* version 15: host disks with partitions and compression.
+     *   media_read / media_write: words of the volume's own storage, below any compression layer: a card
+     *     volume's words on the card, a host disk volume's words on the disk. off counts from the volume's
+     *     first word (SPACESAVE.SYS reads and writes its clusters with them). 1 if done, 0 if not.
+     *   disk_volumes: the volumes of the host disk that `device` is one of (DISK: .. DISK8:), in table order,
+     *     into devs[] (8 at most); their number, 0 when device is not a host disk volume.
+     *   disk_partition: lay the host disk of `device` out again, as the card's `partition` does: count volumes
+     *     (0: one plain volume) of size[i] words (0: an equal share) with mode[i] 1 for byte addressing, all
+     *     formatted. 1, or 0 with print_error saying why (a file is open on one of them, no BYTEADDR.SYS ...).
+     *   disk_layout: how the host disk of `device` is laid out: 0 plain, 1 partitioned (the boot sector's first
+     *     BOOT_HEADER words in bs[], its size in *bootsz), -1 a damaged table; *total is the disk's size in words. */
+    int  (*media_read)(int device, int *dst, int off, int n);
+    int  (*media_write)(int device, int *src, int off, int n);
+    int  (*disk_volumes)(int device, int *devs);
+    int  (*disk_partition)(int device, int count, int *size, int *mode);
+    int  (*disk_layout)(int device, int *bs, int *bootsz, int *total);
 };
 
 #define DOS_RGB(r, g, b)   (0xFF000000 + ((b) << 16) + ((g) << 8) + (r))   /* 0-255 each */

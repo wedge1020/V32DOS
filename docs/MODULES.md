@@ -396,3 +396,23 @@ it between lines, `TYPE` at each line end). Ctrl-C is not a key: it is never typ
 see it as the key 3 (a line reader takes it like ESC); it is cleared when a program starts. Output (`puts`, `putc`, ...)
 now reads the keyboard device too, once a frame, so that keys, their releases and Ctrl-C are not lost while a command
 prints for a long time; type-ahead waits in the key queue.
+
+## API version 15
+
+Host disk partitions and compression on disks. **`DOSAPI_MIN_VERSION` is 15**: every module must be rebuilt
+(`rm -f mod/modfiles.h; make mods`) and copies of old modules on a card replaced (`SETUP /R`). `DOS_DISKS` is 8 and
+`DOS_DEVICES` 26: `DISK:`..`DISK4:` are 14..17 and `DISK5:`..`DISK8:` 22..25 (`DOS_DISK_DEV(i)`, `DOS_DEV_IS_DISK(d)`).
+Added at the end of `struct dos_api`:
+
+- `media_read(device, dst, off, n)`, `media_write(device, src, off, n)` -- a volume's own storage (a card volume or a
+  host disk volume) below any compression layer; 1 or 0 (`dos_errno`). SPACESAVE.SYS reads and writes its container
+  with them. `off` and `n` are within the volume's span.
+- `disk_volumes(device, devs)` -- the devices that share the host disk of `device` (a partitioned disk has several),
+  in order of position; returns how many (`devs` holds `DOS_DISKS`).
+- `disk_layout(device, bs, bootsz, total)` -- 0 plain, 1 partitioned (the boot sector's first `BOOT_HEADER` words in
+  `bs`), -1 damaged, -2 I/O error; `total` is the disk's size in words.
+- `disk_partition(device, count, size, mode)` -- lay the disk out again: `count` 0 is one plain volume, 1..8 partitions of
+  `size[i]` words (0: an equal share), `mode[i]` 1 byte-addressed (the driver must be on), and format them. Refuses a disk
+  with a volume in use. 1, or 0 with `dos_errno`.
+- `disk_remount(device)` now returns the first volume's device (or -1), and re-reads the table: if the image's layout
+  changed, the volumes are made again.

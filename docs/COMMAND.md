@@ -73,6 +73,10 @@ EDIT M:\DOS\LL.BAT                       a batch file as a command
 
 ## Startup
 
+`BOOT=<device>` (after the `DEVICE=` that makes the device, for example `DEVICE=V32DEV.SYS` then `BOOT=D:`) carries the boot on to
+that device: it becomes the boot device and current drive and its own `CONFIG.SYS` is run (a `BOOT=` there is ignored); the shell
+and `AUTOEXEC.BAT` come from it. If the device isn't ready, `BOOT=` says so and the boot stays where it was.
+
 After `CONFIG.SYS` is read the shell is found and checked: `SHELL=<file>` if
 `CONFIG.SYS` has one, else `COMMAND.COM` in the root of the boot device, else
 `C:\COMMAND.COM`. It must begin with `V32COM SHELL`. If a `SHELL=` file is bad,
@@ -89,10 +93,12 @@ volume cannot be compressed. See [SPACESAVE.md](SPACESAVE.md).
 
 ## Host disks (DISK:)
 
-`DEVICE=V32DEV.SYS` (or the `V32DEV` command) turns the block channels of a v32dev mailbox into `DISK:` ... `DISK4:`
-(aliases `D:` ... `D4:`): host files that are V32DFS volumes, used like any drive (`DIR D:`, `COPY X D:\`, `FORMAT D:`). When the host stops and serves another image (or the same one again) the
+`DEVICE=V32DEV.SYS` (or the `V32DEV` command) turns the block channels of a v32dev mailbox into `DISK:` ... `DISK8:`
+(aliases `D:` ... `D8:`): host files that are V32DFS volumes, used like any drive (`DIR D:`, `COPY X D:\`, `FORMAT D:`). When the host stops and serves another image (or the same one again) the
 prompt notices and mounts the disk again by itself, saying so. They need the patched emulator (or v32sim) and
-`v32dev.py serve`; without them nothing changes. See [V32DEV.md](V32DEV.md).
+`v32dev.py serve`; without them nothing changes. `FDISK` `D` partitions a host disk (up to eight volumes), `FORMAT D: /S` compresses a volume, and `BOOT=D:` in the
+card's CONFIG.SYS (after `DEVICE=V32DEV.SYS`) carries the boot on to that partition's CONFIG.SYS, COMMAND.COM and
+AUTOEXEC.BAT. See [V32DEV.md](V32DEV.md).
 
 ## RAM disks
 

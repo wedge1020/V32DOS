@@ -21,6 +21,14 @@
  *                                RAMDISK=RAM2,64K makes RAM2:; a size of 0
  *                                takes a named disk away
  *
+ *    BOOT=device                 carry on from another device: once this file
+ *                                is done, that device (a partition of a host
+ *                                disk, DISK:, say, after DEVICE=V32DEV.SYS
+ *                                made it) becomes the boot device, its
+ *                                CONFIG.SYS is run, and then its AUTOEXEC.BAT
+ *                                and COMMAND.COM. Only the first BOOT= counts
+ *                                and a BOOT= on the second device is ignored
+ *
  *    PATH=dir;dir;...            the command search path, as the PATH command
  *                                sets it (the default is M:\DOS;C:\DOS): a
  *                                card that holds its commands puts them first,
@@ -37,6 +45,7 @@ static void sh_cmd_path(char *tail);        /* src/shell.c: the PATH command */
 
 static char cfg_buf[CFG_MAX + 1];
 static char dos_shell_path[DOS_LINE_MAX];   /* SHELL=, or "" for COMMAND.COM */
+static int cfg_depth;                       /* 0 for the first CONFIG.SYS, 1 for the one BOOT= goes to */
 
 /* CONFIG.SYS of the boot device into cfg_buf. Returns its length, -1 when
  * there is none. */
@@ -206,14 +215,44 @@ static int cfg_device(char *val, char *defdev)
     return dos_driver_load(d, val + i);
 }
 
+static void run_config(void);
+
+/* BOOT=: the device named becomes the boot device and its CONFIG.SYS is run. */
+static void cfg_chain(char *val)
+{
+    char name[16];
+    int j = 0, dev;
+
+    while (val[j] != '\0' && val[j] != ':' && val[j] != ' ' && val[j] != '\t' && j < 15) {
+        name[j] = upch(val[j]);
+        j++;
+    }
+    name[j] = '\0';
+    dev = j > 0 ? dos_dev_by_name(name) : -1;
+    if (dev < 0 || dfs_state[dev] != DOS_ST_READY) {
+        printf("BOOT=%s: not available%s\n", val,
+               dev >= 0 && dfs_is_disk(dev) ? " (is V32DEV running?)" : "");
+        return;
+    }
+    dos_boot_dev = dev;
+    dos_drive = dev;
+    dos_cwd[dev][0] = '\0';
+    printf("Booting from %s\n", dfs_devname(dev));
+    cfg_depth++;
+    run_config();
+    cfg_depth--;
+}
+
 /* Read and carry out CONFIG.SYS. */
 static void run_config(void)
 {
     char line[DOS_LINE_MAX];
     char defdev[DOS_LINE_MAX];
+    char bootdev[DOS_LINE_MAX];
     int n, p, i, k, loaded = 0;
 
     defdev[0] = '\0';
+    bootdev[0] = '\0';
     n = cfg_read();
     if (n <= 0)
         return;
@@ -270,6 +309,22 @@ static void run_config(void)
                 continue;
             }
         }
+        k = cfg_keyword(line + i, "BOOT");
+        if (k >= 0) {
+            i += k;
+            while (line[i] == ' ' || line[i] == '\t')
+                i++;
+            if (line[i] == '=') {
+                i++;
+                while (line[i] == ' ' || line[i] == '\t')
+                    i++;
+                if (cfg_depth > 0)
+                    printf("BOOT= is ignored in the CONFIG.SYS of %s\n", dfs_devname(dos_boot_dev));
+                else if (bootdev[0] == '\0')
+                    scopy(bootdev, line + i);
+                continue;
+            }
+        }
         k = cfg_keyword(line + i, "SHELL");
         if (k >= 0) {
             i += k;
@@ -294,4 +349,6 @@ static void run_config(void)
         if (i && (dfs_state[k] == DOS_ST_READY))
             dos_drive = k;
     }
+    if (bootdev[0] != '\0')
+        cfg_chain(bootdev);
 }

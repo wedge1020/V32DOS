@@ -2,8 +2,8 @@
 
 v32dev is a mailbox in the memory card through which a patched emulator and a host tool (`v32dev.py serve`) exchange
 messages with the running program (v32io project, `docs/v32dev/PROTOCOL.md` version 1, `lib/v32dev/`). V32DOS uses its
-block channels as **host disks**: `DISK:` ... `DISK4:` (aliases `D:` ... `D4:`), each a host file that is a V32DFS volume
-image. The driver is `V32DEV.SYS`. This file is what is implemented, how it behaves and what is left out.
+block channels as **host disks**: `DISK:` ... `DISK8:` (aliases `D:` ... `D8:`): a host file that is a V32DFS volume image, or a **partitioned** image
+of up to eight volumes (see Partitions). The driver is `V32DEV.SYS`. This file is what is implemented, how it behaves and what is left out.
 
 ## What v32dev is
 
@@ -25,23 +25,49 @@ do not hold the card).
 Put `DEVICE=V32DEV.SYS` in CONFIG.SYS (the cartridge's default CONFIG.SYS has it as a comment), or run `V32DEV` at the
 prompt. On the BIOS-hosted system the command is in `B:\DOS`. The driver finds the mailbox, waits for the host, reads the
 channel descriptors and registers one disk per word-mode block channel: channel 0 is `DISK:`, 1 is `DISK2:`, 2 is `DISK3:`,
-3 is `DISK4:`. It says what it found, for example:
+3 is `DISK4:` (a partitioned channel takes the first free names for its volumes). It says what it found, for example:
 
     V32DEV: channel 0 is DISK: (65536 words)
+    V32DEV: channel 1 is partitioned: DISK2: DISK3: (131072 words)
     V32DEV: the mailbox is there, but no host serves it (v32dev.py serve CARD --ch0 storage:FILE)
 
 Other messages: no memory card; no mailbox (stock emulator, or card not prepared); a mailbox with no patched emulator;
 a byte-mode channel skipped. `V32DEV` run again rescans (a host started later, or restarted, or a swapped image:
 registered disks are remounted); `V32DEV` as a stub in `B:\DOS` / the cartridge behaves the same.
 
-`DISK:` is an ordinary volume: `DIR`, `COPY`, `TYPE`, `MD`, `DEL`, `FREE`, `FORMAT D:` (a V32DFS, word-addressed; `/B`
-is refused), `FDISK` lists them with their size. A `,ro` image shows as read only (every write is refused). A volume
+`DISK:` is an ordinary volume: `DIR`, `COPY`, `TYPE`, `MD`, `DEL`, `FREE`, `FORMAT D:` (a V32DFS volume; `/B`, `/W`, `/S` as for the card), `FDISK` lists them with their size. A `,ro` image shows as read only (every write is refused). A volume
 that has not been formatted reads as unformatted like a blank card. Size is whatever the host file is (not limited to the
 240K words of the card). A disk is word-addressed unless you make it otherwise: with BYTEADDR.SYS on for it (`DEVICE=BYTEADDR.SYS` serves
 `DISK:` too; `/DISK` alone names just the disks) `FORMAT D: /B` makes a byte-addressed volume, four characters to a word,
 and the host image holds four times as much (the file is the same four host bytes to a word). It is mounted as it was
-made, whichever driver starts first. SPACESAVE.SYS does not serve a host disk, and a disk cannot be partitioned: a host
-image is one volume (use up to four channels for more).
+made, whichever driver starts first.
+
+## Partitions, compression and booting
+
+A host disk can be partitioned like the memory card, with the same boot sector (layout v4, `docs/BOOT.md`): up to eight
+V32DFS volumes of chosen sizes, which appear as `DISK:`, `DISK2:` ... in table order, each word- or byte-addressed.
+`FDISK` then `D` asks which disk, how many partitions (0: one plain volume again) and their sizes, whether each is
+byte-addressed (when BYTEADDR serves `DISK:`) and, after a warning, writes the table and formats every volume. `T` shows
+the table of each host disk. A disk is partitioned when its first words carry the V32DOS signature and a v4 header
+(otherwise it is one volume over the whole image, as before). V32DOS names the volumes in the order of their
+first words; `V32DEV` shows `partitioned: DISK: DISK2:`. A table that is damaged or has overlapping entries mounts
+nothing from the bad entries (the same `part_mountable` rule as the card). Nothing is partitioned unless you ask.
+
+`SPACESAVE.SYS` serves host disks too: `SPACESAVE ON`, then `FORMAT D: /S` makes a compressed volume (`/S0` plain
+again), as `FORMAT MEM2: /S` does on the card. The boot device cannot be compressed.
+
+**Booting from a partition.** The card (or cartridge) still starts V32DOS, since only it can load the driver for the
+mailbox. Its `CONFIG.SYS` names the driver and then the partition to continue from:
+
+    DEVICE=V32DEV.SYS
+    BOOT=D:
+
+`BOOT=` takes effect once the rest of that CONFIG.SYS has been read: the partition becomes the boot device and the
+current drive, V32DOS runs *its* `CONFIG.SYS` (further `DEVICE=`, `PATH=`, `SHELL=`; a `BOOT=` there is ignored), then
+`COMMAND.COM` and `AUTOEXEC.BAT` are taken from it. If the partition is not there (host not running) it says
+`BOOT=D:: not available (is V32DEV running?)` and carries on from the card. The partition is a plain, word-addressed,
+uncompressed volume (so that nothing needs a driver); it is an ordinary V32DFS volume with `CONFIG.SYS` and
+`AUTOEXEC.BAT` in its root.
 
 Failures: a registration whose mount fails leaves the device absent (so a failed read can never look blank and be
 formatted over a good image). A host that stops answering mid-use gives `The disk did not answer (is the host
@@ -50,7 +76,7 @@ usable, and `V32DEV` after the host is back reconnects.
 
 ## How it is built
 
-* **Dynamic device table (API 11).** Device numbers 14..17 are the host disks (`DOS_DEVICES` is 18); RAM1:-RAM7: are 7..13
+* **Dynamic device table (API 11).** Device numbers 14..17 and 22..25 are the host disks `DISK:`..`DISK8:` (`DOS_DEVICES` is 26, `DOS_DISKS` 8, `DOS_DISK_DEV(i)` maps a slot to its device); RAM1:-RAM7: are 7..13
   as before. A disk is a `struct dos_disk` (`name`, `words`, `readonly`, `id`, `read`, `write` callbacks with an `id`
   the driver chooses). New API members: `disk_register(d)` (returns the device number or an error; mounts it and
   allocates its directory, like a RAM disk; a failed mount leaves it absent), `disk_remove(device)`, `disk_device(d)`
@@ -62,6 +88,13 @@ usable, and `V32DEV` after the host is back reconnects.
   read-modify-write; FLUSH follows each write call. Liveness comes from the emulator heartbeat (header word 9) and the
   host heartbeat (control word 2); the driver probes once a frame while it waits (`kbd_poll`, `end_frame`), so the
   keyboard keeps working during a slow transfer. About 15 sectors a frame at best: COPY of a 30K-word file takes about a second.
+* **Partitioned disks (API 15).** One `struct dos_disk` can back several devices: each volume is a window (`dfs_base`,
+  `dfs_span`) over the one disk, found from the boot sector at registration (`dsk_mount_all` in `src/fs.c`).
+  `disk_remount` returns the first volume's device; `disk_volumes(device, devs)` lists the volumes of a disk;
+  `disk_layout` reads its table; `disk_partition(device, count, size, mode)` writes a new one and formats the volumes
+  (FDISK `D`); `disk_remove` removes all of a disk's volumes at once (it refuses while one is the current drive or is
+  in use). `media_read`/`media_write` reach a volume's storage below any compression layer (SPACESAVE uses them for
+  the card and for host disks alike).
 * **Not required.** V32DOS works as before with no mailbox, a stock emulator or no host: with no `DEVICE=V32DEV.SYS` nothing
   is probed (boot is as fast as ever), and `D:` just says it is not mounted. V32BIOS is not needed either; when it is
   present the driver is in `B:\DOS`.

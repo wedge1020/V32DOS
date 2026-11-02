@@ -21,6 +21,8 @@ when the data compresses n:1. Text and program files (one byte per word in a wor
 
 ## Rules and limits
 
+* **A volume of a host disk can be compressed** (`FORMAT D: /S`, V32DEV.SYS, API version 15), by the same layer as a card
+  volume; the container lives in that volume's part of the host image. The mailbox protocol is unchanged.
 * **The boot volume cannot be compressed.** `CONFIG.SYS` is read before any driver is loaded, so the volume you
   boot from stays plain (FORMAT refuses). Boot from a word-addressed `MEM:` and keep the compressed volumes
   `MEM2:`..`MEM8:`. Without the driver a compressed volume is *locked* ("compressed volume (needs SPACESAVE.SYS)").

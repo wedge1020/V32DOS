@@ -22,7 +22,7 @@ Put this in `CONFIG.SYS`, in the root of the boot device:
 DEVICE=BYTEADDR.SYS            the memory card and the RAM disks
 DEVICE=BYTEADDR.SYS /MEM       only the memory card (any of its volumes that is byte-addressed)
 DEVICE=BYTEADDR.SYS /RAM       only the RAM disks
-DEVICE=BYTEADDR.SYS /DISK      only the host disks (DISK: .. DISK4:, see V32DEV.md)
+DEVICE=BYTEADDR.SYS /DISK      only the host disks (DISK: .. DISK8:, see V32DEV.md)
 ```
 
 or type `BYTEADDR ON [/MEM] [/RAM] [/DISK]` at the prompt (`BYTEADDR` alone shows the
