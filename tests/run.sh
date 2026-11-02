@@ -3,20 +3,20 @@
 #
 #   sh tests/run.sh [-u] [CART [BIOS]]   (BIOS = bin/V32BIOS.v32 checks the whole thing with V32BIOS)      -u: write the golden files instead of comparing
 #
-# CART defaults to bin/v32dos.v32, BIOS to $V32DOS_BIOS or StandardBios.v32 in the PATH (the toolchain has it).
+# CART defaults to bin/V32DOS.v32, BIOS to $V32DOS_BIOS or StandardBios.v32 in the PATH (the toolchain has it).
 # Needs v32sim, and v32mem (built by `make tools`). Each session in tests/sessionN.txt is typed on a v32kbd, a memory card
 # prepared from tests/files/ is in the slot, and the screen is dumped after every command (tests/mkcmd.py: the script waits for
 # the shell's prompt routine, not for a number of frames; `=TEXT` lines in a session are checks, a failed one fails the run).
 # Sizes, the clock and the memory figures are masked (they change with every build), nothing else is.
 cd "$(dirname "$0")/.."
 UPDATE=0; [ "$1" = "-u" ] && { UPDATE=1; shift; }
-CART=${1:-bin/v32dos.v32}
+CART=${1:-bin/V32DOS.v32}
 BIOS=${2:-${V32DOS_BIOS:-$(command -v StandardBios.v32)}}
 [ -f "$CART" ] || { echo "no cartridge: $CART (make first)"; exit 2; }
 [ -f "$BIOS" ] || { echo "no BIOS: set V32DOS_BIOS"; exit 2; }
 command -v v32sim >/dev/null || { echo "v32sim not found"; exit 2; }
 [ -x bin/v32mem ] || make tools >/dev/null || exit 2
-W=${TMPDIR:-/tmp}/v32dos-test.$$; mkdir -p "$W"; trap 'rm -rf "$W"' EXIT
+W=${TMPDIR:-/tmp}/V32DOS-test.$$; mkdir -p "$W"; trap 'rm -rf "$W"' EXIT
 # the screens differ a little with the BIOS (the stock one and V32BIOS print different things), so each has its own golden files
 G=tests/golden; case $(basename "$BIOS") in V32BIOS*) G=tests/golden-v32bios;; esac
 fail=0

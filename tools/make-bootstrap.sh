@@ -9,7 +9,7 @@
 #
 # A key that is NOT in INPUT_DIR is taken from OLD.tar.gz (--from: the last bootstrap, or a v32nix one: it has the same
 # src/<project>/ layout), so a new v32cc zip alone is enough to re-cut. Every project has to come from somewhere.
-# Output (default ./v32dos-bootstrap-<date>.tar.gz) unpacks to  v32dos-bootstrap/  containing
+# Output (default ./V32DOS-bootstrap-<date>.tar.gz) unpacks to  V32DOS-bootstrap/  containing
 #     src/<project>/     slimmed sources (no binaries, translations, demos or build products)
 #     tools/             wav2vircon.py (a stand-in for the SDL2 one), kept here so a bare archive is enough
 #     MANIFEST.txt       sha256 of every source archive used, file count of every project
@@ -20,14 +20,14 @@ set -e
 FROM=""
 if [ "$1" = "--from" ]; then FROM=${2:?--from needs OLD.tar.gz}; shift 2; fi
 IN=${1:?usage: make-bootstrap.sh [--from OLD.tar.gz] INPUT_DIR [OUTPUT.tar.gz]}
-OUT=${2:-$(pwd)/v32dos-bootstrap-$(date +%Y%m%d).tar.gz}
+OUT=${2:-$(pwd)/V32DOS-bootstrap-$(date +%Y%m%d).tar.gz}
 HERE=$(cd "$(dirname "$0")" && pwd)
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
-B="$W/v32dos-bootstrap"; mkdir -p "$W/raw" "$B/src" "$B/tools"
+B="$W/V32DOS-bootstrap"; mkdir -p "$W/raw" "$B/src" "$B/tools"
 : > "$B/MANIFEST.txt"
 if [ -n "$FROM" ]; then
     mkdir -p "$W/old"; tar -xzf "$FROM" -C "$W/old" 2>/dev/null
-    OLD=$(ls -d "$W"/old/*/ | head -1)       # v32dos-bootstrap/ or v32nix-bootstrap/
+    OLD=$(ls -d "$W"/old/*/ | head -1)       # V32DOS-bootstrap/ or v32nix-bootstrap/
 fi
 have() { for f in "$IN"/*"$1"*; do [ -e "$f" ] && return 0; done; return 1; }
 
@@ -100,10 +100,10 @@ gen v32sim
 cp "$HERE/wav2vircon.py" "$B/tools/wav2vircon.py"
 for p in "$B"/src/*; do echo "$(basename "$p")  $(find "$p" -type f | wc -l) files" >> "$B/MANIFEST.txt"; done
 cat > "$B/README.md" <<'EOT'
-# v32dos bootstrap
+# V32DOS bootstrap
 
 Prerequisite sources for building and developing V32DOS / V32BIOS, slimmed (no binaries, no translated docs, no demos).
-Attach this together with the latest `v32dos-project.zip` at the start of a session, then (from the unpacked project):
+Attach this together with the latest `V32DOS-project.zip` at the start of a session, then (from the unpacked project):
 
     make bootstrap BOOT=/path/to/this-archive.tar.gz      # about 80 s: builds the toolchain into toolchain/
     . tools/env.sh                                         # toolchain/bin on PATH, V32CXX_LIBC, V32DOS_BIOS ...
@@ -113,7 +113,7 @@ Attach this together with the latest `v32dos-project.zip` at the start of a sess
 |-------------------|---------------------------------------------------------|----------|
 | v32cc/            | C compiler (stock Vircon32 C + ISO C), linker, ISO libc | compiles V32DOS, the modules, V32BIOS's C |
 | v32as/            | assembler with preprocessor, `v32ld` linker; gen/ = flex/bison output | assembles everything; `-r` relocation list for v32mod |
-| v32cxx/           | v32c++ transpiler, libc (`v32libc.c`: v32term, printf, malloc, OSK), tools/vircon32 runners | `#include <v32libc.c>` in v32dos.c |
+| v32cxx/           | v32c++ transpiler, libc (`v32libc.c`: v32term, printf, malloc, OSK), tools/vircon32 runners | `#include <v32libc.c>` in V32DOS.c |
 | ComputerSoftware/ | official DevelopmentTools + emulator core (ConsoleLogic) | `packrom`, `png2vircon`, headless `v32run/v32shot/v32peek`, StandardBios |
 | v32opt/           | the assembly optimizer (`-O1/-O2/-O3/-Os`) | `make opt`, `make bios-opt` (optional) |
 | v32sim/           | debugger/simulator with v32kbd, text console; gen/      | `tests/run.sh`, debugging with C-line maps (`-g`) |
@@ -122,5 +122,5 @@ Attach this together with the latest `v32dos-project.zip` at the start of a sess
 Not in here on purpose: built binaries (the toolchain is rebuilt every session), the GUI emulator, demos, v32io, v32nix.
 Re-cut it with `tools/make-bootstrap.sh --from THIS.tar.gz DIR-WITH-THE-CHANGED-ZIPS` when an upstream project changes.
 EOT
-tar -czf "$OUT" -C "$W" v32dos-bootstrap
+tar -czf "$OUT" -C "$W" V32DOS-bootstrap
 echo "wrote $OUT ($(du -h "$OUT" | cut -f1))"

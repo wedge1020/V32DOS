@@ -16,13 +16,13 @@ if not exist obj mkdir obj
 echo.
 echo Compile the C code
 echo --------------------------
-v32cc --null 0 --hosted -I . -g --rom-xml obj\v32dos.xml -o obj\v32dos.asm v32dos.c || goto :failed
+v32cc --null 0 --hosted -I . -g --rom-xml obj\V32DOS.xml -o obj\V32DOS.asm V32DOS.c || goto :failed
 
 echo.
 echo Assemble the ASM code
 echo --------------------------
 pushd obj
-v32as -g --map v32dos.asm.debug -o v32dos.vbin v32dos.asm || (popd & goto :failed)
+v32as -g --map V32DOS.asm.debug -o V32DOS.vbin V32DOS.asm || (popd & goto :failed)
 popd
 
 echo.
@@ -34,8 +34,8 @@ echo.
 echo Pack the ROM
 echo --------------------------
 REM v32cc names the sound by its source path; packrom wants the converted file beside the definition
-powershell -NoProfile -Command "(Get-Content obj\v32dos.xml) -replace 'assets/tone.wav','tone.vsnd' | Set-Content obj\v32dos.pack.xml" || goto :failed
-packrom obj\v32dos.pack.xml -o bin\v32dos.v32 || goto :failed
+powershell -NoProfile -Command "(Get-Content obj\V32DOS.xml) -replace 'assets/tone.wav','tone.vsnd' | Set-Content obj\V32DOS.pack.xml" || goto :failed
+packrom obj\V32DOS.pack.xml -o bin\V32DOS.v32 || goto :failed
 goto :succeeded
 
 :failed

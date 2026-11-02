@@ -11,7 +11,7 @@
 # *  Targets:
 # *    all       (default) the CARTs in bin/ and every tool in tools/
 # *    full      everything: all, then V32BIOS with this V32DOS linked into it
-# *              (bin/v32dos.v32, the tools and bin/V32BIOS.v32)
+# *              (bin/V32DOS.v32, the tools and bin/V32BIOS.v32)
 # *    cart      the console build only
 # *    bios      V32BIOS (bios/), the whole chain: the modules and the cart, the
 # *              ROM volume (the install set), the BIOS, this V32DOS linked in
@@ -23,7 +23,7 @@
 # *              directory ($(EMU)/Bios/V32BIOS.v32); bios-installOpt copies the
 # *              optimized build (needs v32opt)
 # *    bios-clean  clean the BIOS tree (clean does not touch it)
-# *    version   show the V32DOS version (the one in v32dos.c) and stamp it
+# *    version   show the V32DOS version (the one in V32DOS.c) and stamp it
 # *              everywhere it is written; `make version V=2026.10.22` (or
 # *              V=today) sets it first. BV=1.01 does the same for V32BIOS.
 # *    mods      the loadable modules (mod/*.c) rebuilt with tools/v32mod and
@@ -74,11 +74,11 @@ endif
 BIOS_DIR   := bios
 EMU        ?= /usr/local/Vircon32/Emulator
 
-# the V32DOS version: v32dos.c's DOS_VERSION is the single source (see `version`)
-VERSION    := $(shell sed -n 's/^\#define[[:space:]]*DOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' v32dos.c)
+# the V32DOS version: V32DOS.c's DOS_VERSION is the single source (see `version`)
+VERSION    := $(shell sed -n 's/^\#define[[:space:]]*DOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' V32DOS.c)
 
 MOD_SRC  := $(wildcard mod/*.c) $(wildcard mod/*.h) mod/build.sh
-SOURCES := v32dos.c $(wildcard src/*.c) $(wildcard *.wav) \
+SOURCES := V32DOS.c $(wildcard src/*.c) $(wildcard *.wav) \
            $(wildcard mod/*.h)
 TOOL_SRC := $(wildcard tools/*.c)
 TOOLS    := $(TOOL_SRC:tools/%.c=bin/%)
@@ -102,8 +102,8 @@ bios-plain:
 	$(MAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU) plain
 
 # the optimized V32BIOS (bin/V32BIOSOpt.v32): the same, with the kernel and the modules run through v32opt
-bios-opt: mods-opt obj/rom/v32dosO.asm
-	$(MAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU) KASM=$(CURDIR)/obj/rom/v32dosO.asm MODDIR=$(CURDIR)/obj/modO bios-with-kernel
+bios-opt: mods-opt obj/rom/V32DOSO.asm
+	$(MAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU) KASM=$(CURDIR)/obj/rom/V32DOSO.asm MODDIR=$(CURDIR)/obj/modO bios-with-kernel
 	@mkdir -p bin
 	cp -f $(BIOS_DIR)/bin/V32BIOS.v32 bin/V32BIOSOpt.v32
 	@echo "bin/V32BIOSOpt.v32 written (V32DOS $(VERSION) linked in, optimized $(OPT))"
@@ -157,17 +157,17 @@ obj/mod/SETUP.COM:
 
 # the kernel for V32BIOS: the same sources built with -DV32DOS_ROMHOST (no modules baked in:
 # B:\\DOS, the ROM volume, has them), assembled only (bios/tools/embedkernel.sh links it)
-obj/rom/v32dos.asm: $(SOURCES)
+obj/rom/V32DOS.asm: $(SOURCES)
 	@mkdir -p obj/rom
-	$(V32CC) $(CCFLAGS) -DV32DOS_ROMHOST -o $@ v32dos.c
+	$(V32CC) $(CCFLAGS) -DV32DOS_ROMHOST -o $@ V32DOS.c
 
-obj/rom/v32dosO.asm: $(SOURCES) obj/modO/SETUP.COM
+obj/rom/V32DOSO.asm: $(SOURCES) obj/modO/SETUP.COM
 	@mkdir -p obj/rom
-	$(V32CC) $(CCFLAGS) $(CCOPT) -DV32DOS_ROMHOST -o obj/rom/v32dosR.asm v32dos.c
-	$(V32OPT) $(OPT) obj/rom/v32dosR.asm -o $@
+	$(V32CC) $(CCFLAGS) $(CCOPT) -DV32DOS_ROMHOST -o obj/rom/V32DOSR.asm V32DOS.c
+	$(V32OPT) $(OPT) obj/rom/V32DOSR.asm -o $@
 
 # the optimized cartridge: the same source, the optimized modules, v32opt on the assembly. v32cc's
-# line map does not fit the optimized code, so obj/v32dosOpt.vbin.debug keeps only the labels (v32as -g
+# line map does not fit the optimized code, so obj/V32DOSOpt.vbin.debug keeps only the labels (v32as -g
 # finds them), plus dos_print_prompt, which tests/run.sh waits for
 opt: $(OPTCART)
 
@@ -179,9 +179,9 @@ $(OPTCART): $(SOURCES) obj/modO/SETUP.COM
 	@cp obj/optraw/$(PROJECT)Opt.asm.sym obj/$(PROJECT)Opt.asm.sym
 	$(V32OPT) $(OPT) obj/optraw/$(PROJECT)Opt.asm -o obj/$(PROJECT)Opt.asm
 	cd obj && $(V32AS) -g -o $(PROJECT)Opt.vbin $(PROJECT)Opt.asm
-	@sed -n 's/^\(0x[0-9A-Fa-f]*\),[^,]*,[0-9]*,__function_dos_print_prompt_s0$$/\1,v32dos.c,0,dos_print_prompt/p' obj/$(PROJECT)Opt.vbin.debug >> obj/$(PROJECT)Opt.vbin.debug
+	@sed -n 's/^\(0x[0-9A-Fa-f]*\),[^,]*,[0-9]*,__function_dos_print_prompt_s0$$/\1,V32DOS.c,0,dos_print_prompt/p' obj/$(PROJECT)Opt.vbin.debug >> obj/$(PROJECT)Opt.vbin.debug
 	@# v32as 20261029 and later (V32DBG markers): the function column of the .debug file is the C name with its _s0 suffix on every entry
-	@sed -n 's/^\(0x[0-9A-Fa-f]*\),[^,]*,[0-9]*,dos_print_prompt_s0$$/\1,v32dos.c,0,dos_print_prompt/p' obj/$(PROJECT)Opt.vbin.debug | head -1 >> obj/$(PROJECT)Opt.vbin.debug
+	@sed -n 's/^\(0x[0-9A-Fa-f]*\),[^,]*,[0-9]*,dos_print_prompt_s0$$/\1,V32DOS.c,0,dos_print_prompt/p' obj/$(PROJECT)Opt.vbin.debug | head -1 >> obj/$(PROJECT)Opt.vbin.debug
 	sh tools/mkrom.sh obj/$(PROJECT)Opt.xml $@
 
 # examples/bootsim.c: the BIOS's side of the boot sector (docs/BOOT.md), a
@@ -195,7 +195,7 @@ bin/bootsim.v32: examples/bootsim.c
 	sh tools/mkrom.sh obj/bootsim/bootsim.xml $@
 
 # The console build: v32cc -> v32as -> packrom. The debug files (-g) are the C-line map that
-# v32sim reads (v32sim -L C --source --cart-c-debug=obj/v32dos.vbin.debug bin/v32dos.v32); v32as is
+# v32sim reads (v32sim -L C --source --cart-c-debug=obj/V32DOS.vbin.debug bin/V32DOS.v32); v32as is
 # run in obj/ so that the map's assembly file name (v32cc writes it without a directory) matches.
 $(CART): $(SOURCES)
 	@mkdir -p obj bin
@@ -206,7 +206,7 @@ $(CART): $(SOURCES)
 # the toolchain: v32nix-style bootstrap archive -> toolchain/ (tools/bootstrap.sh); then
 #   . tools/env.sh
 bootstrap:
-	@test -n "$(BOOT)" || { echo "usage: make bootstrap BOOT=/path/to/v32dos-bootstrap-YYYYMMDD.tar.gz"; exit 1; }
+	@test -n "$(BOOT)" || { echo "usage: make bootstrap BOOT=/path/to/V32DOS-bootstrap-YYYYMMDD.tar.gz"; exit 1; }
 	sh tools/bootstrap.sh "$(BOOT)"
 
 # host tools: every tools/*.c becomes bin/<name>
@@ -232,7 +232,7 @@ archive: clean
 # (outside tools/, which is copied whole), and all of tools/
 put:
 	@mkdir -p          put
-	@cp    -v v32dos.c put/
+	@cp    -v V32DOS.c put/
 	@cp    -v src/*.c  put/
 	@cp    -v mod/*.c mod/*.h mod/build.sh put/
 	@cp    -v Makefile put/Makefile.txt
@@ -241,16 +241,16 @@ put:
 	@echo "put/ ready: Makefile.txt, every .md file, and all of tools/"
 
 # Show the V32DOS version and stamp it everywhere it is written. The single source is
-# `#define DOS_VERSION "..."` in v32dos.c; the places that repeat it (the example in
+# `#define DOS_VERSION "..."` in V32DOS.c; the places that repeat it (the example in
 # mod/dosapi.h's comment) are rewritten from it. `make version V=2026.10.22` (or V=today)
 # sets the source first. `make version BV=1.01` does the same for V32BIOS (bios/Makefile).
 version:
 ifneq ($(strip $(V)),)
 	@v="$(V)"; [ "$$v" = today ] && v=$$(date +%Y.%m.%d); \
-	sed "s/^\(#define[[:space:]]*DOS_VERSION[[:space:]]*\)\"[^\"]*\"/\1\"$$v\"/" v32dos.c > v32dos.c.tmp && mv v32dos.c.tmp v32dos.c; \
-	echo "v32dos.c: DOS_VERSION is now $$v"
+	sed "s/^\(#define[[:space:]]*DOS_VERSION[[:space:]]*\)\"[^\"]*\"/\1\"$$v\"/" V32DOS.c > V32DOS.c.tmp && mv V32DOS.c.tmp V32DOS.c; \
+	echo "V32DOS.c: DOS_VERSION is now $$v"
 endif
-	@v=$$(sed -n 's/^#define[[:space:]]*DOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' v32dos.c); \
+	@v=$$(sed -n 's/^#define[[:space:]]*DOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' V32DOS.c); \
 	sed "s|\(char \*dos_version;[[:space:]]*/\* \)\"[^\"]*\"|\1\"$$v\"|" mod/dosapi.h > mod/dosapi.h.tmp && mv mod/dosapi.h.tmp mod/dosapi.h; \
 	echo "V32DOS $$v (mod/dosapi.h stamped)"
 ifneq ($(strip $(BV)),)

@@ -1,5 +1,5 @@
 /* ****************************************************************************
- *  loader.c -- the module loader. Included by v32dos.c after shell.c.
+ *  loader.c -- the module loader. Included by V32DOS.c after shell.c.
  *
  *  V32DOS can run code that is not in the cartridge's program: a DRIVER
  *  (C:\BYTEADDR.SYS, found by a DEVICE= line or by its command) or a PROGRAM

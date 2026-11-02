@@ -1,5 +1,5 @@
 /* ****************************************************************************
- *  driver.c -- the V32DOS driver table. Included by v32dos.c before fs.c.
+ *  driver.c -- the V32DOS driver table. Included by V32DOS.c before fs.c.
  *
  *  A driver is a struct of function pointers (struct dos_driver, in
  *  mod/dosapi.h). The storage layer (fs.c) and CONFIG.SYS (config.c) reach

@@ -1,6 +1,6 @@
 /* ****************************************************************************
  *  shell.c -- COMMAND.COM, the V32DOS command interpreter. Included by
- *  v32dos.c after cmds.c, whose cmd_* functions it
+ *  V32DOS.c after cmds.c, whose cmd_* functions it
  *  registers as the built-in commands.
  *
  *  What a line typed at the prompt does:

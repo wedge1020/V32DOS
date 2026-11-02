@@ -1,6 +1,6 @@
 /* ****************************************************************************
  *  dosapi.h -- what V32DOS and its loadable modules share. Included by
- *  v32dos.c and by every module source (through dosmod.h).
+ *  V32DOS.c and by every module source (through dosmod.h).
  *
  *  A MODULE is a driver or a program that arrives as code, in a file: the
  *  host tool v32mod (tools/v32mod.c) turns a C source into a relocatable
@@ -254,7 +254,7 @@ struct dos_api {
     /* memory */
     void *(*malloc)(int words);
     void (*free)(void *p);
-    /* strings (see v32dos.c) */
+    /* strings (see V32DOS.c) */
     int  (*upch)(int c);
     int  (*streq)(char *a, char *b);
     int  (*slen)(char *s);

@@ -5,7 +5,7 @@
     python3 tools/profile.py asm   [CART]     ASM.COM assembling mod/zm.c's assembly (103 KB, generated with v32cc --standard)
     python3 tools/profile.py SESSION.txt [CART] [-m MODULE] [-f FILE ...]    any tests/mkcmd.py session
 
-CART defaults to bin/v32dos.v32; bin/v32dosOpt.v32 (make opt) is profiled against the optimized modules (obj/modO).
+CART defaults to bin/V32DOS.v32; bin/V32DOSOpt.v32 (make opt) is profiled against the optimized modules (obj/modO).
 The session runs in v32sim --batch with --fixed-clock --fixed-cycles --seed=1 (reproducible byte for byte); the address
 profile is split into the kernel (the cart's obj/NAME.vbin.debug), the BIOS and the loaded module (its own labels: the
 lowest RAM address executed is the load base).  "Instructions" is v32sim's `# cycles`: a WAIT counts once, every
@@ -19,7 +19,7 @@ args = sys.argv[1:]
 if not args:
     sys.exit(__doc__)
 what = args.pop(0)
-mod = None; extra = []; cart = "bin/v32dos.v32"
+mod = None; extra = []; cart = "bin/V32DOS.v32"
 while args:
     a = args.pop(0)
     if a == "-m": mod = args.pop(0)

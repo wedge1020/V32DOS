@@ -1,14 +1,14 @@
 # Bootstrap: getting a fresh session (or machine) building V32DOS
 
 The sandbox where V32DOS is developed is ephemeral: nothing survives a new chat except the attachments. So the toolchain is
-rebuilt from sources every session, from ONE slim archive, `v32dos-bootstrap-<date>.tar.gz` (about 3.4 MB), the same idea as
+rebuilt from sources every session, from ONE slim archive, `V32DOS-bootstrap-<date>.tar.gz` (about 3.4 MB), the same idea as
 v32nix's bootstrap.
 
 ## Starting a session
-Attach `v32dos-bootstrap-<date>.tar.gz` and the latest `v32dos-project.zip`, then:
+Attach `V32DOS-bootstrap-<date>.tar.gz` and the latest `V32DOS-project.zip`, then:
 
-    unzip v32dos-project.zip && cd v32dos-project
-    make bootstrap BOOT=/path/to/v32dos-bootstrap-<date>.tar.gz     # ~80 s, builds toolchain/
+    unzip V32DOS-project.zip && cd V32DOS-project
+    make bootstrap BOOT=/path/to/V32DOS-bootstrap-<date>.tar.gz     # ~80 s, builds toolchain/
     . tools/env.sh                                                   # PATH, V32DOS_BIOS
     make full                                                        # cart + 28 modules + V32BIOS (~5 s)
     sh tests/run.sh                                                  # headless DOS session vs tests/golden (v32sim scripting: tests/mkcmd.py)
@@ -31,7 +31,7 @@ archive), SDL2 (a Python `wav2vircon` stand-in is installed when it is missing).
 ## Re-cutting it
 When an upstream project changes, put the new zips in a directory and run
 
-    tools/make-bootstrap.sh --from v32dos-bootstrap-OLD.tar.gz DIR [NEW.tar.gz]
+    tools/make-bootstrap.sh --from V32DOS-bootstrap-OLD.tar.gz DIR [NEW.tar.gz]
 
 Projects missing from DIR are carried over from `--from` (a v32nix bootstrap works too: same `src/<name>/` layout). Cutting
 `v32as`/`v32sim` from a zip needs flex and bison once, to produce `gen/` (in this sandbox flex was built from source into

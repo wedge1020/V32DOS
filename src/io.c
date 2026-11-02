@@ -1,5 +1,5 @@
 /* ****************************************************************************
- *  v32dos-io.c -- V32DOS keyboard input (V32DOS 1.1).
+ *  V32DOS-io.c -- V32DOS keyboard input (V32DOS 1.1).
  *
  *  The v32io keyboard (a v32kbd device): a USB keyboard the console sees
  *  as an ordinary gamepad. Its 11 controls are data bits, packed by
@@ -27,7 +27,7 @@
  *  gamepad on-screen keyboard (v32osk_getkey), so the shell works with
  *  a plain controller too.
  *
- *  This file is #included by v32dos.c: it needs the configuration
+ *  This file is #included by V32DOS.c: it needs the configuration
  *  defines (DOS_KBD_PORT, DOS_KBD_QUEUE) and v32cc's libc (<v32term.h>: terminal, OSK).
  * ****************************************************************************/
 
@@ -261,7 +261,7 @@ static int kbd_next_key(void)
 }
 
 /* ---- redirection: where the standard output goes and where the standard input comes from -----
- * The shell (shell.c) points these at open files for `cmd > file`, `cmd < file` and `a | b`. v32dos.c
+ * The shell (shell.c) points these at open files for `cmd > file`, `cmd < file` and `a | b`. V32DOS.c
  * then renames v32term_putc and v32term_puts to the functions below, so every printed character of
  * the shell, the built-in commands, printf and the modules goes through one place. */
 static int dos_out_h = -1;              /* an open file the output is written to, -1: the screen */
@@ -339,7 +339,7 @@ static int dos_poll_key(void)
 
 /* The v32term key source: characters for getchar()/fgets(), with the
  * navigation and function keys filtered out. */
-int v32dos_getkey(void)
+int V32DOS_getkey(void)
 {
     int c;
 

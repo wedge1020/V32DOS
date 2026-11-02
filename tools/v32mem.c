@@ -95,7 +95,7 @@
 #include <stdint.h>
 #include <dirent.h>
 
-/* ---- the V32DOS on-card format, mirroring src/v32dos.c and src/fs.c ---- */
+/* ---- the V32DOS on-card format, mirroring V32DOS.c and src/fs.c ---- */
 
 #ifndef CARD_WORDS
 #define CARD_WORDS   262144L                 /* CARD_WORDS in mod/dosapi.h; -DCARD_WORDS=n makes a larger

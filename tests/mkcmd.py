@@ -11,7 +11,7 @@ SESSION.txt, one line each:
     =TEXT                  checks that the screen shows TEXT (v32sim `expect console`: ^ and $ anchor to a row)
 
 Done is the next time the shell prints its prompt: the script sets a breakpoint on dos_print_prompt (the symbol comes from
-the cartridge's obj/v32dos.asm.sym, which run.sh hands to v32sim), so no guess about screen text or time is involved. With
+the cartridge's obj/V32DOS.asm.sym, which run.sh hands to v32sim), so no guess about screen text or time is involved. With
 {TEXT} the command is done when the screen shows TEXT instead: for a command that asks something (FORMAT's Y/N) or does not
 come back to the prompt, and the next line is typed SETTLE_TEXT frames later (an answer, or the next command). N: gives {TEXT} at most N frames (default 600; the
 wait ends the run with exit status 1 and v32sim names the text), the prompt wait has v32sim's --max-frames as its limit.

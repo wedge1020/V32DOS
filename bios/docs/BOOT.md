@@ -66,7 +66,7 @@ the mailbox, it never writes it: the status rows (POST "v32dev" line, SETUP Stan
 `romvol/` is packed into a V32DFS image (`tools/mkromvol.sh`) and emitted as
 data inside `romvol_address()` (`inc/romvol.inc`). `boot_handoff()` stores that
 address in RAM[0x003FFFFF] after clearing RAM and before jumping.
-`tools/embedkernel.sh ../obj/v32dos.asm [window]` links the V32DOS kernel into
+`tools/embedkernel.sh ../obj/V32DOS.asm [window]` links the V32DOS kernel into
 the BIOS ROM after the BIOS window (default 393216 words); the volume header's
 word 3 holds the kernel's address (the header is 8 words: `V32R`, version 2, the volume's words, the kernel, the TONE cell's start and loop end in the BIOS sound, two zeros; the volume starts at word 8), so the `BIOS:` boot device jumps straight
 to it. Without a kernel the entry is greyed out in the boot menu.

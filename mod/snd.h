@@ -3,7 +3,7 @@
  *
  *  The Vircon32 SPU does not synthesize: it plays sounds that are stored in
  *  the cartridge. So the cart carries ONE sound, a square wave (tone.wav,
- *  "#sound SND_TONE" in v32dos.c) that is looped on a channel, and every
+ *  "#sound SND_TONE" in V32DOS.c) that is looped on a channel, and every
  *  note is that sound played at a different speed. The SPU takes the speed
  *  as a float (0..128), so any pitch is available.
  *

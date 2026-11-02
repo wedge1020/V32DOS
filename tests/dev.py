@@ -24,10 +24,10 @@ V32DEV = os.environ.get("V32DEV_PY", "")
 if not V32DEV or not os.path.exists(V32DEV):
     print("skip dev: set V32DEV_PY to v32io's tools/v32dev.py")
     sys.exit(77)
-CART = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "bin/v32dos.v32")
+CART = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "bin/V32DOS.v32")
 BIOS = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("V32DOS_BIOS") or shutil.which("StandardBios.v32")
 FRAME_US = os.environ.get("DEV_FRAME_US", "2500")
-W = tempfile.mkdtemp(prefix="v32dos-dev.")
+W = tempfile.mkdtemp(prefix="V32DOS-dev.")
 card = os.path.join(W, "card.memc")
 fails = []
 

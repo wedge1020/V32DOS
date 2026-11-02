@@ -416,7 +416,7 @@ Between lines, `bas_run` calls `snd_pump()` and `kbd_update()`, so the v32kbd de
 | `mod/gfx.h` | The pixel screen: the shadow framebuffer, rectangle drawing, line, circle and fill algorithms, palette, text-layer handling. |
 | `mod/snd.h` | The note queue and PLAY parser, tone playback on an SPU channel. |
 | `tone.wav` | The cart's sound: a square wave (32 samples per cycle, looped). |
-| `v32dos.c` | Includes everything; carries the `#sound SND_TONE "tone.wav"` hint. |
+| `V32DOS.c` | Includes everything; carries the `#sound SND_TONE "tone.wav"` hint. |
 
 ### Adding a statement
 

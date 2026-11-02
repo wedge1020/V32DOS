@@ -26,7 +26,7 @@ then the ROM definition's file names are pointed at the converted textures/sound
 * 21 screenshots (boot, F8 menu, SETUP walk-through at 7 frames each, `bios/tests/shots.sh`): 20 pixel-identical to the C++ build; the 21st
   is the snake cartridge's randomly placed food, which depends on timing.
 * `divz` (error screen) and `frames` (RAM zero at hand-over) carts: identical.
-* The DOS regression session (`tests/run.sh bin/v32dos.v32 bin/V32BIOS.v32`) gives byte-identical output with the C and the C++ BIOS.
+* The DOS regression session (`tests/run.sh bin/V32DOS.v32 bin/V32BIOS.v32`) gives byte-identical output with the C and the C++ BIOS.
 * The BIOS is about 1,300 words smaller (151,519 vs 152,853 words before the kernel is linked in).
 
 The old sources: `attic/v32bios-cxx-sources.tar.gz`.

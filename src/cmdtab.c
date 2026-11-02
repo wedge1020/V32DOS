@@ -1,5 +1,5 @@
 /* ****************************************************************************
- *  cmdtab.c -- the command files of the install disk. Included by v32dos.c
+ *  cmdtab.c -- the command files of the install disk. Included by V32DOS.c
  *  before fs.c, which lists them in C:\DOS.
  *
  *  Every V32DOS command is a FILE: C:\DOS\DIR.COM, C:\DOS\COPY.COM... The

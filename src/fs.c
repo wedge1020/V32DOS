@@ -1,5 +1,5 @@
 /* ****************************************************************************
- *  v32dos-fs.c -- the V32DOS file system, included by v32dos.c.
+ *  V32DOS-fs.c -- the V32DOS file system, included by V32DOS.c.
  *
  *  Devices (all names case-insensitive, aliases in brackets):
  *
@@ -93,7 +93,7 @@ static struct dfs_entry dfs_dir_fixed[DOS_DEV_RAM1][DFS_ENTRIES];
 static struct dfs_entry dfs_dir_card[DOS_DEV_MEM8 - DOS_DEV_MEM5 + 1][DFS_ENTRIES];   /* MEM5: .. MEM8: */
 static struct dfs_entry *dfs_dir[DOS_DEVICES];
 static struct dfs_entry dfs_dir_none[DFS_ENTRIES];   /* the directory of a device that is not there: always empty */
-static int bios_rom;                  /* B: the address of V32BIOS's ROM volume, 0: none (v32dos.c main) */
+static int bios_rom;                  /* B: the address of V32BIOS's ROM volume, 0: none (V32DOS.c main) */
 static int bios_tone_start;           /* V32BIOS's TONE cell: the sound's loop start and end (0: none) */
 static int bios_tone_end;
 static int bios_rom_words;            /* ...and the words it stores (the rest of the volume reads as zero) */

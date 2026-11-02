@@ -36,14 +36,14 @@
 # *  The emulator is $(EMU) (default /usr/local/Vircon32/Emulator); the V32DOS project is $(DOS).
 # *
 # *  Override the tools with e.g.  make V32CC=/opt/v32/v32cc
-# *  and the V32DOS project's directory with   DOS=/path/to/v32dos
+# *  and the V32DOS project's directory with   DOS=/path/to/V32DOS
 # * ****************************************************************************
 
 PROJECT      := V32BIOS
 BIOS         := bin/$(PROJECT).v32
 
 DOS          ?= ..
-KASM         ?= $(DOS)/obj/rom/v32dos.asm
+KASM         ?= $(DOS)/obj/rom/V32DOS.asm
 MODDIR       ?= $(DOS)/obj/mod
 EMU          ?= /usr/local/Vircon32/Emulator
 WINDOW       ?= 393216
@@ -76,7 +76,7 @@ bios-with-kernel:
 # V32DOS: its modules (baked into mod/modfiles.h) and the cartridge; its Makefile
 # decides what is out of date
 dos:
-	$(MAKE) -C $(DOS) mods cart obj/rom/v32dos.asm
+	$(MAKE) -C $(DOS) mods cart obj/rom/V32DOS.asm
 
 # the ROM volume: romvol/ is filled with the install set from the V32DOS build, and
 # packed into inc/romvol.inc (CONFIG.SYS and AUTOEXEC.BAT in romvol/ are hand-written)

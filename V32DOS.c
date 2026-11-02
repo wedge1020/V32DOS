@@ -1,5 +1,5 @@
 /* ****************************************************************************
- *  v32dos.c -- V32DOS: a DOS for the Vircon32 fantasy console.
+ *  V32DOS.c -- V32DOS: a DOS for the Vircon32 fantasy console.
  *
  *  A DOS-style command shell that runs as an ordinary Vircon32 cartridge
  *  ROM:
@@ -43,8 +43,8 @@
  *  Build: one translation unit, in C, with v32cc (the files below are
  *  #included by their path from this directory), then v32as, then packrom:
  *
- *      v32cc --null 0 -I . -I <v32cxx>/libc --rom-xml obj/v32dos.xml -o obj/v32dos.asm v32dos.c
- *      v32as -o obj/v32dos.vbin obj/v32dos.asm        (make / Make.sh do all of it)
+ *      v32cc --null 0 -I . -I <v32cxx>/libc --rom-xml obj/V32DOS.xml -o obj/V32DOS.asm V32DOS.c
+ *      v32as -o obj/V32DOS.vbin obj/V32DOS.asm        (make / Make.sh do all of it)
  *
  *  (--hosted: v32cc's own libc supplies the terminal, printf,
  *  malloc, the time functions and the on-screen keyboard; no source of it is
@@ -400,7 +400,7 @@ void main(void)
     bios_rom = *(int *)DOS_BIOS_MAILBOX;
 
     v32_exit_prompt = "Press START to restart V32DOS.";
-    v32term_key_source = v32dos_getkey;
+    v32term_key_source = V32DOS_getkey;
     v32term_init();
     v32_stdio_terminal();            /* printf/getchar on the terminal... */
     v32_set_stdout(dos_out_putc);    /* ...but the output can be redirected */

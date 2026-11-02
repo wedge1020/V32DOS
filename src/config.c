@@ -1,5 +1,5 @@
 /* ****************************************************************************
- *  v32dos-config.c -- CONFIG.SYS, read at every boot. Included by v32dos.c
+ *  V32DOS-config.c -- CONFIG.SYS, read at every boot. Included by V32DOS.c
  *  after byteaddr.c.
  *
  *  CONFIG.SYS is looked for in the root of the boot device (MEM: when a

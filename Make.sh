@@ -31,17 +31,17 @@ echo Compile the C code
 echo --------------------------
 XEXT=; v32cc --help 2>&1 | grep -q -e --rom-xml-ext && XEXT=--rom-xml-ext
 v32cc --help 2>&1 | grep -q -e --no-build-scripts && XEXT="$XEXT --no-build-scripts"
-v32cc --null 0 --hosted -I . -g $XEXT --rom-xml obj/v32dos.xml -o obj/v32dos.asm v32dos.c || abort_build
+v32cc --null 0 --hosted -I . -g $XEXT --rom-xml obj/V32DOS.xml -o obj/V32DOS.asm V32DOS.c || abort_build
 
 echo
 echo Assemble the ASM code
 echo --------------------------
-( cd obj && v32as -g --map v32dos.asm.debug -o v32dos.vbin v32dos.asm ) || abort_build
+( cd obj && v32as -g --map V32DOS.asm.debug -o V32DOS.vbin V32DOS.asm ) || abort_build
 
 echo
 echo Pack the ROM \(and convert the sounds\)
 echo --------------------------
-sh tools/mkrom.sh obj/v32dos.xml bin/v32dos.v32 || abort_build
+sh tools/mkrom.sh obj/V32DOS.xml bin/V32DOS.v32 || abort_build
 
 echo
 echo BUILD SUCCESSFUL

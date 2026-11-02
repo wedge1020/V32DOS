@@ -58,7 +58,7 @@ prologue), or drop the definition.
 ```
 Reproduce: `#include "math.h"` (a pass-through that v32c++ now also *reads*) then `#include <v32libc.c>`. The two definitions differ in text:
 SDK `#define INT_MIN 0x80000000`, libc `#define INT_MIN (-2147483647 - 1)` (`INT_MAX` is identical, so it does not warn). New with this
-transpiler (v32dos.c includes `math.h` first, as its comment explains). Suggest `#ifndef INT_MIN` / `#undef INT_MIN` in `v32libc.h`
+transpiler (V32DOS.c includes `math.h` first, as its comment explains). Suggest `#ifndef INT_MIN` / `#undef INT_MIN` in `v32libc.h`
 (same for `LONG_MIN`, which is defined from it), or make the preprocessor skip the warning when a header read for macros is the
 earlier definition.
 

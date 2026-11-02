@@ -31,7 +31,7 @@ Summary (VC = v32cc proposal):
 as an integer id (0, 1, ... in declaration order, per kind). v32cc parses the line (it lists the file in the ROM xml) but does not
 define the name.
 
-**Evidence.** `v32dos.c` has `#sound SND_TONE "assets/tone.wav"` and `select_sound (SND_TONE)`. With v32cc: `SND_TONE` undeclared.
+**Evidence.** `V32DOS.c` has `#sound SND_TONE "assets/tone.wav"` and `select_sound (SND_TONE)`. With v32cc: `SND_TONE` undeclared.
 I added
 ```
 #ifdef __V32CC__

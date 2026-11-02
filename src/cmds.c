@@ -1,5 +1,5 @@
 /* ****************************************************************************
- *  v32dos-cmds.c -- the V32DOS commands (V32DOS 1.1), included by v32dos.c.
+ *  V32DOS-cmds.c -- the V32DOS commands (V32DOS 1.1), included by V32DOS.c.
  *
  *  The commands that are still built into the cartridge: DIR CD MD RD TYPE
  *  COPY DEL REN FREE CLS DATE TIME ECHO VER (all but CD are program files
@@ -11,11 +11,11 @@
  *  files, C:\\DOS\\*.COM, whose stubs name these functions (cmdtab.c),
  *  working on the devices MEM: (memory card), R: (RAM disk) and C: (the
  *  read-only install disk in the cartridge) through the file layer of
- *  v32dos-fs.c. BIOS: is recognized but not mounted.
+ *  V32DOS-fs.c. BIOS: is recognized but not mounted.
  *
  *  Needs: the configuration defines, the string helpers (upch scopy
  *  sappend streq slen comma_num ljust rjust wild_match), the keyboard
- *  (v32dos_getkey) and the file system of v32dos-fs.c.
+ *  (V32DOS_getkey) and the file system of V32DOS-fs.c.
  * ****************************************************************************/
 
 static int dos_errorlevel = 0;          /* the last command's exit status: IF ERRORLEVEL (shell.c) */

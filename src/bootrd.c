@@ -1,5 +1,5 @@
 /* ****************************************************************************
- *  bootrd.c -- the placeholder for BYTEADDR.SYS. Included by v32dos.c after
+ *  bootrd.c -- the placeholder for BYTEADDR.SYS. Included by V32DOS.c after
  *  fs.c.
  *
  *  BYTEADDR.SYS is a loadable module (mod/byteaddr.c, C:\BYTEADDR.SYS). But
