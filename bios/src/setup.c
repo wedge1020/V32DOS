@@ -404,7 +404,7 @@ static int setup_settings_page (Bios *b, int page)
 static void monitor_row (int row, int *name, Text *value, int color)
 {
     ui_text (4, row, name, COLOR_TEXT);
-    ui_text (30, row, text_text (value), color);
+    ui_text (20, row, text_text (value), color);   // names are 14 characters at most
 }
 
 static void setup_monitor (Bios *b)
@@ -436,12 +436,12 @@ static void setup_monitor (Bios *b)
 
         text_init (&line, buffer);
         text_dec (&line, CPU_MHZ);
-        text_str (&line, " MHz   (250000 cycles per frame)");
+        text_str (&line, " MHz  (250000 cycles/frame)");
         monitor_row (3, "Main Processor", &line, COLOR_VALUE);
 
         text_init (&line, buffer);
         text_dec (&line, get_cycle_counter ());
-        text_str (&line, " cycles used so far this frame");
+        text_str (&line, " cycles used this frame");
         monitor_row (4, "Frame Load", &line, COLOR_VALUE);
 
         secs       = get_frame_counter () / 60;
@@ -471,9 +471,9 @@ static void setup_monitor (Bios *b)
             text_dec (&line, b->hardware.cart_words);
             text_str (&line, " words, ");
             text_dec (&line, b->hardware.cart_textures);
-            text_str (&line, " textures, ");
+            text_str (&line, " tex, ");
             text_dec (&line, b->hardware.cart_sounds);
-            text_str (&line, " sounds");
+            text_str (&line, " snd");
         }
         else
         {
