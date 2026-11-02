@@ -206,10 +206,14 @@ static void mb_probe(void)
     }
 }
 
-/* one frame passes (the host answers between frames); the keyboard device is read meanwhile */
+/* one frame passes (the host answers between frames); the keyboard device is read meanwhile.
+ * What has been printed is flushed first: the terminal draws only on a flush, and this driver
+ * loads from CONFIG.SYS, in the middle of the banner, so without it the screen stays black for
+ * as long as the host takes to answer. */
 static void wait_frame(void)
 {
     os->kbd_poll();
+    os->flush();
     end_frame();
     mb_probe();
 }
@@ -361,8 +365,10 @@ static int st_request(int c, int op, int sector, int count, int *data, int n)
                 return 1;
             }                                /* a late reply to an earlier request: ignored */
         }
-        if (get_frame_counter() - deadline >= 0)
+        if (get_frame_counter() - deadline >= 0) {
+            printf("V32DEV: channel %d: the host did not answer in %d frames\n", c, TIMEOUT);
             return 0;
+        }
     }
 }
 
