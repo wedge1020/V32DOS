@@ -398,6 +398,8 @@ void main(void)
      * the stack (it starts there and counts down first) never writes: read it
      * before anything else */
     bios_rom = *(int *)DOS_BIOS_MAILBOX;
+    boot_hint_disk = (bios_rom & 0x80000000) != 0;     /* bit 31: the BIOS booted DISK:, which holds no boot image */
+    bios_rom &= 0x7FFFFFFF;
 
     v32_exit_prompt = "Press START to restart V32DOS.";
     v32term_key_source = V32DOS_getkey;

@@ -61,6 +61,20 @@ and inside the medium). A card is read where it is; a disk's header is read firs
 the mailbox, it never writes it: the status rows (POST "v32dev" line, SETUP Standard Features, Hardware Monitor, the
 **v32dev Host Disks** page with per-channel disk size, layout, volumes and boot image) are all read-only.
 
+## Booting V32DOS from MEM: or DISK: without a boot image
+
+A medium that holds V32DOS volumes (partition type 1, or an unpartitioned card with the V32DF header) but **no boot
+image** is not a failure when the BIOS carries a V32DOS kernel: `bios_boot_card` / `bios_boot_host` start the ROM kernel
+instead of reporting BOOT_NO_IMAGE.
+
+- **MEM:** the kernel starts as it does for the BIOS: boot device, and reads the card's own CONFIG.SYS / AUTOEXEC.BAT.
+- **DISK:** the BIOS sets bit 31 (`BOOT_HINT_DISK`) in the word it leaves at RAM[0x003FFFFF] (the ROM volume address is
+  below 0x10100000, so the bit is free). The kernel then reads CONFIG.SYS from the ROM volume as if it held
+  `DEVICE=V32DEV.SYS` and `BOOT=D:`: the driver brings the host disk up, the disk's own CONFIG.SYS, AUTOEXEC.BAT and
+  COMMAND.COM run, and may load BYTEADDR.SYS / SPACESAVE.SYS and carry on to another volume (DISK2: ...). If the disk does
+  not appear, "BOOT=D:: not available" is printed and the ROM volume's own boot goes on. The memory card (for the
+  mailbox) must be inserted.
+
 ## ROM volume and embedded kernel
 
 `romvol/` is packed into a V32DFS image (`tools/mkromvol.sh`) and emitted as

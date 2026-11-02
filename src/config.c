@@ -55,6 +55,12 @@ static int cfg_read(void)
     int dev = dos_boot_dev;
     int state, h, c, n = 0;
 
+    if (boot_hint_disk && cfg_depth == 0 && dos_in_bios()) {
+        /* V32BIOS booted from the host disk: load its driver and carry on from DISK:, whose own
+         * CONFIG.SYS and AUTOEXEC.BAT then run (and may chain on to another volume) */
+        scopy(cfg_buf, "DEVICE=V32DEV.SYS\nBOOT=D:\n");
+        return slen(cfg_buf);
+    }
     scopy(path, dfs_devname(dev));
     sappend(path, "\\CONFIG.SYS");
     state = dfs_state[dev];

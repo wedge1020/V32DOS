@@ -26,9 +26,9 @@ static int *device_name (int device)
 // boot_handoff(): leave the machine as the cartridge expects to find it, and start it.
 // Never returns.
 //
-void bios_boot_handoff (Bios *self, int entry)
+void bios_boot_handoff (Bios *self, int entry, int hint)
 {
-    int   volume   = romvol_address ();
+    int   volume   = romvol_address () | hint;     // hint: BOOT_HINT_DISK, or 0 (docs/BOOT.md)
 
     sound_stop_all (&self->sound);
     sound_reset (&self->sound);
@@ -95,6 +95,10 @@ int bios_boot_card (Bios *self)
     hardware_detect_card (&self->hardware);
     if (self->hardware.card_parted == FALSE)
     {
+        if ((card[20] == CARD_MAGIC) && (romvol_kernel () != 0))
+        {
+            bios_boot_handoff (self, romvol_kernel (), 0);        // a card of V32DOS volumes, nothing to boot: the kernel
+        }
         return BOOT_NO_SECTOR;
     }
     if (sector[3]  >  0)
@@ -106,10 +110,30 @@ int bios_boot_card (Bios *self)
     area            = bios_boot_area (sector, CARD_USABLE_WORDS);
     if (area       == (int *) 0)
     {
+        if ((bios_has_volume (sector) == TRUE) && (romvol_kernel () != 0))
+        {
+            bios_boot_handoff (self, romvol_kernel (), 0);        // volumes but no image: the kernel boots from MEM:
+        }
         return BOOT_NO_IMAGE;
     }
     return bios_boot_image (self, card + area[1], card + area[1] + CARD_IMG_HEADER, area[2] - CARD_IMG_HEADER,
                             BOOT_LOAD_LIMIT);
+}
+
+// Does the partition table of the boot sector `sector` hold a V32DOS volume (type 1)? A medium with one but no
+// boot image is started through the BIOS's own V32DOS kernel (bios_boot_kernel).
+int bios_has_volume (int *sector)
+{
+    int   index     = 0;
+
+    for (index = 0; index < CARD_PARTS; index = index + 1)
+    {
+        if (sector[CARD_PART_AT + (index * CARD_PART_WORDS)] == CARD_PART_DFS)
+        {
+            return TRUE;
+        }
+    }
+    return FALSE;
 }
 
 // The first boot image area in the partition table of the boot sector `sector` (type 3 that lies above
@@ -178,7 +202,7 @@ int bios_boot_image (Bios *self, int *sector, int *payload, int avail, int limit
             return BOOT_BAD_IMAGE;
         }
         memcpy ((int *) load, payload, words);
-        bios_boot_handoff (self, entry);
+        bios_boot_handoff (self, entry, 0);
     }
     if (sector[1]  != 2)
     {
@@ -221,7 +245,7 @@ int bios_boot_image (Bios *self, int *sector, int *payload, int avail, int limit
     {
         code[list[ncode + index]] = code[list[ncode + index]] + data;
     }
-    bios_boot_handoff (self, load + sector[4]);
+    bios_boot_handoff (self, load + sector[4], 0);
     return BOOT_BAD_IMAGE;
 }
 
@@ -276,6 +300,10 @@ int bios_boot_host (Bios *self)
     area            = bios_boot_area (buffer + CARD_BOOT_AT, total);
     if (area       == (int *) 0)
     {
+        if ((bios_has_volume (buffer + CARD_BOOT_AT) == TRUE) && (romvol_kernel () != 0))
+        {
+            bios_boot_handoff (self, romvol_kernel (), BOOT_HINT_DISK);   // volumes but no image: the kernel boots from DISK:
+        }
         return BOOT_NO_IMAGE;
     }
     host->message   = "Reading the boot image from the host disk ...";
@@ -316,7 +344,7 @@ int bios_boot_try (Bios *self, int device)
         {
             return BOOT_ABSENT;
         }
-        bios_boot_handoff (self, ADDR_CART_START);
+        bios_boot_handoff (self, ADDR_CART_START, 0);
     }
 
     if (device == DEV_ROM)
@@ -325,7 +353,7 @@ int bios_boot_try (Bios *self, int device)
         {
             return BOOT_ABSENT;
         }
-        bios_boot_handoff (self, romvol_kernel ());
+        bios_boot_handoff (self, romvol_kernel (), 0);
     }
 
     if (device == DEV_MEM)

@@ -73,7 +73,8 @@ void bios_post_device_lines (Bios *self, int row);
 
 // boot.c
 int bios_boot_try (Bios *self, int device);
-void bios_boot_handoff (Bios *self, int entry);  // the address to start at
+void bios_boot_handoff (Bios *self, int entry, int hint);  // the address to start at; hint: BOOT_HINT_DISK or 0
+int  bios_has_volume (int *sector);
 int bios_boot_card (Bios *self);  // the memory card's boot image: BOOT_*, or does not return
 int bios_boot_host (Bios *self);  // a host disk's boot image: BOOT_*, or does not return
 int bios_boot_image (Bios *self, int *sector, int *payload, int avail, int limit);  // an image: header, payload (in RAM or on the card)

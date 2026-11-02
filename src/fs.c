@@ -93,6 +93,7 @@ static struct dfs_entry dfs_dir_fixed[DOS_DEV_RAM1][DFS_ENTRIES];
 static struct dfs_entry dfs_dir_card[DOS_DEV_MEM8 - DOS_DEV_MEM5 + 1][DFS_ENTRIES];   /* MEM5: .. MEM8: */
 static struct dfs_entry *dfs_dir[DOS_DEVICES];
 static struct dfs_entry dfs_dir_none[DFS_ENTRIES];   /* the directory of a device that is not there: always empty */
+static int boot_hint_disk;            /* V32BIOS asked for a boot from DISK: (bit 31 of its mailbox word) */
 static int bios_rom;                  /* B: the address of V32BIOS's ROM volume, 0: none (V32DOS.c main) */
 static int bios_tone_start;           /* V32BIOS's TONE cell: the sound's loop start and end (0: none) */
 static int bios_tone_end;
@@ -1390,6 +1391,9 @@ static void dfs_init(void)
      * the install disk (its AUTOEXEC.BAT offers SETUP) */
     if (dos_boot_dev == DOS_DEV_CART && dos_in_bios() &&
         dfs_state[DOS_DEV_BIOS] == DOS_ST_READY)
+        dos_boot_dev = DOS_DEV_BIOS;
+    /* V32BIOS booted the host disk: the ROM volume supplies V32DEV.SYS, then BOOT=D: moves on */
+    if (boot_hint_disk && dos_in_bios() && dfs_state[DOS_DEV_BIOS] == DOS_ST_READY)
         dos_boot_dev = DOS_DEV_BIOS;
     dos_drive = dos_boot_dev;
 }

@@ -245,6 +245,8 @@
 #define  CARD_PARTS              16             // entries of the partition table (in the boot sector at word 8, 8 words each)
 #define  CARD_PART_AT            8
 #define  CARD_PART_WORDS         8
+#define  CARD_PART_DFS           1              // type 1: a V32DOS volume
+#define  BOOT_HINT_DISK          0x80000000     // in the ROM volume address left for V32DOS: boot from DISK: (docs/BOOT.md)
 #define  CARD_PART_BOOT          3              // type 3: a boot image area: CARD_IMG_HEADER words like the sector's, then the payload
 #define  CARD_IMG_HEADER         8
 #define  CARD_PART_FIRST         4184           // no partition lies below this
