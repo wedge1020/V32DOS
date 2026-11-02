@@ -745,12 +745,28 @@ static void setup_hostdev (Bios *b)
                 text_dec (&line, info[2]);
                 text_str (&line, " words (format ");
                 text_dec (&line, info[3]);
-                text_str (&line, "), bootable");
+                if (info[10] > 0)
+                {
+                    text_str (&line, "), in #");
+                    text_dec (&line, info[10]);
+                }
+                else
+                {
+                    text_str (&line, "), bootable");
+                }
                 ui_text (16, 11, text_text (&line), COLOR_OK);
             }
             else
             {
-                text_str (&line, "none (SYS installs one)");
+                if (info[11] > 0)
+                {
+                    text_str (&line, "none, area holds ");
+                    text_dec (&line, info[11]);
+                }
+                else
+                {
+                    text_str (&line, "none (SYS installs one)");
+                }
                 ui_text (16, 11, text_text (&line), COLOR_GREY);
             }
         }

@@ -53,6 +53,8 @@ the table of each host disk. A disk is partitioned when its first words carry th
 first words; `V32DEV` shows `partitioned: DISK: DISK2:`. A table that is damaged or has overlapping entries mounts
 nothing from the bad entries (the same `part_mountable` rule as the card). Nothing is partitioned unless you ask.
 
+A host disk answers a request in a frame or more, so a big compressed volume takes a while to make (FORMAT prints dots while
+it clears the block map, which is written in 1024-word steps; the volume's map is read back that way at each mount).
 `SPACESAVE.SYS` serves host disks too: `SPACESAVE ON`, then `FORMAT D: /S` makes a compressed volume (`/S0` plain
 again), as `FORMAT MEM2: /S` does on the card. The boot device cannot be compressed.
 

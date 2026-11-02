@@ -46,15 +46,17 @@ A plain card (pointer 0) has no room for it: the BIOS keeps its settings in RAM,
 The BIOS copies the payload to the load address, checks the sum, zeroes the rest of RAM as for a cartridge and
 jumps to the entry address (version 2: relocate first, see v32DOS `docs/BOOT.md`). Any failed check is BOOT_NO_SECTOR,
 and the next device in the order is tried. Partition types: 1 a DFS volume, 2 the v32dev mailbox (the card's last 16384
-words, never to be written by a BIOS either).
+words, never to be written by a BIOS either), 3 a boot image area (below).
 
 ## DISK: (a host disk served by v32dev)
 
 The fourth boot device, **DISK:**, is the first disk channel a v32dev host serves (the mailbox in the last 16384 words of the
 memory card, see v32io's v32dev). The disk is read through the mailbox (READ requests, word-mode block channels only) and
 must carry the same layout v4 header and boot sector as a card (`v32mem partition`, `v32mem sys`); the boot image is loaded
-into scratch RAM at 0x003E0000 (so it is limited to 4096 words in all, the boot sector's ~3960 words of image) and started
-like a MEM: image. The BIOS waits up to 40 frames for a disk to appear. Failures show "no host disk (v32dev)" or the usual
+into scratch RAM (0x003E0000 up to the stack, 124,928 words of data) and started like a MEM: image. Both a disk and a card
+may keep a large image in a **boot image area** (partition table type 3: 8 header words like the boot sector's, then the
+payload) when the boot sector's own payload length is 0; the BIOS takes the first such area (table entry above word 4184
+and inside the medium). A card is read where it is; a disk's header is read first and then the whole image. The BIOS waits up to 40 frames for a disk to appear. Failures show "no host disk (v32dev)" or the usual
 "no boot sector / no boot image" messages. The boot menu entry is greyed out when no disk is served. The BIOS only reads
 the mailbox, it never writes it: the status rows (POST "v32dev" line, SETUP Standard Features, Hardware Monitor, the
 **v32dev Host Disks** page with per-channel disk size, layout, volumes and boot image) are all read-only.

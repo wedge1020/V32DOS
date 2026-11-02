@@ -77,7 +77,6 @@ Partition the memory card
          MEM:, MEM2:, MEM3:... up to MEM8:
 A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)?
-MEM:\>
 MEM:\>mem:
 MEM:\>fdisk
 
@@ -100,8 +99,8 @@ A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)? 3
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
   MEM: ?
-MEM:\>mem:
 MEM:\>fdisk
 
 V32DOS device setup
@@ -123,9 +122,9 @@ A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)? 3
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
   MEM: ?
   MEM2: ?
-MEM:\>fdisk
 
 V32DOS device setup
 
@@ -146,10 +145,10 @@ A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)? 3
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
   MEM: ?
   MEM2: ?
   MEM3: ?
-
 V32DOS device setup
 
 MEM:     memory card, N words free
@@ -169,16 +168,17 @@ A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)? 3
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
   MEM: ?
   MEM2: ?
   MEM3: ?
 All data on the memory card will be lost! Proceed (Y/N)?
-  1 - 8  a settings block, a boot area and that many volumes:
          MEM:, MEM2:, MEM3:... up to MEM8:
 A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)? 3
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
   MEM: ?
   MEM2: ?
   MEM3: ?
@@ -313,7 +313,7 @@ SPACESAVE.SYS is loaded for the memory card.
 MEM:\>format mem2: /s
 
 All data on MEM2: will be lost!
-Proceed with format (Y/N)? Y
+Proceed with format (Y/N)? .Y
 
 Format complete (word-addressed, compressed).
 MEM:\>
@@ -331,7 +331,7 @@ SPACESAVE.SYS is loaded for the memory card.
 MEM:\>format mem2: /s
 
 All data on MEM2: will be lost!
-Proceed with format (Y/N)? Y
+Proceed with format (Y/N)? .Y
 
 Format complete (word-addressed, compressed).
 MEM:\>byteaddr on
@@ -352,7 +352,7 @@ SPACESAVE.SYS is loaded for the memory card.
 MEM:\>format mem2: /s
 
 All data on MEM2: will be lost!
-Proceed with format (Y/N)? Y
+Proceed with format (Y/N)? .Y
 
 Format complete (word-addressed, compressed).
 MEM:\>byteaddr on
@@ -373,7 +373,7 @@ SPACESAVE.SYS is loaded for the memory card.
 MEM:\>format mem2: /s
 
 All data on MEM2: will be lost!
-Proceed with format (Y/N)? Y
+Proceed with format (Y/N)? .Y
 
 Format complete (word-addressed, compressed).
 MEM:\>byteaddr on
@@ -393,7 +393,7 @@ MEM:\>
 MEM:\>format mem2: /s
 
 All data on MEM2: will be lost!
-Proceed with format (Y/N)? Y
+Proceed with format (Y/N)? .Y
 
 Format complete (word-addressed, compressed).
 MEM:\>byteaddr on
@@ -450,7 +450,7 @@ RD.COM                    N words
 REN.COM                 N words
 RMDIR.COM                  N words
 SPACESAVE.COM              N words
-SYS.COM                 N words
+SYS.COM                N words
 TIME.COM                  N words
 TYPE.COM                N words
 V32DEV.COM                 N words
@@ -472,7 +472,7 @@ RD.COM                    N words
 REN.COM                 N words
 RMDIR.COM                  N words
 SPACESAVE.COM              N words
-SYS.COM                 N words
+SYS.COM                N words
 TIME.COM                  N words
 TYPE.COM                N words
 V32DEV.COM                 N words
@@ -594,7 +594,7 @@ RMDIR.COM                  N bytes
 SETUP.COM              N bytes
 SORT.COM                N bytes
 SPACESAVE.COM              N bytes
-SYS.COM                 N bytes
+SYS.COM                N bytes
 TIME.COM                  N bytes
 TYPE.COM                N bytes
 V32DEV.COM                 N bytes
@@ -616,7 +616,7 @@ RMDIR.COM                  N bytes
 SETUP.COM              N bytes
 SORT.COM                N bytes
 SPACESAVE.COM              N bytes
-SYS.COM                 N bytes
+SYS.COM                N bytes
 TIME.COM                  N bytes
 TYPE.COM                N bytes
 V32DEV.COM                 N bytes

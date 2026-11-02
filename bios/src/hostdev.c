@@ -498,6 +498,32 @@ void hostdev_layout (Bios *bios, int c, int *info)
     info[1]         = buffer[23];
     info[2]         = buffer[CARD_BOOT_AT + 3];
     info[3]         = buffer[CARD_BOOT_AT + 1];
+    entry           = bios_boot_area (buffer + CARD_BOOT_AT, bios->host.sectors[c] * bios->host.sector_words[c]);
+    if (entry      != (int *) 0)
+    {
+        info[11]    = entry[2] - CARD_IMG_HEADER;           // room for an image in the boot image area
+        if (info[2] <= 0)
+        {
+            // none in the boot sector: has the area one? (buffer[] is read again, only the table is kept)
+            at      = entry[1];
+            if (hostdev_read (bios, c, at, buffer + 512, CARD_IMG_HEADER) == TRUE)
+            {
+                if ((buffer[512] == CARD_BOOT_MAGIC) && (buffer[515] > 0) && (buffer[515] <= info[11]))
+                {
+                    info[2] = buffer[515];
+                    info[3] = buffer[513];
+                    info[10] = 1;
+                }
+            }
+            for (i = 0; i < 16; i = i + 1)
+            {
+                if ((buffer + CARD_BOOT_AT + CARD_PART_AT + (i * CARD_PART_WORDS)) == entry)
+                {
+                    info[10] = info[10] * (i + 1);
+                }
+            }
+        }
+    }
     for (i = 0; i < 16; i = i + 1)
     {
         entry       = buffer + CARD_BOOT_AT + 8 + (i * 8);

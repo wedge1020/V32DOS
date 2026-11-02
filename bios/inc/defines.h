@@ -242,5 +242,12 @@
 #define  CARD_BOOT_HEADER        136            // its header and partition table
 #define  CARD_BOOT_AREA          4096           // its largest size
 #define  CARD_BOOT_MAGIC         0x42323356     // "V32B"
+#define  CARD_PARTS              16             // entries of the partition table (in the boot sector at word 8, 8 words each)
+#define  CARD_PART_AT            8
+#define  CARD_PART_WORDS         8
+#define  CARD_PART_BOOT          3              // type 3: a boot image area: CARD_IMG_HEADER words like the sector's, then the payload
+#define  CARD_IMG_HEADER         8
+#define  CARD_PART_FIRST         4184           // no partition lies below this
+#define  CARD_USABLE_WORDS       245760         // the card's last 16384 words belong to v32dev
 #define  BOOT_LOAD_ADDRESS       0x00001000     // where a relocatable boot image is put
 #define  BOOT_LOAD_LIMIT         0x003FF000     // below the BIOS's stack

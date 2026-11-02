@@ -74,6 +74,7 @@ A table entry is `type, first word, length in words, flags, 4 reserved`. Types:
 | 0 | unused |
 | 1 | a V32DFS volume |
 | 2 | **v32dev's mailbox** (the card's last 16384 words; FDISK and `v32mem` enter it, so that any tool can see what is taken) |
+| 3 | a **boot image area**: room for a boot image too large for the boot sector (below) |
 
 V32DOS makes the volumes `MEM:`, `MEM2:` ... `MEM8:` out of the first eight
 **mountable** type-1 entries, **in table order** (so an unused first entry does not leave `MEM:` empty); further
@@ -94,6 +95,24 @@ and is formatted on its first write, like a blank card.
 and `v32mem partition card 64K,*,32K` does the same (`v32mem partition card 3` is
 three equal volumes). A card has 241,576 words between `PART_FIRST` and the
 mailbox.
+
+## The boot image area (type 3)
+
+The boot sector holds at most 3960 words of image. A larger image (the biggest on a card or disk is what the BIOS can
+hold in RAM: about 124,000 words from a host disk) goes into a **boot image area**: a table entry of type 3 whose
+words are an 8-word header, laid out like the boot sector's first eight (`V32B`, version, load address, payload length,
+entry, checksum, 0, 0), then the **same payload** a boot sector carries (below). The boot sector then has payload
+length 0 ("no image of its own"); the BIOS looks for the first type-3 entry that lies above `PART_FIRST` and inside
+the card (or disk) and takes the image from there. An image in the boot sector wins over one in an area. An area is
+made when the layout is made (`FDISK` P or D: type **B** instead of a size and then the area's size, one at most, at
+least 1K; `v32mem partition IMAGE 64K,@16K,*`; `disk_partition` with `mode[i]` 2) and starts empty. The volumes
+are the type-1 entries as before; V32DOS does not mount a volume that overlaps an area.
+
+`SYS file` puts an image into the boot sector if it fits, else into the area (and says so); `SYS` shows where it is;
+`SYS /R` clears both. `SYS DISK: file` (or `SYS file DISK:`) does the same for a host disk (any of its volumes names
+it), through the API calls `disk_read` / `disk_write` that reach the whole disk; the BIOS boots it with `DISK:`
+(V32BIOS `docs/BOOT.md`). The payload is written first and the header that makes it valid last, so an interrupted
+install leaves the old state.
 
 ## The boot image
 

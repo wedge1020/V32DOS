@@ -34,7 +34,7 @@ static int part_mountable(int *bs, int bootsz, int p, int limit)
         return 0;
     for (q = 0; q < BOOT_PARTS; q++) {
         o = bs + BOOT_PART_AT + q * BOOT_PART_WORDS;
-        if (o[0] == PART_V32DEV && o[2] > 0 && part_overlap(e, o))
+        if ((o[0] == PART_V32DEV || o[0] == PART_BOOT) && o[2] > 0 && part_overlap(e, o))
             return 0;
         if (q < p && o[0] == PART_DFS && part_range_ok(o, bootsz, limit) && part_overlap(e, o))
             return 0;

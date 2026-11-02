@@ -34,6 +34,8 @@ static void ss_pwrite(struct ss_vol *v, int *src, int off, int n);
 static int *ss_alloc(int words);
 static void ss_release(int *p);
 
+#define SS_TICK() do { if (ss_ticks++ % 4 == 0) { os->putc('.'); os->flush(); } } while (0)
+static int ss_ticks;
 #include "ss_core.h"
 
 static struct dos_driver ss_driver;

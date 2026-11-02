@@ -101,7 +101,7 @@ static int fail(void)
 void main(void)
 {
     char tail[DOS_LINE_MAX];
-    int device, c, mode, space;
+    int device, c, mode, space, said = 0;
 
     scopy(tail, os->args);
     mode = format_switch(tail, &space);
@@ -155,12 +155,17 @@ void main(void)
         c = os->getkey();
     } while ((c >= 1 && c <= 4) || (c >= 14 && c <= 25));       /* not the arrows and F keys */
     if (c == 'y' || c == 'Y') {
+        if (space > 0 && DOS_DEV_IS_DISK(device)) {
+            printf("Y\n\nFormatting a compressed host disk volume (this can take a while) ");
+            os->flush();
+            said = 1;
+        }
         if (!os->format(device, mode, space)) {
-            printf("Y\n\n");
+            printf(said ? "\n\n" : "Y\n\n");
             os->print_error();
             return;
         }
-        printf("Y\n\nFormat complete (%s-addressed%s).\n", dfs_unit(device),
+        printf(said ? "\n\nFormat complete (%s-addressed%s).\n" : "Y\n\nFormat complete (%s-addressed%s).\n", dfs_unit(device),
                os->driver_serving(device, 2) ? ", compressed" : "");
     } else {
         printf("N\nFormat cancelled.\n");

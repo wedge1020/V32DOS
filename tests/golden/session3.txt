@@ -61,7 +61,6 @@ Partition the memory card
          MEM:, MEM2:, MEM3:... up to MEM8:
 A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)?
-
 MEM:\>mem:
 MEM:\>fdisk
 
@@ -84,8 +83,8 @@ A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)? 8
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
   MEM: ?
-MEM:\>mem:
 MEM:\>fdisk
 
 V32DOS device setup
@@ -107,9 +106,9 @@ A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)? 8
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
   MEM: ?
   MEM2: ?
-MEM:\>fdisk
 
 V32DOS device setup
 
@@ -130,10 +129,10 @@ A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)? 8
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
   MEM: ?
   MEM2: ?
   MEM3: ?
-
 V32DOS device setup
 
 MEM:     memory card, N words free
@@ -153,11 +152,11 @@ A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)? 8
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
   MEM: ?
   MEM2: ?
   MEM3: ?
   MEM4: ?
-V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
@@ -176,12 +175,12 @@ A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)? 8
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
   MEM: ?
   MEM2: ?
   MEM3: ?
   MEM4: ?
   MEM5: ?
-
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
@@ -199,13 +198,13 @@ A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)? 8
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
   MEM: ?
   MEM2: ?
   MEM3: ?
   MEM4: ?
   MEM5: ?
   MEM6: ?
-MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
 BIOS:    not present (no V32BIOS)
@@ -222,6 +221,7 @@ A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)? 8
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
   MEM: ?
   MEM2: ?
   MEM3: ?
@@ -229,7 +229,6 @@ N words; at least 16 K) or ENTER for an equal share of the rest.
   MEM5: ?
   MEM6: ?
   MEM7: ?
-RAM:     RAM disk, N words free, lost at power off
 CART:    cartridge, read-only, 48 file(s)
 BIOS:    not present (no V32BIOS)
 
@@ -245,6 +244,7 @@ A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)? 8
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
   MEM: ?
   MEM2: ?
   MEM3: ?
@@ -253,7 +253,6 @@ N words; at least 16 K) or ENTER for an equal share of the rest.
   MEM6: ?
   MEM7: ?
   MEM8: ?
-CART:    cartridge, read-only, 48 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -268,6 +267,7 @@ A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)? 8
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
   MEM: ?
   MEM2: ?
   MEM3: ?

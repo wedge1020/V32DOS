@@ -38,7 +38,8 @@ tests both card features. `V32PEEK_CARD=c.memc v32peek ... ` and `V32SHOT_CARD=c
 
 ## Host disk boot (tests/hostdisk.py)
 
-`V32DEV_PY=/path/to/v32dev.py python3 tests/hostdisk.py` (skipped when unset; needs v32mem and v32sim on PATH). It builds a
-card with a v32dev mailbox and a partitioned disk image whose boot image is BOOTDEMO.SYS, serves it, then uses F8 / ESC /
-DOWN x3 / ENTER in v32sim to boot DISK: and checks the image ran (RAM 0x200000 = 45063 42 114 30 25). `KEEP=1` keeps the
-screenshots.
+`V32DEV_PY=/path/to/v32dev.py python3 tests/hostdisk.py` (skipped when unset; needs v32mem and v32sim on PATH, v32mod for
+the second case). Two runs: a card with a v32dev mailbox and a partitioned disk image whose boot image is BOOTDEMO.SYS
+(in the boot sector), then one whose image is `examples/bigboot.c` (6092 words, in a boot image area, `v32mem partition
+IMAGE 64K,@16K,*`). Each is served, then F8 / ESC / DOWN x3 / ENTER in v32sim boots DISK: and RAM at 0x200000 is checked
+(45063 42 114 30 25, and 45063 348750 6000). `KEEP=1` keeps the screenshots.

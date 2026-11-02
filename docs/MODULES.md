@@ -416,3 +416,14 @@ Added at the end of `struct dos_api`:
   with a volume in use. 1, or 0 with `dos_errno`.
 - `disk_remount(device)` now returns the first volume's device (or -1), and re-reads the table: if the image's layout
   changed, the volumes are made again.
+
+## API version 16
+
+The whole host disk, for `SYS` (`DOSAPI_MIN_VERSION` stays 15). Added at the end of `struct dos_api`:
+
+- `disk_read(device, dst, off, n)`, `disk_write(device, src, off, n)` -- words of the host disk `device` is a volume of,
+  counted from the disk's first word (the card header, the boot sector and the boot image areas are there). The
+  volumes are not told: keep out of them. 1, or 0 with `dos_errno` (not a host disk, out of range, read-only, the host
+  did not answer).
+- `disk_partition`: `mode[i]` 2 makes entry i a boot image area (`PART_BOOT`, `size[i]` words, at least
+  `PART_BOOT_MIN`; one at most, and one volume at least) instead of a volume. `partition` (the card) does the same.

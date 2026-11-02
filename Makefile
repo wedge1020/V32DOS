@@ -77,8 +77,7 @@ EMU        ?= /usr/local/Vircon32/Emulator
 # the V32DOS version: v32dos.c's DOS_VERSION is the single source (see `version`)
 VERSION    := $(shell sed -n 's/^\#define[[:space:]]*DOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' v32dos.c)
 
-MOD_SRC  := $(wildcard mod/*.c) mod/dosapi.h mod/dosmod.h mod/bya_read.h mod/partok.h \
-            mod/build.sh
+MOD_SRC  := $(wildcard mod/*.c) $(wildcard mod/*.h) mod/build.sh
 SOURCES := v32dos.c $(wildcard src/*.c) $(wildcard *.wav) \
            $(wildcard mod/*.h)
 TOOL_SRC := $(wildcard tools/*.c)

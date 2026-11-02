@@ -76,6 +76,7 @@ int bios_boot_try (Bios *self, int device);
 void bios_boot_handoff (Bios *self, int entry);  // the address to start at
 int bios_boot_card (Bios *self);  // the memory card's boot image: BOOT_*, or does not return
 int bios_boot_host (Bios *self);  // a host disk's boot image: BOOT_*, or does not return
-int bios_boot_image (Bios *self, int *sector, int boot_words, int limit);  // a boot sector in RAM or on the card
+int bios_boot_image (Bios *self, int *sector, int *payload, int avail, int limit);  // an image: header, payload (in RAM or on the card)
+int *bios_boot_area (int *sector, int total);   // the table entry of the first boot image area of a boot sector, or 0
 int bios_boot_failure (Bios *self);  // nothing booted; 1 if SETUP was asked for
 

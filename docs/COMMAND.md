@@ -119,8 +119,9 @@ too; `FDISK` lists them all.
 ## SYS and the partitions
 
 `SYS` is a command with no built-in twin: a program in `C:\DOS\SYS.COM` that installs
-a boot image in the memory card's boot sector (`SYS file`, `SYS` to look, `SYS /R` to
-remove). `FDISK` gained `P` to partition the card; the devices `MEM2:`..`MEM8:` are
+a boot image on the memory card or a host disk (`SYS file`, `SYS` to look, `SYS /R` to
+remove; `SYS DISK: file` for a host disk): in the boot sector, or in a boot image area when it is too large for that
+(`FDISK` P or D, **B** instead of a size). `FDISK` gained `P` to partition the card; the devices `MEM2:`..`MEM8:` are
 the other volumes (up to eight). All in [BOOT.md](BOOT.md).
 
 ## In the source

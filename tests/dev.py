@@ -120,6 +120,14 @@ def check(name, screen, pattern):
     return ok
 
 
+def disk_words(path, off, n):
+    """n words of the host disk image (4 bytes each, little endian) from word off"""
+    with open(path, "rb") as f:
+        f.seek(off * 4)
+        b = f.read(n * 4)
+    return [int.from_bytes(b[i:i + 4], "little") for i in range(0, len(b), 4)]
+
+
 def files(v32dev_args=()):
     for f in sorted(os.listdir(os.path.join(HERE, "files"))):
         run(os.path.join(ROOT, "bin/v32mem"), "insert", card, os.path.join(HERE, "files", f), "\\" + f)
@@ -129,6 +137,10 @@ def main():
     # the card: a V32DFS volume with the test files, then the mailbox in its last 64 KiB (channel 0: storage)
     run(os.path.join(ROOT, "bin/v32mem"), "format", card)
     files()
+    big = os.path.join(W, "BIGBOOT.SYS")
+    run(os.path.join(ROOT, "bin/v32mod"), "-b", "-w", os.path.join(W, "big.work"), "-o", big,
+        os.path.join(ROOT, "examples", "bigboot.c"))
+    run(os.path.join(ROOT, "bin/v32mem"), "insert", card, big, "\\BIGBOOT.SYS")
     run(sys.executable, V32DEV, "format", card, "--ch0", "storage")
     img1 = os.path.join(W, "disk1.img")
     img2 = os.path.join(W, "disk2.img")
@@ -139,6 +151,7 @@ def main():
         s = sim.cmd("")                              # SETUP /P's question at boot, if any
         s = sim.cmd("v32dev", 120)
         check("V32DEV finds the host disk", s, r"channel 0 is DISK:")
+        s = sim.cmd("copy mem:\\bigboot.sys r:", 600)        # SETUP /F below formats MEM:; the boot image test wants this
         s = sim.cmd("d:", 40)
         s = sim.cmd("dir", 40)
         check("an empty host image is unformatted", s, r"not formatted|unformatted|blank")
@@ -257,6 +270,47 @@ def main():
         check("V32DEV names the volumes of a partitioned disk", s, r"partitioned: DISK: DISK2:")
         s = sim.cmd("d:\\echo still compressed", 400)
         check("...and the compressed one still reads", s, r"^still compressed$")
+        # a boot image area on the host disk (FDISK D, B at a size), SYS to the disk: small in the boot sector, large in the area
+        s = sim.ask("fdisk", 60)
+        sim.keys("d", 20)
+        sim.keys("1", 10)
+        sim.keys("3", 10)
+        sim.keys("48K\\n", 10)
+        sim.keys("n", 10)
+        sim.keys("b\\n", 10)
+        s = sim.keys("8K\\n", 10)
+        check("FDISK D asks the size of the boot image area", s, r"boot image area: size")
+        sim.keys("48K\\n", 10)
+        sim.keys("n", 10)
+        sim.keys("y", 1500)
+        s = sim.idle(3000)
+        check("FDISK D prepares a disk with a boot image area", s, r"Host disk prepared \(with a boot image area\)")
+        sim.keys("\\n", 60)
+        s = sim.cmd("sys d:", 200)
+        check("SYS D: shows no image and the area", s, r"none[\s\S]*boot image area: partition 2, room for 8184 words")
+        s = sim.cmd("sys r:\\bigboot.sys d:", 4000)
+        check("SYS puts a large boot image in the area of DISK:", s, r"installed on DISK:: 6092 words, in the boot image area")
+        s = sim.cmd("sys d:", 200)
+        check("SYS D: shows it", s, r"6092 words, relocatable, in partition 2")
+        tab = disk_words(img1, 88 + 8, 3 * 8)                  # the table: volume, area, volume
+        check("the table has the area as partition 2", "\n".join(str(x) for x in tab[8:11]), r"^3\n\d+\n8192$")
+        first = tab[9]
+        hd = disk_words(img1, first, 8 + 6092)
+        check("the host's disk holds a boot image header there", str(hd[0:4]), r"^\[%d, 2, 0, 6092\]$" % 0x42323356)
+        check("...whose checksum is that of the payload", str(sum(hd[8:]) & 0xFFFFFFFF == hd[5]), r"^True$")
+        s = sim.cmd("sys c:\\dos\\bootdemo.sys d:", 600)
+        check("SYS puts a small boot image in the boot sector", s, r"installed on DISK:: \d+ words\.")
+        s = sim.cmd("sys d:", 200)
+        check("...and says so", s, r"words, relocatable, in the boot sector")
+        s = sim.cmd("sys d: /r", 600)
+        check("SYS /R removes it", s, r"removed from DISK:")
+        s = sim.cmd("sys d:", 200)
+        check("...and the disk has none", s, r"on DISK:: none")
+        s = sim.cmd("sys r:\\bigboot.sys", 200)
+        check("a large image does not fit the card (it has no area)", s, r"too large|no boot image area|no boot area")
+        # the volumes stay: DISK: and DISK2: were formatted again by FDISK
+        s = sim.cmd("dir d2:", 100)
+        check("the volumes after FDISK D are DISK: and DISK2:", s, r"Volume in DISK2:")
         # boot from a partition: FORMAT D: plain again, CONFIG.SYS and AUTOEXEC.BAT there, BOOT=D: on the card
         s = sim.ask("format d: /s0", 60)
         s = sim.answer("y", 1500)

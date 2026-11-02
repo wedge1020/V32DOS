@@ -86,6 +86,10 @@ static int ss_head[512];
 static int ss_prev[4 * SS_B + 4];
 static int ss_wbuf[SS_B + SS_C];     /* a block as stored: words */
 static int ss_mbuf[SS_B + SS_C];     /* for moving blocks about */
+#ifndef SS_TICK
+#define SS_TICK()                    /* the host may call it now and then while it works (a dot on the screen) */
+#endif
+static int ss_zbuf[1024];            /* zeros: the block map is cleared in big writes (a host disk answers each one in frames) */
 
 /* ---- LZ ------------------------------------------------------------------------ */
 
@@ -641,7 +645,6 @@ static int ss_geometry(struct ss_vol *v, int span, int ratio)
 static int ss_make(struct ss_vol *v, int span, int ratio)
 {
     int hdr[8];
-    int zero[64];
     int i, at, n;
 
     ss_cdrop(v);
@@ -656,13 +659,14 @@ static int ss_make(struct ss_vol *v, int span, int ratio)
     hdr[6] = v->map_at;
     hdr[7] = v->data_at;
     ss_pwrite(v, hdr, SS_HDRSTART, 8);
-    for (i = 0; i < 64; i++)
-        zero[i] = 0;
-    for (at = 0; at < v->nblk; at += 64) {
+    for (i = 0; i < 1024; i++)
+        ss_zbuf[i] = 0;
+    for (at = 0; at < v->nblk; at += 1024) {
         n = v->nblk - at;
-        if (n > 64)
-            n = 64;
-        ss_pwrite(v, zero, v->map_at + at, n);
+        if (n > 1024)
+            n = 1024;
+        ss_pwrite(v, ss_zbuf, v->map_at + at, n);
+        SS_TICK();
     }
     return 1;
 }
@@ -699,10 +703,10 @@ static int ss_open(struct ss_vol *v, int span)
         v->bits = 0;
         return 0;
     }
-    for (at = 0; at < v->nblk; at += 256) {
+    for (at = 0; at < v->nblk; at += 1024) {
         n = v->nblk - at;
-        if (n > 256)
-            n = 256;
+        if (n > 1024)
+            n = 1024;
         ss_pread(v, &v->map[at], v->map_at + at, n);
     }
     ss_rebuild(v);

@@ -35,10 +35,11 @@
 #define  HD_NOHOST               1              // the mailbox is live, nobody serves this channel
 #define  HD_READY                2
 
-#define  HD_SCRATCH              0x003E0000     // 8192 words of RAM: a disk's first words, then a reply
-#define  HD_SCRATCH_WORDS        8192
-#define  HD_PREFIX_WORDS         4224           // room for the boot area (88 + 4096 words)
-#define  HD_REPLY                (HD_SCRATCH + HD_PREFIX_WORDS)
+#define  HD_SCRATCH              0x003E0000     // 126976 words of RAM up to BOOT_LOAD_LIMIT: what is read of a disk, then a reply
+#define  HD_SCRATCH_WORDS        0x0001F000
+#define  HD_REPLY_WORDS          2048           // the reply of one request is staged at the top of it
+#define  HD_REPLY                (HD_SCRATCH + HD_SCRATCH_WORDS - HD_REPLY_WORDS)
+#define  HD_DATA_WORDS           (HD_SCRATCH_WORDS - HD_REPLY_WORDS)     // what a boot image read from a disk may take
 
 typedef struct HostDev
 {

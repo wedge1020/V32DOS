@@ -89,20 +89,53 @@ void bios_boot_handoff (Bios *self, int entry)
 int bios_boot_card (Bios *self)
 {
     int  *card      = (int *) ADDR_MEMCARD;
+    int  *sector    = card + CARD_BOOT_AT;
+    int  *area      = (int *) 0;
 
     hardware_detect_card (&self->hardware);
     if (self->hardware.card_parted == FALSE)
     {
         return BOOT_NO_SECTOR;
     }
-    return bios_boot_image (self, card + CARD_BOOT_AT, self->hardware.card_boot_words, BOOT_LOAD_LIMIT);
+    if (sector[3]  >  0)
+    {
+        return bios_boot_image (self, sector, sector + CARD_BOOT_HEADER,
+                                self->hardware.card_boot_words - CARD_BOOT_HEADER, BOOT_LOAD_LIMIT);
+    }
+    // no image in the boot sector: the first boot image area of the table, if it holds one
+    area            = bios_boot_area (sector, CARD_USABLE_WORDS);
+    if (area       == (int *) 0)
+    {
+        return BOOT_NO_IMAGE;
+    }
+    return bios_boot_image (self, card + area[1], card + area[1] + CARD_IMG_HEADER, area[2] - CARD_IMG_HEADER,
+                            BOOT_LOAD_LIMIT);
 }
 
-// The boot sector at `sector` (boot_words long, as the card header says) holds the image. `limit` is
-// the first RAM address the image may not reach (the BIOS's stack, or the scratch RAM of a host disk).
-int bios_boot_image (Bios *self, int *sector, int boot_words, int limit)
+// The first boot image area in the partition table of the boot sector `sector` (type 3 that lies above
+// CARD_PART_FIRST and inside `total` words): its table entry, or 0.
+int *bios_boot_area (int *sector, int total)
 {
-    int  *payload   = sector + CARD_BOOT_HEADER;
+    int   index     = 0;
+    int  *entry     = (int *) 0;
+
+    for (index = 0; index < CARD_PARTS; index = index + 1)
+    {
+        entry       = sector + CARD_PART_AT + (index * CARD_PART_WORDS);
+        if ((entry[0] == CARD_PART_BOOT) && (entry[1] >= CARD_PART_FIRST) && (entry[2] > CARD_IMG_HEADER) &&
+            ((entry[1] + entry[2]) <= total))
+        {
+            return entry;
+        }
+    }
+    return (int *) 0;
+}
+
+// The image: its 8-word header at `sector` (the boot sector's first words, or the first of a boot image area),
+// its payload at `payload`, `avail` words of payload fit there. `limit` is the first RAM address the image may
+// not reach (the BIOS's stack, or the scratch RAM of a host disk).
+int bios_boot_image (Bios *self, int *sector, int *payload, int avail, int limit)
+{
     int  *code      = (int *) 0;
     int  *list      = (int *) 0;
     int   words     = 0;
@@ -117,11 +150,11 @@ int bios_boot_image (Bios *self, int *sector, int boot_words, int limit)
     int   entry     = 0;
 
     words           = sector[3];
-    if (words      <= 0)
+    if ((sector[0] != CARD_BOOT_MAGIC) || (words <= 0))
     {
         return BOOT_NO_IMAGE;
     }
-    if (words      >  (boot_words - CARD_BOOT_HEADER))
+    if (words      >  avail)
     {
         return BOOT_BAD_IMAGE;
     }
@@ -204,8 +237,10 @@ int bios_boot_host (Bios *self)
 {
     HostDev *host   = &self->host;
     int  *buffer    = (int *) HD_SCRATCH;
+    int  *area      = (int *) 0;
     int   c         = 0;
     int   words     = 0;
+    int   total     = 0;
 
     host->message   = "Waiting for the host disk (v32dev) ...";
     if (hostdev_wait_disk (self, 40) == FALSE)
@@ -214,7 +249,7 @@ int bios_boot_host (Bios *self)
     }
     c               = hostdev_disk (host);
     host->message   = "Reading the boot sector from the host disk ...";
-    if ((c < 0) || (hostdev_read (self, c, 0, buffer, 224) == FALSE))
+    if ((c < 0) || (hostdev_read (self, c, 0, buffer, CARD_BOOT_AT + CARD_BOOT_HEADER) == FALSE))
     {
         return BOOT_ABSENT;
     }
@@ -224,16 +259,46 @@ int bios_boot_host (Bios *self)
     {
         return BOOT_NO_SECTOR;
     }
-    words           = buffer[23];
-    if (buffer[CARD_BOOT_AT + 3] <= 0)
+    if (buffer[CARD_BOOT_AT + 3] > 0)
+    {
+        // the image is in the boot sector
+        words       = buffer[23];
+        host->message = "Reading the boot image from the host disk ...";
+        if (hostdev_read (self, c, 0, buffer, CARD_BOOT_AT + words) == FALSE)
+        {
+            return BOOT_ABSENT;
+        }
+        return bios_boot_image (self, buffer + CARD_BOOT_AT, buffer + CARD_BOOT_AT + CARD_BOOT_HEADER,
+                                words - CARD_BOOT_HEADER, HD_SCRATCH);
+    }
+    // a boot image area: the first words of it say how many to read
+    total           = host->sectors[c] * host->sector_words[c];
+    area            = bios_boot_area (buffer + CARD_BOOT_AT, total);
+    if (area       == (int *) 0)
     {
         return BOOT_NO_IMAGE;
     }
-    if (hostdev_read (self, c, 0, buffer, CARD_BOOT_AT + words) == FALSE)
+    host->message   = "Reading the boot image from the host disk ...";
+    total           = area[1];
+    words           = area[2];
+    if (hostdev_read (self, c, total, buffer, CARD_IMG_HEADER) == FALSE)
     {
         return BOOT_ABSENT;
     }
-    return bios_boot_image (self, buffer + CARD_BOOT_AT, words, HD_SCRATCH);
+    if ((buffer[0] != CARD_BOOT_MAGIC) || (buffer[3] <= 0))
+    {
+        return BOOT_NO_IMAGE;
+    }
+    if ((buffer[3] > (words - CARD_IMG_HEADER)) || ((buffer[3] + CARD_IMG_HEADER) > HD_DATA_WORDS))
+    {
+        return BOOT_BAD_IMAGE;
+    }
+    words           = buffer[3];
+    if (hostdev_read (self, c, total, buffer, CARD_IMG_HEADER + words) == FALSE)
+    {
+        return BOOT_ABSENT;
+    }
+    return bios_boot_image (self, buffer, buffer + CARD_IMG_HEADER, words, HD_SCRATCH);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////

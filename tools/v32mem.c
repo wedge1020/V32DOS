@@ -118,6 +118,9 @@
 #define BOOT_PART_AT 8
 #define BOOT_PART_WORDS 8
 #define PART_DFS     1
+#define PART_BOOT    3                      /* a boot image area (BOOT_IMG_HEADER words, then the payload) */
+#define BOOT_IMG_HEADER 8
+#define PART_BOOT_MIN 1024
 #define PART_V32DEV  2
 #define PART_MIN     16384L
 #define PART_FIRST   (BOOT_START + BOOT_AREA)
@@ -738,10 +741,29 @@ static int cmd_format(int byteaddr)
     return 0;
 }
 
+/* the first boot image area (type 3) of the table that lies where it should: its first word and length; 0 if none */
+static int boot_area(long *base, long *len)
+{
+    int p;
+
+    for (p = 0; p < BOOT_PARTS; p++) {
+        const uint32_t *e = &full[BOOT_START + BOOT_PART_AT + p * BOOT_PART_WORDS];
+
+        if (e[0] == PART_BOOT && e[1] >= (uint32_t)PART_FIRST && e[2] > BOOT_IMG_HEADER &&
+            (long)e[1] + (long)e[2] <= CARD_USABLE) {
+            *base = (long)e[1];
+            *len = (long)e[2];
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* v32mem parts: the layout of the card */
 static int cmd_parts(void)
 {
     int p, n = 0;
+    long base_a = 0, len_a = 0;
     const uint32_t *bs = &full[BOOT_START];
 
     if (!sig_ours(full) || full[SIG_WORDS] != DFS_MAGIC) {
@@ -770,6 +792,8 @@ static int cmd_parts(void)
         len = (long)e[2];
         if (e[0] == PART_V32DEV)
             dev = "(v32dev mailbox)";
+        if (e[0] == PART_BOOT)
+            dev = "(boot image area)";
         printf("  partition %d: type %u, words %ld..%ld (%ld words)  %s",
                p + 1, (unsigned)e[0], base, base + len - 1, len, dev);
         if (e[0] == PART_DFS && base + 22 < CARD_WORDS)
@@ -781,7 +805,12 @@ static int cmd_parts(void)
         printf("\n");
     }
     printf("  BIOS settings: %s\n", full[SET_START] == SET_MAGIC ? "saved" : "none yet");
-    if (bs[3] == 0)
+    if (bs[3] == 0 && boot_area(&base_a, &len_a) && full[base_a] == BOOT_MAGIC && full[base_a + 3] > 0)
+        printf("  boot image: %u words, version %u (%s), checksum %08x, in the boot image area\n",
+               (unsigned)full[base_a + 3], (unsigned)full[base_a + 1],
+               full[base_a + 1] == BOOT_RELOC ? "relocatable" : "fixed address",
+               (unsigned)full[base_a + 5]);
+    else if (bs[3] == 0)
         printf("  boot image: none\n");
     else
         printf("  boot image: %u words, version %u (%s), checksum %08x\n",
@@ -806,7 +835,7 @@ static int cmd_partition(int count, const long *size, const int *vmode, int byte
 {
     static uint32_t sec[BOOT_AREA];
     uint32_t settings[SET_WORDS];
-    long bootsz = BOOT_HEADER, each = 0, fixed = 0, autos = 0, at, len, i;
+    long bootsz = BOOT_HEADER, each = 0, fixed = 0, autos = 0, at, len, i, areas = 0, vols = 0;
     int old = is_partitioned();
 
     if (count < 0 || count > DOS_VOLUMES)
@@ -816,6 +845,14 @@ static int cmd_partition(int count, const long *size, const int *vmode, int byte
         return cmd_format(vol_byte(vmode, 0, byteaddr));
     }
     for (i = 0; i < count; i++) {
+        if (vmode != NULL && vmode[i] == 2) {       /* @SIZE: a boot image area */
+            if (size[i] < PART_BOOT_MIN)
+                die_num("a boot image area needs at least %ld words (1K)", PART_BOOT_MIN);
+            areas++;
+            fixed += size[i];
+            continue;
+        }
+        vols++;
         if (size[i] == 0)
             autos++;
         else if (size[i] < PART_MIN)
@@ -823,6 +860,8 @@ static int cmd_partition(int count, const long *size, const int *vmode, int byte
         else
             fixed += size[i];
     }
+    if (areas > 1 || vols < 1)
+        die("a layout has one boot image area at most, and at least one volume%s", "");
     if (fixed > CARD_USABLE - PART_FIRST)
         die_num("the sizes do not fit: %ld words are available", (long)(CARD_USABLE - PART_FIRST));
     if (autos) {
@@ -847,7 +886,7 @@ static int cmd_partition(int count, const long *size, const int *vmode, int byte
     at = PART_FIRST;
     for (i = 0; i < count; i++) {
         len = size[i] ? size[i] : each;
-        sec[BOOT_PART_AT + i * BOOT_PART_WORDS] = PART_DFS;
+        sec[BOOT_PART_AT + i * BOOT_PART_WORDS] = (vmode != NULL && vmode[i] == 2) ? PART_BOOT : PART_DFS;
         sec[BOOT_PART_AT + i * BOOT_PART_WORDS + 1] = (uint32_t)at;
         sec[BOOT_PART_AT + i * BOOT_PART_WORDS + 2] = (uint32_t)len;
         at += len;
@@ -863,16 +902,18 @@ static int cmd_partition(int count, const long *size, const int *vmode, int byte
     memcpy(&full[BOOT_START], sec, (size_t)bootsz * 4);
     at = PART_FIRST;
     for (i = 0; i < count; i++) {
-        put_header(&full[at], vol_byte(vmode, i, byteaddr) ? DFS_VERSION_BYTE : DFS_VERSION);
+        if (!(vmode != NULL && vmode[i] == 2))
+            put_header(&full[at], vol_byte(vmode, i, byteaddr) ? DFS_VERSION_BYTE : DFS_VERSION);
         at += size[i] ? size[i] : each;
     }
     window_active = 0;
     save_image();
-    printf("Partitioned %s: %d volume(s)", img_path, count);
+    printf("Partitioned %s: %ld volume(s)", img_path, vols);
     at = PART_FIRST;
     for (i = 0; i < count; i++) {
         len = size[i] ? size[i] : each;
         printf("%s %ld%s", i ? "," : ":", len,
+               (vmode != NULL && vmode[i] == 2) ? " (boot image area)" :
                vol_byte(vmode, i, byteaddr) ? " (byte)" : "");
         at += len;
     }
@@ -887,7 +928,7 @@ static int cmd_partition(int count, const long *size, const int *vmode, int byte
 static int parse_partitions(const char *s, long *size, int *vmode)
 {
     char *end;
-    int n = 0;
+    int n = 0, area;
     long v;
 
     v = strtol(s, &end, 10);
@@ -903,6 +944,11 @@ static int parse_partitions(const char *s, long *size, int *vmode)
             die_num("at most %ld volumes", DOS_VOLUMES);
         while (*s == ' ')
             s++;
+        area = 0;
+        if (*s == '@') {                  /* @SIZE: a boot image area, not a volume */
+            area = 1;
+            s++;
+        }
         if (*s == '*' || *s == ',' || *s == '\0') {
             v = 0;
             if (*s == '*')
@@ -918,7 +964,9 @@ static int parse_partitions(const char *s, long *size, int *vmode)
             }
         }
         vmode[n] = -1;                    /* a trailing B or W: this volume's addressing */
-        if (*s == 'b' || *s == 'B') {
+        if (area) {
+            vmode[n] = 2;
+        } else if (*s == 'b' || *s == 'B') {
             vmode[n] = 1;
             s++;
         } else if (*s == 'w' || *s == 'W') {
@@ -972,6 +1020,12 @@ static int cmd_sys(const char *file)
             sec[i] = 0;
         memcpy(&full[BOOT_START], sec, (size_t)BOOT_HEADER * 4);
         full[23] = BOOT_HEADER;
+        {
+            long ab, al;
+
+            if (boot_area(&ab, &al))
+                memset(&full[ab], 0, BOOT_IMG_HEADER * 4);
+        }
         window_active = 0;
         save_image();
         printf("Boot image removed from %s\n", img_path);
@@ -993,12 +1047,55 @@ static int cmd_sys(const char *file)
         die("'%s' is not a module file", file);
     if (kind != MOD_KIND_BOOT)
         die("'%s' is not a boot image (build it with v32mod -b)", file);
-    if (nimage < 5 || nimage > BOOT_AREA || ncode > BOOT_AREA ||
-        ndatar > BOOT_AREA || ndata < 1)
+    if (nimage < 5 || nimage > (1u << 20) || ncode > (1u << 20) ||
+        ndatar > (1u << 20) || ndata < 1)
         die("'%s': bad module header", file);
     payload = 4 + (long)nimage + ncode + ndatar;
-    if (BOOT_HEADER + payload > BOOT_AREA)
-        die("the boot image is too large (%s)", "boot area is 4096 words");
+    if (BOOT_HEADER + payload > BOOT_AREA) {
+        /* too large for the boot sector: it goes into the boot image area (partition type 3) */
+        static uint32_t big[1 << 20];
+        long ab, al;
+
+        if (payload > (long)(sizeof big / 4) - BOOT_IMG_HEADER)
+            die("the boot image is too large (%s)", "over a million words");
+        if (!boot_area(&ab, &al))
+            die("the boot image is too large for the boot sector (%s): make a boot image area "
+                "(v32mem partition IMAGE 64K,@16K)", "4096 words");
+        if (al < BOOT_IMG_HEADER + payload)
+            die_num("the boot image does not fit the boot image area (%ld words)", al - BOOT_IMG_HEADER);
+        big[BOOT_IMG_HEADER] = nimage;
+        big[BOOT_IMG_HEADER + 1] = ndata;
+        big[BOOT_IMG_HEADER + 2] = ncode;
+        big[BOOT_IMG_HEADER + 3] = ndatar;
+        for (i = 0; i < (long)(nimage + ncode + ndatar); i++) {
+            uint32_t w = file_word(f, &bad);
+
+            big[BOOT_IMG_HEADER + 4 + i] = w;
+            sum += w;
+        }
+        fclose(f);
+        if (bad || sum != check)
+            die("'%s': damaged module file", file);
+        for (sum = 0, i = 0; i < payload; i++)
+            sum += big[BOOT_IMG_HEADER + i];
+        big[0] = BOOT_MAGIC;
+        big[1] = BOOT_RELOC;
+        big[2] = 0;
+        big[3] = (uint32_t)payload;
+        big[4] = 0;
+        big[5] = sum;
+        big[6] = 0;
+        big[7] = 0;
+        memcpy(&full[ab], big, (size_t)(BOOT_IMG_HEADER + payload) * 4);
+        for (i = 2; i < 8; i++)             /* the boot sector holds no image of its own */
+            sec[i] = 0;
+        memcpy(&full[BOOT_START], sec, (size_t)BOOT_HEADER * 4);
+        full[23] = BOOT_HEADER;
+        window_active = 0;
+        save_image();
+        printf("Boot image installed on %s: %ld words, in the boot image area\n", img_path, payload);
+        return 0;
+    }
     sec[BOOT_HEADER] = nimage;
     sec[BOOT_HEADER + 1] = ndata;
     sec[BOOT_HEADER + 2] = ncode;

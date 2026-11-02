@@ -828,6 +828,37 @@ static void dfs_format(int device)
     dos_cwd[device][0] = '\0';
 }
 
+/* Check the sizes a partition call is given (card or host disk): entry i is a volume of size[i] words (0: an
+ * equal share, else at least PART_MIN) or, with mode[i] 2, a boot image area of size[i] words (at least
+ * PART_BOOT_MIN, at most one, and the layout needs a volume too). *fixed is the words the sized ones take,
+ * *autos how many equal shares there are, *vols the volumes. 1 if all is right. */
+static int part_sizes_ok(int count, int *size, int *mode, int *fixed, int *autos, int *vols)
+{
+    int i, len, areas = 0;
+
+    *fixed = 0;
+    *autos = 0;
+    *vols = 0;
+    for (i = 0; i < count; i++) {
+        len = size == NULL ? 0 : size[i];
+        if (mode != NULL && mode[i] == 2) {
+            if (len < PART_BOOT_MIN)
+                return 0;
+            areas++;
+            *fixed += len;
+            continue;
+        }
+        (*vols)++;
+        if (len == 0)
+            (*autos)++;
+        else if (len < PART_MIN)
+            return 0;
+        else
+            *fixed += len;
+    }
+    return areas <= 1 && *vols >= 1;
+}
+
 /* Lay the memory card out again and format the volumes. count 0: one plain
  * volume, the whole card (less the v32dev mailbox), no boot area, no
  * settings; 1..DOS_VOLUMES: a settings block, a boot sector and that many
@@ -845,7 +876,7 @@ static int card_partition(int count, int *size, int *mode)
     int bs[BOOT_HEADER];
     int *sec;
     int *e;
-    int bootsz = 0, i, ended, each, d, kind, fixed, autos, at, len;
+    int bootsz = 0, i, ended, each, d, kind, fixed, autos, at, len, k, vols;
 
     if (!card_is_connected()) {
         dos_errno = DOS_ERR_NOCARD;
@@ -872,21 +903,10 @@ static int card_partition(int count, int *size, int *mode)
         dfs_format_mode = -1;
         return dfs_state[DOS_DEV_MEM] == DOS_ST_READY;
     }
-    /* the sizes: what is asked for, and what is left for the equal shares */
-    fixed = 0;
-    autos = 0;
-    for (i = 0; i < count; i++) {
-        len = size == NULL ? 0 : size[i];
-        if (len == 0)
-            autos++;
-        else if (len < PART_MIN)
-            len = -1;
-        else
-            fixed += len;
-        if (len < 0) {
-            dos_errno = DOS_ERR_BADMODE;
-            return 0;
-        }
+    /* the sizes: what is asked for, and what is left for the equal shares (a boot image area, mode 2, has a size) */
+    if (!part_sizes_ok(count, size, mode, &fixed, &autos, &vols)) {
+        dos_errno = DOS_ERR_BADMODE;
+        return 0;
     }
     each = 0;
     if (autos > 0)
@@ -920,7 +940,7 @@ static int card_partition(int count, int *size, int *mode)
     for (i = 0; i < count; i++) {
         len = (size == NULL || size[i] == 0) ? each : size[i];
         e = sec + BOOT_PART_AT + i * BOOT_PART_WORDS;
-        e[0] = PART_DFS;
+        e[0] = (mode != NULL && mode[i] == 2) ? PART_BOOT : PART_DFS;
         e[1] = at;
         e[2] = len;
         at += len;
@@ -950,10 +970,22 @@ static int card_partition(int count, int *size, int *mode)
     card_write_data(sig, 0, 20);
     card_write_data((char *)hdr, 20, 4);
     card_write_data((char *)sec, BOOT_START, bootsz);
+    for (i = 0; i < count; i++) {          /* a boot image area starts empty (what the BIOS finds there is stale) */
+        e = sec + BOOT_PART_AT + i * BOOT_PART_WORDS;
+        if (e[0] == PART_BOOT) {
+            hdr[0] = hdr[1] = hdr[2] = hdr[3] = 0;
+            card_write_data((char *)hdr, e[1], 4);
+            card_write_data((char *)hdr, e[1] + 4, 4);
+        }
+    }
     free(sec);
     dfs_mount_card();                      /* assigns MEM:, MEM2:... */
+    k = 0;
     for (i = 0; i < count; i++) {
-        d = DOS_VOL_DEV(i);
+        if (mode != NULL && mode[i] == 2)
+            continue;                      /* not a volume */
+        d = DOS_VOL_DEV(k);
+        k++;
         dfs_format_mode = (mode != NULL && mode[i] == 1) ? 1 : 0;
         dfs_format(d);
         dfs_format_mode = -1;
@@ -2502,6 +2534,32 @@ static int dos_disk_layout(int device, int *bs, int *bootsz, int *total)
     return dsk_read_layout(dsk[device], bs, bootsz);
 }
 
+/* Words of the whole host disk `device` is a volume of (version 16, dosapi.h: disk_read / disk_write): from the disk's
+ * first word, below the volumes. 1 if done, 0 if not (dos_errno says why). */
+static int dos_disk_raw(int device, int *buf, int off, int n, int writing)
+{
+    struct dos_disk *d;
+
+    if (!dfs_is_disk(device) || dsk[device] == 0) {
+        dos_errno = DOS_ERR_NODEV;
+        return 0;
+    }
+    d = dsk[device];
+    if (off < 0 || n < 0 || off + n > d->words) {
+        dos_errno = DOS_ERR_BADMODE;
+        return 0;
+    }
+    if (writing && d->readonly) {
+        dos_errno = DOS_ERR_RDONLY;
+        return 0;
+    }
+    if (!(writing ? d->write(d->id, buf, off, n) : d->read(d->id, buf, off, n))) {
+        dos_errno = DOS_ERR_IO;
+        return 0;
+    }
+    return 1;
+}
+
 /* Lay the host disk of `device` out again: count volumes (0: one plain volume) of size[i] words (0: an
  * equal share), each formatted, word- or byte-addressed as mode[i] says. 1, or 0 with dos_errno set. */
 static int dos_disk_partition(int device, int count, int *size, int *mode)
@@ -2513,7 +2571,7 @@ static int dos_disk_partition(int device, int count, int *size, int *mode)
     int bs[BOOT_HEADER];
     int *sec;
     int *e;
-    int n, i, ended, each, fixed, autos, at, len, kind, bootsz = 0, total, first;
+    int n, i, ended, each, fixed, autos, at, len, kind, bootsz = 0, total, first, k, vols;
 
     n = dsk_volumes(device, devs);
     if (n == 0) {
@@ -2535,17 +2593,12 @@ static int dos_disk_partition(int device, int count, int *size, int *mode)
             return 0;
         }
     total = d->words;
+    vols = 0;
     fixed = 0;
     autos = 0;
-    for (i = 0; i < count; i++) {
-        len = size == NULL ? 0 : size[i];
-        if (len == 0)
-            autos++;
-        else if (len < PART_MIN) {
-            dos_errno = DOS_ERR_BADMODE;
-            return 0;
-        } else
-            fixed += len;
+    if (count > 0 && !part_sizes_ok(count, size, mode, &fixed, &autos, &vols)) {
+        dos_errno = DOS_ERR_BADMODE;
+        return 0;
     }
     each = 0;
     if (autos > 0)
@@ -2598,7 +2651,7 @@ static int dos_disk_partition(int device, int count, int *size, int *mode)
         for (i = 0; i < count; i++) {
             len = (size == NULL || size[i] == 0) ? each : size[i];
             e = sec + BOOT_PART_AT + i * BOOT_PART_WORDS;
-            e[0] = PART_DFS;
+            e[0] = (mode != NULL && mode[i] == 2) ? PART_BOOT : PART_DFS;
             e[1] = at;
             e[2] = len;
             at += len;
@@ -2613,6 +2666,18 @@ static int dos_disk_partition(int device, int count, int *size, int *mode)
             dos_errno = DOS_ERR_IO;
             return 0;
         }
+        for (i = 0; i < count; i++) {        /* a boot image area starts empty (what the BIOS finds there is stale) */
+            e = sec + BOOT_PART_AT + i * BOOT_PART_WORDS;
+            if (e[0] == PART_BOOT) {
+                for (k = 0; k < 4; k++)
+                    hdr[k] = 0;
+                if (!d->write(d->id, hdr, e[1], 4) || !d->write(d->id, hdr, e[1] + 4, 4)) {
+                    free(sec);
+                    dos_errno = DOS_ERR_IO;
+                    return 0;
+                }
+            }
+        }
         free(sec);
     }
     for (i = 0; i < n; i++)
@@ -2621,12 +2686,16 @@ static int dos_disk_partition(int device, int count, int *size, int *mode)
     if (first < 0)
         return 0;
     n = dsk_volumes(first, devs);
-    if (count > 0 && n < count) {            /* not enough free slots for all of them */
+    if (count > 0 && n < vols) {             /* not enough free slots for all of them */
         dos_errno = DOS_ERR_DIRFULL;
         return 0;
     }
+    k = 0;
     for (i = 0; i < n; i++) {
-        dfs_format_mode = (mode != NULL && i < count && mode[i] == 1) ? 1 : 0;
+        while (mode != NULL && k < count && mode[k] == 2)
+            k++;                             /* a boot image area is not a volume */
+        dfs_format_mode = (mode != NULL && k < count && mode[k] == 1) ? 1 : 0;
+        k++;
         dfs_format(devs[i]);
         dfs_format_mode = -1;
         if (dfs_state[devs[i]] != DOS_ST_READY)

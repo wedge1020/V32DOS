@@ -23,7 +23,7 @@
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     15
+#define DOSAPI_VERSION     16
 #define DOSAPI_MIN_VERSION 15      /* older modules saw another device table or driver struct */
 
 #define DOS_LINE_MAX       96      /* longest command line */
@@ -140,6 +140,9 @@
 #define PART_NONE          0               /* partition types */
 #define PART_DFS           1               /* a V32DFS volume */
 #define PART_V32DEV        2               /* reserved for v32dev (nothing of ours) */
+#define PART_BOOT          3               /* a boot image area: header (BOOT_IMG_HEADER words) + payload */
+#define BOOT_IMG_HEADER    8               /* V32B, version, load, payload words, entry, checksum, 0, 0 */
+#define PART_BOOT_MIN      1024            /* the smallest boot image area FDISK makes */
 #define PART_MIN           16384           /* the smallest volume FDISK makes */
 #define PART_FIRST         (BOOT_START + BOOT_AREA)   /* where partitions start */
 #define DOS_ST_NOCARD      0       /* device states */
@@ -443,7 +446,8 @@ struct dos_api {
      *   disk_volumes: the volumes of the host disk that `device` is one of (DISK: .. DISK8:), in table order,
      *     into devs[] (8 at most); their number, 0 when device is not a host disk volume.
      *   disk_partition: lay the host disk of `device` out again, as the card's `partition` does: count volumes
-     *     (0: one plain volume) of size[i] words (0: an equal share) with mode[i] 1 for byte addressing, all
+     *     (0: one plain volume) of size[i] words (0: an equal share) with mode[i] 1 for byte addressing (mode[i]
+     *     2: not a volume but a boot image area of size[i] words, PART_BOOT; there can be one), all
      *     formatted. 1, or 0 with print_error saying why (a file is open on one of them, no BYTEADDR.SYS ...).
      *   disk_layout: how the host disk of `device` is laid out: 0 plain, 1 partitioned (the boot sector's first
      *     BOOT_HEADER words in bs[], its size in *bootsz), -1 a damaged table; *total is the disk's size in words. */
@@ -452,6 +456,14 @@ struct dos_api {
     int  (*disk_volumes)(int device, int *devs);
     int  (*disk_partition)(int device, int count, int *size, int *mode);
     int  (*disk_layout)(int device, int *bs, int *bootsz, int *total);
+
+    /* version 16: the whole host disk, below the volumes.
+     *   disk_read / disk_write: n words from word `off` of the host disk that `device` is a volume of, counted
+     *     from the disk's first word (the card header, the boot sector and the boot image areas are there, as
+     *     on a memory card). Meant for SYS: the volumes and their directories are not told, so keep out of
+     *     them. 1 if done, 0 if not (not a host disk, read-only, out of range, the host did not answer). */
+    int  (*disk_read)(int device, int *dst, int off, int n);
+    int  (*disk_write)(int device, int *src, int off, int n);
 };
 
 #define DOS_RGB(r, g, b)   (0xFF000000 + ((b) << 16) + ((g) << 8) + (r))   /* 0-255 each */
