@@ -21,7 +21,8 @@ MEM:\>BASIC GORILLA.BAS
 - There is no interactive "immediate mode" and no `RUN`, `LIST`, `SAVE` or `NEW`. The editor and the DOS commands do that job.
 - A graphics program that finishes on `SCREEN 9` leaves its picture up and shows "Press any key to continue" before returning to DOS, as QBasic does.
 - Errors are printed as `BASIC error: <message> in line <n>` (the line is the program's own line number, if it has one) and the program stops.
-- **ESC** while the program is waiting at an `INPUT` aborts the program ("Break"). There is no break key for a program that is running a loop, so make long loops pollable with `INKEY$` if you want them to be stoppable.
+- **Ctrl-C** stops a running program, between two lines (`BASIC error: Break in line N`). It is never seen by `INKEY$`. A loop that sits all on one line (`FOR ... : NEXT` with no line break inside) cannot be stopped until it ends.
+- **ESC** (or Ctrl-C) while the program is waiting at an `INPUT` aborts the program ("Break").
 - Lines are separated by LF, CR or CR LF. A program is text only; tokens are not stored.
 
 ---
@@ -339,7 +340,7 @@ A runtime error stops the program and prints `BASIC error: <message> in line <n>
 | Out of memory | No heap left (arrays and strings). |
 | Unexpected character · Unterminated string · Name too long · Too much text in one line | Lexical problems. |
 | GET array too small · PUT of an empty picture · PUT action expected · PAINT area too complex · B or BF expected | Graphics problems. |
-| Break | ESC during `INPUT`. |
+| Break | Ctrl-C while running, ESC or Ctrl-C during `INPUT`. |
 
 ---
 

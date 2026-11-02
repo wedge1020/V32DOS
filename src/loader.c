@@ -147,6 +147,17 @@ static int api_keyhit(void)
     return dos_poll_key();
 }
 
+/* Ctrl-C was pressed since the last call (or since the program started): 1, once */
+static int api_breakhit(void)
+{
+    int r;
+
+    dos_pollkeys();
+    r = dos_break;
+    dos_break = 0;
+    return r;
+}
+
 static int api_stdin_redirected(void)
 {
     return dos_in_h >= 0 || dos_in_eof;
@@ -527,6 +538,7 @@ static void mod_api_init(void)
     mod_api.stdin_redirected = api_stdin_redirected;
     mod_api.output_is_screen = api_output_is_screen;
     mod_api.getkey_tty = api_getkey_tty;
+    mod_api.breakhit = api_breakhit;
 }
 
 /* ---- reading a module file ---------------------------------------------------- */
@@ -602,6 +614,7 @@ static int mod_run(char *path, int kind, char *tail)
     int *code, *data;
     void (*fn)(void);
 
+    dos_break = 0;                          /* a Ctrl-C from before is not this program's */
     h = dos_fopen(path, 0);
     if (h < 0) {
         dos_print_error();

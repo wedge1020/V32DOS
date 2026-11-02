@@ -566,8 +566,10 @@ static void gfx_cls(void)
         gfx_text_blank();
     } else {
         clear_screen(gfx_rgb[gfx_bg]);
-        v32term_clear();
-        v32term_goto(0, 0);
+        /* the screen itself is clear now, so the terminal must not think the old text is still on it: a cell
+         * whose new character equals its old one would never be drawn (GORILLA's name prompt lost the m and
+         * u that "Your mission" had in the same cells). As in SCREEN 9: every cell empty, and drawn as such. */
+        gfx_text_blank();
     }
 }
 

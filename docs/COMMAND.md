@@ -41,6 +41,14 @@ others are still stubs of the `BUILTIN` kind (the code is in the cartridge, the
 file says which of it to run), so a built-in can be turned into a program file
 one at a time without changing how the shell finds things.
 
+## Ctrl-C
+
+**Ctrl-C** stops a program that is running: BASIC between two lines (`BASIC error: Break in line N`), `TYPE` at the
+end of a line. At a prompt or an `INPUT` it clears the line, like ESC. (Ctrl-Z is not used: it was DOS's end-of-file
+mark, not a break key.) A program that works for a long time asks `os->breakhit()` now and then ([MODULES.md](MODULES.md),
+API version 14). While a command prints, the keyboard is read every frame, so what you type ahead waits in the queue
+and a key that is released meanwhile does not stay "held".
+
 ## PATH
 
 `PATH` shows it, `PATH a;b` (or `PATH=a;b`) sets it, `PATH ;` clears it.

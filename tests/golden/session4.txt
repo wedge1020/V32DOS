@@ -452,7 +452,7 @@ RMDIR.COM                  N words
 SPACESAVE.COM              N words
 SYS.COM                 N words
 TIME.COM                  N words
-TYPE.COM                  N words
+TYPE.COM                N words
 V32DEV.COM                 N words
 VER.COM                 N words
 ZM.COM                 N words
@@ -474,7 +474,7 @@ RMDIR.COM                  N words
 SPACESAVE.COM              N words
 SYS.COM                 N words
 TIME.COM                  N words
-TYPE.COM                  N words
+TYPE.COM                N words
 V32DEV.COM                 N words
 VER.COM                 N words
 ZM.COM                 N words
@@ -596,7 +596,7 @@ SORT.COM                N bytes
 SPACESAVE.COM              N bytes
 SYS.COM                 N bytes
 TIME.COM                  N bytes
-TYPE.COM                  N bytes
+TYPE.COM                N bytes
 V32DEV.COM                 N bytes
 VER.COM                 N bytes
 ZM.COM                 N bytes
@@ -618,7 +618,7 @@ SORT.COM                N bytes
 SPACESAVE.COM              N bytes
 SYS.COM                 N bytes
 TIME.COM                  N bytes
-TYPE.COM                  N bytes
+TYPE.COM                N bytes
 V32DEV.COM                 N bytes
 VER.COM                 N bytes
 ZM.COM                 N bytes

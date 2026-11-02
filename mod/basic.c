@@ -44,8 +44,8 @@
  *    - GOTO/GOSUB take line numbers only (no labels),
  *    - strings are only freed when a variable is re-assigned, so a
  *      program that churns strings in a loop slowly leaks,
- *    - ESC during INPUT aborts the program ("Break"); there is no
- *      break key for a running loop,
+ *    - ESC (or Ctrl-C) during INPUT aborts the program ("Break");
+ *      Ctrl-C stops a running program between lines ("Break in line N"),
  *    - INKEY$ needs the v32kbd device: with the gamepad on-screen
  *      keyboard it returns "" (it cannot be polled).
  *
@@ -3640,8 +3640,13 @@ static void bas_run(void)
          * keys, so the device is read here, between lines: kbd_update()
          * does nothing when the frame was already read. */
         snd_pump();                     /* the music goes on between lines */
-        if (kbd_on)
+        if (kbd_on) {
             kbd_update();
+            if (os->breakhit()) {           /* Ctrl-C */
+                bas_error("Break");
+                break;
+            }
+        }
         bas_lex(bas_pc);
         r = bas_exec_list(start);
         start = 0;

@@ -49,6 +49,7 @@ static int kbd_ctrl = 0;            /* ctrl keys currently held */
 #ifndef DOS_KBD_GAP
 #define DOS_KBD_GAP 2               /* frames without a poll after which a held key is forgotten (its release may have been missed) */
 #endif
+static int dos_break = 0;           /* Ctrl-C was pressed (os->breakhit takes it) */
 static int kbd_held = 0;            /* the key code being held (0: none) */
 static int kbd_held_at = 0;         /* frame of its press, then of its last repeat */
 static int kbd_repeating = 0;       /* its first repeat has been made */
@@ -176,6 +177,10 @@ static void kbd_update(void)
     }
     if (code == 12 || code == 26 || code == 28 || code == 29)
         return;                     /* alt and gui keys are tracked nowhere */
+    if (pressed && kbd_ctrl > 0 && code == 'c') {
+        dos_break = 1;              /* Ctrl-C: not a key to type, and not one to repeat */
+        return;
+    }
 
     if (pressed) {
         kbd_held = code;
@@ -265,6 +270,15 @@ static int dos_in_eof = 0;              /* the redirected input has just ended *
 static int dos_fputc(int h, int c);
 static int dos_fgetc(int h);
 
+/* Read the keyboard device if this frame has not been read yet. Output goes through here (below), so a
+ * command that prints for a long time still reads the keyboard every frame: no key (or key release, or
+ * Ctrl-C) is lost while it runs, and what was typed ahead waits in the queue. */
+static void dos_pollkeys(void)
+{
+    if (kbd_frame_counter() != kbd_polled)
+        kbd_update();
+}
+
 static void dos_out_putc(int c)
 {
     if (dos_out_h == -2)
@@ -273,6 +287,7 @@ static void dos_out_putc(int c)
         dos_fputc(dos_out_h, c);
         return;
     }
+    dos_pollkeys();
     v32term_putc(c);
 }
 
@@ -301,6 +316,10 @@ static int dos_raw_key(void)
     for (;;) {
         v32term_frame();
         kbd_update();
+        if (dos_break) {                    /* Ctrl-C at a prompt or an INPUT: ETX, which a line reader takes like ESC */
+            dos_break = 0;
+            return 3;
+        }
         c = kbd_next_key();
         if (c >= 0)
             return c;
@@ -361,7 +380,7 @@ static int dos_read_line(char *buf, int max)
             }
             continue;
         }
-        if (c == 27) {
+        if (c == 27 || c == 3) {
             while (i > 0) {
                 i--;
                 if (echo)

@@ -1,0 +1,10 @@
+# Ctrl-C stops a running BASIC program (between lines); the shell is usable afterwards
+echo 10 PRINT "going" > brk.bas
+echo 20 N = N + 1 >> brk.bas
+echo 30 GOTO 20 >> brk.bas
+{going}basic brk.bas
+@key ctrl+c
+=Break in line
+del brk.bas
+echo after
+=^after$

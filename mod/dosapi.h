@@ -23,7 +23,7 @@
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     13
+#define DOSAPI_VERSION     14
 #define DOSAPI_MIN_VERSION 7       /* older modules saw another device table or driver struct */
 
 #define DOS_LINE_MAX       96      /* longest command line */
@@ -272,7 +272,7 @@ struct dos_api {
     void (*flush)(void);                    /* make the screen current */
 
     /* version 2: what the simple commands need */
-    char *dos_version;                      /* "2026.11.01" */
+    char *dos_version;                      /* "2026.11.02" */
     void (*cls)(void);                      /* clear the screen */
     void (*get_time)(int *tm);              /* year, month, day, hour, minute, second */
     int  (*mkdir)(char *name);              /* < 0: failed (print_error says why) */
@@ -424,6 +424,11 @@ struct dos_api {
     int  (*stdin_redirected)(void);
     int  (*output_is_screen)(void);
     int  (*getkey_tty)(void);
+
+    /* version 14: breakhit: 1 once after Ctrl-C was pressed (it reads the keyboard first), else 0. A program
+     * that works for a long time asks now and then and stops when it says 1; getkey and getline see Ctrl-C
+     * as the key 3 (ETX). Ctrl-C is never typed, never queued as a key, and clears when a program starts. */
+    int  (*breakhit)(void);
 };
 
 #define DOS_RGB(r, g, b)   (0xFF000000 + ((b) << 16) + ((g) << 8) + (r))   /* 0-255 each */

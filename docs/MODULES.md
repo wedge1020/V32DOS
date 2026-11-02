@@ -388,3 +388,11 @@ looks for a swapped host image with it). `DOS_DEVICES` is 22: the card's volumes
 and now `MEM5:` .. `MEM8:` (18-21); `DOS_VOLUMES` is 8, and `DOS_VOL_DEV(i)` / `DOS_DEV_IS_CARD(d)` turn a volume number
 into a device and ask whether a device is one. `mod/find.c`, `sort.c` and `more.c` are filter examples.
 
+## API version 14
+
+`breakhit()` (added at the end of `struct dos_api`) -- 1 once after the person pressed **Ctrl-C**, else 0; it reads the
+keyboard device first. A program that works for a long time calls it now and then and stops when it says 1 (BASIC does
+it between lines, `TYPE` at each line end). Ctrl-C is not a key: it is never typed, never queued, and `getkey` / `getline`
+see it as the key 3 (a line reader takes it like ESC); it is cleared when a program starts. Output (`puts`, `putc`, ...)
+now reads the keyboard device too, once a frame, so that keys, their releases and Ctrl-C are not lost while a command
+prints for a long time; type-ahead waits in the key queue.

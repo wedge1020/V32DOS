@@ -30,8 +30,13 @@ void main(void)
         if (c == 10 && last == 10)
             continue;                       /* collapse CRLF */
         os->putc(c);
-        if (c == 10)
+        if (c == 10) {
             os->flush();
+            if (os->breakhit()) {           /* Ctrl-C */
+                os->puts("^C\n");
+                break;
+            }
+        }
         last = c;
     }
     os->fclose(h);

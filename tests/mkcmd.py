@@ -5,6 +5,7 @@ SESSION.txt, one line each:
     #...                   a comment
     (empty)                types just Enter
     [N:][{TEXT}]command    types the command on a v32kbd (gamepad port 2), waits until it is done, then dumps the screen
+    @key CHORD             presses a key chord (ctrl+c) and waits for the prompt (a program that Ctrl-C stops)
     @hold KEY FRAMES       holds KEY down for FRAMES frames (key repeat), then releases it and dumps the screen
     [N:][{TEXT}]~keys      the same, but the keys are typed without the Enter (for a program that reads single keys)
     =TEXT                  checks that the screen shows TEXT (v32sim `expect console`: ^ and $ anchor to a row)
@@ -46,6 +47,10 @@ for c in cmds:
     if m:
         o += ["unbreak 0", "kbd key %s down" % m.group(1), "run %d" % int(m.group(2)), "kbd key %s up" % m.group(1),
               "run %d" % SETTLE_DRAW, "console", "break dos_print_prompt", "run %d" % SETTLE_TYPE]
+        continue
+    m = re.match(r"@key (\S+)$", c)
+    if m:                               # a key chord (ctrl+c), then run until the prompt is back
+        o += ["kbd key %s" % m.group(1), "continue", "run %d" % SETTLE_DRAW, "console", "run %d" % SETTLE_TYPE]
         continue
     timeout, wait = DEFAULT_TIMEOUT, None
     m = re.match(r"(\d+):", c)
