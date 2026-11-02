@@ -13,6 +13,9 @@
  *    SETUP /R     repair, no questions: the card is NOT erased. CONFIG.SYS gets
  *                 the DEVICE= lines the volumes need, AUTOEXEC.BAT is written
  *                 if it is missing, the commands and drivers are copied again.
+ *    SETUP /T:DISK2:  install on that host disk volume (prepared already: FDISK, FORMAT): the commands go
+ *                 to its \DOS; DISK: boots, with the CONFIG.SYS (DEVICE= lines for the drivers and the volume),
+ *                 AUTOEXEC.BAT (PATH) and COMMAND.COM and drivers in its root. Nothing is partitioned.
  *    SETUP /S:D:  install from that device: the commands are the \DOS\*.COM of
  *                 D: (a host disk, a RAM disk, another card volume) and its
  *                 COMMAND.COM, BYTEADDR.SYS and SPACESAVE.SYS. Without /S the
@@ -44,6 +47,9 @@ static char srcname[DOS_LINE_MAX];     /* /S:name -- the device named, "" for no
 static int old_paper = -1;             /* the paper before SETUP; -1: not changed */
 static int unatt = 0;                  /* /D or /R: no questions, no waiting at the end */
 static int tgt = DOS_DEV_MEM;               /* where the commands go: MEM:, or a volume behind a small boot MEM: */
+static int bootv = DOS_DEV_MEM;             /* the volume that boots (CONFIG.SYS, AUTOEXEC.BAT, COMMAND.COM): MEM:, or DISK: for /T: */
+static char tname[DOS_LINE_MAX];            /* /T:name -- install on that host disk volume, "" for the memory card */
+static int diskmode = 0;                    /* an installation on a host disk (/T:) */
 static int vmode = 0;                  /* a volume was reformatted (not an installation) */
 static int done = 0;                   /* something was installed or repaired */
 static char cfg[700];                  /* CONFIG.SYS being written */
@@ -383,13 +389,16 @@ static int copy_commands(int mask)
     /* the interpreter and the drivers, in the root (a byte-addressed boot volume reads the
      * driver from where it is installed) */
     for (i = 0; i < 3; i++) {
-        if (tgt != DOS_DEV_MEM || !root_wanted(i))
+        if (bootv == DOS_DEV_MEM && tgt != DOS_DEV_MEM)
             continue;               /* behind a boot MEM:, C: has them */
+        if (!root_wanted(i))
+            continue;
         rn = i == 0 ? "COMMAND.COM" : (i == 1 ? "BYTEADDR.SYS" : "SPACESAVE.SYS");
         scopy(from, dfs_devname(src));
         sappend(from, "\\");
         sappend(from, rn);
-        scopy(to, "MEM:\\");
+        scopy(to, dfs_devname(bootv));
+        sappend(to, "\\");
         sappend(to, rn);
         n = copy_one(from, to);
         if (n == 0) {
@@ -450,7 +459,7 @@ static int install_commands(int have, int ask_big, int keep_big, int unattended)
     char *tn = dfs_devname(tgt);
 
     present = source_big();
-    core = set_size(0, 0, mode1, tgt == DOS_DEV_MEM, &ccount);
+    core = set_size(0, 0, mode1, tgt == bootv, &ccount);
     bigsz = set_size(BIG_ALL, 1, mode1, 0, &bcount);
     os->puts("\nCommands to copy to ");
     os->puts(tn);
@@ -596,7 +605,9 @@ static int write_config(int anybyte, int anyspace, int keep)
         sappend(cfg, dfs_devname(tgt));
         sappend(cfg, "\n");
     }
-    return write_text("MEM:\\CONFIG.SYS", cfg);
+    scopy(pathbuf, dfs_devname(bootv));
+    sappend(pathbuf, "\\CONFIG.SYS");
+    return write_text(pathbuf, cfg);
 }
 
 static int write_autoexec(void)
@@ -604,13 +615,15 @@ static int write_autoexec(void)
     char text[200];
 
     text[0] = '\0';
-    if (tgt != DOS_DEV_MEM) {           /* MEM: only boots: the commands are on the other volume */
+    if (tgt != bootv) {                 /* the boot volume only boots: the commands are on the other volume */
         scopy(text, "PATH ");
         sappend(text, dfs_devname(tgt));
         sappend(text, "\\DOS;C:\\DOS\n");
     }
     sappend(text, "ECHO Welcome to V32DOS.\nECHO Type HELP for the commands, MEM or FDISK to look around.\nDATE\nTIME\n");
-    return write_text("MEM:\\AUTOEXEC.BAT", text);
+    scopy(pathbuf, dfs_devname(bootv));
+    sappend(pathbuf, "\\AUTOEXEC.BAT");
+    return write_text(pathbuf, text);
 }
 
 /* which volume does this CONFIG.SYS (text) say the commands are on: its DEVICE=MEM2: line; MEM: when
@@ -1105,10 +1118,100 @@ static int volumes(int unattended)
 
 /* ---- main ---------------------------------------------------------------------- */
 
+/* ---- /T:DISKn: the commands on a host disk volume ------------------------------ */
+
+/* The volume `tname` of the host disk holds the commands; DISK: boots (its CONFIG.SYS names the
+ * volume and the drivers, its AUTOEXEC.BAT sets the PATH). Nothing is partitioned or formatted:
+ * prepare the disk first (FDISK, FORMAT). Run with V32DEV.SYS and the drivers the volume needs
+ * loaded, since the volume has to be readable. */
+static int install_disk(int unattended)
+{
+    int d, anybyte, anyspace, had_cfg, had_auto, write_auto, bigthere, have;
+
+    d = dos_dev_by_name(tname);
+    if (d < 0 || !DOS_DEV_IS_DISK(d)) {
+        os->puts("SETUP /T: needs a host disk volume (DISK: .. DISK8:).\n");
+        return 0;
+    }
+    bootv = DOS_DEV_DISK;
+    tgt = d;
+    if (dfs_state[bootv] != DOS_ST_READY) {
+        os->puts("DISK: is not ready. Is V32DEV.SYS loaded, and is the disk prepared (FDISK, FORMAT)?\n");
+        return 0;
+    }
+    if (dfs_state[tgt] != DOS_ST_READY) {
+        os->puts(dfs_devname(tgt));
+        os->puts(" is not ready. Format it (FORMAT ");
+        os->puts(dfs_devname(tgt));
+        os->puts(") and load its drivers (BYTEADDR.SYS, SPACESAVE.SYS) first.\n");
+        return 0;
+    }
+    anybyte = dfs_unit(tgt)[0] == 'b' || dfs_unit(bootv)[0] == 'b';
+    anyspace = os->driver_serving(tgt, 2) || os->driver_serving(bootv, 2);
+    os->puts("Installing V32DOS on ");
+    os->puts(dfs_devname(tgt));
+    if (tgt != bootv) {
+        os->puts(", booting from ");
+        os->puts(dfs_devname(bootv));
+    }
+    os->puts(". Your files are not touched.\n\nDrivers needed: ");
+    if (!anybyte && !anyspace)
+        os->puts("none");
+    if (anybyte)
+        os->puts("BYTEADDR.SYS ");
+    if (anyspace)
+        os->puts("SPACESAVE.SYS");
+    os->putc('\n');
+    scopy(pathbuf, dfs_devname(bootv));
+    sappend(pathbuf, "\\CONFIG.SYS");
+    had_cfg = read_text(pathbuf, old, 700);
+    if (!had_cfg)
+        old[0] = '\0';
+    scopy(pathbuf, dfs_devname(bootv));
+    sappend(pathbuf, "\\AUTOEXEC.BAT");
+    had_auto = os->exists(pathbuf);
+    write_auto = !had_auto;
+    if (had_auto && !unattended)
+        write_auto = ask_yn("Replace your AUTOEXEC.BAT with the standard one", 0);
+    bigthere = 0;
+    scopy(pathbuf, dfs_devname(tgt));
+    sappend(pathbuf, "\\DOS\\ZM.COM");
+    if (os->exists(pathbuf))
+        bigthere |= BIG_ZM;
+    scopy(pathbuf, dfs_devname(tgt));
+    sappend(pathbuf, "\\DOS\\ASM.COM");
+    if (os->exists(pathbuf))
+        bigthere |= BIG_ASM;
+    scopy(pathbuf, dfs_devname(tgt));
+    sappend(pathbuf, "\\DOS\\BASIC.COM");
+    if (os->exists(pathbuf))
+        bigthere |= BIG_BASIC;
+    have = os->free_units(tgt) + reclaimable();
+    if (!install_commands(have, bigthere == 0 && !unattended, bigthere ? bigthere : BIG_ALL, unattended))
+        return 0;
+    os->puts(had_cfg ? "Rewriting CONFIG.SYS (other lines kept)\n" : "Writing CONFIG.SYS\n");
+    if (!write_config(anybyte, anyspace, had_cfg))
+        return 0;
+    if (write_auto) {
+        os->puts("Writing AUTOEXEC.BAT\n");
+        if (!write_autoexec())
+            return 0;
+    }
+    os->putc('\n');
+    os->puts(dfs_devname(tgt));
+    os->puts(" has ");
+    put_num(os->free_units(tgt));
+    os->putc(' ');
+    os->puts(dfs_unit(tgt));
+    os->puts("s free.\n");
+    diskmode = 1;
+    return 1;
+}
+
 static void run(void)
 {
     char *t = os->args;
-    int i, j, n, c, dflt = 0, rep = 0, vols = 0, force = 0, prompt = 0, have_old;
+    int i, j, n, c, dflt = 0, rep = 0, vols = 0, force = 0, prompt = 0, have_old, unattended_t;
 
     for (i = 0; t[i] != '\0'; i++)
         if (t[i] == '/') {
@@ -1123,7 +1226,19 @@ static void run(void)
                 vols = 1;
             else if (c == 'F')
                 force = 1;
-            else if (c == 'S') {
+            else if (c == 'T') {
+                j = i + 2;
+                if (t[j] == ':')
+                    j++;
+                n = 0;
+                while (t[j] != '\0' && t[j] != ' ' && t[j] != '/' && t[j] != ':' && n < DOS_LINE_MAX - 1) {
+                    tname[n] = upch(t[j]);
+                    n++;
+                    j++;
+                }
+                tname[n] = '\0';
+                i = j - 1;
+            } else if (c == 'S') {
                 j = i + 2;
                 if (t[j] == ':')
                     j++;
@@ -1141,17 +1256,19 @@ static void run(void)
                 i = j - 1;
             } else {
                 unatt = 1;
-                os->puts("SETUP [/P] [/D [/F]] [/R] [/V] [/S:device]\n\n");
+                os->puts("SETUP [/P] [/D [/F]] [/R] [/V] [/S:device] [/T:DISKn:]\n\n");
                 os->puts("  /P  ask first whether to run SETUP\n");
                 os->puts("  /D  the defaults, no questions (a card with V32DOS is repaired)\n");
                 os->puts("  /F  with /D: erase a card that has V32DOS on it\n");
                 os->puts("  /R  repair: keep the files, rewrite CONFIG.SYS, copy the commands\n");
                 os->puts("  /V  reformat one data volume (MEM2: .. MEM8:), leaving the rest\n");
+                os->puts("  /T:DISK2:  install on that host disk volume; DISK: boots (no partitioning)\n");
                 os->puts("  /S:D:  install from that device (its \\DOS\\*.COM), not from B: or C:\n");
                 return;
             }
         }
     unatt = dflt || rep;
+    unattended_t = dflt;
     if (prompt) {
         if (!os->card_present()) {
             os->puts("\nNo memory card is inserted. Insert one and run SETUP to install V32DOS.\n");
@@ -1191,6 +1308,10 @@ static void run(void)
     os->puts(dfs_devname(src));
     os->puts("\n\n");
 
+    if (tname[0] != '\0') {                 /* /T:DISKn: the volume is already prepared */
+        done = install_disk(unattended_t);
+        return;
+    }
     have_old = dfs_state[DOS_DEV_MEM] == DOS_ST_READY || dfs_locked[DOS_DEV_MEM];
     if (rep) {
         if (!have_old) {
@@ -1260,17 +1381,20 @@ void main(void)
     if (unatt) {                        /* what it said stays on the screen, on the old paper */
         look_off(0);
         os->puts(done ? (vmode ? "The volume was reformatted. Restart the console to load its drivers.\n" :
-                                 "SETUP is complete. Restart the console to boot from MEM:.\n") :
+                                 (diskmode ? "SETUP is complete. Restart the console to boot from DISK:.\n" :
+                                 "SETUP is complete. Restart the console to boot from MEM:.\n")) :
                         "SETUP ended without changes.\n");
     } else {
         os->puts(done ? (vmode ? "\nThe volume is ready; CONFIG.SYS loads its drivers at the next start.\nPress any key to leave SETUP." :
-                                        "\nSETUP is complete. V32DOS boots from MEM:.\nPress any key to leave SETUP.") :
+                                        (diskmode ? "\nSETUP is complete. V32DOS boots from DISK:.\nPress any key to leave SETUP." :
+                                        "\nSETUP is complete. V32DOS boots from MEM:.\nPress any key to leave SETUP.")) :
                         "\nSETUP did not install anything. Press any key.");
         os->flush();
         os->getkey();
         look_off(1);
         os->puts(done ? (vmode ? "The volume was reformatted. Restart the console to load its drivers.\n" :
-                                 "SETUP is complete. Restart the console to boot from MEM:.\n") :
+                                 (diskmode ? "SETUP is complete. Restart the console to boot from DISK:.\n" :
+                                 "SETUP is complete. Restart the console to boot from MEM:.\n")) :
                         "SETUP ended without changes.\n");
     }
     os->set_errorlevel(done ? 0 : 1);
