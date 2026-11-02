@@ -335,7 +335,7 @@ Proceed with format (Y/N)? Y
 
 Format complete (word-addressed, compressed).
 MEM:\>byteaddr on
-BYTEADDR.SYS is loaded for MEM: RAM:
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
   MEM: word-addressed
   RAM: word-addressed
   MEM2: word-addressed
@@ -356,7 +356,7 @@ Proceed with format (Y/N)? Y
 
 Format complete (word-addressed, compressed).
 MEM:\>byteaddr on
-BYTEADDR.SYS is loaded for MEM: RAM:
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
   MEM: word-addressed
   RAM: word-addressed
   MEM2: word-addressed
@@ -377,7 +377,7 @@ Proceed with format (Y/N)? Y
 
 Format complete (word-addressed, compressed).
 MEM:\>byteaddr on
-BYTEADDR.SYS is loaded for MEM: RAM:
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
   MEM: word-addressed
   RAM: word-addressed
   MEM2: word-addressed
@@ -397,7 +397,7 @@ Proceed with format (Y/N)? Y
 
 Format complete (word-addressed, compressed).
 MEM:\>byteaddr on
-BYTEADDR.SYS is loaded for MEM: RAM:
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
   MEM: word-addressed
   RAM: word-addressed
   MEM2: word-addressed

@@ -22,9 +22,10 @@ Put this in `CONFIG.SYS`, in the root of the boot device:
 DEVICE=BYTEADDR.SYS            the memory card and the RAM disks
 DEVICE=BYTEADDR.SYS /MEM       only the memory card (any of its volumes that is byte-addressed)
 DEVICE=BYTEADDR.SYS /RAM       only the RAM disks
+DEVICE=BYTEADDR.SYS /DISK      only the host disks (DISK: .. DISK4:, see V32DEV.md)
 ```
 
-or type `BYTEADDR ON [/MEM] [/RAM]` at the prompt (`BYTEADDR` alone shows the
+or type `BYTEADDR ON [/MEM] [/RAM] [/DISK]` at the prompt (`BYTEADDR` alone shows the
 state). The install disk's own `C:\CONFIG.SYS` has the line already, so a
 cartridge that boots from `CART:` comes up with the driver on.
 
@@ -60,7 +61,7 @@ boot, before the device list and before `AUTOEXEC.BAT`:
 ```
 REM comment           (a line starting with ; is a comment too)
 DEVICE=<device>:      the default device once booted (the old line, e.g. DEVICE=MEM:)
-DEVICE=BYTEADDR.SYS [/MEM] [/RAM]
+DEVICE=BYTEADDR.SYS [/MEM] [/RAM] [/DISK]
 ```
 
 A path may precede the driver (`DEVICE=C:\BYTEADDR.SYS`); the name is what

@@ -37,7 +37,11 @@ registered disks are remounted); `V32DEV` as a stub in `B:\DOS` / the cartridge 
 `DISK:` is an ordinary volume: `DIR`, `COPY`, `TYPE`, `MD`, `DEL`, `FREE`, `FORMAT D:` (a V32DFS, word-addressed; `/B`
 is refused), `FDISK` lists them with their size. A `,ro` image shows as read only (every write is refused). A volume
 that has not been formatted reads as unformatted like a blank card. Size is whatever the host file is (not limited to the
-240K words of the card). A disk is **word-addressed**: BYTEADDR.SYS and SPACESAVE.SYS do not serve it.
+240K words of the card). A disk is word-addressed unless you make it otherwise: with BYTEADDR.SYS on for it (`DEVICE=BYTEADDR.SYS` serves
+`DISK:` too; `/DISK` alone names just the disks) `FORMAT D: /B` makes a byte-addressed volume, four characters to a word,
+and the host image holds four times as much (the file is the same four host bytes to a word). It is mounted as it was
+made, whichever driver starts first. SPACESAVE.SYS does not serve a host disk, and a disk cannot be partitioned: a host
+image is one volume (use up to four channels for more).
 
 Failures: a registration whose mount fails leaves the device absent (so a failed read can never look blank and be
 formatted over a good image). A host that stops answering mid-use gives `The disk did not answer (is the host

@@ -723,8 +723,6 @@ static void dfs_format(int device)
      * addressing it has (a blank one is word-addressed) */
     if (dfs_is_ram(device))
         dfs_drv[device] = dos_driver_serving(device);
-    else if (dfs_is_disk(device))
-        dfs_drv[device] = 0;             /* a disk is word-addressed */
     else if (dfs_drv[device] != 0 && dfs_drv[device]->loaded &&
              dfs_drv[device]->serves != 0 && dfs_drv[device]->serves(device))
         ;                                /* a card volume stays as it was made */
@@ -1351,6 +1349,9 @@ static void dfs_driver_changed(int at_boot)
 
     if (dfs_state[DOS_DEV_MEM] != DOS_ST_NOCARD)
         dfs_mount(DOS_DEV_MEM);
+    for (i = 0; i < DOS_DISKS; i++)         /* a host disk made before the driver was on may be a byte-addressed one */
+        if (dsk[DOS_DEV_DISK + i] != 0)
+            dfs_mount_disk(DOS_DEV_DISK + i);
     if (at_boot) {
         for (i = 0; i < DOS_RAMDISKS; i++) {
             d = dfs_ram_device(i);

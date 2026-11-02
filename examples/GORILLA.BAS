@@ -22,7 +22,7 @@
 220 '    BEEP, ON ERROR, DEF SEG/PEEK/POKE, CINT or LTRIM$.
 230 '  - EGA (SCREEN 9) only: the CGA path, Scl() and CalcDelay are gone.
 240 '    ScrWidth / ScrHeight below say how big that screen is.
-250 '  - Rest waits in real seconds (TIMER). RestScale! stretches or shrinks
+250 '  - Rest waits in real seconds (TIMER), on a running schedule. RestScale! stretches or shrinks
 260 '    every pause; set it to 0 to remove them.
 270 '  - Still to be taught to the interpreter: SCREEN COLOR PALETTE PSET
 280 '    POINT LINE (B, BF) CIRCLE (arcs, aspect) PAINT GET PUT PLAY.
@@ -42,7 +42,7 @@
 420 OnScreen = 0: Impact = 0: ShotInSun = 0: NeedErase = 0: rot = 0: oldrot = 0
 430 StartXPos = 0: StartYPos = 0: InitXVel# = 0: InitYVel# = 0: oldx# = 0: oldy# = 0
 440 Wind = 0: gravity# = 9.8: ScrWidth = 640: ScrHeight = 350: SunHt = 39: SunHit = 0
-450 RsT# = 0: RsEnd# = 0: RestScale! = 1: DbX# = 0: DbY# = 0: DbRot = 0: DbDraw = 0
+450 RsT# = 0: RsNext# = 0: RsNow# = 0: RestScale! = 1: DbX# = 0: DbY# = 0: DbRot = 0: DbDraw = 0
 460 '
 470 ' Constants
 480 TRUE = -1: FALSE = 0
@@ -122,12 +122,15 @@
 1350 RETURN
 1360 '
 1400 ' Rest: pauses for RsT# seconds (times RestScale!)
-1410 ' (waits shorter than 0.04 s are skipped: the interpreter itself is slower)
-1415 IF RsT# * RestScale! >= .04 THEN
-1420   RsEnd# = TIMER + RsT# * RestScale!
-1425   DO
-1430   LOOP UNTIL TIMER > RsEnd#
-1435 END IF
+1410 ' The waits are paced against a running schedule (RsNext#), not each on its own: TIMER ticks 60 times a
+1411 ' second, so a wait of .005 s alone is nothing, but 200 of them add up to a second. A game that falls more
+1412 ' than a tenth of a second behind the schedule (the interpreter is slower, or the player took a while)
+1413 ' starts a new one: it does not try to catch up.
+1415 RsNow# = TIMER
+1420 IF RsNow# - RsNext# > .1 THEN RsNext# = RsNow#
+1425 RsNext# = RsNext# + RsT# * RestScale!
+1430 DO WHILE TIMER < RsNext#
+1435 LOOP
 1440 RETURN
 1450 '
 1500 ' Intro: displays the game introduction

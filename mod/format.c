@@ -106,7 +106,7 @@ void main(void)
     scopy(tail, os->args);
     mode = format_switch(tail, &space);
     if (mode == -2 || !parse_device_arg(tail, &device)) {
-        printf("Usage: FORMAT MEM: [/B | /W] [/S[n]]   or  FORMAT RAM: [/B | /W]   or  FORMAT DISK:\n");
+        printf("Usage: FORMAT MEM: [/B | /W] [/S[n]]   or  FORMAT RAM: [/B | /W]   or  FORMAT DISK: [/B | /W]\n");
         printf("  /S makes a compressed volume (n:1, 2 to 6, default 3; /S0 a plain one)\n");
         fail();
         return;
@@ -142,11 +142,6 @@ void main(void)
             fail();
             return;
         }
-    }
-    if (mode == 1 && device >= DOS_DEV_DISK && device <= DOS_DEV_DISK4) {
-        printf("%s is word-addressed (a host image)\n", dfs_devname(device));
-        fail();
-        return;
     }
     if (mode == 1 && !os->driver_serving(device, 0)) {
         printf("BYTEADDR.SYS is not loaded for %s (see C:\\BYTEADDR.TXT)\n", dfs_devname(device));
