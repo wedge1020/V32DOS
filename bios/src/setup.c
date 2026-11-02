@@ -103,7 +103,7 @@ static int page_count (int page)
     {
         case PAGE_STANDARD:    return 2;
         case PAGE_ADVANCED:    return 3;
-        case PAGE_BOOT:        return 3;
+        case PAGE_BOOT:        return BOOT_SLOTS;
         case PAGE_SOUND:       return 4;
         case PAGE_PERIPHERALS: return 4;
     }
@@ -122,7 +122,7 @@ static int page_setting (int page, int index)
             if (index == 1) { return S_MEMTEST; }
             return S_BOOTDELAY;
         case PAGE_BOOT:
-            return S_BOOT1 + index;
+            return boot_setting (index);
         case PAGE_SOUND:
             if (index == 0) { return S_VOLUME; }
             if (index == 1) { return S_BEEP; }

@@ -463,9 +463,9 @@ int bios_boot (Bios *self, int device)
         {
             self->b_result[device] = bios_boot_try (self, device);
         }
-        for (order = 0; order < 3; order = order + 1)
+        for (order = 0; order < BOOT_SLOTS; order = order + 1)
         {
-            next       = settings_get (&self->settings, S_BOOT1 + order);
+            next       = settings_get (&self->settings, boot_setting (order));
             if ((next != DEV_NONE) && (next != device))
             {
                 self->b_result[next] = bios_boot_try (self, next);

@@ -19,7 +19,7 @@
 #define  S_QUICKPOST             2     // Disabled / Enabled
 #define  S_MEMTEST               3     // Full / Quick / Disabled
 #define  S_BOOTDELAY             4     // 0 1 2 3 5 10 seconds
-#define  S_BOOT1                 5     // first boot device:  DEV_NONE / DEV_CART / DEV_MEM
+#define  S_BOOT1                 5     // first boot device:  DEV_NONE / DEV_CART / DEV_MEM / DEV_ROM / DEV_HOST
 #define  S_BOOT2                 6
 #define  S_BOOT3                 7
 #define  S_KBD                   8     // v32io keyboard: Disabled / Enabled
@@ -30,7 +30,9 @@
 #define  S_TICK                  13    // memory test tick: Disabled / Enabled
 #define  S_VOLUME                14    // Off / 25% / 50% / 75% / 100%
 #define  S_CHIME                 15    // startup chime (the stock BIOS sound): Disabled / Enabled
-#define  NUM_SETTINGS            16
+#define  S_BOOT4                 16    // fourth boot device (at the end, so that the settings a card holds keep their meaning)
+#define  NUM_SETTINGS            17
+#define  BOOT_SLOTS              4     // the boot order: S_BOOT1 S_BOOT2 S_BOOT3 S_BOOT4 (see boot_setting)
 
 #define  MEMTEST_FULL            0
 #define  MEMTEST_QUICK           1
@@ -59,6 +61,7 @@ Settings;
 
 void settings_load_defaults (Settings *self, int which);
 int settings_get (Settings *self, int id);
+int boot_setting (int order);                    // the setting of boot slot 0 .. BOOT_SLOTS - 1
 void settings_set (Settings *self, int id, int value);
 void settings_change (Settings *self, int id, int direction);  // wraps around
 void settings_copy_from (Settings *self, Settings *other);

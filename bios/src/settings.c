@@ -20,6 +20,7 @@ int *setting_name (int id)
         case S_BOOT1:      return "First Boot Device";
         case S_BOOT2:      return "Second Boot Device";
         case S_BOOT3:      return "Third Boot Device";
+        case S_BOOT4:      return "Fourth Boot Device";
         case S_KBD:        return "v32io Keyboard Support";
         case S_KBDPORT:    return "Keyboard Port";
         case S_PADNAV:     return "Gamepad Navigation";
@@ -44,6 +45,7 @@ int setting_choices (int id)
         case S_BOOT1:      return NUM_DEVICES;
         case S_BOOT2:      return NUM_DEVICES;
         case S_BOOT3:      return NUM_DEVICES;
+        case S_BOOT4:      return NUM_DEVICES;
         case S_KBD:        return 2;
         case S_KBDPORT:    return 4;
         case S_PADNAV:     return 2;
@@ -94,6 +96,7 @@ int *setting_choice_text (int id, int value)
         case S_BOOT1:
         case S_BOOT2:
         case S_BOOT3:
+        case S_BOOT4:
             if (value == DEV_CART) { return "CART:"; }
             if (value == DEV_MEM)  { return "MEM:"; }
             if (value == DEV_ROM)  { return "BIOS:"; }
@@ -145,6 +148,7 @@ int *setting_help (int id)
         case S_BOOT1:
         case S_BOOT2:
         case S_BOOT3:
+        case S_BOOT4:
             return "Where the BIOS looks for something to boot, in this order:\n"
                    "CART cartridge, MEM card, DISK host disk, BIOS V32DOS ROM";
         case S_KBD:
@@ -195,6 +199,9 @@ int setting_default (int id, int which)
         case S_BOOT3:
             if (safe) { return DEV_NONE; }
             return DEV_ROM;
+        case S_BOOT4:
+            if (safe) { return DEV_NONE; }
+            return DEV_HOST;
         case S_KBD:        return 1;
         case S_KBDPORT:    return KEYBOARD_PORT_DEFAULT;
         case S_PADNAV:     return 1;
@@ -270,6 +277,17 @@ void settings_load_defaults (Settings *self, int which)
 int settings_get (Settings *self, int id)
 {
     return self->v[id];
+}
+
+// the setting that holds boot slot `order` (0 to BOOT_SLOTS - 1): the first three are consecutive, the fourth
+// was added at the end of the list
+int boot_setting (int order)
+{
+    if (order >= 3)
+    {
+        return S_BOOT4;
+    }
+    return S_BOOT1 + order;
 }
 
 void settings_set (Settings *self, int id, int value)

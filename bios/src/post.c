@@ -279,10 +279,10 @@ void bios_post_device_lines (Bios *self, int row)
         ui_text (VALUE_COL - 2, row + 5, ":", COLOR_POST_TEXT);
         text_init (&line, buffer);
         for (order  = 0;
-             order <  3;
+             order <  BOOT_SLOTS;
              order  = order + 1)
         {
-            device  = settings_get (&self->settings, S_BOOT1 + order);
+            device  = settings_get (&self->settings, boot_setting (order));
             if (device != DEV_NONE)
             {
                 if (first == FALSE)
@@ -387,11 +387,11 @@ void bios_post_draw (Bios *self)
     else if ((self->p_phase == POST_PHASE_DONE) && (self->p_countdown > 0))
     {
         // "Booting from CART: in 3 ..." -- the first device that is enabled
-        for (order = 2; order >= 0; order = order - 1)
+        for (order = BOOT_SLOTS - 1; order >= 0; order = order - 1)
         {
-            if (settings_get (&self->settings, S_BOOT1 + order) != DEV_NONE)
+            if (settings_get (&self->settings, boot_setting (order)) != DEV_NONE)
             {
-                device = settings_get (&self->settings, S_BOOT1 + order);
+                device = settings_get (&self->settings, boot_setting (order));
             }
         }
         seconds     = (self->p_countdown + 59) / 60;

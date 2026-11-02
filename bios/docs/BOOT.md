@@ -23,7 +23,7 @@ BIOS-owned, 64 words. This makes SETUP persistent when a partitioned card is pre
 | 0 | magic `V32C` (0x43323356); anything else: nothing saved, use the defaults |
 | 1 | version (1) |
 | 2 | n, the number of settings stored (at most 56) |
-| 3 ... | the n settings (`S_TIMEFMT` ... `S_CHIME`), each the index of a choice; settings above n keep their defaults |
+| 3 ... | the n settings (`S_TIMEFMT` ... `S_BOOT4`; the fourth boot device was added last, so a block saved with n = 16 still reads right and leaves it at its default), each the index of a choice; settings above n keep their defaults |
 | 59-62 | reserved, 0 |
 | 63 | checksum: sum (mod 2^32) of words 1-62; ignore the block if it fails |
 
