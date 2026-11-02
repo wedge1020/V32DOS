@@ -13,9 +13,9 @@
 // identification, as shown on the POST screen and in SETUP
 //
 #define  BIOS_NAME               "V32BIOS"
-#define  BIOS_VERSION            "1.00"
-#define  BIOS_DATE               "10/20/2026"
-#define  BIOS_ID_STRING          "10/20/2026-V32-BIOS-1.00-0"
+#define  BIOS_VERSION            "1.01"
+#define  BIOS_DATE               "2026.11.02"
+#define  BIOS_ID_STRING          "2026.11.02-V32-BIOS-1.00-0"
 #define  BIOS_COPYRIGHT          "Copyright (C) 2026 V32BIOS project"
 
 ////////////////////////////////////////////////////////////////////////////////////////
