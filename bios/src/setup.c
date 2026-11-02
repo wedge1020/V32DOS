@@ -24,14 +24,15 @@
 #define  PAGE_SOUND              3
 #define  PAGE_PERIPHERALS        4
 #define  PAGE_MONITOR            5
-#define  PAGE_INPUT_TEST         6
+#define  PAGE_HOSTDEV            6
+#define  PAGE_INPUT_TEST         7
 
-#define  MENU_ITEMS              11
+#define  MENU_ITEMS              12
 #define  MENU_LEFT_ITEMS         5
-#define  MENU_FAILSAFE           7
-#define  MENU_OPTIMIZED          8
-#define  MENU_SAVE_EXIT          9
-#define  MENU_DISCARD_EXIT       10
+#define  MENU_FAILSAFE           8
+#define  MENU_OPTIMIZED          9
+#define  MENU_SAVE_EXIT          10
+#define  MENU_DISCARD_EXIT       11
 
 #define  SETUP_STAY              0
 #define  SETUP_SAVE              1
@@ -50,11 +51,12 @@ static int *menu_name (int item)
         case 3:  return "Sound Settings";
         case 4:  return "Integrated Peripherals";
         case 5:  return "Hardware Monitor";
-        case 6:  return "Input Device Test";
-        case 7:  return "Load Failsafe Defaults";
-        case 8:  return "Load Optimized Defaults";
-        case 9:  return "Save & Exit Setup";
-        case 10: return "Exit Without Saving";
+        case 6:  return "v32dev Host Disks";
+        case 7:  return "Input Device Test";
+        case 8:  return "Load Failsafe Defaults";
+        case 9:  return "Load Optimized Defaults";
+        case 10: return "Save & Exit Setup";
+        case 11: return "Exit Without Saving";
     }
     return "";
 }
@@ -69,11 +71,12 @@ static int *menu_help (int item)
         case 3:  return "Volume, POST beep and the memory test tick";
         case 4:  return "Keyboard and gamepad options";
         case 5:  return "Console status: clocks, memory, devices";
-        case 6:  return "See what the keyboard and gamepads are sending";
-        case 7:  return "Load the safest settings: full test, no sounds";
-        case 8:  return "Load the settings this BIOS recommends";
-        case 9:  return "Keep the changes and restart";
-        case 10: return "Throw the changes away and restart";
+        case 6:  return "The v32dev mailbox: host disks, their layout and boot image";
+        case 7:  return "See what the keyboard and gamepads are sending";
+        case 8:  return "Load the safest settings: full test, no sounds";
+        case 9:  return "Load the settings this BIOS recommends";
+        case 10: return "Keep the changes and restart";
+        case 11: return "Throw the changes away and restart";
     }
     return "";
 }
@@ -88,6 +91,7 @@ static int *page_title (int page)
         case PAGE_SOUND:       return "Sound Settings";
         case PAGE_PERIPHERALS: return "Integrated Peripherals";
         case PAGE_MONITOR:     return "Hardware Monitor";
+        case PAGE_HOSTDEV:     return "v32dev Host Disks";
         case PAGE_INPUT_TEST:  return "Input Device Test";
     }
     return "";
@@ -208,6 +212,19 @@ static void setup_load_defaults (Bios *b, int which)
     setup_apply (b);
 }
 
+// the same, with more rows for the page itself (`rows` inner rows) and one line of help
+static void setup_screen_tall (int *title, int *help, int *footer, int rows)
+{
+    ui_begin ();
+    ui_clear (COLOR_BG);
+    ui_center (0, "V32BIOS SETUP UTILITY", COLOR_TITLE);
+    ui_center (1, title, COLOR_DIM);
+    ui_frame (2, 2, 60, rows + 2, COLOR_FRAME);
+    ui_frame (2, rows + 4, 60, 3, COLOR_FRAME);
+    ui_text (3, rows + 5, help, COLOR_TEXT);
+    ui_center (17, footer, COLOR_DIM);
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 // the pages of settings
@@ -227,6 +244,7 @@ static int setup_settings_page (Bios *b, int page)
     int   choices  = 0;
     int   top      = 0;
     int   x        = 0;
+    int   row_color = 0;
 
     input_flush (&b->input);
     while (TRUE)
@@ -345,6 +363,11 @@ static int setup_settings_page (Bios *b, int page)
 
         if (page == PAGE_STANDARD)
         {
+            hostdev_probe (&b->host);
+            text_init (&line, buffer);
+            row_color = hostdev_summary (&b->host, &line);
+            ui_text (4, 9, "v32dev", COLOR_TEXT);
+            ui_text (24, 9, text_text (&line), row_color == 2 ? COLOR_OK : (row_color == 1 ? COLOR_WARN : COLOR_GREY));
             ui_text (4, 10, "Cartridge", COLOR_TEXT);
             if (b->hardware.cart_present)
             {
@@ -432,7 +455,8 @@ static void setup_monitor (Bios *b)
             key    = menu_key (input_get (&b->input));
         }
 
-        setup_screen (page_title (PAGE_MONITOR), "Live status of the console", "ESC/BKSP Back");
+        hostdev_probe (&b->host);
+        setup_screen_tall (page_title (PAGE_MONITOR), "Live status of the console", "ESC/BKSP Back", 10);
 
         text_init (&line, buffer);
         text_dec (&line, CPU_MHZ);
@@ -496,6 +520,14 @@ static void setup_monitor (Bios *b)
                 text_str (&line, b->hardware.card_label);
                 text_add (&line, ']');
             }
+            if (b->hardware.card_parted)
+            {
+                text_str (&line, "  partitioned");
+                if (b->hardware.card_image)
+                {
+                    text_str (&line, ", boot image");
+                }
+            }
         }
         else
         {
@@ -524,6 +556,204 @@ static void setup_monitor (Bios *b)
         text_str (&line, "  ");
         clock_time_text (&b->clock, settings_get (&b->settings, S_TIMEFMT), &line);
         monitor_row (11, "Date / Time", &line, COLOR_VALUE);
+
+        text_init (&line, buffer);
+        port       = hostdev_summary (&b->host, &line);
+        monitor_row (12, "v32dev", &line, port == 2 ? COLOR_OK : (port == 1 ? COLOR_WARN : COLOR_GREY));
+
+        end_frame ();
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// the v32dev host disks: the mailbox, its four channels, and the layout of the disk on the
+// one selected (read from the host when it is selected, and again with ENTER). Read only.
+//
+static void setup_hostdev_channel (Bios *b, int c, Text *line)
+{
+    HostDev *h      = &b->host;
+    int      class  = h->type[c] >> 24;
+
+    if (h->state[c] == HD_NONE)
+    {
+        text_str (line, "--");
+        return;
+    }
+    if (h->state[c] == HD_NOHOST)
+    {
+        text_str (line, "not served by a host");
+        return;
+    }
+    if (class      == HD_CLASS_BLOCK)
+    {
+        if (h->flags[c] & HD_FLAG_BYTES)
+        {
+            text_str (line, "disk, byte mode (not usable)");
+            return;
+        }
+        text_str (line, "disk ");
+        text_dec (line, h->sectors[c] * h->sector_words[c]);
+        text_str (line, " words (");
+        text_dec (line, h->sectors[c]);
+        text_str (line, " x ");
+        text_dec (line, h->sector_words[c]);
+        text_add (line, ')');
+        if (h->flags[c] & HD_FLAG_RDONLY)
+        {
+            text_str (line, " ro");
+        }
+        return;
+    }
+    if (class      == 2)
+    {
+        text_str (line, "serial (not used by the BIOS)");
+        return;
+    }
+    text_str (line, "device of class ");
+    text_dec (line, class);
+}
+
+static void setup_hostdev (Bios *b)
+{
+    HostDev *h      = &b->host;
+    int   buffer[80];
+    Text  line;
+    int   info[HL_INFO_WORDS];
+    int   key      = 0;
+    int   cursor   = 0;
+    int   c        = 0;
+    int   want     = TRUE;            // read the layout of the selected channel
+    int   have     = FALSE;
+    int   k        = 0;
+    int   color    = 0;
+
+    input_flush (&b->input);
+    while (TRUE)
+    {
+        bios_new_frame (b);
+        hostdev_probe (h);
+
+        key        = menu_key (input_get (&b->input));
+        while (key != KEY_NONE)
+        {
+            if (key == KEY_ESCAPE)
+            {
+                return;
+            }
+            if (key == KEY_UP)
+            {
+                cursor = (cursor + HD_CHANNELS - 1) % HD_CHANNELS;
+                want   = TRUE;
+            }
+            else if (key == KEY_DOWN)
+            {
+                cursor = (cursor + 1) % HD_CHANNELS;
+                want   = TRUE;
+            }
+            else if ((key == KEY_ENTER) || (key == KEY_F5))
+            {
+                want   = TRUE;
+            }
+            key    = menu_key (input_get (&b->input));
+        }
+
+        if (want)
+        {
+            want   = FALSE;
+            have   = FALSE;
+            if (hostdev_is_disk (h, cursor))
+            {
+                hostdev_layout (b, cursor, info);
+                have   = TRUE;
+            }
+        }
+
+        setup_screen ("v32dev Host Disks", "The mailbox in the last 16384 words of the memory card",
+                      "UP/DOWN Channel  ENTER Read the disk again  ESC/BKSP Back");
+
+        text_init (&line, buffer);
+        color      = hostdev_summary (h, &line);
+        ui_text (4, 3, "Mailbox", COLOR_TEXT);
+        ui_text (16, 3, text_text (&line), color == 2 ? COLOR_OK : (color == 1 ? COLOR_WARN : COLOR_GREY));
+
+        for (c = 0; c < HD_CHANNELS; c = c + 1)
+        {
+            if (c == cursor)
+            {
+                ui_cells (3, 4 + c, 58, 1, COLOR_BAR);
+            }
+            text_init (&line, buffer);
+            text_str (&line, "Channel ");
+            text_dec (&line, c);
+            ui_text (4, 4 + c, text_text (&line), COLOR_TEXT);
+            text_init (&line, buffer);
+            setup_hostdev_channel (b, c, &line);
+            ui_text (16, 4 + c, text_text (&line), h->state[c] == HD_READY ? COLOR_VALUE : COLOR_GREY);
+        }
+
+        ui_text (4, 9, "Layout", COLOR_TEXT);
+        ui_text (4, 10, "Volumes", COLOR_TEXT);
+        ui_text (4, 11, "Boot image", COLOR_TEXT);
+        if (have == FALSE)
+        {
+            ui_text (16, 9, "(no readable disk on this channel)", COLOR_GREY);
+        }
+        else if (info[0] == HL_FAILED)
+        {
+            ui_text (16, 9, "the host did not answer", COLOR_WARN);
+        }
+        else if (info[0] == HL_BLANK)
+        {
+            ui_text (16, 9, "blank: not formatted", COLOR_VALUE);
+        }
+        else if (info[0] == HL_FOREIGN)
+        {
+            ui_text (16, 9, "not a V32DOS disk", COLOR_VALUE);
+        }
+        else if (info[0] == HL_PLAIN)
+        {
+            ui_text (16, 9, "one V32DFS volume, no boot sector", COLOR_VALUE);
+        }
+        else if (info[0] == HL_DAMAGED)
+        {
+            ui_text (16, 9, "partition table damaged", COLOR_WARN);
+        }
+        else
+        {
+            text_init (&line, buffer);
+            text_str (&line, "partitioned (layout v4)");
+            ui_text (16, 9, text_text (&line), COLOR_VALUE);
+
+            text_init (&line, buffer);
+            text_dec (&line, info[4]);
+            text_str (&line, " V32DFS volume(s):");
+            for (k = 0; (k < info[4]) && (k < 4); k = k + 1)
+            {
+                text_add (&line, ' ');
+                text_dec (&line, info[6 + k]);
+            }
+            if (info[4] > 0)
+            {
+                text_str (&line, " words");
+            }
+            ui_text (16, 10, text_text (&line), COLOR_VALUE);
+
+            text_init (&line, buffer);
+            if (info[2] > 0)
+            {
+                text_dec (&line, info[2]);
+                text_str (&line, " words (format ");
+                text_dec (&line, info[3]);
+                text_str (&line, "), bootable");
+                ui_text (16, 11, text_text (&line), COLOR_OK);
+            }
+            else
+            {
+                text_str (&line, "none (SYS installs one)");
+                ui_text (16, 11, text_text (&line), COLOR_GREY);
+            }
+        }
 
         end_frame ();
     }
@@ -726,7 +956,16 @@ static void menu_position (int item, int *col, int *row)
     else
     {
         *col       = 33;
-        *row       = 4 + (item - MENU_LEFT_ITEMS) + ((item - MENU_LEFT_ITEMS) / 2);
+        // monitor, host disks, input test | the two defaults | save, discard
+        *row       = 3 + (item - MENU_LEFT_ITEMS);
+        if (item >= MENU_FAILSAFE)
+        {
+            *row   = *row + 1;
+        }
+        if (item >= MENU_SAVE_EXIT)
+        {
+            *row   = *row + 1;
+        }
     }
 }
 
@@ -789,6 +1028,10 @@ int bios_setup (Bios *self)
                     setup_monitor (self);
                 }
                 else if (cursor == 6)
+                {
+                    setup_hostdev (self);
+                }
+                else if (cursor == 7)
                 {
                     setup_input_test (self);
                 }

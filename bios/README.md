@@ -55,6 +55,9 @@ device" screen says which ("no boot sector", "no boot image", "boot image is dam
 **Error screen** (`src/error.c`): the  hardware error handler shows the
 error name and R0-R3.
 
+v32dev: boot device DISK: (a host disk served by v32dev, read through the mailbox on the memory card), a POST line, status
+rows in SETUP and a **v32dev Host Disks** page. Read only; docs/BOOT.md.
+
 ## Input
 
 The v32io  keyboard (`v32kbd`) is  read from  a gamepad port  (default 3,

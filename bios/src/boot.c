@@ -16,6 +16,7 @@ static int *device_name (int device)
         case DEV_CART:  return "CART:";
         case DEV_MEM:   return "MEM:";
         case DEV_ROM:   return "BIOS:";
+        case DEV_HOST:  return "DISK:";
     }
     return "none";
 }
@@ -49,6 +50,10 @@ void bios_boot_handoff (Bios *self, int entry)
     // starts with all of RAM zero -- but for the last word, where the address of the ROM
     // volume is left for whoever wants it (romvol.c).
     memset ((int *) ADDR_RAM_FIRST, 0, MEMTEST_LOW_RESERVED);
+    if (self->host.dirty)
+    {
+        memset ((int *) HD_SCRATCH, 0, HD_SCRATCH_WORDS);       // the host disk's boot sector was read here
+    }
 
     asm
     {
@@ -84,8 +89,20 @@ void bios_boot_handoff (Bios *self, int entry)
 int bios_boot_card (Bios *self)
 {
     int  *card      = (int *) ADDR_MEMCARD;
-    int  *sector    = card + CARD_BOOT_AT;
-    int  *payload   = card + CARD_BOOT_AT + CARD_BOOT_HEADER;
+
+    hardware_detect_card (&self->hardware);
+    if (self->hardware.card_parted == FALSE)
+    {
+        return BOOT_NO_SECTOR;
+    }
+    return bios_boot_image (self, card + CARD_BOOT_AT, self->hardware.card_boot_words, BOOT_LOAD_LIMIT);
+}
+
+// The boot sector at `sector` (boot_words long, as the card header says) holds the image. `limit` is
+// the first RAM address the image may not reach (the BIOS's stack, or the scratch RAM of a host disk).
+int bios_boot_image (Bios *self, int *sector, int boot_words, int limit)
+{
+    int  *payload   = sector + CARD_BOOT_HEADER;
     int  *code      = (int *) 0;
     int  *list      = (int *) 0;
     int   words     = 0;
@@ -99,17 +116,12 @@ int bios_boot_card (Bios *self)
     int   data      = 0;
     int   entry     = 0;
 
-    hardware_detect_card (&self->hardware);
-    if (self->hardware.card_parted == FALSE)
-    {
-        return BOOT_NO_SECTOR;
-    }
     words           = sector[3];
     if (words      <= 0)
     {
         return BOOT_NO_IMAGE;
     }
-    if (words      >  (self->hardware.card_boot_words - CARD_BOOT_HEADER))
+    if (words      >  (boot_words - CARD_BOOT_HEADER))
     {
         return BOOT_BAD_IMAGE;
     }
@@ -127,7 +139,7 @@ int bios_boot_card (Bios *self)
         // version 1: a program for a fixed address
         load        = sector[2];
         entry       = sector[4];
-        if ((load  <  BOOT_LOAD_ADDRESS) || ((load + words) > BOOT_LOAD_LIMIT) ||
+        if ((load  <  BOOT_LOAD_ADDRESS) || ((load + words) > limit) ||
             (entry <  load) || (entry >= (load + words)))
         {
             return BOOT_BAD_IMAGE;
@@ -147,7 +159,7 @@ int bios_boot_card (Bios *self)
     ndatar          = payload[3];
     if ((nimage    <  5) || (ndata < 0) || (ncode < 0) || (ndatar < 0) ||
         ((4 + nimage + ncode + ndatar) != words) ||
-        ((BOOT_LOAD_ADDRESS + nimage + ndata) > BOOT_LOAD_LIMIT))
+        ((BOOT_LOAD_ADDRESS + nimage + ndata) > limit))
     {
         return BOOT_BAD_IMAGE;
     }
@@ -178,6 +190,50 @@ int bios_boot_card (Bios *self)
     }
     bios_boot_handoff (self, load + sector[4]);
     return BOOT_BAD_IMAGE;
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// boot_host(): the boot image of a v32dev host disk (hostdev.c). The disk is laid out as the
+// memory card is (docs/BOOT.md: the card header in its words 20-23, the boot sector at word 88),
+// so the same boot sector and image are used. Its first words are read into the scratch RAM,
+// the checks are the card's, and the image is started from there (the scratch is cleared
+// again in boot_handoff).
+//
+int bios_boot_host (Bios *self)
+{
+    HostDev *host   = &self->host;
+    int  *buffer    = (int *) HD_SCRATCH;
+    int   c         = 0;
+    int   words     = 0;
+
+    host->message   = "Waiting for the host disk (v32dev) ...";
+    if (hostdev_wait_disk (self, 40) == FALSE)
+    {
+        return BOOT_ABSENT;
+    }
+    c               = hostdev_disk (host);
+    host->message   = "Reading the boot sector from the host disk ...";
+    if ((c < 0) || (hostdev_read (self, c, 0, buffer, 224) == FALSE))
+    {
+        return BOOT_ABSENT;
+    }
+    if ((buffer[20] != CARD_MAGIC) || (buffer[21] != CARD_VERSION_PART) || (buffer[22] != CARD_BOOT_AT) ||
+        (buffer[23] < CARD_BOOT_HEADER) || (buffer[23] > CARD_BOOT_AREA) ||
+        (buffer[CARD_BOOT_AT] != CARD_BOOT_MAGIC))
+    {
+        return BOOT_NO_SECTOR;
+    }
+    words           = buffer[23];
+    if (buffer[CARD_BOOT_AT + 3] <= 0)
+    {
+        return BOOT_NO_IMAGE;
+    }
+    if (hostdev_read (self, c, 0, buffer, CARD_BOOT_AT + words) == FALSE)
+    {
+        return BOOT_ABSENT;
+    }
+    return bios_boot_image (self, buffer + CARD_BOOT_AT, words, HD_SCRATCH);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -214,6 +270,11 @@ int bios_boot_try (Bios *self, int device)
             return BOOT_ABSENT;
         }
         return bios_boot_card (self);
+    }
+
+    if (device == DEV_HOST)
+    {
+        return bios_boot_host (self);
     }
 
     return BOOT_ABSENT;
@@ -289,6 +350,10 @@ int bios_boot_failure (Bios *self)
                         {
                             text_str (&line, "no V32DOS in this BIOS");
                         }
+                        else if (device == DEV_HOST)
+                        {
+                            text_str (&line, "no host disk (v32dev)");
+                        }
                         else
                         {
                             text_str (&line, "nothing inserted");
@@ -302,7 +367,7 @@ int bios_boot_failure (Bios *self)
                 ui_text (26, 7 + device, text_text (&line), COLOR_POST_TEXT);
             }
         }
-        ui_text (26, 11, "Insert a cartridge to start it.", COLOR_POST_TEXT);
+        ui_text (26, 12, "Insert a cartridge to start it.", COLOR_POST_TEXT);
         ui_text (26, 15, "DEL / CTRL+S   SETUP", COLOR_POST_HINT);
         ui_text (26, 16, "F8 / CTRL+B    Boot Menu", COLOR_POST_HINT);
 
@@ -365,7 +430,7 @@ int bios_boot_menu (Bios *self)
     Text  line;
     int   key      = 0;
     int   cursor   = 0;
-    int   count    = 4;
+    int   count    = 5;
     int   item     = 0;
     int   color    = 0;
 
@@ -375,6 +440,7 @@ int bios_boot_menu (Bios *self)
     while (TRUE)
     {
         bios_new_frame (self);
+        hostdev_probe (&self->host);
 
         key        = menu_key (input_get (&self->input));
         while (key != KEY_NONE)
@@ -400,6 +466,10 @@ int bios_boot_menu (Bios *self)
                 if (cursor == 2)
                 {
                     return DEV_ROM;
+                }
+                if (cursor == 3)
+                {
+                    return DEV_HOST;
                 }
                 return -1;
             }
@@ -445,6 +515,14 @@ int bios_boot_menu (Bios *self)
                     text_str (&line, " (none)");
                 }
             }
+            else if (item == 3)
+            {
+                text_str (&line, "DISK:  Host Disk");
+                if (hostdev_disk (&self->host) < 0)
+                {
+                    text_str (&line, " (none)");
+                }
+            }
             else
             {
                 text_str (&line, "Enter SETUP");
@@ -453,7 +531,8 @@ int bios_boot_menu (Bios *self)
             color      = COLOR_POST_BRIGHT;
             if (((item == 0) && (self->hardware.cart_present == FALSE)) ||
                 ((item == 1) && (self->hardware.card_present == FALSE)) ||
-                ((item == 2) && (romvol_kernel () == 0)))
+                ((item == 2) && (romvol_kernel () == 0)) ||
+                ((item == 3) && (hostdev_disk (&self->host) < 0)))
             {
                 color  = COLOR_GREY;
             }

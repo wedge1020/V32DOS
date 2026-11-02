@@ -217,7 +217,8 @@
 #define  DEV_CART                1      // CART:  the cartridge
 #define  DEV_MEM                 2      // MEM:   the memory card
 #define  DEV_ROM                 3      // BIOS:  the V32DOS kernel in this BIOS (romvol.c), if it has one
-#define  NUM_DEVICES             4
+#define  DEV_HOST                4      // DISK:  a v32dev host disk (hostdev.c): the boot image in its boot sector
+#define  NUM_DEVICES             5
 
 // what trying a boot device gives
 #define  BOOT_OK                 0      // (never seen: the cartridge is running)

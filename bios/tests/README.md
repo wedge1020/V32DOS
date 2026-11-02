@@ -35,3 +35,10 @@ tests both card features. `V32PEEK_CARD=c.memc v32peek ... ` and `V32SHOT_CARD=c
   says "boot image is damaged"; a partitioned card without `sys`: "no boot image"; a plain formatted card: "no boot sector".
 * **Settings:** CTRL+S, ESC, F6 (failsafe defaults), Y, F10, Y writes the block (card words 24-87: `V32C`, 1, 16, the 16
   values, zeros, a checksum); a later boot with that card shows the failsafe boot order and boot delay on the POST screen.
+
+## Host disk boot (tests/hostdisk.py)
+
+`V32DEV_PY=/path/to/v32dev.py python3 tests/hostdisk.py` (skipped when unset; needs v32mem and v32sim on PATH). It builds a
+card with a v32dev mailbox and a partitioned disk image whose boot image is BOOTDEMO.SYS, serves it, then uses F8 / ESC /
+DOWN x3 / ENTER in v32sim to boot DISK: and checks the image ran (RAM 0x200000 = 45063 42 114 30 25). `KEEP=1` keeps the
+screenshots.

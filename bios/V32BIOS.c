@@ -30,6 +30,7 @@
 #include "inc/input.h"
 #include "inc/ui.h"
 #include "inc/memtest.h"
+#include "inc/hostdev.h"
 #include "inc/bios.h"
 
 #include "src/regions.c"
@@ -39,6 +40,7 @@
 #include "src/input.c"
 #include "src/ui.c"
 #include "src/memtest.c"
+#include "src/hostdev.c"
 #include "src/romvol.c"
 #include "src/bios.c"
 #include "src/post.c"

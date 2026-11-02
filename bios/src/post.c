@@ -249,6 +249,29 @@ void bios_post_device_lines (Bios *self, int row)
         }
     }
 
+    // the v32dev mailbox and its host disks
+    if (self->p_lines > 6)
+    {
+        hostdev_probe (&self->host);
+        text_init (&line, buffer);
+        shown       = hostdev_summary (&self->host, &line);
+        ui_text (0, row + 6, "v32dev", COLOR_POST_TEXT);
+        ui_text (VALUE_COL - 2, row + 6, ":", COLOR_POST_TEXT);
+        if (shown == 0)
+        {
+            ui_text (VALUE_COL, row + 6, text_text (&line), COLOR_GREY);
+        }
+        else if (shown == 1)
+        {
+            ui_text (VALUE_COL, row + 6, text_text (&line), COLOR_WARN);
+        }
+        else
+        {
+            ui_text (VALUE_COL, row + 6, text_text (&line), COLOR_POST_BRIGHT);
+        }
+        shown       = 0;
+    }
+
     // the boot order
     if (self->p_lines > 5)
     {

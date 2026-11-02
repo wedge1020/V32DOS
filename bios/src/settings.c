@@ -97,6 +97,7 @@ int *setting_choice_text (int id, int value)
             if (value == DEV_CART) { return "CART:"; }
             if (value == DEV_MEM)  { return "MEM:"; }
             if (value == DEV_ROM)  { return "BIOS:"; }
+            if (value == DEV_HOST) { return "DISK:"; }
             return "Disabled";
 
         case S_KBDPORT:
@@ -144,8 +145,8 @@ int *setting_help (int id)
         case S_BOOT1:
         case S_BOOT2:
         case S_BOOT3:
-            return "Where the BIOS looks for something to boot, in this order.\n"
-                   "CART: the cartridge. MEM: the memory card (boot sector).";
+            return "Where the BIOS looks for something to boot, in this order:\n"
+                   "CART cartridge, MEM card, DISK host disk, BIOS V32DOS ROM";
         case S_KBD:
             return "Enabled: read a v32io keyboard (v32kbd device or hardware\n"
                    "adaptor) on the keyboard port, for DEL, F8 and menus.";

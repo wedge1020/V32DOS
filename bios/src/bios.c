@@ -7,6 +7,7 @@
 void bios_init (Bios *self)
 {
     settings_load_defaults (&self->settings, DEFAULTS_OPTIMIZED);
+    hostdev_init (&self->host);
     hardware_detect (&self->hardware);
     settings_load_card (&self->settings);          // what SETUP saved on the memory card, if there is one
 

@@ -28,7 +28,7 @@
 #define  PN_DISABLED             2     // SETUP says no test
 #define  PN_WARM                 3     // restart after SETUP
 
-#define  POST_DEVICE_LINES       6
+#define  POST_DEVICE_LINES       7
 
 typedef struct Bios
 {
@@ -38,6 +38,7 @@ typedef struct Bios
         Hardware   hardware;
         Clock      clock;
         MemTest    memtest;
+        HostDev    host;           // the v32dev mailbox (hostdev.c)
 
         int        warm;           // this is a restart after SETUP: no memory test, no pauses
 
@@ -74,5 +75,7 @@ void bios_post_device_lines (Bios *self, int row);
 int bios_boot_try (Bios *self, int device);
 void bios_boot_handoff (Bios *self, int entry);  // the address to start at
 int bios_boot_card (Bios *self);  // the memory card's boot image: BOOT_*, or does not return
+int bios_boot_host (Bios *self);  // a host disk's boot image: BOOT_*, or does not return
+int bios_boot_image (Bios *self, int *sector, int boot_words, int limit);  // a boot sector in RAM or on the card
 int bios_boot_failure (Bios *self);  // nothing booted; 1 if SETUP was asked for
 
