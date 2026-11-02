@@ -183,6 +183,16 @@ static int api_disk_partition(int device, int count, int *size, int *mode)
     return dos_disk_partition(device, count, size, mode);
 }
 
+static int api_disk_read(int device, int *dst, int off, int n)
+{
+    return dos_disk_raw(device, dst, off, n, 0);
+}
+
+static int api_disk_write(int device, int *src, int off, int n)
+{
+    return dos_disk_raw(device, src, off, n, 1);
+}
+
 static int api_disk_layout(int device, int *bs, int *bootsz, int *total)
 {
     return dos_disk_layout(device, bs, bootsz, total);
@@ -574,6 +584,8 @@ static void mod_api_init(void)
     mod_api.disk_volumes = api_disk_volumes;
     mod_api.disk_partition = api_disk_partition;
     mod_api.disk_layout = api_disk_layout;
+    mod_api.disk_read = api_disk_read;
+    mod_api.disk_write = api_disk_write;
 }
 
 /* ---- reading a module file ---------------------------------------------------- */
