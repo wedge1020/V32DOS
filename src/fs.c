@@ -2560,6 +2560,13 @@ static int dos_disk_raw(int device, int *buf, int off, int n, int writing)
     return 1;
 }
 
+/* a dot on the screen, now: a host disk answers slowly, and a long job shows that it is still working */
+static void dfs_tick(void)
+{
+    printf(".");
+    v32term_flush();
+}
+
 /* Lay the host disk of `device` out again: count volumes (0: one plain volume) of size[i] words (0: an
  * equal share), each formatted, word- or byte-addressed as mode[i] says. 1, or 0 with dos_errno set. */
 static int dos_disk_partition(int device, int count, int *size, int *mode)
@@ -2680,6 +2687,7 @@ static int dos_disk_partition(int device, int count, int *size, int *mode)
         }
         free(sec);
     }
+    dfs_tick();                              /* the layout is written */
     for (i = 0; i < n; i++)
         dsk_detach(devs[i]);
     first = dsk_mount_all(d);
@@ -2700,6 +2708,7 @@ static int dos_disk_partition(int device, int count, int *size, int *mode)
         dfs_format_mode = -1;
         if (dfs_state[devs[i]] != DOS_ST_READY)
             return 0;
+        dfs_tick();                          /* a volume is formatted */
     }
     return 1;
 }

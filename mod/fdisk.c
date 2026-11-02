@@ -402,12 +402,13 @@ static void fdisk_disk(void)
         printf("N\nCancelled.\n");
         return;
     }
-    printf("Y\n");
+    printf("Y\n\nPreparing the host disk (this can take a while) ");
+    os->flush();
     if (os->disk_partition(heads[h], count, size, mode)) {
-        printf("Host disk prepared%s. ", area ? " (with a boot image area)" : "");
+        printf("\n\nHost disk prepared%s. ", area ? " (with a boot image area)" : "");
         os->show_devices();
     } else {
-        printf("The disk could not be prepared: ");
+        printf("\n\nThe disk could not be prepared: ");
         os->print_error();
     }
 }

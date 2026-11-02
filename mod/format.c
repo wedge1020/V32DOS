@@ -106,8 +106,14 @@ void main(void)
     scopy(tail, os->args);
     mode = format_switch(tail, &space);
     if (mode == -2 || !parse_device_arg(tail, &device)) {
-        printf("Usage: FORMAT MEM: [/B | /W] [/S[n]]   or  FORMAT RAM: [/B | /W]   or  FORMAT DISK: [/B | /W]\n");
-        printf("  /S makes a compressed volume (n:1, 2 to 6, default 3; /S0 a plain one)\n");
+        printf("Usage: FORMAT device [/B | /W] [/S[n]]\n\n");
+        printf("  device  MEM: .. MEM8:   a volume of the memory card\n");
+        printf("          DISK: .. DISK8: a volume of a host disk\n");
+        printf("          RAM: .. RAM7:   a RAM disk\n");
+        printf("  /B      byte-addressed (needs BYTEADDR.SYS)\n");
+        printf("  /W      word-addressed (the default)\n");
+        printf("  /S[n]   compressed, n:1 with n from 2 to 6, default 3 (needs SPACESAVE.SYS);\n");
+        printf("          /S0 makes a plain volume; not for RAM disks\n");
         fail();
         return;
     }

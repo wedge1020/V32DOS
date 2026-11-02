@@ -111,10 +111,9 @@ static void bya_write(int device, int *src, int boff, int n)
     }
 }
 
-/* directory entry i of the device <- dfs_dir[device][i] */
-static void bya_write_entry(int device, int i)
+/* the DFS_BENTRY_WORDS words that directory entry i of the device is stored as -> buf */
+static void bya_encode_entry(int device, int i, int *buf)
 {
-    int buf[DFS_BENTRY_WORDS];
     struct dfs_entry *e;
     int j, k, w, c, ended;
 
@@ -135,17 +134,36 @@ static void bya_write_entry(int device, int i)
     }
     buf[16] = e->start;
     buf[17] = e->size;
+}
+
+/* directory entry i of the device <- dfs_dir[device][i] */
+static void bya_write_entry(int device, int i)
+{
+    int buf[DFS_BENTRY_WORDS];
+
+    bya_encode_entry(device, i, buf);
     dfs_wwrite(device, (char *)buf, DFS_DIR_START + i * DFS_BENTRY_WORDS,
                DFS_BENTRY_WORDS);
 }
 
-/* the device's directory <- dfs_dir[device] */
+/* the device's whole directory <- dfs_dir[device], in a few large writes: one write call per entry
+ * (192 of them) is a round trip each on a host disk, and FDISK and FORMAT were waiting for them */
+#define BYA_DIR_BATCH 96                /* entries per write: 1728 words, one request of a host disk */
+static int bya_dbuf[BYA_DIR_BATCH * DFS_BENTRY_WORDS];
+
 static void bya_write_dir(int device)
 {
-    int i;
+    int i, j, n;
 
-    for (i = 0; i < DFS_ENTRIES; i++)
-        bya_write_entry(device, i);
+    for (i = 0; i < DFS_ENTRIES; i += BYA_DIR_BATCH) {
+        n = DFS_ENTRIES - i;
+        if (n > BYA_DIR_BATCH)
+            n = BYA_DIR_BATCH;
+        for (j = 0; j < n; j++)
+            bya_encode_entry(device, i + j, bya_dbuf + j * DFS_BENTRY_WORDS);
+        dfs_wwrite(device, (char *)bya_dbuf, DFS_DIR_START + i * DFS_BENTRY_WORDS,
+                   n * DFS_BENTRY_WORDS);
+    }
 }
 
 /* ---- loading the driver --------------------------------------------------------- */

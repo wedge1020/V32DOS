@@ -95,7 +95,7 @@ static int read_boot(int *hdr, int *bs)
     rd(bs, hdr[2], BOOT_HEADER);
     if (bs[0] != BOOT_MAGIC) {
         name_target();
-        os->puts(": the boot sector is damaged: partition it again with FDISK.\n");
+        os->puts(" has a damaged boot sector: partition it again with FDISK.\n");
         return 0;
     }
     return 1;
@@ -125,7 +125,7 @@ static void show(int *bs)
 
     os->puts("Boot image on ");
     name_target();
-    os->puts(": ");
+    os->puts(" ");
     e = find_area(bs, &n);
     if (bs[3] > 0) {
         os->putd(bs[3]);
@@ -282,7 +282,7 @@ static void install(char *name, int *hdr, int *bs)
     os->free(pl);
     os->puts("Boot image installed on ");
     name_target();
-    os->puts(": ");
+    os->puts(" ");
     os->putd(payload);
     os->puts(inline_ok ? " words.\n" : " words, in the boot image area.\n");
 }
