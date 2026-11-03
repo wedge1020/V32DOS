@@ -228,8 +228,9 @@ prepared card offers the installer.
 | `SETUP` | the installer. A card that already has V32DOS first offers **R**epair, **V**olume or **E**rase |
 | `SETUP /P` | ask "Run SETUP now?" first |
 | `SETUP /D` | the defaults, no questions: one volume the size of the card, word addressing, the commands copied (BASIC, ZM and ASM, each one that fits). On a card that already has V32DOS it repairs instead; `/D /F` erases it anyway |
-| `SETUP /R` | repair, no questions |
-| `SETUP /T:DISK2:` | install on that host disk volume (already prepared with FDISK and FORMAT, its drivers loaded): the commands go to its `\DOS`; `DISK:` boots, with a `CONFIG.SYS` (the drivers, `DEVICE=DISK2:`), `AUTOEXEC.BAT` (the PATH), `COMMAND.COM` and the drivers in its root. Nothing is partitioned. With the BIOS booting `DISK:` (docs/BOOT.md of V32BIOS) the machine then runs from the disk. |
+| `SETUP /R` | repair the card, no questions |
+| `SETUP /R DISK2:` | the same on any other volume that is ready and can be written: `MEM2:`, `DISK:` .. `DISK8:`, `RAM:` .. `RAM7:` (also `/R:DISK2:`). No memory card is needed unless the volume is on it. The commands go to its `\DOS`; `CONFIG.SYS`, `AUTOEXEC.BAT`, `COMMAND.COM` and the drivers go to the volume that boots (`DISK:` for a host disk, `MEM:` for a card volume, the RAM disk itself). A RAM disk is emptied at power off |
+| `SETUP /T:DISK2:` | install on that volume (any volume, as `/R dev`; prepared with FDISK and FORMAT, its drivers loaded): the commands go to its `\DOS`; `DISK:` boots, with a `CONFIG.SYS` (the drivers, `DEVICE=DISK2:`), `AUTOEXEC.BAT` (the PATH), `COMMAND.COM` and the drivers in its root. Nothing is partitioned. With the BIOS booting `DISK:` (docs/BOOT.md of V32BIOS) the machine then runs from the disk. |
 | `SETUP /S:D:` | install from that device, not from `B:` or `C:`: it needs the install set -- the commands in `\DOS\*.COM` and, in the root, `COMMAND.COM`, `BYTEADDR.SYS`, `SPACESAVE.SYS`. A host disk (`DISK:`), a RAM disk or another card volume will do. Combine with `/D` or `/R` |
 | `SETUP /V` | reformat one data volume (`MEM2:` .. `MEM8:`) with the addressing and compression you pick; `MEM:` and the other volumes are left alone, and `CONFIG.SYS` is rewritten for the drivers the card then needs. A new volume or a different division needs Erase |
 

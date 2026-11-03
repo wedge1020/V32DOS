@@ -1,0 +1,10 @@
+# SETUP /R on a volume that is not the card: a RAM disk
+ramdisk 1m r3
+{complete}setup /R r3:
+=SETUP is complete
+dir r3:\
+=CONFIG.SYS
+dir r3:\DOS
+=DIR.COM
+setup /R nosuch:
+=must be a volume

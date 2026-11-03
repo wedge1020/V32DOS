@@ -13,9 +13,9 @@
 // identification, as shown on the POST screen and in SETUP
 //
 #define  BIOS_NAME               "V32BIOS"
-#define  BIOS_VERSION            "1.01"
-#define  BIOS_DATE               "2026.11.02"
-#define  BIOS_ID_STRING          "2026.11.02-V32-BIOS-1.01-4"
+#define  BIOS_VERSION            "1.02"
+#define  BIOS_DATE               "2026.11.03"
+#define  BIOS_ID_STRING          "2026.11.03-V32-BIOS-1.02-0"
 #define  BIOS_COPYRIGHT          "Copyright (C) 2026 V32BIOS project"
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -81,4 +81,5 @@
 #define  POST_LOGO_FRAMES        24    // logo and header alone, before anything is tested
 #define  POST_LINE_FRAMES        14    // between the lines of the device list
 #define  POST_DONE_FRAMES        10    // after the last line, before the beep
+#define  POST_HOST_WAIT          45    // frames the v32dev line waits for a host that has not brought a disk up yet
 #define  POST_FLASH_FRAMES       30    // blink period of the key hints

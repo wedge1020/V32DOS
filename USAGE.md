@@ -54,7 +54,7 @@ SETUP asks:
 
 It then **erases the card**, partitions and formats it, writes `CONFIG.SYS` and `AUTOEXEC.BAT` on `MEM:` and copies the commands. Restart
 and V32DOS boots from `MEM:`. The shortcuts: `SETUP /D` (no questions: one volume, the commands copied), `SETUP /R` (repair a card
-without erasing it), `SETUP /V` (reformat one data volume). On a card that already has V32DOS, plain `SETUP` offers Repair,
+without erasing it; `SETUP /R DISK2:` repairs any other volume: a host disk, `MEM2:`, a RAM disk), `SETUP /V` (reformat one data volume). On a card that already has V32DOS, plain `SETUP` offers Repair,
 Volume or Erase.
 
 Doing it by hand instead (what SETUP automates): `FDISK` to prepare `MEM:` (this erases the card), then

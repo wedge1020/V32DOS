@@ -13,9 +13,12 @@
  *    SETUP /R     repair, no questions: the card is NOT erased. CONFIG.SYS gets
  *                 the DEVICE= lines the volumes need, AUTOEXEC.BAT is written
  *                 if it is missing, the commands and drivers are copied again.
- *    SETUP /T:DISK2:  install on that host disk volume (prepared already: FDISK, FORMAT): the commands go
- *                 to its \DOS; DISK: boots, with the CONFIG.SYS (DEVICE= lines for the drivers and the volume),
- *                 AUTOEXEC.BAT (PATH) and COMMAND.COM and drivers in its root. Nothing is partitioned.
+ *    SETUP /R dev repair that volume instead (also /R:dev): any volume that is ready and can be written -- MEM:, MEM2:,
+ *                 DISK: .. DISK8:, RAM: .. RAM7:; no memory card is needed for the ones that are not on it.
+ *    SETUP /T:DISK2:  install on that volume (prepared already: FDISK, FORMAT; any device, as /R dev): the commands go
+ *                 to its \DOS, with the CONFIG.SYS (DEVICE= lines for the drivers and the volume),
+ *                 AUTOEXEC.BAT (PATH) and COMMAND.COM and drivers in the root of the volume that boots (a host disk
+ *                 volume: DISK:; a RAM disk: itself; a card volume: MEM:). Nothing is partitioned.
  *    SETUP /S:D:  install from that device: the commands are the \DOS\*.COM of
  *                 D: (a host disk, a RAM disk, another card volume) and its
  *                 COMMAND.COM, BYTEADDR.SYS and SPACESAVE.SYS. Without /S the
@@ -49,6 +52,7 @@ static int unatt = 0;                  /* /D or /R: no questions, no waiting at 
 static int tgt = DOS_DEV_MEM;               /* where the commands go: MEM:, or a volume behind a small boot MEM: */
 static int bootv = DOS_DEV_MEM;             /* the volume that boots (CONFIG.SYS, AUTOEXEC.BAT, COMMAND.COM): MEM:, or DISK: for /T: */
 static char tname[DOS_LINE_MAX];            /* /T:name -- install on that host disk volume, "" for the memory card */
+static char endmsg[100], endmsg2[100];      /* what ends an installation on another volume (install_disk) */
 static int diskmode = 0;                    /* an installation on a host disk (/T:) */
 static int vmode = 0;                  /* a volume was reformatted (not an installation) */
 static int done = 0;                   /* something was installed or repaired */
@@ -1129,14 +1133,24 @@ static int install_disk(int unattended)
     int d, anybyte, anyspace, had_cfg, had_auto, write_auto, bigthere, have;
 
     d = dos_dev_by_name(tname);
-    if (d < 0 || !DOS_DEV_IS_DISK(d)) {
-        os->puts("SETUP /T: needs a host disk volume (DISK: .. DISK8:).\n");
+    if (d < 0 || d == DOS_DEV_CART || d == DOS_DEV_BIOS) {
+        os->puts("SETUP: the target must be a volume that can be written (MEM:, MEM2:, DISK:, DISK2:, RAM: ...).\n");
         return 0;
     }
-    bootv = DOS_DEV_DISK;
     tgt = d;
+    if (DOS_DEV_IS_DISK(d))             /* the volume that boots: DISK: for a host disk, MEM: for the card, itself for a RAM disk */
+        bootv = DOS_DEV_DISK;
+    else if (DOS_DEV_IS_CARD(d))
+        bootv = DOS_DEV_MEM;
+    else
+        bootv = d;
     if (dfs_state[bootv] != DOS_ST_READY) {
-        os->puts("DISK: is not ready. Is V32DEV.SYS loaded, and is the disk prepared (FDISK, FORMAT)?\n");
+        os->puts(dfs_devname(bootv));
+        os->puts(" is not ready. ");
+        if (bootv == DOS_DEV_DISK)
+            os->puts("Is V32DEV.SYS loaded, and is the disk prepared (FDISK, FORMAT)?\n");
+        else
+            os->puts("Is there a card with V32DOS on it?\n");
         return 0;
     }
     if (dfs_state[tgt] != DOS_ST_READY) {
@@ -1146,6 +1160,8 @@ static int install_disk(int unattended)
         os->puts(") and load its drivers (BYTEADDR.SYS, SPACESAVE.SYS) first.\n");
         return 0;
     }
+    if (!os->writable(tgt) || !os->writable(bootv))
+        return 0;                       /* print_error said why */
     anybyte = dfs_unit(tgt)[0] == 'b' || dfs_unit(bootv)[0] == 'b';
     anyspace = os->driver_serving(tgt, 2) || os->driver_serving(bootv, 2);
     os->puts("Installing V32DOS on ");
@@ -1205,6 +1221,17 @@ static int install_disk(int unattended)
     os->puts(dfs_unit(tgt));
     os->puts("s free.\n");
     diskmode = 1;
+    if (bootv == DOS_DEV_RAM || (bootv >= DOS_DEV_RAM1 && bootv <= DOS_DEV_RAM7)) {
+        scopy(endmsg, "SETUP is complete. RAM disks are emptied at power off.\n");
+        scopy(endmsg2, "\nSETUP is complete. RAM disks are emptied at power off.\nPress any key to leave SETUP.");
+    } else {
+        scopy(endmsg, "SETUP is complete. Restart the console to boot from ");
+        sappend(endmsg, dfs_devname(bootv));
+        sappend(endmsg, "\n");
+        scopy(endmsg2, "\nSETUP is complete. V32DOS boots from ");
+        sappend(endmsg2, dfs_devname(bootv));
+        sappend(endmsg2, ".\nPress any key to leave SETUP.");
+    }
     return 1;
 }
 
@@ -1220,8 +1247,26 @@ static void run(void)
                 prompt = 1;
             else if (c == 'D')
                 dflt = 1;
-            else if (c == 'R')
+            else if (c == 'R') {
                 rep = 1;
+                j = i + 2;
+                if (t[j] == ':' && t[j + 1] != '\0' && t[j + 1] != ' ')
+                    j++;
+                while (t[j] == ' ' && t[j + 1] != '/' && t[j + 1] != '\0')
+                    j++;
+                n = 0;                          /* /R dev  or  /R:dev -- a volume to repair, not the card's MEM: */
+                while (t[j] != '\0' && t[j] != ' ' && t[j] != '/' && t[j] != ':' && n < DOS_LINE_MAX - 1) {
+                    tname[n] = upch(t[j]);
+                    n++;
+                    j++;
+                }
+                tname[n] = '\0';
+                if (n > 0) {
+                    if (t[j] == ':')
+                        j++;
+                    i = j - 1;
+                }
+            }
             else if (c == 'V')
                 vols = 1;
             else if (c == 'F')
@@ -1260,15 +1305,17 @@ static void run(void)
                 os->puts("  /P  ask first whether to run SETUP\n");
                 os->puts("  /D  the defaults, no questions (a card with V32DOS is repaired)\n");
                 os->puts("  /F  with /D: erase a card that has V32DOS on it\n");
-                os->puts("  /R  repair: keep the files, rewrite CONFIG.SYS, copy the commands\n");
+                os->puts("  /R [dev]  repair: keep the files, rewrite CONFIG.SYS, copy the commands (any volume: DISK2:, RAM:)\n");
                 os->puts("  /V  reformat one data volume (MEM2: .. MEM8:), leaving the rest\n");
-                os->puts("  /T:DISK2:  install on that host disk volume; DISK: boots (no partitioning)\n");
+                os->puts("  /T:dev  install on that prepared volume (DISK2:, RAM:, MEM2: ...); no partitioning\n");
                 os->puts("  /S:D:  install from that device (its \\DOS\\*.COM), not from B: or C:\n");
                 return;
             }
         }
+    if (rep && tname[0] != '\0' && dos_dev_by_name(tname) == DOS_DEV_MEM)
+        tname[0] = '\0';           /* /R MEM: is plain /R: the card's own repair */
     unatt = dflt || rep;
-    unattended_t = dflt;
+    unattended_t = dflt || rep;
     if (prompt) {
         if (!os->card_present()) {
             os->puts("\nNo memory card is inserted. Insert one and run SETUP to install V32DOS.\n");
@@ -1279,7 +1326,7 @@ static void run(void)
             return;
         os->putc('\n');
     }
-    if (!os->card_present()) {
+    if (tname[0] == '\0' && !os->card_present()) {
         os->puts("There is no memory card in the slot.\n");
         return;
     }
@@ -1381,19 +1428,19 @@ void main(void)
     if (unatt) {                        /* what it said stays on the screen, on the old paper */
         look_off(0);
         os->puts(done ? (vmode ? "The volume was reformatted. Restart the console to load its drivers.\n" :
-                                 (diskmode ? "SETUP is complete. Restart the console to boot from DISK:.\n" :
+                                 (diskmode ? endmsg :
                                  "SETUP is complete. Restart the console to boot from MEM:.\n")) :
                         "SETUP ended without changes.\n");
     } else {
         os->puts(done ? (vmode ? "\nThe volume is ready; CONFIG.SYS loads its drivers at the next start.\nPress any key to leave SETUP." :
-                                        (diskmode ? "\nSETUP is complete. V32DOS boots from DISK:.\nPress any key to leave SETUP." :
+                                        (diskmode ? endmsg2 :
                                         "\nSETUP is complete. V32DOS boots from MEM:.\nPress any key to leave SETUP.")) :
                         "\nSETUP did not install anything. Press any key.");
         os->flush();
         os->getkey();
         look_off(1);
         os->puts(done ? (vmode ? "The volume was reformatted. Restart the console to load its drivers.\n" :
-                                 (diskmode ? "SETUP is complete. Restart the console to boot from DISK:.\n" :
+                                 (diskmode ? endmsg :
                                  "SETUP is complete. Restart the console to boot from MEM:.\n")) :
                         "SETUP ended without changes.\n");
     }

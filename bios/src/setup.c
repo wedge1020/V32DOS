@@ -338,14 +338,14 @@ static int setup_settings_page (Bios *b, int page)
         {
             text_init (&line, buffer);
             clock_date_text (&b->clock, settings_get (&b->settings, S_DATEFMT), &line);
-            ui_text (4, 4, "Date", COLOR_TEXT);
-            ui_text (24, 4, weekday_name (b->clock.weekday), COLOR_DIM);
-            ui_text (30, 4, text_text (&line), COLOR_VALUE);
+            ui_text (4, 3, "Date", COLOR_TEXT);
+            ui_text (24, 3, weekday_name (b->clock.weekday), COLOR_DIM);
+            ui_text (30, 3, text_text (&line), COLOR_VALUE);
             text_init (&line, buffer);
             clock_time_text (&b->clock, settings_get (&b->settings, S_TIMEFMT), &line);
-            ui_text (4, 5, "Time", COLOR_TEXT);
-            ui_text (30, 5, text_text (&line), COLOR_VALUE);
-            row    = 7;
+            ui_text (4, 4, "Time", COLOR_TEXT);
+            ui_text (30, 4, text_text (&line), COLOR_VALUE);
+            row    = 6;                // the two formats; row 8 stays blank, then the v32dev status
         }
 
         for (index = 0; index < count; index = index + 1)

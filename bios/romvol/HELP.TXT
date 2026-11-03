@@ -12,6 +12,8 @@ MOVE    Move or rename files:  MOVE GORILLA.BAS ..
 DEL     Delete files (wildcards allowed)
 REN     Rename files:  REN old new   REN *.BAS *.BAK
 FREE    Show free space on the current device
+CHKDSK  Check a volume (CHKDSK /F fixes what it can)
+DEFRAG  Gather the files of a volume so the free space is one run
 FORMAT  Prepare a device:  FORMAT MEM:
 FDISK   Show the devices, prepare MEM: or RAM:, partition the card (P)
 SYS     Install a boot image in the card's boot sector:  SYS file | SYS /R

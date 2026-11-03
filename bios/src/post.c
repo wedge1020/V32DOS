@@ -148,7 +148,11 @@ void bios_post_device_lines (Bios *self, int row)
     {
         ui_text (0, row + 1, "MEM", COLOR_POST_TEXT);
         ui_text (VALUE_COL - 2, row + 1, ":", COLOR_POST_TEXT);
-        if (self->hardware.card_present)
+        if (self->p_spin_active == 0)
+        {
+            ui_text (VALUE_COL, row + 1, "Memory Card  spinning up ...", COLOR_WARN);
+        }
+        else if (self->hardware.card_present)
         {
             text_init (&line, buffer);
             text_str (&line, "Memory Card, ");
@@ -257,7 +261,19 @@ void bios_post_device_lines (Bios *self, int row)
         shown       = hostdev_summary (&self->host, &line);
         ui_text (0, row + 6, "v32dev", COLOR_POST_TEXT);
         ui_text (VALUE_COL - 2, row + 6, ":", COLOR_POST_TEXT);
-        if (shown == 0)
+        if (self->p_spin_active == 5)
+        {
+            ui_text (VALUE_COL, row + 6, "waiting for the host ...", COLOR_WARN);
+        }
+        else if (self->p_spin_active >= 1)
+        {
+            text_init (&line, buffer);
+            text_str (&line, "Disk ");
+            text_dec (&line, self->p_spin_active);
+            text_str (&line, "  spinning up ...");
+            ui_text (VALUE_COL, row + 6, text_text (&line), COLOR_WARN);
+        }
+        else if (shown == 0)
         {
             ui_text (VALUE_COL, row + 6, text_text (&line), COLOR_GREY);
         }
@@ -410,6 +426,75 @@ void bios_post_draw (Bios *self)
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
+// spin(): the hard drives of the device list spin up one after the other. When the list has
+// shown the memory card's line, the card spins up (the UP cell of the HDD sound, about a
+// second) and the list waits; when it has shown the v32dev line, each host disk that is
+// ready does the same, in channel order. TRUE while one is spinning: the lines wait. A
+// device that is not there is not spun; with the sound off in SETUP nothing waits.
+//
+static void bios_post_spin_start (Bios *self, int device)
+{
+    sound_hdd_spinup (&self->sound);
+    self->p_spin_active  = device;
+    self->p_spin_until   = self->sound.hdd_up_until;
+}
+
+static int bios_post_spin (Bios *self)
+{
+    int  now       = get_frame_counter ();
+    int  c         = 0;
+
+    if (settings_get (&self->settings, S_HDD) == 0)
+    {
+        return FALSE;
+    }
+    if (self->p_spin_active >= 0)
+    {
+        if ((now - self->p_spin_until) < 0)
+        {
+            return TRUE;
+        }
+        self->p_spin_active = -1;                      // up to speed, ready
+    }
+    if ((self->p_spin_next == 0) && (self->p_lines >= 2))
+    {
+        self->p_spin_next   = 1;
+        if (self->hardware.card_present)
+        {
+            bios_post_spin_start (self, 0);
+            return TRUE;
+        }
+    }
+    if ((self->p_spin_next >= 1) && (self->p_spin_next <= HD_CHANNELS) && (self->p_lines >= POST_DEVICE_LINES))
+    {
+        hostdev_probe (&self->host);
+        if (self->host.live && (self->p_spin_waited == FALSE) && (self->p_spin_next == 1) &&
+            (hostdev_disk (&self->host) < 0))
+        {
+            // an emulator is keeping the mailbox but no host has a disk up yet: give it a moment
+            self->p_spin_waited = TRUE;
+            self->p_spin_active = 5;
+            self->p_spin_until  = now + POST_HOST_WAIT;
+            return TRUE;
+        }
+        while ((self->p_spin_next <= HD_CHANNELS) && (hostdev_is_disk (&self->host, self->p_spin_next - 1) == FALSE))
+        {
+            self->p_spin_next = self->p_spin_next + 1;
+        }
+        if (self->p_spin_next <= HD_CHANNELS)
+        {
+            c                 = self->p_spin_next;
+            self->p_spin_next = self->p_spin_next + 1;
+            bios_post_spin_start (self, c);
+            return TRUE;
+        }
+        self->p_spin_next   = HD_CHANNELS + 1;
+    }
+    return FALSE;
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
+//
 // post(): run POST. Returns what the user asked for: POST_SETUP, POST_BOOTMENU, or
 // POST_BOOT for neither.
 //
@@ -417,6 +502,8 @@ int bios_post (Bios *self)
 {
     int    key         = 0;
     int    escape      = FALSE;
+    int    spinning    = FALSE;
+    int    advanced    = FALSE;
     int    enter       = FALSE;
     int    timer       = 0;
     int    line_timer  = 0;
@@ -440,8 +527,15 @@ int bios_post (Bios *self)
         {
             sound_chime (&self->sound);
         }
-        sound_hdd_spinup (&self->sound);
+        if (quick)
+        {
+            sound_hdd_spinup (&self->sound);          // no list to wait for: one spin-up for the lot
+        }
     }
+    self->p_spin_next    = 0;
+    self->p_spin_active  = -1;
+    self->p_spin_until   = 0;
+    self->p_spin_waited  = FALSE;
 
     ////////////////////////////////////////////////////////////////////////////////////
     //
@@ -532,18 +626,32 @@ int bios_post (Bios *self)
                 break;
 
             case POST_PHASE_DEVICES:
-                // a line at a time, unless nobody is waiting to see them
+                // a line at a time, unless nobody is waiting to see them; the memory card and each v32dev
+                // disk spin up in turn, and the list waits for each one
+                spinning   = FALSE;
+                advanced   = FALSE;
+                if ((quick == FALSE) && (self->p_wanted == FALSE))
+                {
+                    spinning = bios_post_spin (self);
+                }
                 line_timer = line_timer + 1;
-                if (quick || self->p_wanted || (line_timer >= POST_LINE_FRAMES))
+                if (spinning)
+                {
+                    line_timer = 0;
+                }
+                else if (quick || self->p_wanted || (line_timer >= POST_LINE_FRAMES))
                 {
                     line_timer = 0;
                     self->p_lines    = self->p_lines + 1;
+                    advanced   = TRUE;
                     if (quick || self->p_wanted)
                     {
                         self->p_lines = POST_DEVICE_LINES;
                     }
                 }
-                if (self->p_lines >= POST_DEVICE_LINES)
+                // (the frame the last line appears is not the last: the host disks spin up after it)
+                if ((self->p_lines >= POST_DEVICE_LINES) && (spinning == FALSE) &&
+                    ((advanced == FALSE) || quick || self->p_wanted))
                 {
                     self->p_phase    = POST_PHASE_DONE;
                     timer      = 0;

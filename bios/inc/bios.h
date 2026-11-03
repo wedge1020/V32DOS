@@ -50,6 +50,10 @@ typedef struct Bios
         int        p_wanted;       // ... and whether they did ask
         int        p_countdown;    // frames of boot delay left
         int        p_note;         // PN_*: why the memory test did not run to the end
+        int        p_spin_next;    // the device spun up next: 0 the memory card, 1..4 the v32dev channels, 5 all done
+        int        p_spin_active;  // the device spinning up now (same numbers), or -1
+        int        p_spin_until;   // the frame its spin-up ends
+        int        p_spin_waited;  // the host was given a moment to bring its disks up (device 5 is that wait)
         int        b_result[NUM_DEVICES];   // BOOT_* of each device tried in the latest boot attempt
 
         // post.c
