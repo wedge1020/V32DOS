@@ -8,6 +8,7 @@ HELP.COM   CLS.COM    DIR.COM    MD.COM     MKDIR.COM  RD.COM     RMDIR.COM
 TYPE.COM   COPY.COM   DEL.COM    ERASE.COM  REN.COM    EDIT.COM   FREE.COM
 FORMAT.COM FDISK.COM  BYTEADDR.COM  DATE.COM  TIME.COM  ECHO.COM  KBD.COM
 VER.COM    BASIC.COM  MOVE.COM   FIND.COM   SORT.COM   MORE.COM
+CHKDSK.COM DEFRAG.COM
 ```
 
 Only `CD`, `PATH`, `SET`, `EXIT` and a bare device name (`M:`) are **internal**: they
@@ -84,6 +85,48 @@ After `CONFIG.SYS` is read the shell is found and checked: `SHELL=<file>` if
 is used. Should even that be missing, the built-in commands are called
 directly and the prompt still works. Then `AUTOEXEC.BAT` runs: automatically, from the root of
 the boot device, if it is there; `CONFIG.SYS` does not name it.
+
+## CHKDSK and DEFRAG
+
+A V32DFS volume is a table of 192 directory entries and, after it, the files: each is **one run** of units that starts
+where its entry says. Nothing else records which units are free: the free space is whatever no entry covers. So a file is
+never "fragmented", but the *free space* is: deleting and rewriting files leaves gaps between the files, and a file wider
+than every gap does not fit although the total free space would take it (`FREE` cannot tell you that). Both tools work
+from the directory alone.
+
+`CHKDSK [device] [/F] [/V]` checks the header (the `V3DF` magic, a version a volume can have), every entry (a printable path
+with no empty part, a size that makes sense, a file inside the data area), the names (no two alike; every directory a path
+goes through exists and is a directory) and the space (no two files on the same units), and reports files and directories,
+units used and free, the gaps, the largest gap and a **fragmentation** figure (the share of the free space outside the
+largest gap). `/V` lists every file with the units it covers. `/F` fixes what can be fixed without losing a file: it frees the
+entries that are not usable (a bad name or size, a file outside the volume, a second entry of the same name) and makes the
+missing directories files stand in. Overlapping files are never touched: it names them, and they must be copied out. IF
+ERRORLEVEL: 0 clean (or all fixed), 1 problems left, 2 a call that makes no sense. `C:` is not checked (its files are in the
+ROM), `B:` is checked read-only.
+
+`DEFRAG [device] [/A] [/Q]` gathers the files at the start of the volume so the free space is one run. Without a switch it
+is **full screen**: the volume is a map of 78 x 18 blocks, each standing for the same number of units, drawn with the
+terminal's shade characters 20, 19, 18 and 17 (a full block, then three lighter ones) by how much of the block files cover,
+and blank where it is free. ENTER starts, A looks again, ESC leaves (or, while it works, stops: nothing is lost). While it
+works the units being read are red and the units being written yellow. `/A` only looks, `/Q` has no screen (it defragments at
+once and prints a summary: for batch files and pipes).
+
+It is safe against ESC, Ctrl-C and a power cut: a file is first **copied** into free units, read back and compared, and only then
+does its directory entry point there; until that one write the old copy is the file. The usual move is down into the gap
+below the file; when the file is too big for it, a smaller file from above takes the gap; when none does, the file steps aside
+into another gap and comes back once its old place and the gap are one. If no gap anywhere is as big as the file DEFRAG says so
+and stops. Compressed volumes (`SPACESAVE`) are not touched (they compact themselves) and the read-only disks have nothing to
+do. Do not run it while a program has files open on the volume. Run CHKDSK first if it says an entry is damaged.
+
+## Hard drive sounds
+
+V32DOS plays a hard drive: a spin-up at power on and a rattle of the heads whenever a volume on the memory card or on a host
+disk is read or written (not RAM:, C: or B:). It never waits for the sound: a play is a few register writes, and the SPU does
+the rest; a long transfer rattles in step with the video frames instead of making a sound per read. `HDDSOUND=OFF` in
+`CONFIG.SYS` turns it off (`HDDSOUND=ON` is the default); a program can ask or set it with `os->hdd_sound(on)` (-1 only asks). Run
+from V32BIOS, the BIOS makes the spin-up itself at POST and the *Hard Drive Sounds* setting of SETUP (Sound Settings) decides for
+V32DOS too. The sounds are made by `tools/mkhdd.py` (`assets/hdd.wav`, the cart's second `#sound`; the BIOS appends the same cells to its
+own sound); `src/hdd.c` plays them on channel 8 and BASIC's SOUND and PLAY use channel 0.
 
 ## Compressed volumes
 

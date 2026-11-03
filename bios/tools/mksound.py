@@ -19,6 +19,7 @@ this script also writes, and docs/SOUND.md.
     BEEP        the POST-complete beep: ~1 kHz, 160 ms, then silence.
     ERROR       the error beep: ~400 Hz, 450 ms, then silence.
     TONE        V32DOS's square wave, looped, pitched by the channel speed (BIOS: boot device).
+    HDD         the hard drive sounds (tools/mkhdd.py in the V32DOS tree): UP, SEEK and CLICK.
 
 One-shot cells are followed by 0.3 s or more of silence so that a channel
 that is not stopped explicitly just runs out into silence.
@@ -27,7 +28,11 @@ usage:  tools/mksound.py [--stock assets/BiosSound.stock.wav]
                          [--out assets/BiosSound.wav] [--header inc/sounds.h]
 Needs only the Python standard library. Output is deterministic.
 """
-import argparse, array, math, random, struct, sys, wave
+import argparse, array, math, os, random, struct, sys, wave
+
+# the hard drive cells are made by V32DOS's own tools/mkhdd.py (the cartridge plays the same ones from assets/hdd.wav)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tools'))
+import mkhdd
 
 RATE = 44100
 FRAME = RATE // 60            # 735 samples per video frame
@@ -131,6 +136,14 @@ def main():
         tone.append((9000 if (n % TONE_CYCLE) < TONE_CYCLE // 2 else -9000) / 32767.0)
     cells['TONE'] = (len(samples) // 2, len(tone))
     put(tone)
+
+    pad_to(165000)
+    # HDD: the hard drive sounds (tools/mkhdd.py): UP at power on, SEEK and CLICK for an access. The cells sit
+    # inside it at the offsets of mkhdd (HDD_*_AT); V32DOS run from the BIOS finds the start in word 6 of the
+    # ROM volume's header.
+    hdd = mkhdd.build()
+    cells['HDD'] = (len(samples) // 2, len(hdd))
+    put(hdd)
     total = len(samples) // 2
 
     w = wave.open(args.out, 'wb')
@@ -152,13 +165,18 @@ def main():
         h.write('////////////////////////////////////////////////////////////////////////////////////////\n')
         h.write('#define  SND_STOCK_START         0\n')
         h.write('#define  SND_STOCK_LENGTH        %d\n' % stock_n)
-        for name in ('TICK', 'BEEP', 'ERROR', 'TONE'):
+        for name in ('TICK', 'BEEP', 'ERROR', 'TONE', 'HDD'):
             start, length = cells[name]
             h.write('#define  %-24s %d\n' % ('SND_%s_START' % name, start))
             h.write('#define  %-24s %d\n' % ('SND_%s_LENGTH' % name, length))
         h.write('#define  SND_TICK_LOOP_START     SND_TICK_START\n')
         h.write('#define  SND_TICK_LOOP_END       (SND_TICK_START + SND_TICK_LENGTH - 1)\n')
         h.write('#define  SND_TONE_LOOP_END       %d\n' % (cells['TONE'][0] + TONE_CYCLES * TONE_CYCLE - 1))
+        hs = cells['HDD'][0]
+        for name, at in (('UP', mkhdd.UP_AT), ('SEEK', mkhdd.SEEK_AT), ('CLICK', mkhdd.CLICK_AT)):
+            h.write('#define  %-24s %d\n' % ('SND_HDD_%s_START' % name, hs + at))
+        h.write('#define  SND_HDD_UP_LENGTH       %d\n#define  SND_HDD_SEEK_LENGTH     %d\n#define  SND_HDD_CLICK_LENGTH    %d\n' %
+                (mkhdd.UP_LEN, mkhdd.SEEK_LEN, mkhdd.CLICK_LEN))
         h.write('#define  SND_TOTAL_LENGTH        %d\n' % total)
 
     print("wrote %s (%d frames, %.2f s) and %s" % (args.out, total, total / RATE, args.header))

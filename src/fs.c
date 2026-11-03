@@ -264,10 +264,12 @@ static char *dfs_unit(int device)
 static int dfs_media_read(int device, char *buf, int off, int n)
 {
     if (dfs_is_card(device)) {
+        hdd_io(n);
         card_read_data(buf, dfs_base[device] + off, n);
         return 1;
     }
     if (dfs_is_disk(device) && dsk[device] != 0) {
+        hdd_io(n);
         if (!dsk[device]->read(dsk[device]->id, (int *)buf, dfs_base[device] + off, n)) {
             memset(buf, 0, n);               /* the host did not answer: zeros, and the call says so */
             dos_errno = DOS_ERR_IO;
@@ -284,10 +286,12 @@ static int dfs_media_write(int device, char *buf, int off, int n)
     if (dfs_is_card(device)) {
         if (!card_is_connected())
             return 0;
+        hdd_io(n);
         card_write_data(buf, dfs_base[device] + off, n);
         return 1;
     }
     if (dfs_is_disk(device) && dsk[device] != 0 && !dsk[device]->readonly) {
+        hdd_io(n);
         if (!dsk[device]->write(dsk[device]->id, (int *)buf, dfs_base[device] + off, n)) {
             dos_errno = DOS_ERR_IO;
             dfs_io_error = 1;
@@ -1077,6 +1081,8 @@ static char *cart_helptxt =
     "DEL     Delete files (wildcards allowed)\n"
     "REN     Rename files:  REN old new   REN *.BAS *.BAK\n"
     "FREE    Show free space on the current device\n"
+    "CHKDSK  Check a volume (CHKDSK /F fixes what it can)\n"
+    "DEFRAG  Gather the files of a volume so the free space is one run\n"
     "FORMAT  Prepare a device:  FORMAT MEM:\n"
     "FDISK   Show the devices, prepare MEM: or RAM:, partition the card (P)\n"
     "SYS     Install a boot image in the card's boot sector:  SYS file | SYS /R\n"
@@ -1352,6 +1358,7 @@ static void dfs_mount_bios(void)
     bios_rom_words = rom[2];
     bios_tone_start = rom[4];
     bios_tone_end = rom[5];
+    hdd_bios_base = rom[6];
     dfs_mount_vol(DOS_DEV_BIOS);
 }
 

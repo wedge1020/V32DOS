@@ -74,6 +74,11 @@
 /* v32c++ turned the name of a #sound into its id; v32cc leaves it alone: the id is the position in the list */
 #define SND_TONE 0
 #endif
+/* the hard drive sounds (tools/mkhdd.py, src/hdd.c): power on, an access, one head step */
+#sound SND_HDD "assets/hdd.wav"
+#ifdef __V32CC__
+#define SND_HDD 1
+#endif
 
 /* ---- configuration ------------------------------------------------------ */
 
@@ -246,6 +251,7 @@ static int wild_match(char *pat, char *name)
 #endif
 #include "src/driver.c"  /* the driver table: storage drivers register here */
 #include "src/cmdtab.c"  /* C:\DOS\*.COM: one file for each command */
+#include "src/hdd.c"     /* the hard drive sounds */
 #include "src/fs.c"      /* the devices, directories, files */
 #include "src/bootrd.c"   /* the placeholder BYTEADDR.SYS: reads byte-addressed volumes */
 #include "src/config.c"  /* CONFIG.SYS: read at boot, loads the drivers */
@@ -370,6 +376,7 @@ static void dos_banner(void)
     printf("\nV32DOS Version %s\n", DOS_VERSION);
     printf("A DOS for the Vircon32 fantasy console\n");
     run_config();                    /* CONFIG.SYS: drivers, shell, default device */
+    hdd_power_on();                  /* (sound is off until CONFIG.SYS has said whether it is wanted) */
     printf("Boot device: %s\n\n", dfs_devname(dos_boot_dev));
     fdisk_show_all();
     printf("\n");
@@ -399,7 +406,11 @@ void main(void)
      * before anything else */
     bios_rom = *(int *)DOS_BIOS_MAILBOX;
     boot_hint_disk = (bios_rom & 0x80000000) != 0;     /* bit 31: the BIOS booted DISK:, which holds no boot image */
-    bios_rom &= 0x7FFFFFFF;
+    /* bit 30: the BIOS setup turned the drive sounds off (only believed in a word that is a BIOS address) */
+    hdd_wanted = 1;
+    if ((bios_rom & 0x3FF00000) == 0x10000000 && (bios_rom & 0x40000000) != 0)
+        hdd_wanted = 0;
+    bios_rom &= 0x3FFFFFFF;
 
     v32_exit_prompt = "Press START to restart V32DOS.";
     v32term_key_source = V32DOS_getkey;

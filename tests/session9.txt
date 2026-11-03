@@ -1,0 +1,23 @@
+# CHKDSK and DEFRAG on a RAM disk with holes in it
+echo first file > ram:\a.txt
+copy t.bas ram:\b.bas
+echo third file > ram:\c.txt
+copy tokc1.bas ram:\d.bas
+echo fifth file > ram:\e.txt
+del ram:\a.txt
+del ram:\c.txt
+chkdsk ram:
+=No problems found
+=gap
+defrag ram: /a /q
+=gap
+defrag ram: /q
+=moved
+chkdsk ram:
+=1 gap
+type ram:\e.txt
+=^fifth file$
+chkdsk /x
+=Unknown switch
+chkdsk c:
+=baked into

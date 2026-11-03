@@ -106,7 +106,7 @@ $(BIOS): $(SOURCES) $(HEADERS) $(ASSETS)
 
 # the BIOS sound (the stock chime and the cells appended to it) and the header with their
 # positions are generated, deterministically
-assets/BiosSound.wav inc/sounds.h: tools/mksound.py assets/BiosSound.stock.wav
+assets/BiosSound.wav inc/sounds.h: tools/mksound.py ../tools/mkhdd.py assets/BiosSound.stock.wav
 	python3 tools/mksound.py
 
 # remove everything the build and the put target made; Make.sh / Make.bat stay

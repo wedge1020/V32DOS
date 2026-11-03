@@ -30,6 +30,11 @@ void bios_boot_handoff (Bios *self, int entry, int hint)
 {
     int   volume   = romvol_address () | hint;     // hint: BOOT_HINT_DISK, or 0 (docs/BOOT.md)
 
+    if (settings_get (&self->settings, S_HDD) == 0)
+    {
+        volume     = volume | BOOT_HINT_NOHDD;
+    }
+
     sound_stop_all (&self->sound);
     sound_reset (&self->sound);
 
@@ -93,6 +98,7 @@ int bios_boot_card (Bios *self)
     int  *area      = (int *) 0;
 
     hardware_detect_card (&self->hardware);
+    sound_hdd_access (&self->sound);
     if (self->hardware.card_parted == FALSE)
     {
         if ((card[20] == CARD_MAGIC) && (romvol_kernel () != 0))

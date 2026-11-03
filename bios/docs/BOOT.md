@@ -68,6 +68,7 @@ image** is not a failure when the BIOS carries a V32DOS kernel: `bios_boot_card`
 instead of reporting BOOT_NO_IMAGE.
 
 - **MEM:** the kernel starts as it does for the BIOS: boot device, and reads the card's own CONFIG.SYS / AUTOEXEC.BAT.
+- **HDD sounds off:** the BIOS sets bit 30 (`BOOT_HINT_NOHDD`) in the same word when SETUP's Hard Drive Sounds is Disabled; V32DOS believes it only in a word that is a BIOS address.
 - **DISK:** the BIOS sets bit 31 (`BOOT_HINT_DISK`) in the word it leaves at RAM[0x003FFFFF] (the ROM volume address is
   below 0x10100000, so the bit is free). The kernel then reads CONFIG.SYS from the ROM volume as if it held
   `DEVICE=V32DEV.SYS` and `BOOT=D:`: the driver brings the host disk up, the disk's own CONFIG.SYS, AUTOEXEC.BAT and
@@ -82,7 +83,7 @@ data inside `romvol_address()` (`inc/romvol.inc`). `boot_handoff()` stores that
 address in RAM[0x003FFFFF] after clearing RAM and before jumping.
 `tools/embedkernel.sh ../obj/V32DOS.asm [window]` links the V32DOS kernel into
 the BIOS ROM after the BIOS window (default 393216 words); the volume header's
-word 3 holds the kernel's address (the header is 8 words: `V32R`, version 2, the volume's words, the kernel, the TONE cell's start and loop end in the BIOS sound, two zeros; the volume starts at word 8), so the `BIOS:` boot device jumps straight
+word 3 holds the kernel's address (the header is 8 words: `V32R`, version 2, the volume's words, the kernel, the TONE cell's start and loop end in the BIOS sound, the start of the HDD cells (the hard drive sounds) in it, one zero; the volume starts at word 8), so the `BIOS:` boot device jumps straight
 to it. Without a kernel the entry is greyed out in the boot menu.
 
 **`B:\EXAMPLES`.** `stageromvol.py` also puts the V32DOS project's `examples/*.BAS` in `B:\EXAMPLES\BAS\` and

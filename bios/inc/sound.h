@@ -19,6 +19,7 @@
 
 #define  CHANNEL_TICK            0
 #define  CHANNEL_FX              1
+#define  CHANNEL_HDD             2     // the hard drive's spin-up, seeks and clicks (the HDD cells)
 #define  BIOS_SOUND              -1
 
 typedef struct Sound
@@ -26,6 +27,9 @@ typedef struct Sound
         int    enabled_tick;     // SETUP: Memory Test Tick
         int    enabled_beep;     // SETUP: POST Beep
         int    buzzing;          // the tick channel is running
+        int    enabled_hdd;      // SETUP: Hard Drive Sounds
+        int    hdd_last;         // the frame of the drive's last sound
+        int    hdd_up_until;     // the frame its spin-up ends (accesses are not heard before)
 }
 Sound;
 
@@ -37,6 +41,8 @@ void sound_buzz_stop (Sound *self);
 void sound_beep (Sound *self);
 void sound_error_beep (Sound *self);
 void sound_chime (Sound *self);
+void sound_hdd_spinup (Sound *self);  // the power on
+void sound_hdd_access (Sound *self);  // a read or write of the card or a host disk: a seek, or a click when close to the last
 void sound_stop_all (Sound *self);
 void sound_reset (Sound *self);  // channels back to normal, for the cartridge
 void sound_play_cell (Sound *self, int channel, int start, int loop, float speed, float volume);

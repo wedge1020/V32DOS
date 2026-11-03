@@ -23,7 +23,7 @@
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     16
+#define DOSAPI_VERSION     17
 #define DOSAPI_MIN_VERSION 15      /* older modules saw another device table or driver struct */
 
 #define DOS_LINE_MAX       96      /* longest command line */
@@ -464,6 +464,21 @@ struct dos_api {
      *     them. 1 if done, 0 if not (not a host disk, read-only, out of range, the host did not answer). */
     int  (*disk_read)(int device, int *dst, int off, int n);
     int  (*disk_write)(int device, int *src, int off, int n);
+
+    /* version 17: file data by the unit, and the disk's voice (CHKDSK, DEFRAG).
+     *   unit_read / unit_write: n units (words, or bytes on a byte-addressed volume) of file data from unit `off`
+     *     of the volume, through whatever driver or compression layer serves it; one unit to a word of the
+     *     buffer, as a file's characters are. `off` counts from the volume's first unit, so the data area
+     *     starts at data_start(device). 1 if done, 0 if not (a range outside the volume, or a read-only device).
+     *     A directory entry's start and size are in these units. Write the entry (write_dir) only after its data
+     *     is in place: a file is found where its entry says.
+     *   volume_sync: store what a compressed volume still holds in memory (a no-op elsewhere).
+     *   hdd_sound: the hard-drive sounds (src/hdd.c): 1 on, 0 off, -1 only asks; returns what it was.
+     *   (An unknown member of a newer table is simply not there for a module built for an older version.) */
+    int  (*unit_read)(int device, int *dst, int off, int n);
+    int  (*unit_write)(int device, int *src, int off, int n);
+    void (*volume_sync)(int device);
+    int  (*hdd_sound)(int on);
 };
 
 #define DOS_RGB(r, g, b)   (0xFF000000 + ((b) << 16) + ((g) << 8) + (r))   /* 0-255 each */

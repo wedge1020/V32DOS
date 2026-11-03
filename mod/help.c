@@ -21,6 +21,8 @@ static char *text[] = {
     "  DEL     Delete files (wildcards allowed)",
     "  REN     Rename files:  REN old new   REN *.BAS *.BAK",
     "  FREE    Show free space on the current device",
+    "  CHKDSK  Check a volume:  CHKDSK MEM: [/F fix] [/V list]",
+    "  DEFRAG  Gather the files of a volume, full-screen:  DEFRAG MEM:",
     "  MEM     Show how RAM is used (heap, RAM disks)",
     "  SETUP   Install V32DOS on the memory card (SETUP /S:D: from another device)",
     "  FORMAT  Prepare a device:  FORMAT MEM: [/B or /W] [/S[n]]",

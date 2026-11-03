@@ -437,6 +437,7 @@ version had been stamped `2026.11.02` but not the screens. With the new v32cc, t
 | a `mod/*.c`, `mod/dosapi.h` | `make full` (rebuilds modules and `modfiles.h`); changing `dosapi.h` changes the module API, so rebuild *every* module |
 | `src/cmdtab.c`, `src/fs.c` (tables) | `make full`; for a *removal*, `make clean bios-clean && make full` |
 | `bios/romvol-extra/` | `make bios` |
+| `tools/mkhdd.py` (the hard drive sounds) | `python3 tools/mkhdd.py` (writes `assets/hdd.wav` and `src/hdd_cells.h`), then `make full`; the BIOS regenerates its own copy through `bios/tools/mksound.py` |
 | `bios/*.c`, `bios/src`, `bios/inc`, BIOS assets | `make bios` (or `make bios-plain` / `make plain` in `bios/`) |
 | `examples/*.BAS`, `*.ASM` | `make bios` (they are staged onto `B:`) |
 | the compiler or assembler | `make bootstrap`, then `make clean bios-clean && make full && sh tests/run.sh` |

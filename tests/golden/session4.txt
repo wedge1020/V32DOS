@@ -1,11 +1,11 @@
 
-V32DOS Version 2026.10.27
+V32DOS Version 2026.11.02
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
+CART:    cartridge, read-only, 50 file(s)
 BIOS:    not present (no V32BIOS)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -14,13 +14,13 @@ Command interpreter: C:\COMMAND.COM
 MEM:\>
 MEM:\>
 
-V32DOS Version 2026.10.27
+V32DOS Version 2026.11.02
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
+CART:    cartridge, read-only, 50 file(s)
 BIOS:    not present (no V32BIOS)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -33,7 +33,7 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
+CART:    cartridge, read-only, 50 file(s)
 BIOS:    not present (no V32BIOS)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -47,7 +47,7 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
+CART:    cartridge, read-only, 50 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -64,7 +64,7 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
+CART:    cartridge, read-only, 50 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -84,7 +84,7 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
+CART:    cartridge, read-only, 50 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -107,7 +107,7 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
+CART:    cartridge, read-only, 50 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -130,7 +130,7 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
+CART:    cartridge, read-only, 50 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -153,7 +153,7 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
+CART:    cartridge, read-only, 50 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -191,7 +191,7 @@ MEM:     memory card partition, N words free
 MEM2:    memory card partition, N words free
 MEM3:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
+CART:    cartridge, read-only, 50 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -215,7 +215,7 @@ MEM:     memory card partition, N words free
 MEM2:    memory card partition, N words free
 MEM3:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
+CART:    cartridge, read-only, 50 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -238,7 +238,7 @@ MEM:     memory card partition, N words free
 MEM2:    memory card partition, N words free
 MEM3:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
+CART:    cartridge, read-only, 50 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -259,7 +259,7 @@ MEM:     memory card partition, N words free
 MEM2:    memory card partition, N words free
 MEM3:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
+CART:    cartridge, read-only, 50 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -280,7 +280,7 @@ MEM:     memory card partition, N words free
 MEM2:    memory card partition, N words free
 MEM3:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
+CART:    cartridge, read-only, 50 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -301,7 +301,7 @@ MEM:     memory card partition, N words free
 MEM2:    memory card partition, N words free
 MEM3:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
+CART:    cartridge, read-only, 50 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -319,7 +319,7 @@ Format complete (word-addressed, compressed).
 MEM:\>
 MEM3:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
+CART:    cartridge, read-only, 50 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -557,8 +557,6 @@ MEM:\>find /c "V32DOS" mem2:\readme.txt
 MEM:\>mem2:\echo via the compressed volume
 via the compressed volume
 MEM:\>
-REN.COM
-FREE.COM
 DIR.COM
 COPY.COM
 DEL.COM
@@ -579,7 +577,9 @@ BASIC.COM
 FIND.COM
 SORT.COM
 MORE.COM
-37 file(s) copied
+CHKDSK.COM
+DEFRAG.COM
+39 file(s) copied
 MEM:\>
 KEYS.COM                N bytes
 MD.COM                    N bytes
@@ -601,7 +601,7 @@ V32DEV.COM                 N bytes
 VER.COM                 N bytes
 ZM.COM                 N bytes
 
-     37 file(s) N bytes
+     39 file(s) N bytes
      2 dir(s)
      N bytes free
 MEM:\>
@@ -623,7 +623,7 @@ V32DEV.COM                 N bytes
 VER.COM                 N bytes
 ZM.COM                 N bytes
 
-     37 file(s) N bytes
+     39 file(s) N bytes
      2 dir(s)
      N bytes free
 MEM:\>copy c:\readme.txt mem3:

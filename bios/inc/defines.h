@@ -247,6 +247,7 @@
 #define  CARD_PART_WORDS         8
 #define  CARD_PART_DFS           1              // type 1: a V32DOS volume
 #define  BOOT_HINT_DISK          0x80000000     // in the ROM volume address left for V32DOS: boot from DISK: (docs/BOOT.md)
+#define  BOOT_HINT_NOHDD         0x40000000     // ...and: the Hard Drive Sounds setting is off (V32DOS makes none)
 #define  CARD_PART_BOOT          3              // type 3: a boot image area: CARD_IMG_HEADER words like the sector's, then the payload
 #define  CARD_IMG_HEADER         8
 #define  CARD_PART_FIRST         4184           // no partition lies below this

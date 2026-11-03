@@ -58,6 +58,12 @@
 #define  MEMTEST_TICK_SPEED      0.5
 #define  MEMTEST_TICK_VOLUME     0.5
 
+// The hard drive sounds (sound.c): the channel volume, and the frames of quiet that make an access a new
+// seek (rather than a click, or nothing).
+#define  HDD_VOLUME              0.55
+#define  HDD_SEEK_GAP            7
+#define  HDD_CLICK_GAP           2
+
 // words kept out of the destructive test: the BIOS's own working storage. The bottom
 // window holds compiler globals, the top window the stack and the BIOS object. They
 // are tested word by word WITHOUT destroying them instead (see memtest.c).

@@ -348,6 +348,7 @@ int hostdev_read (Bios *bios, int c, int offset, int *destination, int n)
     int   take      = 0;
     int   i         = 0;
 
+    sound_hdd_access (&bios->sound);
     self->abort     = FALSE;
     while (n > 0)
     {

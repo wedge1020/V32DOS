@@ -35,7 +35,7 @@ opens  a list,  `LEFT`/`RIGHT` or  `+`/`-`  change it,  `ESC` or `BACKSPACE` (or
 | Standard Features | the date and time (live; the console's clock is read only), date/time format, what is plugged in |
 | Advanced BIOS Features | quick POST, memory test (Full / Quick / Disabled), boot delay |
 | Boot Devices | the first to fourth boot device, each `CART:`, `MEM:`, `BIOS:`, `DISK:` or none (the optimized order is CART, MEM, BIOS, DISK) |
-| Sound Settings | volume, POST beep, memory test tick, startup chime |
+| Sound Settings | volume, POST beep, memory test tick, startup chime, hard drive sounds (spin-up at power on, a rattle when the card or a host disk is read or written) |
 | Integrated Peripherals | v32io keyboard on/off and port, gamepad navigation, key repeat rate |
 | Hardware Monitor | CPU speed, cycles used this frame, uptime, RAM, cartridge, memory card, gamepads, date |
 | Input Device Test | the latest keyboard event and every control of the four gamepads |

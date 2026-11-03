@@ -427,3 +427,18 @@ The whole host disk, for `SYS` (`DOSAPI_MIN_VERSION` stays 15). Added at the end
   did not answer).
 - `disk_partition`: `mode[i]` 2 makes entry i a boot image area (`PART_BOOT`, `size[i]` words, at least
   `PART_BOOT_MIN`; one at most, and one volume at least) instead of a volume. `partition` (the card) does the same.
+
+## API version 17
+
+CHKDSK and DEFRAG (`DOSAPI_MIN_VERSION` stays 15). Added at the end of `struct dos_api`:
+
+- `unit_read(device, dst, off, n)`, `unit_write(device, src, off, n)` -- the units of the volume `device` itself (words, or
+  bytes on a byte-addressed volume), counted from the volume's first unit, **below** any compression layer's rules but inside
+  the volume (the header and the directory are units too). A file's `start` and `size` are in these units. 1, or 0 with
+  `dos_errno` (not a card, host disk or RAM disk, out of the volume, read-only, the host did not answer). Write a file's
+  directory entry only after its data is in place: that is the whole of crash safety (DEFRAG).
+- `volume_sync(device)` -- have everything written so far reach the device (`dfs_sync`).
+- `hdd_sound(on)` -- the hard drive sounds (src/hdd.c): 0 off, 1 on, -1 only asks; returns the old setting.
+
+`mod/dfsscan.h` is the directory read as a map of the space (the files in order of start, the gaps between them), shared by
+`chkdsk.c` and `defrag.c`.

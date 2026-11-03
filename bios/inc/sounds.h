@@ -17,7 +17,15 @@
 #define  SND_ERROR_LENGTH         30869
 #define  SND_TONE_START           160000
 #define  SND_TONE_LENGTH          1312
+#define  SND_HDD_START            165000
+#define  SND_HDD_LENGTH           59000
 #define  SND_TICK_LOOP_START     SND_TICK_START
 #define  SND_TICK_LOOP_END       (SND_TICK_START + SND_TICK_LENGTH - 1)
 #define  SND_TONE_LOOP_END       161279
-#define  SND_TOTAL_LENGTH        161312
+#define  SND_HDD_UP_START         165000
+#define  SND_HDD_SEEK_START       215000
+#define  SND_HDD_CLICK_START      222000
+#define  SND_HDD_UP_LENGTH       48000
+#define  SND_HDD_SEEK_LENGTH     6000
+#define  SND_HDD_CLICK_LENGTH    1500
+#define  SND_TOTAL_LENGTH        224000

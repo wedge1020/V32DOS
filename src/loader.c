@@ -183,6 +183,41 @@ static int api_disk_partition(int device, int count, int *size, int *mode)
     return dos_disk_partition(device, count, size, mode);
 }
 
+/* file data by the unit, through the driver and the layer (version 17) */
+static int api_unit_read(int device, int *dst, int off, int n)
+{
+    if (!dfs_is_card(device) && !dfs_is_disk(device) && !dfs_is_ram(device))
+        return 0;
+    if (off < 0 || n < 0 || off + n > dfs_total(device))
+        return 0;
+    dfs_read(device, (char *)dst, off, n);
+    return 1;
+}
+
+static int api_unit_write(int device, int *src, int off, int n)
+{
+    if (!dfs_is_card(device) && !dfs_is_disk(device) && !dfs_is_ram(device))
+        return 0;
+    if (off < 0 || n < 0 || off + n > dfs_total(device))
+        return 0;
+    dfs_write(device, (char *)src, off, n);
+    return 1;
+}
+
+static void api_volume_sync(int device)
+{
+    dfs_sync(device);
+}
+
+static int api_hdd_sound(int on)
+{
+    int old = hdd_enabled;
+
+    if (on >= 0)
+        hdd_enabled = on ? 1 : 0;
+    return old;
+}
+
 static int api_disk_read(int device, int *dst, int off, int n)
 {
     return dos_disk_raw(device, dst, off, n, 0);
@@ -586,6 +621,10 @@ static void mod_api_init(void)
     mod_api.disk_layout = api_disk_layout;
     mod_api.disk_read = api_disk_read;
     mod_api.disk_write = api_disk_write;
+    mod_api.unit_read = api_unit_read;
+    mod_api.unit_write = api_unit_write;
+    mod_api.volume_sync = api_volume_sync;
+    mod_api.hdd_sound = api_hdd_sound;
 }
 
 /* ---- reading a module file ---------------------------------------------------- */

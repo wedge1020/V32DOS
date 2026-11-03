@@ -29,6 +29,7 @@ int *setting_name (int id)
         case S_TICK:       return "Memory Test Tick";
         case S_VOLUME:     return "BIOS Sound Volume";
         case S_CHIME:      return "Startup Chime";
+        case S_HDD:        return "Hard Drive Sounds";
     }
     return "";
 }
@@ -54,6 +55,7 @@ int setting_choices (int id)
         case S_TICK:       return 2;
         case S_VOLUME:     return 5;
         case S_CHIME:      return 2;
+        case S_HDD:        return 2;
     }
     return 1;
 }
@@ -174,6 +176,10 @@ int *setting_help (int id)
                    "starts with the console's normal volume.";
         case S_CHIME:
             return "Enabled: play the stock BIOS sound at power on.";
+        case S_HDD:
+            return "Enabled: a hard drive spins up at power on and rattles\n"
+                   "when the card or a host disk is read or written, in the BIOS\n"
+                   "and in V32DOS (CONFIG.SYS HDDSOUND=OFF turns it off there).";
     }
     return "";
 }
@@ -216,6 +222,9 @@ int setting_default (int id, int which)
             if (safe) { return 2; }
             return 4;
         case S_CHIME:      return 0;
+        case S_HDD:
+            if (safe) { return 0; }
+            return 1;
     }
     return 0;
 }

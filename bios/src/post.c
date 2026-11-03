@@ -440,6 +440,7 @@ int bios_post (Bios *self)
         {
             sound_chime (&self->sound);
         }
+        sound_hdd_spinup (&self->sound);
     }
 
     ////////////////////////////////////////////////////////////////////////////////////

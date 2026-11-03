@@ -305,6 +305,24 @@ static void run_config(void)
                 continue;
             }
         }
+        k = cfg_keyword(line + i, "HDDSOUND");
+        if (k >= 0) {
+            i += k;
+            while (line[i] == ' ' || line[i] == '\t')
+                i++;
+            if (line[i] == '=') {
+                i++;
+                while (line[i] == ' ' || line[i] == '\t')
+                    i++;
+                if (cfg_keyword(line + i, "ON") >= 0)
+                    hdd_wanted = 1;
+                else if (cfg_keyword(line + i, "OFF") >= 0)
+                    hdd_wanted = 0;
+                else
+                    printf("HDDSOUND= is ON or OFF\n");
+                continue;
+            }
+        }
         k = cfg_keyword(line + i, "PATH");
         if (k >= 0) {
             i += k;

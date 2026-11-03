@@ -1,11 +1,11 @@
 
-V32DOS Version 2026.10.27
+V32DOS Version 2026.11.02
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
+CART:    cartridge, read-only, 50 file(s)
 BIOS:    not present (no V32BIOS)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -14,13 +14,13 @@ Command interpreter: C:\COMMAND.COM
 MEM:\>
 MEM:\>
 
-V32DOS Version 2026.10.27
+V32DOS Version 2026.11.02
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 48 file(s)
+CART:    cartridge, read-only, 50 file(s)
 BIOS:    not present (no V32BIOS)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -29,7 +29,7 @@ Command interpreter: C:\COMMAND.COM
 MEM:\>
 MEM:\>ver
 
-V32DOS Version 2026.10.27
+V32DOS Version 2026.11.02
 Vircon32 Disk Operating System
 Keyboard through v32io (v32kbd)
 Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
@@ -42,7 +42,7 @@ Command interpreter: C:\COMMAND.COM
 MEM:\>
 MEM:\>ver
 
-V32DOS Version 2026.10.27
+V32DOS Version 2026.11.02
 Vircon32 Disk Operating System
 Keyboard through v32io (v32kbd)
 Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
@@ -65,7 +65,7 @@ Command interpreter: C:\COMMAND.COM
 MEM:\>
 MEM:\>ver
 
-V32DOS Version 2026.10.27
+V32DOS Version 2026.11.02
 Vircon32 Disk Operating System
 Keyboard through v32io (v32kbd)
 Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
@@ -87,7 +87,7 @@ MEM:\>
 MEM:\>
 MEM:\>ver
 
-V32DOS Version 2026.10.27
+V32DOS Version 2026.11.02
 Vircon32 Disk Operating System
 Keyboard through v32io (v32kbd)
 Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,

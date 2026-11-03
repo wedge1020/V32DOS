@@ -1,0 +1,32 @@
+# DEFRAG's full-screen map: holes between big files, gathered while it animates
+ramdisk 20k r1
+copy tokc1.bas r1:\f1.bas
+copy tokc2.bas r1:\f2.bas
+copy tokc3.bas r1:\f3.bas
+copy t.bas r1:\f4.bas
+copy tokc1.bas r1:\f5.bas
+copy tokc2.bas r1:\f6.bas
+del r1:\f1.bas
+del r1:\f3.bas
+del r1:\f5.bas
+chkdsk r1:
+{Scattered}defrag r1:
+{Done:}~d
+~q
+chkdsk r1:
+=No problems found
+type r1:\f4.bas
+# a file too big for the gap below it, and no smaller one above: it steps aside and comes back
+ramdisk 16k r2
+copy tokc1.bas r2:\a.bas
+copy t.bas r2:\b.bas
+copy tokc2.bas r2:\c.bas
+del r2:\b.bas
+defrag r2: /q
+=moved 2 file
+chkdsk r2:
+=1 gap
+=No problems found
+copy r2:\c.bas ram:\c.chk
+echo done
+=^done$

@@ -104,7 +104,7 @@ static int page_count (int page)
         case PAGE_STANDARD:    return 2;
         case PAGE_ADVANCED:    return 3;
         case PAGE_BOOT:        return BOOT_SLOTS;
-        case PAGE_SOUND:       return 4;
+        case PAGE_SOUND:       return 5;
         case PAGE_PERIPHERALS: return 4;
     }
     return 0;
@@ -127,7 +127,8 @@ static int page_setting (int page, int index)
             if (index == 0) { return S_VOLUME; }
             if (index == 1) { return S_BEEP; }
             if (index == 2) { return S_TICK; }
-            return S_CHIME;
+            if (index == 3) { return S_CHIME; }
+            return S_HDD;
         case PAGE_PERIPHERALS:
             if (index == 0) { return S_KBD; }
             if (index == 1) { return S_KBDPORT; }
@@ -1121,6 +1122,7 @@ int bios_setup (Bios *self)
         {
             setup_apply (self);
             hardware_detect_card (&self->hardware);
+            sound_hdd_access (&self->sound);
             settings_save_card (&self->settings);      // onto the memory card, if it is a V32DOS partitioned one
             return 1;
         }

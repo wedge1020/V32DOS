@@ -31,7 +31,8 @@
 #define  S_VOLUME                14    // Off / 25% / 50% / 75% / 100%
 #define  S_CHIME                 15    // startup chime (the stock BIOS sound): Disabled / Enabled
 #define  S_BOOT4                 16    // fourth boot device (at the end, so that the settings a card holds keep their meaning)
-#define  NUM_SETTINGS            17
+#define  S_HDD                   17    // hard drive sounds (power on, access): Disabled / Enabled (added at the end, like S_BOOT4)
+#define  NUM_SETTINGS            18
 #define  BOOT_SLOTS              4     // the boot order: S_BOOT1 S_BOOT2 S_BOOT3 S_BOOT4 (see boot_setting)
 
 #define  MEMTEST_FULL            0
