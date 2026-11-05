@@ -1,7 +1,7 @@
 # one command per line: [N:][{TEXT}]command, typed after the previous screen has been dumped. The next line is typed when
 # the command is done (a new prompt appears, or TEXT: for a command that asks something); N is the most frames to wait
 # (default 600). A line `=TEXT` checks the screen as v32sim sees it, so unmasked (^ and $ anchor to a row). The screen is dumped after every command.
-# See tests/mkcmd.py.
+# Syntax: v32sim tools/v32sim-session.py (tests/run.sh runs it).
 # (the first, empty line dismisses the SETUP /P screen the cartridge's AUTOEXEC.BAT shows)
 
 ver

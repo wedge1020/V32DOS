@@ -1,7 +1,7 @@
 #!/bin/sh
 # tools/bootstrap.sh BOOTSTRAP.tar.gz -- build the V32DOS toolchain from a bootstrap archive (see docs/BOOTSTRAP.md).
 #
-# Result in toolchain/:  bin/{v32cc,v32as,v32ld,v32sim,packrom,png2vircon,wav2vircon,v32run,v32shot,v32peek,
+# Result in toolchain/:  bin/{v32cc,v32as,v32ld,v32sim,packrom,png2vircon,wav2vircon,v32shot,v32peek,
 #                        StandardBios.v32}  src/ (the unpacked sources)  and  libc -> src/v32cxx/libc
 # Needs: cc/g++ (C++17), make, python3 (tests, wav2vircon stand-in), libpng + readline dev files.  NOT flex/bison (gen/ is in
 # the archive).  SDL2 is optional: without it a Python wav2vircon is installed (assets/*.wav only; same output format).
@@ -31,22 +31,21 @@ sh "$ROOT/tools/v32as/build.sh" "$TC/src/v32as" "$TC/bin"
 cc -O2 -w -o "$TC/bin/v32ld" "$TC/src/v32as/src/ld.c"
 
 
-echo "== Vircon32 tools (packrom, png2vircon, v32run, v32shot, v32peek, StandardBios)"
-( cd "$TC/src/v32cxx" && sh tools/vircon32/build-tools.sh "$TC/src/ComputerSoftware" >/dev/null )
-cp -rf "$TC/src/v32cxx/tools/vircon32/bin/"* "$TC/bin/"
-# png2vircon (not in build-tools.sh): needs libpng; the SDL shim is v32cxx's
+echo "== v32sim (the one place for running, testing and debugging; tests/run.sh, tools/profile.py)"
+if sh "$TC/src/v32sim/tools/build-nogen.sh" "$TC/bin"; then :; else echo "note: v32sim not built (needs libreadline-dev); tests/run.sh will not run"; fi
+
+echo "== stock Vircon32 tools (packrom, wav2vircon, StandardBios), built by v32sim's tools/oracle/build.sh"
 CS="$TC/src/ComputerSoftware"; DT="$CS/DevelopmentTools"
-g++ -O2 -std=c++17 -w -I"$TC/src/v32cxx/tools/vircon32/shim" -I"$DT" -I"$CS" -I"$DT/DevToolsInfrastructure" \
+ONLY="packrom wav2vircon v32peek v32shot" sh "$TC/src/v32sim/tools/oracle/build.sh" "$CS" "$TC/bin" >/dev/null \
+    || echo "note: the oracle tools were not built (packrom is needed for every cartridge)"
+# png2vircon (not in the oracle build): needs libpng; the SDL shim is v32sim's
+g++ -O2 -std=c++17 -w -I"$TC/src/v32sim/tools/oracle/shim" -I"$DT" -I"$CS" -I"$DT/DevToolsInfrastructure" \
     "$DT/PNG2Vircon/png2vircon.cpp" "$DT"/DevToolsInfrastructure/*.cpp -lpng -o "$TC/bin/png2vircon" \
     || echo "note: png2vircon not built (needs libpng-dev): assets/*.png cannot be converted"
-rm -f "$TC/bin/compile" "$TC/bin/assemble"        # the stock compiler/assembler are not used by V32DOS any more
 if [ ! -x "$TC/bin/wav2vircon" ]; then
     echo "note: no SDL2 -> installing the Python wav2vircon stand-in"
-    cp "$ROOT/tools/wav2vircon.py" "$TC/bin/wav2vircon"; chmod +x "$TC/bin/wav2vircon"
+    cp "$ROOT/tools/wav2vircon.py" "$TC/bin/wavtovircon.tmp" && mv "$TC/bin/wavtovircon.tmp" "$TC/bin/wav2vircon"; chmod +x "$TC/bin/wav2vircon"
 fi
-
-echo "== v32sim (tests/run.sh, debugging)"
-sh "$ROOT/tools/v32sim/build.sh" "$TC/src/v32sim" "$TC/bin" || echo "note: v32sim not built (needs libreadline-dev); tests/run.sh will not run"
 ln -sfn "$TC/src/v32cxx/libc" "$TC/libc"
 echo "toolchain ready: $TC/bin   (. tools/env.sh puts it on PATH)"
 "$TC/bin/v32cc" --version 2>&1 | head -1 || true

@@ -418,12 +418,15 @@ Text files are stored with LF line ends (`-b` keeps raw bytes). Never touch a ca
 `=TEXT` in a session fails the run unless TEXT is on the screen. Sizes, clock and memory figures are masked in the dump; nothing else is.
 It prints `pass sessionN` or `FAIL sessionN` and a diff.
 
-**After `make version`:** `ver` prints the version, and the expected screens contain it. Right after the version changes every session
-fails on that one line (`-V32DOS Version 2026.10.27` / `+V32DOS Version 2026.11.02`). That is expected, not a bug: look at the diff to check it
-is only that line, then `sh tests/run.sh -u` and commit `tests/golden`. (At the time this guide was written the golden files were one version behind: the
-version had been stamped `2026.11.02` but not the screens. With the new v32cc, the *only* difference in all eight sessions was that line.)
+**After `make version`:** nothing to do. `ver` prints the version, but `tests/mask.sed` masks that line (`V32DOS Version VER`), so a new
+version no longer changes the expected screens. (Until 20261105 it did, and every session failed on that one line after each
+`make version`.)
 
-`tests/dev.py` tests host disks against the real `v32dev.py` (see [docs/V32DEV.md](docs/V32DEV.md)); `python3 tools/profile.py basic|asm` finds where BASIC and the assembler spend their instructions.
+`run.sh` is a thin wrapper: the work is v32sim's `tools/v32sim-golden.sh` (the session syntax is `tools/v32sim-session.py`; the card comes
+from `tests/mkcard.sh`; the masks are `tests/mask.sed`). It needs a v32sim checkout: `V32SIM_HOME` (`. tools/env.sh` sets it to
+`toolchain/src/v32sim`).
+
+`tests/dev.py` tests host disks against the real `v32dev.py` (see [docs/V32DEV.md](docs/V32DEV.md)); `python3 tools/profile.py basic|asm` finds where BASIC and the assembler spend their instructions (the split is v32sim's `tools/v32sim-addrprof.py`).
 
 ---
 

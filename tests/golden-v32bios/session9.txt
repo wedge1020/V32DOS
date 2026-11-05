@@ -1,5 +1,5 @@
 
-V32DOS Version 2026.11.02
+V32DOS Version VER
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
@@ -14,7 +14,7 @@ Command interpreter: C:\COMMAND.COM
 MEM:\>echo first file > ram:\a.txt
 MEM:\>
 
-V32DOS Version 2026.11.02
+V32DOS Version VER
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
@@ -31,7 +31,7 @@ MEM:\>copy t.bas ram:\b.bas
     N byte(s) copied
 MEM:\>
 
-V32DOS Version 2026.11.02
+V32DOS Version VER
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
@@ -49,7 +49,7 @@ MEM:\>copy t.bas ram:\b.bas
 MEM:\>echo third file > ram:\c.txt
 MEM:\>
 
-V32DOS Version 2026.11.02
+V32DOS Version VER
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
@@ -69,7 +69,7 @@ MEM:\>copy tokc1.bas ram:\d.bas
     N byte(s) copied
 MEM:\>
 
-V32DOS Version 2026.11.02
+V32DOS Version VER
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
@@ -90,7 +90,7 @@ MEM:\>copy tokc1.bas ram:\d.bas
 MEM:\>echo fifth file > ram:\e.txt
 MEM:\>
 
-V32DOS Version 2026.11.02
+V32DOS Version VER
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
@@ -112,7 +112,7 @@ MEM:\>echo fifth file > ram:\e.txt
 MEM:\>del ram:\a.txt
 MEM:\>
 
-V32DOS Version 2026.11.02
+V32DOS Version VER
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 

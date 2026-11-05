@@ -24,7 +24,9 @@ V32DOS was rebuilt against both (cart, 28 modules, BIOS in C): all tests pass. T
 | VA-5 document the `-r` file (word index, sorted) | **outstanding**; the README documents the new column but not the index unit |
 
 ## v32sim (`V32SIM-PROPOSAL.md`)
-No new v32sim was supplied: VS-1..VS-8 are all outstanding as far as I can tell.
+**All eight done** in v32sim 20261025-dev and later (`--batch`, symbols in expressions, `run N`, `until`, `expect` and exit statuses, `console FILE`/`--attrs`, `--profile-by=function`, signed `watch/d`); v32sim's `tests/run_batch_tests.sh` checks them (25/25). (Status updated 2026-11-05; it said "outstanding" until then.)
+
+Since then V32DOS's own test tools moved into v32sim, which is the one place for running, testing and profiling: `tests/run.sh` is a thin wrapper of v32sim's `tools/v32sim-golden.sh` (sessions: `tools/v32sim-session.py`, byte-identical to the former `tests/mkcmd.py`), `tools/profile.py` splits its profile with `tools/v32sim-addrprof.py` (same numbers as before: 71,243,365 instructions for `basic`), and `tools/bootstrap.sh` builds v32sim with its `tools/build-nogen.sh` and the stock tools with its `tools/oracle/build.sh`.
 
 ## Effects on V32DOS
 * `tools/mkrom.sh` and the Makefile/`Make.sh` pass `--rom-xml-ext` when the compiler has it (the new default xml no longer says where the source file is). Works with both the old and the new v32cc.
@@ -35,6 +37,4 @@ No new v32sim was supplied: VS-1..VS-8 are all outstanding as far as I can tell.
 `v32as` fixed the VA-1 bug (an uninitialised `datasym` field in a symbol, visible only when the heap reused freed blocks) and did VA-2
 (`-C --map`), VA-3 (`v32ld -R`, partial link; `-r` already meant the relocation list), VA-4 (C-line notes after errors) and VA-5 (the
 `-r` format is specified). `v32mod` now compiles each module **once** (`--pic-data`); its output (`mod/modfiles.h`, all 28 modules) is
-byte-identical to the compile-twice version. **All v32cc and v32as requests are now closed**; only the v32sim ones (VS-1..VS-8) and
-the optional use of v32cc's own libc remain. One open question from v32as: `--symbols-all` leaves out `__data_base+N` variables; V32DOS
-would like them listed as kind `V` with the offset `N`.
+byte-identical to the compile-twice version. **All v32cc and v32as requests are now closed**; the v32sim ones (VS-1..VS-8) were closed later (see above). The `--symbols-all` question (`__data_base+N` variables) was answered by v32as 20261101: every `DATASYM+N` is listed as `N,DATASYM+N,V`.

@@ -11,7 +11,7 @@ Attach `V32DOS-bootstrap-<date>.tar.gz` and the latest `V32DOS-project.zip`, the
     make bootstrap BOOT=/path/to/V32DOS-bootstrap-<date>.tar.gz     # ~80 s, builds toolchain/
     . tools/env.sh                                                   # PATH, V32DOS_BIOS
     make full                                                        # cart + 28 modules + V32BIOS (~5 s)
-    sh tests/run.sh                                                  # headless DOS session vs tests/golden (v32sim scripting: tests/mkcmd.py)
+    sh tests/run.sh                                                  # headless DOS session vs tests/golden (v32sim's tools/v32sim-golden.sh)
 
 Needs: cc and g++ (C++17), make, python3, libpng-dev and libreadline-dev. Not needed: flex/bison (generated sources are in the
 archive), SDL2 (a Python `wav2vircon` stand-in is installed when it is missing).
@@ -21,10 +21,10 @@ archive), SDL2 (a Python `wav2vircon` stand-in is installed when it is missing).
 |---|---|---|
 | `v32cc` | v32cc-project.zip | the C compiler and its ISO libc (built by `tools/bootstrap.sh`) |
 | `v32as` | v32as-project.zip + `gen/` | `v32as`, `v32ld`; `gen/` is flex/bison output so only cc is needed |
-| `v32cxx` | v32cxx-project.zip, no demos/translations | `tools/vircon32` runners (its `libc/` and v32c++ transpiler are no longer used by V32DOS: it builds with `v32cc --hosted`) |
-| `ComputerSoftware` | official Vircon32 sources | `packrom`, `png2vircon`, `v32run/shot/peek`, StandardBios |
+| `v32cxx` | v32cxx-project.zip, no demos/translations | carried along only (its `libc/` and v32c++ transpiler are no longer used by V32DOS: it builds with `v32cc --hosted`; the runners it used to carry are v32sim's) |
+| `ComputerSoftware` | official Vircon32 sources | `packrom`, `png2vircon`, `v32shot/peek` (built by v32sim's `tools/oracle/build.sh`), StandardBios |
 | `v32opt` (optional) | assembly optimizer | `v32opt` for `make opt` / `make bios-opt` (`-O2` default; the default v32cc output is optimized, no `--standard` needed) |
-| `v32sim` | v32sim + `gen/` | debugger/simulator used by `tests/run.sh` |
+| `v32sim` | v32sim + `gen/` | the one place for running, testing, profiling and debugging: built with its `tools/build-nogen.sh`; `tests/run.sh` and `tools/profile.py` use its `tools/` (`V32SIM_HOME`, set by `tools/env.sh`) |
 
 `MANIFEST.txt` records the sha256 of each source zip. Deliberately left out: binaries, the GUI emulator, v32io, v32nix, demos.
 
@@ -40,7 +40,7 @@ Projects missing from DIR are carried over from `--from` (a v32nix bootstrap wor
 ## Toolchain layout (toolchain/)
 `bin/` holds the tools; `inc` (or `include`, in older v32cc) and `lib` are symlinks into `src/v32cc` (v32cc finds its headers and libc next to itself).
 Since v32cc 20261025 (VC-10) it canonicalises include paths, so `bin/v32cc` can be a plain copy; before that, a copy beside the symlinked `inc/` made `--hosted`
-report "duplicate definition" of every stock header function. `libc` is `src/v32cxx/libc`, kept only for the v32cxx runners; V32DOS uses v32cc's own libc (`--hosted`).
+report "duplicate definition" of every stock header function. `libc` is `src/v32cxx/libc`, kept for the transpiler only; V32DOS uses v32cc's own libc (`--hosted`).
 
 ## Known sandbox limits
 `wav2vircon` here is the Python stand-in; the real one needs SDL2. `Make.bat` (Windows) is untested.

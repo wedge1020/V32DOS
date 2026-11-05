@@ -85,7 +85,8 @@ TOOLS    := $(TOOL_SRC:tools/%.c=bin/%)
 
 .DEFAULT_GOAL := all
 .PHONY: games games-clean all full cart mods tools clean archive put bootsim version bootstrap \
-        opt mods-opt bios-opt bios V32BIOS bios-plain bios-install bios-installOpt bios-clean
+        opt mods-opt bios-opt bios V32BIOS bios-plain bios-install bios-installOpt bios-clean \
+        install uninstall sysinstall sysuninstall
 
 all: cart tools
 
@@ -216,6 +217,32 @@ bin/%: tools/%.c
 	@mkdir -p bin
 	$(CC) $(CFLAGS) -o $@ $<
 
+# install: the host tools (v32link, v32mem, v32mod, v32pack, v32rom) to ~/bin/bin.$(ARCH) or ~/bin, and the cartridge (and
+# V32BIOS.v32 / the optimized ones, when built) to ~/share/V32DOS/.  sysinstall: the same under $(PREFIX) (default /usr/local;
+# DESTDIR for packaging): bin/ and share/V32DOS/.  (bios-install puts V32BIOS where the Vircon32 emulator looks for it.)
+PREFIX   ?= /usr/local
+ARCH     ?= $(shell uname -m)
+DATADIR   = $(PREFIX)/share/V32DOS
+CARTS     = $(wildcard bin/V32DOS.v32 bin/V32DOSOpt.v32 bin/V32BIOS.v32 bin/V32BIOSOpt.v32)
+
+install: all
+	@if [ -d ~/bin/bin.$(ARCH) ]; then d=~/bin/bin.$(ARCH); elif [ -d ~/bin ]; then d=~/bin; else d=; \
+	    echo "Skipping the tools: neither ~/bin/bin.$(ARCH) nor ~/bin exist"; fi; \
+	for t in $(TOOLS); do [ -n "$$d" ] && { echo "Installing $$t to $$d/"; install -m 755 $$t $$d/; }; done; \
+	mkdir -p ~/share/V32DOS; for c in $(CARTS); do echo "Installing $$c to ~/share/V32DOS/"; install -m 644 $$c ~/share/V32DOS/; done
+
+uninstall:
+	@for t in $(TOOLS); do rm -f ~/bin/bin.$(ARCH)/$$(basename $$t) ~/bin/$$(basename $$t); done; rm -rf ~/share/V32DOS
+
+sysinstall: all
+	install -d $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(DATADIR)
+	for t in $(TOOLS); do install -m 755 $$t $(DESTDIR)$(PREFIX)/bin/; done
+	for c in $(CARTS); do install -m 644 $$c $(DESTDIR)$(DATADIR)/; done
+	@echo "Installed the tools to $(PREFIX)/bin and the cartridge(s) to $(DATADIR)"
+
+sysuninstall:
+	@for t in $(TOOLS); do rm -f $(DESTDIR)$(PREFIX)/bin/$$(basename $$t); done; rm -rf $(DESTDIR)$(DATADIR)
+
 # remove everything the build and the put target made; the generated
 # Make.sh / Make.bat stay (they are hand-written)
 clean:
@@ -242,8 +269,8 @@ put:
 
 # Show the V32DOS version and stamp it everywhere it is written. The single source is
 # `#define DOS_VERSION "..."` in V32DOS.c; the places that repeat it (the example in
-# mod/dosapi.h's comment) are rewritten from it. `make version V=2026.10.22` (or V=today)
-# sets the source first. `make version BV=1.01` does the same for V32BIOS (bios/Makefile).
+# mod/dosapi.h's comment) are rewritten from it. `make version V=2026.10.22` (or V=today, or
+# V=20261105-dev, which also sets V32BIOS's BIOS_DATE) sets the source first. `make version BV=1.01` does the same for V32BIOS (bios/Makefile).
 version:
 ifneq ($(strip $(V)),)
 	@v="$(V)"; [ "$$v" = today ] && v=$$(date +%Y.%m.%d); \
@@ -253,8 +280,6 @@ endif
 	@v=$$(sed -n 's/^#define[[:space:]]*DOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' V32DOS.c); \
 	sed "s|\(char \*dos_version;[[:space:]]*/\* \)\"[^\"]*\"|\1\"$$v\"|" mod/dosapi.h > mod/dosapi.h.tmp && mv mod/dosapi.h.tmp mod/dosapi.h; \
 	echo "V32DOS $$v (mod/dosapi.h stamped)"
-ifneq ($(strip $(BV)),)
-	@$(MAKE) --no-print-directory -C $(BIOS_DIR) version V=$(BV)
-else
-	@$(MAKE) --no-print-directory -C $(BIOS_DIR) version
-endif
+# a V of the form YYYYMMDD[-status] (the toolchain's scheme, e.g. 20261105-dev) also sets V32BIOS's BIOS_DATE (YYYY.MM.DD)
+	@v="$(V)"; d=$$(echo "$$v" | sed -n 's/^\([0-9]\{4\}\)\([0-9]\{2\}\)\([0-9]\{2\}\)\(-.*\)\{0,1\}$$/\1.\2.\3/p'); \
+	$(MAKE) --no-print-directory -C $(BIOS_DIR) version V=$(BV) $${d:+D=$$d}

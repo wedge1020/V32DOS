@@ -143,11 +143,16 @@ installOpt:
 	@cp -v bin/V32BIOSOpt.v32 $(EMU)/Bios/V32BIOS.v32
 
 # the V32BIOS version: BIOS_VERSION in inc/config.h is the single source; V32BIOS.c's
-# `#version` (the cartridge header's) is stamped from it. `make version V=1.01` sets it first.
+# `#version` (the cartridge header's) is stamped from it. `make version V=1.01` sets it first; `D=2026.11.05` sets BIOS_DATE and the date in BIOS_ID_STRING.
 version:
 ifneq ($(strip $(V)),)
 	@sed "s/^\(#define[[:space:]]*BIOS_VERSION[[:space:]]*\)\"[^\"]*\"/\1\"$(V)\"/" inc/config.h > inc/config.h.tmp && mv inc/config.h.tmp inc/config.h
 	@echo "inc/config.h: BIOS_VERSION is now $(V)"
+endif
+ifneq ($(strip $(D)),)
+	@sed -e "s/^\(#define[[:space:]]*BIOS_DATE[[:space:]]*\)\"[^\"]*\"/\1\"$(D)\"/" \
+	     -e "s/^\(#define[[:space:]]*BIOS_ID_STRING[[:space:]]*\)\"[0-9.]*-/\1\"$(D)-/" inc/config.h > inc/config.h.tmp && mv inc/config.h.tmp inc/config.h
+	@echo "inc/config.h: BIOS_DATE is now $(D)"
 endif
 	@v=$$(sed -n 's/^#define[[:space:]]*BIOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' inc/config.h); \
 	sed "s/^\(#version[[:space:]]*\)[0-9.]*/\1$$v/" $(PROJECT).c > $(PROJECT).c.tmp && mv $(PROJECT).c.tmp $(PROJECT).c; \

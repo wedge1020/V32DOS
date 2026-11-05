@@ -1,5 +1,5 @@
 
-V32DOS Version 2026.11.02
+V32DOS Version VER
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
@@ -15,7 +15,7 @@ MEM:\>ramdisk 20k r1
 RAM1: made
 MEM:\>
 
-V32DOS Version 2026.11.02
+V32DOS Version VER
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
@@ -33,7 +33,7 @@ MEM:\>copy tokc1.bas r1:\f1.bas
     N byte(s) copied
 MEM:\>
 
-V32DOS Version 2026.11.02
+V32DOS Version VER
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
@@ -53,7 +53,7 @@ MEM:\>copy tokc2.bas r1:\f2.bas
     N byte(s) copied
 MEM:\>
 
-V32DOS Version 2026.11.02
+V32DOS Version VER
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 
@@ -75,7 +75,7 @@ MEM:\>copy tokc3.bas r1:\f3.bas
     N byte(s) copied
 MEM:\>
 
-V32DOS Version 2026.11.02
+V32DOS Version VER
 A DOS for the Vircon32 fantasy console
 Boot device: MEM:
 

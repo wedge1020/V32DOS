@@ -1,6 +1,6 @@
 # Proposal to v32sim: what V32DOS would like, and why
 
-> **Status 2026-10-25:** No newer v32sim has been seen: all requests outstanding; see `PROPOSAL-STATUS.md`.
+> **Status 2026-11-05:** all eight requests are done in v32sim 20261025-dev and later (v32sim's `tests/run_batch_tests.sh`, 25/25); see `PROPOSAL-STATUS.md`. The text below is the original proposal.
 
 From: the V32DOS project. Against: `v32sim 20261024-dev` (the archive of 2026-10-24).
 
