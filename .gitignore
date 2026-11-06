@@ -60,3 +60,5 @@ bootstrap/
 games/*.Z3
 games/*.SHA256
 bios/romvol-extra/GAMES/
+bin/
+obj/
