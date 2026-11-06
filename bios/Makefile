@@ -146,6 +146,7 @@ installOpt:
 # `#version` (the cartridge header's) is stamped from it. `make version V=1.01` sets it first; `D=2026.11.05` sets BIOS_DATE and the date in BIOS_ID_STRING.
 version:
 ifneq ($(strip $(V)),)
+	@echo "$(V)" | grep -Eq '^[0-9]+\.[0-9]+$$' || { echo "make version: V must be MAJOR.MINOR (digits and one dot: packrom rejects anything else, e.g. 1.02-dev)"; exit 1; }
 	@sed "s/^\(#define[[:space:]]*BIOS_VERSION[[:space:]]*\)\"[^\"]*\"/\1\"$(V)\"/" inc/config.h > inc/config.h.tmp && mv inc/config.h.tmp inc/config.h
 	@echo "inc/config.h: BIOS_VERSION is now $(V)"
 endif
@@ -155,5 +156,5 @@ ifneq ($(strip $(D)),)
 	@echo "inc/config.h: BIOS_DATE is now $(D)"
 endif
 	@v=$$(sed -n 's/^#define[[:space:]]*BIOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' inc/config.h); \
-	sed "s/^\(#version[[:space:]]*\)[0-9.]*/\1$$v/" $(PROJECT).c > $(PROJECT).c.tmp && mv $(PROJECT).c.tmp $(PROJECT).c; \
+	sed "s/^\(#version[[:space:]]*\).*/\1$$v/" $(PROJECT).c > $(PROJECT).c.tmp && mv $(PROJECT).c.tmp $(PROJECT).c; \
 	echo "V32BIOS $$v (V32BIOS.c stamped)"

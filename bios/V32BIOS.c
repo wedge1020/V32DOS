@@ -8,7 +8,7 @@
 ////////////////////////////////////////////////////////////////////////////////////////
 
 #title   "V32BIOS"
-#version 1.02-dev
+#version 1.02
 #texture BiosTexture "assets/BiosTexture.png"
 #sound   BiosSound   "assets/BiosSound.wav"
 

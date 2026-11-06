@@ -90,7 +90,7 @@ cutproj v32as v32as ./.git ./build ./bin
 cutproj v32sim v32sim ./.git ./obj ./bin ./screenshots ./bios ./cart
 cutproj v32cxx v32cxx ./demos ./man/es ./man/fr './docs/*.es.md' './docs/*.fr.md' ./README.es.md ./README.fr.md \
     ./out ./bin ./obj ./put ./.git ./tools/vircon32/bin ./tools/vircon32/ComputerSoftware
-cutproj ComputerSoftware ComputerSoftware ./DevelopmentTools/Runtime ./DesktopEmulator/Runtime ./DesktopEmulator/build \
+cutproj ComputerSoftware ComputerSoftware ./SimplifiedEmulator ./DevelopmentTools/Runtime ./DesktopEmulator/Runtime ./DesktopEmulator/build \
     ./DesktopEmulator/Resources ./DesktopEmulator/ExternalLibraries ./DesktopEmulator/ExternalPrograms ./.git './*.jpg' './*.png'
 if have v32opt || { [ -n "$FROM" ] && [ -d "$OLD/src/v32opt" ]; }; then
     cutproj v32opt v32opt ./.git ./bin ./obj './*.o' './*.d' './src/*.o' './src/*.d' ./README.es.md ./README.fr.md ./man/*.es.1 ./man/*.fr.1 ./doc/es ./doc/fr

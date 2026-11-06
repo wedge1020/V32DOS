@@ -1,7 +1,7 @@
 # Bootstrap: getting a fresh session (or machine) building V32DOS
 
 The sandbox where V32DOS is developed is ephemeral: nothing survives a new chat except the attachments. So the toolchain is
-rebuilt from sources every session, from ONE slim archive, `V32DOS-bootstrap-<date>.tar.gz` (about 4 MB), the same idea as
+rebuilt from sources every session, from ONE slim archive, `V32DOS-bootstrap-<date>.tar.gz` (about 5 MB), the same idea as
 v32nix's bootstrap.
 
 ## Starting a session
@@ -22,7 +22,7 @@ archive), SDL2 (a Python `wav2vircon` stand-in is installed when it is missing).
 | `v32cc` | v32cc-project.zip | the C compiler and its ISO libc (built by `tools/bootstrap.sh`) |
 | `v32as` | v32as-project.zip + `gen/` | `v32as`, `v32ld`; `gen/` is flex/bison output so only cc is needed |
 | `v32cxx` | v32cxx-project.zip, no demos/translations | carried along only (its `libc/` and v32c++ transpiler are no longer used by V32DOS: it builds with `v32cc --hosted`; the runners it used to carry are v32sim's) |
-| `ComputerSoftware` | official Vircon32 sources | `packrom`, `png2vircon`, `v32shot/peek` (built by v32sim's `tools/oracle/build.sh`), StandardBios |
+| `ComputerSoftware` | official Vircon32 sources (with the v32io patchset applied: v32io, v32dev, v32dev-server, bios-menu); no SimplifiedEmulator | `packrom`, `png2vircon`, `v32shot/peek` (built by v32sim's `tools/oracle/build.sh`), StandardBios |
 | `v32opt` (optional) | assembly optimizer | `v32opt` for `make opt` / `make bios-opt` (`-O2` default; the default v32cc output is optimized, no `--standard` needed) |
 | `v32sim` | v32sim + `gen/` | the one place for running, testing, profiling and debugging: built with its `tools/build-nogen.sh`; `tests/run.sh` and `tools/profile.py` use its `tools/` (`V32SIM_HOME`, set by `tools/env.sh`) |
 

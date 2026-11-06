@@ -43,7 +43,7 @@ You need a Linux (or similar) host with a C compiler, `g++`, `make`, `python3`, 
 tool-chain sources in one *bootstrap archive*. The details, and what every step does, are in [BUILD.md](BUILD.md).
 
     unzip V32DOS-project.zip && cd V32DOS-project
-    make bootstrap BOOT=/path/to/v32dos-bootstrap-YYYYMMDD.tar.gz    # about 90 s: builds the tool chain into toolchain/
+    make bootstrap BOOT=/path/to/V32DOS-bootstrap-YYYYMMDD.tar.gz    # about 90 s: builds the tool chain into toolchain/
     . tools/env.sh                                                   # put it on the PATH
     make full                                                        # cart + modules + V32BIOS, about 5 s
     sh tests/run.sh                                                  # headless regression sessions in v32sim

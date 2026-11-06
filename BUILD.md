@@ -72,7 +72,7 @@ A Linux box (or WSL). The packages, and the reason for each:
 | SDL2 *(optional)* | only the real `wav2vircon` needs it; without it a Python version is installed. Same output |
 | `flex`, `bison` *(not needed)* | `v32as` and `v32sim` are written with them, but the bootstrap archive carries their generated C (`gen/`). You need them only to re-cut the archive from fresh zips |
 
-You also need the **bootstrap archive**, `v32dos-bootstrap-YYYYMMDD.tar.gz` (about 4 MB): the sources of the tool chain
+You also need the **bootstrap archive**, `V32DOS-bootstrap-YYYYMMDD.tar.gz` (about 5 MB): the sources of the tool chain
 (`v32cc`, `v32as`, `v32cxx`'s runners, the official `ComputerSoftware`, `v32opt`, `v32sim`), with no binaries. The sandbox where V32DOS is
 developed is thrown away between sessions, so the tool chain is rebuilt from this one file every time. [docs/BOOTSTRAP.md](docs/BOOTSTRAP.md) describes what is in it and how it is cut.
 
@@ -83,7 +83,7 @@ developed is thrown away between sessions, so the tool chain is rebuilt from thi
 ### 3.1 Unpack and bootstrap
 
     unzip V32DOS-project.zip && cd V32DOS-project
-    make bootstrap BOOT=/path/to/v32dos-bootstrap-YYYYMMDD.tar.gz
+    make bootstrap BOOT=/path/to/V32DOS-bootstrap-YYYYMMDD.tar.gz
 
 This runs `tools/bootstrap.sh`, about a minute and a half. In order, it:
 
