@@ -1,5 +1,22 @@
 # V32DOS changes
 
+## 20261107
+- **V32BIOS fault vector** (`bios/src/error.c`, `boot.c`; docs/BOOT.md "The fault vector"; test cart `bios/tests/carts/trapvec.c`): a program that sets `TRAP_VECTOR` /
+  `TRAP_STACK` gets hardware errors handed to it; without them nothing changes. `boot_handoff` writes the capability word `0x4E495801` at 0x003FFFC0.
+- **Partition type 4 = v32nix volume** (docs/PROPOSAL-V32NIX.md VN-1; docs/BOOT.md): `PART_NIX`; FDISK P/D offer `N` (a v32nix volume), T shows it;
+  `v32mem partition card 64K,%32K,*`; the kernel's `partition` / `disk_partition` take `mode[i]` 3 (cleared, not formatted, no drive letter);
+  V32DFS volumes overlapping one are not mounted. Test: `tests/session12.txt`; goldens of sessions 3 and 4 regenerated (one new help line).
+- **v32nix patch, integration (v32dos-v32nix2)**: `tests/session13.txt` (a card with a v32nix volume alone: no `MEM:`), `tests/nixpart.sh` (`v32mem` `%SIZE`, no emulator),
+  `bios/tests/trapvec.sh` (the fault vector, self-checking), the V32BIOS goldens (`tests/golden-v32bios/`: sessions 3, 4 changed, 12, 13 new); docs/BOOT.md (types 5 and up free,
+  overlap rule for types 2..4, BOOTINFO word 0 wherever RAM is said to be zeroed, the trap cells and the stack), `bios/docs/BOOT.md`, `bios/README.md`, MODULES.md (`mode[i]` 3), COMMAND.md (FDISK `N`),
+  BUILD.md; `CARD_PART_NIX` in `bios/inc/defines.h`; the stale "make asmapi" in `tools/mkasmapi.sh`. Open: the trap cells and a deep stack (docs/PROPOSAL-V32NIX.md VN-2).
+- **v32nix patch 3 (v32dos-v32nix3): the fault vector needs a key.** The trap cells share the top of RAM with every program's stack; a program that never arms the
+  vector but has a deep stack left junk in `TRAP_VECTOR`, and the BIOS called it instead of showing the error screen. Now the vector counts only with `TRAP_KEY`
+  (0x003FFFEC) = `TRAP_VECTOR` XOR 0x4E495846, and BOOTINFO word 0 is `0x4E495803` (bit 1: key required). `bios/tests/carts/trapdeep.c`, `trapvec.sh` (10 checks).
+
+- **Version** `20261107` (DOS_VERSION; BIOS_DATE 2026.11.07), **module API 18** (`DOSAPI_VERSION`; `PART_NIX` and `mode[i]` 3, docs/MODULES.md): every module is re-stamped, `mod/modfiles.h` regenerated.
+- **Partition type 4 confirmed** as the v32nix volume. `v32mem parts` says "table entry N" and gives each V32DFS volume its `MEMn:` name with the `-p N` that selects it.
+
 ## 20261105-dev
 - **Version** `20261105-dev` (DOS_VERSION; `make version V=20261105-dev` also sets V32BIOS's BIOS_DATE to 2026.11.05 and the date in its
   ID string; BIOS_VERSION stays 1.02). `make version` accepts the old forms too (`V=today`, `V=2026.11.05`, `BV=`).

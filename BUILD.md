@@ -412,7 +412,7 @@ Text files are stored with LF line ends (`-b` keeps raw bytes). Never touch a ca
     sh tests/run.sh bin/V32DOS.v32 bin/V32BIOS.v32        # with V32BIOS (compares with tests/golden-v32bios)
     sh tests/run.sh -u                                    # rewrite the expected screens
 
-`run.sh` makes a blank card, copies `tests/files/*` onto it, and for each of `tests/session1.txt` .. `session8.txt` starts the cartridge in
+`run.sh` makes a blank card, copies `tests/files/*` onto it, and for each of `tests/session1.txt` .. `session13.txt` starts the cartridge in
 `v32sim --batch`, **types the session** on a simulated `v32kbd`, dumps the screen after every command and compares it with
 `tests/golden/sessionN.txt`. The session waits for the prompt (not for a number of frames), so a slower build still passes. A line
 `=TEXT` in a session fails the run unless TEXT is on the screen. Sizes, clock and memory figures are masked in the dump; nothing else is.
@@ -425,6 +425,10 @@ version no longer changes the expected screens. (Until 20261105 it did, and ever
 `run.sh` is a thin wrapper: the work is v32sim's `tools/v32sim-golden.sh` (the session syntax is `tools/v32sim-session.py`; the card comes
 from `tests/mkcard.sh`; the masks are `tests/mask.sed`). It needs a v32sim checkout: `V32SIM_HOME` (`. tools/env.sh` sets it to
 `toolchain/src/v32sim`).
+
+`sh tests/nixpart.sh` checks `v32mem`'s v32nix partitions (type 4) without the emulator; `sh bios/tests/trapvec.sh` checks V32BIOS's fault vector
+(headless, with `v32peek`; both exit 0 when everything passes). The V32BIOS goldens (`tests/golden-v32bios/`) need the BIOS with the kernel built in:
+`make full && sh tests/run.sh -u bin/V32DOS.v32 bin/V32BIOS.v32` rewrites them.
 
 `tests/dev.py` tests host disks against the real `v32dev.py` (see [docs/V32DEV.md](docs/V32DEV.md)); `python3 tools/profile.py basic|asm` finds where BASIC and the assembler spend their instructions (the split is v32sim's `tools/v32sim-addrprof.py`).
 

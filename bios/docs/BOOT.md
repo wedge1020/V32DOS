@@ -1,6 +1,6 @@
 # Boot devices and the memory card boot layout
 
-V32BIOS boots **CART:** (program ROM at 0x20000000, RAM zeroed, SP = BP = 0x003FFFFF) and **MEM:**: the boot
+V32BIOS boots **CART:** (program ROM at 0x20000000, RAM zeroed but for BOOTINFO word 0, SP = BP = 0x003FFFFF) and **MEM:**: the boot
 image of a partitioned card, started the same way. This is the layout, as **v32DOS makes it** and V32BIOS implements it
 (card layout v4; v32DOS's `docs/BOOT.md` has the full details, `examples/bootsim.c` is a reference for the boot image
 part). It is compatible with the v32DOS disk (DFS) layout, which uses words 0-19 (signature `V32DOS DISK V1`) and 20-21 (magic
@@ -46,7 +46,7 @@ A plain card (pointer 0) has no room for it: the BIOS keeps its settings in RAM,
 The BIOS copies the payload to the load address, checks the sum, zeroes the rest of RAM as for a cartridge and
 jumps to the entry address (version 2: relocate first, see v32DOS `docs/BOOT.md`). Any failed check is BOOT_NO_SECTOR,
 and the next device in the order is tried. Partition types: 1 a DFS volume, 2 the v32dev mailbox (the card's last 16384
-words, never to be written by a BIOS either), 3 a boot image area (below).
+words, never to be written by a BIOS either), 3 a boot image area (below), 4 a v32nix volume (V32DOS's `docs/BOOT.md`; a BIOS neither reads nor writes it).
 
 ## DISK: (a host disk served by v32dev)
 

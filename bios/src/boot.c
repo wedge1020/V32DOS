@@ -60,6 +60,9 @@ void bios_boot_handoff (Bios *self, int entry, int hint)
         memset ((int *) HD_SCRATCH, 0, HD_SCRATCH_WORDS);       // the host disk's boot sector was read here
     }
 
+    // BOOTINFO word 0 (0x003FFFC0) is written last, after the clearing: 0x4E495803 = "NIX", bit 0: this BIOS honours the fault
+    // vector, bit 1: it needs the key (error.c, docs/BOOT.md). It is the only RAM word besides the last that the cartridge
+    // does not find zero.
     asm
     {
         "MOV  R10, {entry}"
@@ -69,6 +72,8 @@ void bios_boot_handoff (Bios *self, int entry, int hint)
         "MOV  R11, 0x1000"
         "SETS"
         "MOV  [0x003FFFFF], R9"
+        "MOV  R8,  0x4E495803"
+        "MOV  [0x003FFFC0], R8"
         "MOV  R14, 0x003FFFFF"
         "MOV  R15, 0x003FFFFF"
         "JMP  R10"

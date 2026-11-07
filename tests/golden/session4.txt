@@ -77,7 +77,6 @@ Partition the memory card
          MEM:, MEM2:, MEM3:... up to MEM8:
 A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)?
-MEM:\>mem:
 MEM:\>fdisk
 
 V32DOS device setup
@@ -100,8 +99,8 @@ Number of partitions (0-8, ENTER to cancel)? 3
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
 B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
   MEM: ?
-MEM:\>fdisk
 
 V32DOS device setup
 
@@ -123,9 +122,9 @@ Number of partitions (0-8, ENTER to cancel)? 3
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
 B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
   MEM: ?
   MEM2: ?
-
 V32DOS device setup
 
 MEM:     memory card, N words free
@@ -146,10 +145,10 @@ Number of partitions (0-8, ENTER to cancel)? 3
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
 B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
   MEM: ?
   MEM2: ?
   MEM3: ?
-V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
@@ -169,16 +168,17 @@ Number of partitions (0-8, ENTER to cancel)? 3
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
 B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
   MEM: ?
   MEM2: ?
   MEM3: ?
 All data on the memory card will be lost! Proceed (Y/N)?
-         MEM:, MEM2:, MEM3:... up to MEM8:
 A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)? 3
 The partitions share N words. Type a size (words, or K for
 N words; at least 16 K) or ENTER for an equal share of the rest.
 B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
   MEM: ?
   MEM2: ?
   MEM3: ?

@@ -1,0 +1,471 @@
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>mem:
+MEM:\>
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>mem:
+MEM:\>fdisk
+
+V32DOS device setup
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>mem:
+MEM:\>fdisk
+
+V32DOS device setup
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? P
+
+Partition the memory card
+  0      one plain volume, MEM:, no boot area and no settings
+  1 - 8  a settings block, a boot area and that many volumes:
+         MEM:, MEM2:, MEM3:... up to MEM8:
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)?
+MEM:\>fdisk
+
+V32DOS device setup
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? P
+
+Partition the memory card
+  0      one plain volume, MEM:, no boot area and no settings
+  1 - 8  a settings block, a boot area and that many volumes:
+         MEM:, MEM2:, MEM3:... up to MEM8:
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)? 1
+The partitions share N words. Type a size (words, or K for
+N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
+  MEM: ?
+
+V32DOS device setup
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? P
+
+Partition the memory card
+  0      one plain volume, MEM:, no boot area and no settings
+  1 - 8  a settings block, a boot area and that many volumes:
+         MEM:, MEM2:, MEM3:... up to MEM8:
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)? 1
+The partitions share N words. Type a size (words, or K for
+N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
+  MEM: ? n
+      v32nix volume: size (words, or K, ENTER = an equal share; at least 16 K)?
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? P
+
+Partition the memory card
+  0      one plain volume, MEM:, no boot area and no settings
+  1 - 8  a settings block, a boot area and that many volumes:
+         MEM:, MEM2:, MEM3:... up to MEM8:
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)? 1
+The partitions share N words. Type a size (words, or K for
+N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
+  MEM: ? n
+      v32nix volume: size (words, or K, ENTER = an equal share; at least 16 K)?
+64K
+All data on the memory card will be lost! Proceed (Y/N)?
+  1 - 8  a settings block, a boot area and that many volumes:
+         MEM:, MEM2:, MEM3:... up to MEM8:
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)? 1
+The partitions share N words. Type a size (words, or K for
+N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
+  MEM: ? n
+      v32nix volume: size (words, or K, ENTER = an equal share; at least 16 K)?
+64K
+All data on the memory card will be lost! Proceed (Y/N)? Y
+Card prepared: 0 volume(s) and a v32nix volume.
+
+MEM:     partitioned card, no volume (partition it here)
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? T
+
+Partitioned card (layout v4): N words usable + a 16384-word v32dev mailbox
+  words 0..87  header, BIOS settings (N words)
+  words 88..223  boot sector (N words used)
+
+  #  type      volume  addressing  first word    words  of the card
+  1  v32nix    -       -                4,184   65,536  (v32nix's, left alone)
+  2  v32dev    -       -              245,760   16,384  (v32dev's, left alone)
+  (no V32DOS volumes: P partitions the card)
+
+MEM:     partitioned card, no volume (partition it here)
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? T
+
+Partitioned card (layout v4): N words usable + a 16384-word v32dev mailbox
+  words 0..87  header, BIOS settings (N words)
+  words 88..223  boot sector (N words used)
+
+  #  type      volume  addressing  first word    words  of the card
+  1  v32nix    -       -                4,184   65,536  (v32nix's, left alone)
+  2  v32dev    -       -              245,760   16,384  (v32dev's, left alone)
+  (no V32DOS volumes: P partitions the card)
+
+MEM:     partitioned card, no volume (partition it here)
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>
+Which (ENTER to leave FDISK)? T
+
+Partitioned card (layout v4): N words usable + a 16384-word v32dev mailbox
+  words 0..87  header, BIOS settings (N words)
+  words 88..223  boot sector (N words used)
+
+  #  type      volume  addressing  first word    words  of the card
+  1  v32nix    -       -                4,184   65,536  (v32nix's, left alone)
+  2  v32dev    -       -              245,760   16,384  (v32dev's, left alone)
+  (no V32DOS volumes: P partitions the card)
+
+MEM:     partitioned card, no volume (partition it here)
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>dir mem:
+MEM: is not mounted
+MEM:\>
+Partitioned card (layout v4): N words usable + a 16384-word v32dev mailbox
+  words 0..87  header, BIOS settings (N words)
+  words 88..223  boot sector (N words used)
+
+  #  type      volume  addressing  first word    words  of the card
+  1  v32nix    -       -                4,184   65,536  (v32nix's, left alone)
+  2  v32dev    -       -              245,760   16,384  (v32dev's, left alone)
+  (no V32DOS volumes: P partitions the card)
+
+MEM:     partitioned card, no volume (partition it here)
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>dir mem:
+MEM: is not mounted
+MEM:\>free
+MEM: is not mounted
+MEM:\>
+  words 88..223  boot sector (N words used)
+
+  #  type      volume  addressing  first word    words  of the card
+  1  v32nix    -       -                4,184   65,536  (v32nix's, left alone)
+  2  v32dev    -       -              245,760   16,384  (v32dev's, left alone)
+  (no V32DOS volumes: P partitions the card)
+
+MEM:     partitioned card, no volume (partition it here)
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>dir mem:
+MEM: is not mounted
+MEM:\>free
+MEM: is not mounted
+MEM:\>copy c:\dos\hello.com mem:
+Device not available
+MEM:\>
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>dir mem:
+MEM: is not mounted
+MEM:\>free
+MEM: is not mounted
+MEM:\>copy c:\dos\hello.com mem:
+Device not available
+MEM:\>fdisk
+
+V32DOS device setup
+
+MEM:     partitioned card, no volume (partition it here)
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM: is not mounted
+MEM:\>copy c:\dos\hello.com mem:
+Device not available
+MEM:\>fdisk
+
+V32DOS device setup
+
+MEM:     partitioned card, no volume (partition it here)
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? P
+
+Partition the memory card
+  0      one plain volume, MEM:, no boot area and no settings
+  1 - 8  a settings block, a boot area and that many volumes:
+         MEM:, MEM2:, MEM3:... up to MEM8:
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)?
+MEM:\>copy c:\dos\hello.com mem:
+Device not available
+MEM:\>fdisk
+
+V32DOS device setup
+
+MEM:     partitioned card, no volume (partition it here)
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? P
+
+Partition the memory card
+  0      one plain volume, MEM:, no boot area and no settings
+  1 - 8  a settings block, a boot area and that many volumes:
+         MEM:, MEM2:, MEM3:... up to MEM8:
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)? 0
+All data on the memory card will be lost! Proceed (Y/N)?
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? P
+
+Partition the memory card
+  0      one plain volume, MEM:, no boot area and no settings
+  1 - 8  a settings block, a boot area and that many volumes:
+         MEM:, MEM2:, MEM3:... up to MEM8:
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)? 0
+All data on the memory card will be lost! Proceed (Y/N)? Y
+Card prepared: 1 volume(s).
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+Number of partitions (0-8, ENTER to cancel)? 0
+All data on the memory card will be lost! Proceed (Y/N)? Y
+Card prepared: 1 volume(s).
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? T
+
+The card is not partitioned: one volume, MEM:, words 0..245759 (N words).
+P partitions it (a settings block, a boot area and up to eight volumes).
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+All data on the memory card will be lost! Proceed (Y/N)? Y
+Card prepared: 1 volume(s).
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? T
+
+The card is not partitioned: one volume, MEM:, words 0..245759 (N words).
+P partitions it (a settings block, a boot area and up to eight volumes).
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? T
+
+The card is not partitioned: one volume, MEM:, words 0..245759 (N words).
+P partitions it (a settings block, a boot area and up to eight volumes).
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>copy c:\dos\hello.com mem:
+    N byte(s) copied
+MEM:\>
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 50 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>copy c:\dos\hello.com mem:
+    N byte(s) copied
+MEM:\>dir mem:
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+.                   <DIR>
+..                  <DIR>
+HELLO.COM               N words
+
+     1 file(s) N words
+     2 dir(s)
+     N words free
+MEM:\>

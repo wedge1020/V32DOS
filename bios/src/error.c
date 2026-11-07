@@ -12,6 +12,21 @@
 
 #define  ERROR_SCRATCH           0x003FFFF0
 
+// The fault vector (docs/BOOT.md, "The fault vector"): a program that wants hardware errors passed on to it, instead
+// of the error screen, puts the address of an `int handler (void)` in TRAP_VECTOR, that address XOR TRAP_MAGIC in
+// TRAP_KEY and the top of a stack for it in TRAP_STACK (0: the BIOS's scratch stack). The BIOS clears TRAP_VECTOR and
+// TRAP_KEY (an error inside the handler shows the screen), switches to that stack, calls the handler and continues at
+// the address it returns (0: the error screen). The four words above are saved first, as always. TRAP_SAVE is the BIOS's
+// own cell. The key is what tells an armed vector from the junk a deep stack leaves in these cells (they lie in the top
+// of RAM, where every program's stack starts): without a matching key the error screen is shown, as it always was.
+// This code keeps nothing in C variables: they share RAM with the program, which owns it all by now.
+#define  TRAP_MAGIC              0x4E495846
+#define  TRAP_KEY                0x003FFFEC
+#define  TRAP_STACK              0x003FFFED
+#define  TRAP_VECTOR             0x003FFFEE
+#define  TRAP_SAVE               0x003FFFEF
+#define  ERROR_STACK_TOP         0x003FFF8F
+
 static int *error_name (int code)
 {
     switch (code)
@@ -84,6 +99,23 @@ static void report_error (void)
     }
 }
 
+// continue where the handler said (its result is in TRAP_SAVE), or show the screen if it said 0
+static void trap_continue (void)
+{
+    int target = *(int *) TRAP_SAVE;
+
+    if (target != 0)
+    {
+        asm
+        {
+            "MOV  R10, {target}"
+            "JMP  R10"
+        }
+    }
+    init_regions ();
+    report_error ();
+}
+
 // the entry point of the hardware; the name is fixed by the compiler
 void error_handler ()
 {
@@ -95,6 +127,28 @@ void error_handler ()
         "MOV  [0x003FFFF3], R3"
         "MOV  R14,          0x003FFF8F"
         "MOV  R15,          0x003FFF8F"
+    }
+
+    if ((*(int *) TRAP_VECTOR != 0) && (*(int *) TRAP_KEY == (*(int *) TRAP_VECTOR ^ TRAP_MAGIC)))
+    {
+        if (*(int *) TRAP_STACK == 0)
+        {
+            *(int *) TRAP_STACK = ERROR_STACK_TOP;
+        }
+        asm
+        {
+            "MOV  R0, [0x003FFFEE]"
+            "MOV  [0x003FFFEF], R0"
+            "MOV  R1, 0"
+            "MOV  [0x003FFFEE], R1"
+            "MOV  [0x003FFFEC], R1"
+            "MOV  R14, [0x003FFFED]"
+            "MOV  R15, [0x003FFFED]"
+            "MOV  R0, [0x003FFFEF]"
+            "CALL R0"
+            "MOV  [0x003FFFEF], R0"
+        }
+        trap_continue ();
     }
 
     init_regions ();

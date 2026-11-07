@@ -23,7 +23,7 @@
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     17
+#define DOSAPI_VERSION     18
 #define DOSAPI_MIN_VERSION 15      /* older modules saw another device table or driver struct */
 
 #define DOS_LINE_MAX       96      /* longest command line */
@@ -142,6 +142,7 @@
 #define PART_V32DEV        2               /* reserved for v32dev (nothing of ours) */
 #define PART_BOOT          3               /* a boot image area: header (BOOT_IMG_HEADER words) + payload */
 #define BOOT_IMG_HEADER    8               /* V32B, version, load, payload words, entry, checksum, 0, 0 */
+#define PART_NIX           4               /* a v32nix volume: not V32DFS, never mounted or formatted by V32DOS (docs/PROPOSAL-V32NIX.md VN-1) */
 #define PART_BOOT_MIN      1024            /* the smallest boot image area FDISK makes */
 #define PART_MIN           16384           /* the smallest volume FDISK makes */
 #define PART_FIRST         (BOOT_START + BOOT_AREA)   /* where partitions start */
@@ -281,7 +282,7 @@ struct dos_api {
     void (*flush)(void);                    /* make the screen current */
 
     /* version 2: what the simple commands need */
-    char *dos_version;                      /* "20261105-dev" */
+    char *dos_version;                      /* "20261107" */
     void (*cls)(void);                      /* clear the screen */
     void (*get_time)(int *tm);              /* year, month, day, hour, minute, second */
     int  (*mkdir)(char *name);              /* < 0: failed (print_error says why) */
@@ -447,7 +448,8 @@ struct dos_api {
      *     into devs[] (8 at most); their number, 0 when device is not a host disk volume.
      *   disk_partition: lay the host disk of `device` out again, as the card's `partition` does: count volumes
      *     (0: one plain volume) of size[i] words (0: an equal share) with mode[i] 1 for byte addressing (mode[i]
-     *     2: not a volume but a boot image area of size[i] words, PART_BOOT; there can be one), all
+     *     2: not a volume but a boot image area of size[i] words, PART_BOOT; there can be one; mode[i] 3: not a V32DFS
+     *     volume but a v32nix volume of size[i] words, PART_NIX, left blank (its first 1024 words are cleared)), all
      *     formatted. 1, or 0 with print_error saying why (a file is open on one of them, no BYTEADDR.SYS ...).
      *   disk_layout: how the host disk of `device` is laid out: 0 plain, 1 partitioned (the boot sector's first
      *     BOOT_HEADER words in bs[], its size in *bootsz), -1 a damaged table; *total is the disk's size in words. */

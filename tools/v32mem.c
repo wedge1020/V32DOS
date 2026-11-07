@@ -120,6 +120,7 @@
 #define PART_DFS     1
 #define PART_BOOT    3                      /* a boot image area (BOOT_IMG_HEADER words, then the payload) */
 #define BOOT_IMG_HEADER 8
+#define PART_NIX     4                      /* a v32nix volume: not V32DFS, left blank, never mounted (docs/PROPOSAL-V32NIX.md VN-1) */
 #define PART_BOOT_MIN 1024
 #define PART_V32DEV  2
 #define PART_MIN     16384L
@@ -781,12 +782,17 @@ static int cmd_parts(void)
         const uint32_t *e = &bs[BOOT_PART_AT + p * BOOT_PART_WORDS];
         long base, len;
         const char *dev = "";
+        char name[32];
 
         if (e[0] == 0)
             continue;
         if (e[0] == PART_DFS) {
             n++;
-            dev = n == 1 ? "MEM:" : n == 2 ? "MEM2:" : n == 3 ? "MEM3:" : "MEM4:";
+            if (n == 1)
+                snprintf(name, sizeof name, "MEM:  (-p 1)");
+            else
+                snprintf(name, sizeof name, "MEM%d: (-p %d)", n, n);
+            dev = name;
         }
         base = (long)e[1];
         len = (long)e[2];
@@ -794,7 +800,9 @@ static int cmd_parts(void)
             dev = "(v32dev mailbox)";
         if (e[0] == PART_BOOT)
             dev = "(boot image area)";
-        printf("  partition %d: type %u, words %ld..%ld (%ld words)  %s",
+        if (e[0] == PART_NIX)
+            dev = "(v32nix volume)";
+        printf("  table entry %d: type %u, words %ld..%ld (%ld words)  %s",
                p + 1, (unsigned)e[0], base, base + len - 1, len, dev);
         if (e[0] == PART_DFS && base + 22 < CARD_WORDS)
             printf("  [%s%s]",
@@ -835,7 +843,7 @@ static int cmd_partition(int count, const long *size, const int *vmode, int byte
 {
     static uint32_t sec[BOOT_AREA];
     uint32_t settings[SET_WORDS];
-    long bootsz = BOOT_HEADER, each = 0, fixed = 0, autos = 0, at, len, i, areas = 0, vols = 0;
+    long bootsz = BOOT_HEADER, each = 0, fixed = 0, autos = 0, at, len, i, areas = 0, vols = 0, nixes = 0;
     int old = is_partitioned();
 
     if (count < 0 || count > DOS_VOLUMES)
@@ -852,7 +860,10 @@ static int cmd_partition(int count, const long *size, const int *vmode, int byte
             fixed += size[i];
             continue;
         }
-        vols++;
+        if (vmode != NULL && vmode[i] == 3)
+            nixes++;
+        else
+            vols++;
         if (size[i] == 0)
             autos++;
         else if (size[i] < PART_MIN)
@@ -860,7 +871,7 @@ static int cmd_partition(int count, const long *size, const int *vmode, int byte
         else
             fixed += size[i];
     }
-    if (areas > 1 || vols < 1)
+    if (areas > 1 || vols + nixes < 1)
         die("a layout has one boot image area at most, and at least one volume%s", "");
     if (fixed > CARD_USABLE - PART_FIRST)
         die_num("the sizes do not fit: %ld words are available", (long)(CARD_USABLE - PART_FIRST));
@@ -886,7 +897,8 @@ static int cmd_partition(int count, const long *size, const int *vmode, int byte
     at = PART_FIRST;
     for (i = 0; i < count; i++) {
         len = size[i] ? size[i] : each;
-        sec[BOOT_PART_AT + i * BOOT_PART_WORDS] = (vmode != NULL && vmode[i] == 2) ? PART_BOOT : PART_DFS;
+        sec[BOOT_PART_AT + i * BOOT_PART_WORDS] = (vmode != NULL && vmode[i] == 2) ? PART_BOOT :
+                                                  (vmode != NULL && vmode[i] == 3) ? PART_NIX : PART_DFS;
         sec[BOOT_PART_AT + i * BOOT_PART_WORDS + 1] = (uint32_t)at;
         sec[BOOT_PART_AT + i * BOOT_PART_WORDS + 2] = (uint32_t)len;
         at += len;
@@ -902,7 +914,7 @@ static int cmd_partition(int count, const long *size, const int *vmode, int byte
     memcpy(&full[BOOT_START], sec, (size_t)bootsz * 4);
     at = PART_FIRST;
     for (i = 0; i < count; i++) {
-        if (!(vmode != NULL && vmode[i] == 2))
+        if (!(vmode != NULL && (vmode[i] == 2 || vmode[i] == 3)))
             put_header(&full[at], vol_byte(vmode, i, byteaddr) ? DFS_VERSION_BYTE : DFS_VERSION);
         at += size[i] ? size[i] : each;
     }
@@ -914,6 +926,7 @@ static int cmd_partition(int count, const long *size, const int *vmode, int byte
         len = size[i] ? size[i] : each;
         printf("%s %ld%s", i ? "," : ":", len,
                (vmode != NULL && vmode[i] == 2) ? " (boot image area)" :
+               (vmode != NULL && vmode[i] == 3) ? " (v32nix volume)" :
                vol_byte(vmode, i, byteaddr) ? " (byte)" : "");
         at += len;
     }
@@ -928,7 +941,7 @@ static int cmd_partition(int count, const long *size, const int *vmode, int byte
 static int parse_partitions(const char *s, long *size, int *vmode)
 {
     char *end;
-    int n = 0, area;
+    int n = 0, area, nixv;
     long v;
 
     v = strtol(s, &end, 10);
@@ -945,7 +958,11 @@ static int parse_partitions(const char *s, long *size, int *vmode)
         while (*s == ' ')
             s++;
         area = 0;
-        if (*s == '@') {                  /* @SIZE: a boot image area, not a volume */
+        nixv = 0;
+        if (*s == '%') {                  /* %SIZE: a v32nix volume (type 4), not a V32DFS one */
+            nixv = 1;
+            s++;
+        } else if (*s == '@') {                  /* @SIZE: a boot image area, not a volume */
             area = 1;
             s++;
         }
@@ -966,6 +983,8 @@ static int parse_partitions(const char *s, long *size, int *vmode)
         vmode[n] = -1;                    /* a trailing B or W: this volume's addressing */
         if (area) {
             vmode[n] = 2;
+        } else if (nixv) {
+            vmode[n] = 3;
         } else if (*s == 'b' || *s == 'B') {
             vmode[n] = 1;
             s++;
@@ -1613,7 +1632,8 @@ static void usage(void)
         "       v32mem parts   IMAGE                (partitions and boot image)\n"
         "       v32mem partition IMAGE N|SIZES [--byteaddr]  (N = 0..4 equal volumes, or\n"
         "                                          SIZES like 64K,*B,32K: words, K = 1024, * = the rest,\n"
-        "                                          a trailing B or W makes that volume byte- or word-addressed)\n"
+        "                                          a trailing B or W makes that volume byte- or word-addressed;\n"
+        "                                          @SIZE is a boot image area, %%SIZE a v32nix volume (type 4))\n"
         "       v32mem sys     IMAGE BOOTFILE | -r  (install / remove a boot image)\n"
         "\n"
         "  IMAGE: a card name (looked up in the cards directory, which is\n"

@@ -165,7 +165,8 @@ too; `FDISK` lists them all.
 a boot image on the memory card or a host disk (`SYS file`, `SYS` to look, `SYS /R` to
 remove; `SYS DISK: file` for a host disk): in the boot sector, or in a boot image area when it is too large for that
 (`FDISK` P or D, **B** instead of a size). `FDISK` gained `P` to partition the card; the devices `MEM2:`..`MEM8:` are
-the other volumes (up to eight). All in [BOOT.md](BOOT.md).
+the other volumes (up to eight). **N** instead of a size makes a *v32nix volume* (partition type 4, for the v32nix operating system):
+V32DOS leaves it blank and alone, gives it no drive letter and never formats, checks or defragments it; `T` lists it. All in [BOOT.md](BOOT.md).
 
 ## In the source
 

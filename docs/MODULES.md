@@ -427,6 +427,8 @@ The whole host disk, for `SYS` (`DOSAPI_MIN_VERSION` stays 15). Added at the end
   did not answer).
 - `disk_partition`: `mode[i]` 2 makes entry i a boot image area (`PART_BOOT`, `size[i]` words, at least
   `PART_BOOT_MIN`; one at most, and one volume at least) instead of a volume. `partition` (the card) does the same.
+  `mode[i]` 3 makes it a v32nix volume (`PART_NIX`, a size like a volume's, not formatted, no drive letter, its first 1024 words
+  cleared so that no stale v32nix super block survives; a layout needs a volume or a v32nix volume): API version 18.
 
 ## API version 17
 
@@ -442,3 +444,12 @@ CHKDSK and DEFRAG (`DOSAPI_MIN_VERSION` stays 15). Added at the end of `struct d
 
 `mod/dfsscan.h` is the directory read as a map of the space (the files in order of start, the gaps between them), shared by
 `chkdsk.c` and `defrag.c`.
+
+## API version 18
+
+The v32nix partition type (`DOSAPI_MIN_VERSION` stays 15). No new member of `struct dos_api`:
+
+- `PART_NIX` (4), a partition-table type for a v32nix volume, and `mode[i]` 3 in `partition` / `disk_partition`: entry i is a v32nix volume of
+  `size[i]` words, not a V32DFS one. It is not formatted and gets no drive letter, so `MEM:`, `MEM2:` ... number the type-1 entries only; its first
+  1024 words are cleared. A layout needs a V32DFS volume or a v32nix volume. A module that uses it needs 18, or an older V32DOS would lay the
+  entry out as a plain volume (the loader refuses such a module).

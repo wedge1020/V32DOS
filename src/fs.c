@@ -833,13 +833,27 @@ static void dfs_format(int device)
     dos_cwd[device][0] = '\0';
 }
 
+#define NIX_BLANK 1024                /* words cleared at the start of a new v32nix volume (boot block, super block, log header) */
+
+/* clear n words of the card from word `at` */
+static void card_clear(int at, int n)
+{
+    int z[256], i, w;
+
+    for (i = 0; i < 256; i++)
+        z[i] = 0;
+    for (w = 0; w < n; w += 256)
+        card_write_data((char *)z, at + w, 256);
+}
+
 /* Check the sizes a partition call is given (card or host disk): entry i is a volume of size[i] words (0: an
  * equal share, else at least PART_MIN) or, with mode[i] 2, a boot image area of size[i] words (at least
- * PART_BOOT_MIN, at most one, and the layout needs a volume too). *fixed is the words the sized ones take,
- * *autos how many equal shares there are, *vols the volumes. 1 if all is right. */
+ * PART_BOOT_MIN, at most one, and the layout needs a volume too) or, with mode[i] 3, a v32nix volume (sized like a
+ * volume, but not a V32DFS one). *fixed is the words the sized ones take, *autos how many equal shares there are,
+ * *vols the V32DFS volumes (a layout needs one of them or a v32nix volume). 1 if all is right. */
 static int part_sizes_ok(int count, int *size, int *mode, int *fixed, int *autos, int *vols)
 {
-    int i, len, areas = 0;
+    int i, len, areas = 0, nix = 0;
 
     *fixed = 0;
     *autos = 0;
@@ -853,7 +867,10 @@ static int part_sizes_ok(int count, int *size, int *mode, int *fixed, int *autos
             *fixed += len;
             continue;
         }
-        (*vols)++;
+        if (mode != NULL && mode[i] == 3)
+            nix++;
+        else
+            (*vols)++;
         if (len == 0)
             (*autos)++;
         else if (len < PART_MIN)
@@ -861,7 +878,7 @@ static int part_sizes_ok(int count, int *size, int *mode, int *fixed, int *autos
         else
             *fixed += len;
     }
-    return areas <= 1 && *vols >= 1;
+    return areas <= 1 && *vols + nix >= 1;
 }
 
 /* Lay the memory card out again and format the volumes. count 0: one plain
@@ -945,7 +962,7 @@ static int card_partition(int count, int *size, int *mode)
     for (i = 0; i < count; i++) {
         len = (size == NULL || size[i] == 0) ? each : size[i];
         e = sec + BOOT_PART_AT + i * BOOT_PART_WORDS;
-        e[0] = (mode != NULL && mode[i] == 2) ? PART_BOOT : PART_DFS;
+        e[0] = (mode != NULL && mode[i] == 2) ? PART_BOOT : (mode != NULL && mode[i] == 3) ? PART_NIX : PART_DFS;
         e[1] = at;
         e[2] = len;
         at += len;
@@ -982,13 +999,15 @@ static int card_partition(int count, int *size, int *mode)
             card_write_data((char *)hdr, e[1], 4);
             card_write_data((char *)hdr, e[1] + 4, 4);
         }
+        if (e[0] == PART_NIX)               /* a v32nix volume starts blank: its super block must not be a stale one */
+            card_clear(e[1], NIX_BLANK);
     }
     free(sec);
     dfs_mount_card();                      /* assigns MEM:, MEM2:... */
     k = 0;
     for (i = 0; i < count; i++) {
-        if (mode != NULL && mode[i] == 2)
-            continue;                      /* not a volume */
+        if (mode != NULL && (mode[i] == 2 || mode[i] == 3))
+            continue;                      /* not a V32DFS volume */
         d = DOS_VOL_DEV(k);
         k++;
         dfs_format_mode = (mode != NULL && mode[i] == 1) ? 1 : 0;
@@ -2578,8 +2597,22 @@ static void dfs_tick(void)
     v32term_flush();
 }
 
+/* clear n words of the host disk d from word `at` (a new v32nix volume starts blank). 1, or 0 if a write failed */
+static int dsk_clear(struct dos_disk *d, int at, int n)
+{
+    int z[256], i, w;
+
+    for (i = 0; i < 256; i++)
+        z[i] = 0;
+    for (w = 0; w < n; w += 256)
+        if (!d->write(d->id, z, at + w, 256))
+            return 0;
+    return 1;
+}
+
 /* Lay the host disk of `device` out again: count volumes (0: one plain volume) of size[i] words (0: an
- * equal share), each formatted, word- or byte-addressed as mode[i] says. 1, or 0 with dos_errno set. */
+ * equal share), each formatted, word- or byte-addressed as mode[i] says (mode[i] 2: a boot image area, 3: a blank v32nix
+ * volume, neither formatted). 1, or 0 with dos_errno set. */
 static int dos_disk_partition(int device, int count, int *size, int *mode)
 {
     struct dos_disk *d;
@@ -2669,7 +2702,7 @@ static int dos_disk_partition(int device, int count, int *size, int *mode)
         for (i = 0; i < count; i++) {
             len = (size == NULL || size[i] == 0) ? each : size[i];
             e = sec + BOOT_PART_AT + i * BOOT_PART_WORDS;
-            e[0] = (mode != NULL && mode[i] == 2) ? PART_BOOT : PART_DFS;
+            e[0] = (mode != NULL && mode[i] == 2) ? PART_BOOT : (mode != NULL && mode[i] == 3) ? PART_NIX : PART_DFS;
             e[1] = at;
             e[2] = len;
             at += len;
@@ -2686,6 +2719,11 @@ static int dos_disk_partition(int device, int count, int *size, int *mode)
         }
         for (i = 0; i < count; i++) {        /* a boot image area starts empty (what the BIOS finds there is stale) */
             e = sec + BOOT_PART_AT + i * BOOT_PART_WORDS;
+            if (e[0] == PART_NIX && !dsk_clear(d, e[1], NIX_BLANK)) {
+                free(sec);
+                dos_errno = DOS_ERR_IO;
+                return 0;
+            }
             if (e[0] == PART_BOOT) {
                 for (k = 0; k < 4; k++)
                     hdr[k] = 0;
@@ -2711,8 +2749,8 @@ static int dos_disk_partition(int device, int count, int *size, int *mode)
     }
     k = 0;
     for (i = 0; i < n; i++) {
-        while (mode != NULL && k < count && mode[k] == 2)
-            k++;                             /* a boot image area is not a volume */
+        while (mode != NULL && k < count && (mode[k] == 2 || mode[k] == 3))
+            k++;                             /* a boot image area or a v32nix volume is not a V32DFS volume */
         dfs_format_mode = (mode != NULL && k < count && mode[k] == 1) ? 1 : 0;
         k++;
         dfs_format(devs[i]);

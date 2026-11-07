@@ -75,14 +75,18 @@ A table entry is `type, first word, length in words, flags, 4 reserved`. Types:
 | 1 | a V32DFS volume |
 | 2 | **v32dev's mailbox** (the card's last 16384 words; FDISK and `v32mem` enter it, so that any tool can see what is taken) |
 | 3 | a **boot image area**: room for a boot image too large for the boot sector (below) |
+| 4 | a **v32nix volume** (the v32nix operating system's file system; it is not a V32DFS volume: V32DOS neither reads, mounts, formats, checks nor defragments it; [PROPOSAL-V32NIX.md](PROPOSAL-V32NIX.md) VN-1) |
 
 V32DOS makes the volumes `MEM:`, `MEM2:` ... `MEM8:` out of the first eight
 **mountable** type-1 entries, **in table order** (so an unused first entry does not leave `MEM:` empty); further
 type-1 entries are left alone (the table has 16). An entry is mountable (`mod/partok.h`, shared by the
-kernel and FDISK's `T`) when it lies between the end of the boot sector and word 245760, **overlaps no type-2 entry**
-(a v32dev partition anywhere on the card is v32dev's, not just the one at the end) and overlaps no earlier volume; `T`
-shows the others as "ignored".
-Flags are 0; other types are for other systems and V32DOS leaves them alone.
+kernel and FDISK's `T`) when it lies between the end of the boot sector and word 245760, **overlaps no type-2, type-3 or
+type-4 entry** (a v32dev partition anywhere on the card is v32dev's, not just the one at the end; a boot image area and a
+v32nix volume are not V32DFS space either) and overlaps no earlier volume; `T` shows the others as "ignored".
+Flags are 0. Types 5 and up are free for further systems; every tool leaves an entry of a type it does not know alone (FDISK,
+`v32mem` and the kernel already do), and a type-4 entry is one of those as far as V32DOS goes. `v32mem partition` and FDISK's P
+never make overlapping entries. A card with a type-4 entry and no type-1 one is valid: V32DOS then has no `MEM:`
+(FDISK's `MEM:` line says "partitioned card, no volume"), and V32BIOS finds nothing to boot on it unless it holds a boot image.
 
 Each volume is a complete V32DFS volume that begins at its first word: its own
 signature, magic, version (1 or 2), reserved words (0), the 192-entry
@@ -119,8 +123,8 @@ install leaves the old state.
 A boot image is a **relocatable module**, the same file V32DOS uses for its own
 drivers and programs (`docs/MODULES.md`) but of kind 3 and built with
 `v32mod -b`. It is an ordinary v32c program that runs with **nothing beneath
-it**: no V32DOS, no `os` table, no libc (the BIOS gives it the CPU, RAM zeroed,
-and the stack, as it does a cartridge). It may use globals, string literals,
+it**: no V32DOS, no `os` table, no libc (the BIOS gives it the CPU, RAM zeroed
+but for BOOTINFO word 0 (below), and the stack, as it does a cartridge). It may use globals, string literals,
 function pointers, structs, and the SDK's header functions that talk to the
 console's ports.
 
@@ -148,7 +152,7 @@ built to run from the cartridge, `CODE_BASE` = 0x20000000.
    once the BIOS has cleared RAM, as it does for a cartridge).
 4. For each code relocation index `i`: `image[i] += L − 0x20000000`. For each data
    relocation index `i`: `image[i] += D`.
-5. Do for a cartridge what the BIOS does (RAM zeroed, sound and drawing state
+5. Do for a cartridge what the BIOS does (RAM zeroed, BOOTINFO word 0 written, sound and drawing state
    reset, SP and BP at the top) and **jump to `L` + the entry offset**.
 
 The image begins with the start code v32c writes, `call init`, `call main`,
@@ -237,6 +241,7 @@ afterwards (see V32DEV.md).
 v32mem partition card 3 [--byteaddr]     # 3 equal volumes (0: one plain volume)
 v32mem partition card 64K,*B,32KW         # sizes; a trailing B or W: that volume byte- or word-addressed
 v32mem partition card 64K,*,32K          # sizes: words or K; * = an equal share of the rest
+v32mem partition card 64K,%*             # %SIZE: a v32nix volume (type 4, left blank); @SIZE: a boot image area
 v32mem parts     card                    # partitions, boot image
 v32mem list      card -p 2               # a volume other than the first: -p N
 v32mem insert    card file '\X.TXT' -p 3
@@ -276,3 +281,20 @@ With V32BIOS the pair adds two things:
 Boot device order for V32DOS: a ready (or locked, byte-addressed) MEM: volume,
 else B: when the kernel itself runs from the BIOS, else C:. B:\AUTOEXEC.BAT
 runs `SETUP /P`.
+
+## The fault vector
+
+A program can ask V32BIOS to hand hardware errors to it instead of showing the error screen (see [PROPOSAL-V32NIX.md](PROPOSAL-V32NIX.md) VN-2). The cells, at the top of RAM:
+
+| address | |
+|--------|-|
+| 0x003FFFC0 | BOOTINFO word 0, written by the BIOS when it starts the program: `0x4E495803`. Top three bytes `4E 49 58` ("NIX"), low byte = capability bits: bit 0 = the BIOS honours the vector, bit 1 = it needs `TRAP_KEY`. Test the bits, not the whole word; bit 0 clear or the top bytes not `NIX`: no vector |
+| 0x003FFFEC | `TRAP_KEY`: `TRAP_VECTOR` XOR `0x4E495846` ("NIXF"). The vector counts only with a matching key. Write it whenever you arm the vector (a BIOS without bit 1 ignores it) |
+| 0x003FFFED | `TRAP_STACK`: the top of the stack the handler runs on; 0 = the BIOS's scratch stack (0x003FFF8F) |
+| 0x003FFFEE | `TRAP_VECTOR`: the address of `int handler (void)`; 0 = none (the error screen, as always) |
+| 0x003FFFEF | the BIOS's own cell; do not use |
+| 0x003FFFF0..3 | R0..R3 as the CPU left them: error code, address after the instruction, the instruction, its immediate |
+
+On an error with `TRAP_VECTOR` set and `TRAP_KEY` matching, the BIOS clears both, switches SP/BP to `TRAP_STACK`, calls the handler and jumps to the address it returns (0: the error screen). The program arms the vector again when it wants it again. R4..R13 are as the program left them (the CPU resets only SP and BP). The machine as the cartridge finds it is unchanged but for BOOTINFO word 0. Test cart: `bios/tests/carts/trapvec.c` (self-checking: `sh bios/tests/trapvec.sh`).
+
+**Why the key.** The cells lie in the top 64 words of RAM, where the boot stack starts (SP = BP = 0x003FFFFF), and all of RAM belongs to the program. A program that never heard of the vector but uses more than 17 words of stack leaves junk in `TRAP_VECTOR`; without the key the BIOS would call that junk instead of showing the error screen (`bios/tests/carts/trapdeep.c`). With it, junk is taken for a vector with probability 2⁻³². A program that does arm the vector must still keep its stack below 0x003FFFC0 from then on (v32nix does): a frame that reaches the cells overwrites them, and the error screen shows. Read BOOTINFO word 0 before the stack gets deep.

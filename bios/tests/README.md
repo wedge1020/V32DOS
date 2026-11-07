@@ -17,8 +17,12 @@ Headless checks with `v32shot` / `v32peek` of v32sim (screenshots as `.ppm`).
 | cart | purpose |
 |------|---------|
 | snake.v32 | a real cartridge that boots |
-| frames.c | draws every frame; after the hand-over RAM is zero except the cartridge's own words |
+| frames.c | draws every frame; after the hand-over RAM is zero except the cartridge's own words and BOOTINFO word 0 |
 | divz.c | division by zero: the error screen |
+| trapvec.c | the fault vector: arms `TRAP_VECTOR` and `TRAP_KEY`, divides by zero, the handler runs and the program goes on (`hit` 1, `code` 6, `cap` 0x4E495803, `after` 1) |
+| trapdeep.c | never arms it, but a 100-word local leaves junk in the cells and then it divides by zero: the error screen, as ever |
+
+`sh trapvec.sh [V32BIOS.v32]` builds these carts and checks all of it headless.
 
 Other checks: `python3 tools/check_regions.py` (texture regions), `-DMEMTEST_FAULT_AT` build (failure path),
 building with `TEST_NO_CART` defined in `inc/config.h` (the "No bootable device" screen).

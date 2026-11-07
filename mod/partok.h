@@ -8,7 +8,7 @@
  *    - lies between the end of the boot sector and `limit` (CARD_USABLE for a card: the v32dev mailbox,
  *      the card's last words, is never ours; the size of a host disk),
  *    - overlaps no entry of type 2 (PART_V32DEV): a v32dev partition anywhere on the card
- *      is v32dev's, and
+ *      is v32dev's, nor a boot image area (3) or a v32nix volume (4), and
  *    - overlaps no volume before it in the table (the first of two overlapping ones wins).
  *  Other types are never ours; the table is in bs[] (the boot sector's first BOOT_HEADER words).
  * ****************************************************************************/
@@ -34,7 +34,7 @@ static int part_mountable(int *bs, int bootsz, int p, int limit)
         return 0;
     for (q = 0; q < BOOT_PARTS; q++) {
         o = bs + BOOT_PART_AT + q * BOOT_PART_WORDS;
-        if ((o[0] == PART_V32DEV || o[0] == PART_BOOT) && o[2] > 0 && part_overlap(e, o))
+        if ((o[0] == PART_V32DEV || o[0] == PART_BOOT || o[0] == PART_NIX) && o[2] > 0 && part_overlap(e, o))
             return 0;
         if (q < p && o[0] == PART_DFS && part_range_ok(o, bootsz, limit) && part_overlap(e, o))
             return 0;

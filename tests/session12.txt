@@ -1,0 +1,21 @@
+# a card with a v32nix volume between two V32DOS volumes (FDISK's P with N): MEM: and MEM2: skip it, T shows it, it is left alone
+mem:
+{Which (ENTER}fdisk
+{(0-8, ENTER to cancel)?}~p
+{MEM: ?}~3
+{MEM2: ?}
+{v32nix volume: size}n
+{MEM2: ?}64K
+{Proceed (Y/N)?}
+{Which (ENTER}~y
+=Card prepared: 2 volume(s) and a v32nix volume
+{Which (ENTER}~t
+=v32nix
+=MEM2:
+
+copy c:\dos\hello.com mem2:
+dir mem2:
+=HELLO.COM
+mem2:
+free
+=MEM2:

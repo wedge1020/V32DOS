@@ -101,8 +101,8 @@ static int fdisk_size(char *s, int max)
     return n;
 }
 
-/* Ask for the size of partition `name` (a volume), or for a boot image area when B is typed (once): *size and
- * *mode say which. 0 if it is not a size. `max` is the largest size. */
+/* Ask for the size of partition `name` (a volume), for a boot image area when B is typed (once), or for a v32nix volume
+ * when N is typed: *size and *mode say which (0, 2, 3). 0 if it is not a size. `max` is the largest size. */
 static int ask_part(char *name, int *size, int *mode, int *area, int max)
 {
     char line[24];
@@ -129,6 +129,17 @@ static int ask_part(char *name, int *size, int *mode, int *area, int max)
         *area = 1;
         return 1;
     }
+    if ((line[i] == 'n' || line[i] == 'N') && line[i + 1] == '\0') {
+        printf("      v32nix volume: size (words, or K, ENTER = an equal share; at least %d K)? ", PART_MIN / 1024);
+        os->flush();
+        os->getline(line, 24);
+        n = fdisk_size(line, max);
+        if (n < 0 || (n > 0 && n < PART_MIN))
+            return 0;
+        *size = n;
+        *mode = 3;
+        return 1;
+    }
     n = fdisk_size(line, max);
     if (n < 0 || (n > 0 && n < PART_MIN))
         return 0;
@@ -141,7 +152,7 @@ static int ask_part(char *name, int *size, int *mode, int *area, int max)
  * size typed in or an equal share of what is left */
 static void fdisk_partition(void)
 {
-    int c, count, i, k, area = 0;
+    int c, count, i, k, area = 0, nix;
     int size[DOS_VOLUMES];
     int mode[DOS_VOLUMES];
     char num[24];
@@ -174,13 +185,14 @@ static void fdisk_partition(void)
                PART_MIN / 1024);
         printf("B instead of a size: a boot image area (for images over %d words).\n",
                BOOT_AREA - BOOT_HEADER);
+        printf("N instead of a size: a v32nix volume (V32DOS leaves it alone).\n");
         k = 0;
         for (i = 0; i < count; i++) {
             if (!ask_part(dfs_devname(DOS_VOL_DEV(k)), &size[i], &mode[i], &area, CARD_WORDS)) {
                 printf("That is not a size. Cancelled.\n");
                 return;
             }
-            if (mode[i] == 2)
+            if (mode[i] == 2 || mode[i] == 3)
                 continue;
             k++;
             if (os->driver_serving(DOS_DEV_MEM, 0)) {
@@ -198,8 +210,13 @@ static void fdisk_partition(void)
         return;
     }
     printf("Y\n");
+    nix = 0;
+    for (i = 0; i < count; i++)
+        if (mode[i] == 3)
+            nix++;
     if (os->partition(count, size, mode))
-        printf("Card prepared: %d volume(s)%s.\n", count == 0 ? 1 : count - area, area ? " and a boot image area" : "");
+        printf("Card prepared: %d volume(s)%s%s.\n", count == 0 ? 1 : count - area - nix, area ? " and a boot image area" : "",
+               nix ? " and a v32nix volume" : "");
     else
         printf("The card could not be prepared (the sizes do not fit?).\n");
 }
@@ -265,6 +282,9 @@ static void fdisk_table(void)
         } else if (e[0] == PART_BOOT) {
             printf(" %2d  %-8s  %-6s  %-10s  %10s %8s  (boot image area, SYS fills it)\n", p + 1, "bootimg",
                    "-", "-", num, num2);
+        } else if (e[0] == PART_NIX) {
+            printf(" %2d  %-8s  %-6s  %-10s  %10s %8s  (v32nix's, left alone)\n", p + 1, "v32nix",
+                   "-", "-", num, num2);
         } else if (e[0] == PART_V32DEV) {
             printf(" %2d  %-8s  %-6s  %-10s  %10s %8s  (v32dev's, left alone)\n", p + 1, "v32dev",
                    "-", "-", num, num2);
@@ -328,6 +348,7 @@ static void disk_table(void)
                 if (e[0] != PART_NONE)
                     printf("  #%d  type %d  first word %d  %d words%s\n", i + 1, e[0], e[1], e[2],
                            e[0] == PART_BOOT ? "  (boot image area)" :
+                           e[0] == PART_NIX ? "  (v32nix volume)" :
                            e[0] == PART_DFS && !part_mountable(bs, bootsz, i, total) ?
                            "  (ignored)" : "");
             }
@@ -375,7 +396,8 @@ static void fdisk_disk(void)
         printf("Type a size for each (words, or K for 1024 words; at least %d K) or ENTER\n",
                PART_MIN / 1024);
         printf("for an equal share of the rest. B instead of a size makes one boot image area\n");
-        printf("(for a boot image over %d words).\n", BOOT_AREA - BOOT_HEADER);
+        printf("(for a boot image over %d words). N makes a v32nix volume (V32DOS leaves it alone).\n",
+               BOOT_AREA - BOOT_HEADER);
     }
     k = 0;
     for (i = 0; i < (count > 0 ? count : 1); i++) {
@@ -385,7 +407,7 @@ static void fdisk_disk(void)
                 printf("That is not a size. Cancelled.\n");
                 return;
             }
-            if (mode[i] == 2)
+            if (mode[i] == 2 || mode[i] == 3)
                 continue;
         }
         k++;

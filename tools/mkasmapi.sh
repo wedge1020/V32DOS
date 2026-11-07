@@ -6,7 +6,7 @@
 # members of `struct dos_api` (so `mov R1, [R2]` after `iadd R2, os_puts` loads the
 # function pointer), and every `#define DOS_... <integer>` of dosapi.h
 # (DOS_ROWS, DOS_KEY_ESC, DOS_ATTR_REVERSE, DOS_DEV_MEM ...) is a constant.
-# Rerun it (make asmapi) whenever mod/dosapi.h changes.
+# Rerun it (sh tools/mkasmapi.sh > mod/asmapi.h) whenever mod/dosapi.h changes.
 IN=${1:-mod/dosapi.h}
 awk '
 function strip(s,   out, i) {              # remove /* */ comments, across lines
