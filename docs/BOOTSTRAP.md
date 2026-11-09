@@ -26,7 +26,7 @@ archive), SDL2 (a Python `wav2vircon` stand-in is installed when it is missing).
 | `v32opt` (optional) | assembly optimizer | `v32opt` for `make opt` / `make bios-opt` (`-O2` default; the default v32cc output is optimized, no `--standard` needed) |
 | `v32sim` | v32sim + `gen/` | the one place for running, testing, profiling and debugging: built with its `tools/build-nogen.sh`; `tests/run.sh` and `tools/profile.py` use its `tools/` (`V32SIM_HOME`, set by `tools/env.sh`) |
 
-`MANIFEST.txt` records the sha256 of each source zip. Deliberately left out: binaries, the GUI emulator, v32io, v32nix, demos.
+`MANIFEST.txt` records the sha256 of each source zip. Current archive: `bootstrap/V32DOS-bootstrap-20261109.tar.gz` (v32cc/v32opt/v32sim/v32cxx 20261109-dev, v32as 2026-11-09; ComputerSoftware carried over). Deliberately left out: binaries, the GUI emulator, v32io, v32nix, demos.
 
 ## Re-cutting it
 When an upstream project changes, put the new zips in a directory and run
@@ -35,7 +35,9 @@ When an upstream project changes, put the new zips in a directory and run
 
 Projects missing from DIR are carried over from `--from` (a v32nix bootstrap works too: same `src/<name>/` layout). Cutting
 `v32as`/`v32sim` from a zip needs flex and bison once, to produce `gen/` (in this sandbox flex was built from source into
-`/opt/flex`; `tools/env.sh` adds it to PATH when present).
+`/opt/flex`; `tools/env.sh` adds it to PATH when present). With the flex-2.6.4 tarball:
+`tar xzf flex-2.6.4.tar.gz && cd flex-2.6.4 && ./configure --prefix=$HOME/flex && make && make install`, then put `$HOME/flex/bin` on PATH (needs `m4`).
+`tools/make-bootstrap.sh` reuses a project's `gen/` when its grammar files are unchanged, so flex is only needed when a `.l`/`.y` changed (v32sim's did in 20261109).
 
 ## Toolchain layout (toolchain/)
 `bin/` holds the tools; `inc` (or `include`, in older v32cc) and `lib` are symlinks into `src/v32cc` (v32cc finds its headers and libc next to itself).

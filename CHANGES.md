@@ -1,5 +1,15 @@
 # V32DOS changes
 
+## 20261109 (bootstrap)
+- **Bootstrap `V32DOS-bootstrap-20261109`** (replaces 20261106): v32cc, v32as, v32cxx, v32opt and v32sim re-cut from the 2026-11-09 project zips; ComputerSoftware
+  carried over. v32sim's grammars changed, so its `gen/` was regenerated with flex 2.6.4 (built from the tarball); v32as's was reused.
+- **`tools/v32as/build.sh`** compiles every `src/*.c` except `ld.c` instead of a fixed list: v32as 2026-11-09 added `src/buildscript.c` (`--rom-xml`, `%title`/`%texture`
+  directives), and the fixed list failed at link time with undefined `bs_*` symbols.
+- Checked on a fresh build: `make bootstrap`, `make full` (cart, modules, V32BIOS), `make opt bios-opt`; `tests/run.sh` 13/13 with the stock BIOS and with V32BIOS.
+  The optimized cart (`bin/V32DOSOpt.v32`) fails sessions 4, 8, 11 exactly as it did with the 20261106 bootstrap: sessions 4 and 11 differ in the width of a
+  directory column (`TYPE.COM` size), session 8 prints the BASIC loop's first line before the break; the goldens are cut from the plain build.
+  V32DOS does not use the new v32as ROM directives or `--build-scripts` yet.
+
 ## 20261107
 - **V32BIOS fault vector** (`bios/src/error.c`, `boot.c`; docs/BOOT.md "The fault vector"; test cart `bios/tests/carts/trapvec.c`): a program that sets `TRAP_VECTOR` /
   `TRAP_STACK` gets hardware errors handed to it; without them nothing changes. `boot_handoff` writes the capability word `0x4E495801` at 0x003FFFC0.

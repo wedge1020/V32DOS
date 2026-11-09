@@ -17,5 +17,5 @@ fi
 RL=; LRL=
 if echo '#include <readline/readline.h>' | cc -E - >/dev/null 2>&1; then RL=-DHAVE_READLINE; LRL=-lreadline; fi
 ( cd "$W" && cc -O2 -std=gnu11 -w $RL -I"$SRC/inc" -Igen -o "$OUT/v32as" gen/parser.tab.c gen/lexer.c \
-      "$SRC"/src/asm.c "$SRC"/src/tables.c "$SRC"/src/pp.c "$SRC"/src/ppexpr.c "$SRC"/src/main.c -lm $LRL ) || { echo "v32as build failed" >&2; exit 1; }
+      $(ls "$SRC"/src/*.c | grep -v '/ld\.c$') -lm $LRL ) || { echo "v32as build failed" >&2; exit 1; }
 rm -rf "$W"; echo "built $OUT/v32as"
