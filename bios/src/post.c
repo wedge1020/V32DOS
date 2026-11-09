@@ -15,10 +15,10 @@
 
 // the row each part of the screen is on
 #define  ROW_TITLE               0
-#define  ROW_CPU                 5
-#define  ROW_MEMORY              6
-#define  ROW_MEMORY_DETAIL       7
-#define  ROW_DEVICES             8
+#define  ROW_CPU                 4
+#define  ROW_MEMORY              5
+#define  ROW_MEMORY_DETAIL       6       // blank unless the memory test failed
+#define  ROW_DEVICES             7       // seven lines: rows 7-13, row 14 is left blank
 #define  ROW_HINT                15
 #define  ROW_STATUS              16
 #define  ROW_ID                  17

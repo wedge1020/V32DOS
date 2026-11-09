@@ -282,7 +282,7 @@ struct dos_api {
     void (*flush)(void);                    /* make the screen current */
 
     /* version 2: what the simple commands need */
-    char *dos_version;                      /* "20261107" */
+    char *dos_version;                      /* "20261109" */
     void (*cls)(void);                      /* clear the screen */
     void (*get_time)(int *tm);              /* year, month, day, hour, minute, second */
     int  (*mkdir)(char *name);              /* < 0: failed (print_error says why) */
