@@ -142,7 +142,7 @@ real console emulator: rooms, objects, the lamp, combat, SAVE / RESTORE / RESTAR
 `ASM.COM` (`mod/asm.c`, about 2,100 lines) is the Vircon32 assembler of the host tool v32as, as a module: the same
 language, the same encoding, **byte for byte the same VBIN** as the official `assemble` (checked on the whole 196 K-word
 V32DOS source, on the v32as test suite, and on 3,000 random float literals). A hand-written scanner replaces flex/bison.
-It also reads what the C compiler writes (`%define NAME value`).
+It also reads what the C compiler writes: `%define NAME value`, `.local` labels, `label+N`, `%ifdef`, `datasym` ([ASM-NOTES.md](ASM-NOTES.md); its output equals the host `v32mod`'s for every module of the tree).
 
 ```
 ASM [options] file.asm [more.asm ...]
@@ -156,8 +156,7 @@ ASM [options] file.asm [more.asm ...]
 
 **No further tool is needed to make a `.COM` or `.SYS`.** The assembler knows every label, so it knows which words of the
 image are addresses, and writes the module's relocation lists itself: the loader can run the result anywhere. (There is no
-`.EXE`: the module *is* the executable format; `V32M` is its magic.) A C compiler stays on the host, as does `v32mod`
-for compiled C.
+`.EXE`: the module *is* the executable format; `V32M` is its magic.) `CC.COM` compiles C on the console (below); `v32mod` remains the host tool.
 
 The convention is the loader's (see *Writing one*): `_main:` is the entry point and ends with `ret`. The assembler
 predefines the label `_os` (the word that holds the API table pointer, `mov R1, [_os]`), `os_<member>` (the word offset of
@@ -173,10 +172,17 @@ M:\>HELLO
 Hello from assembly! Counting down: 5 4 3 2 1
 ```
 
-Errors are `FILE(LINE): error: text`; nothing is written if there is one. Differences from the host tool: no listing,
+Errors are `FILE(LINE): error: text`; nothing is written if there is one, and the errorlevel is 1 (0 on success). Differences from the host tool: no listing,
 debug file, stepper or REPL; a float literal that rounds below the smallest normal float becomes zero.
 `examples/asmhost.c` runs the same `mod/asm.c` on a PC (`cc -w -I mod -o asmhost examples/asmhost.c`).
 The module is 24 K words and needs about 1.2 M words of heap for a module, 2 M for a cartridge.
+
+## Building a module on the console: CC
+
+`CC FILE.C` (`mod/cc.c`) compiles a module-style C file with v32cc, runs `ASM -p` on the result through `os->exec` (API 19) and writes
+`FILE.COM` (`.SYS` with `-d`) next to the first source. The source includes `dosmod.h` and uses the API table; there is no C library. Its options,
+the include path (`C:\INC` holds `DOSMOD.H` and `DOSAPI.H`), what it cannot do and its costs are in [CC.md](CC.md) and under *CC* in
+[COMMAND.md](COMMAND.md).
 
 ## Building
 
@@ -453,3 +459,17 @@ The v32nix partition type (`DOSAPI_MIN_VERSION` stays 15). No new member of `str
   `size[i]` words, not a V32DFS one. It is not formatted and gets no drive letter, so `MEM:`, `MEM2:` ... number the type-1 entries only; its first
   1024 words are cleared. A layout needs a V32DFS volume or a v32nix volume. A module that uses it needs 18, or an older V32DOS would lay the
   entry out as a plain volume (the loader refuses such a module).
+
+## API version 19
+
+CC.COM (`DOSAPI_MIN_VERSION` stays 15). Added at the end of `struct dos_api`:
+
+- `exec(line)` -- run `line` as if it had been typed at the prompt (path search, redirection, batch files and all; at most `DOS_LINE_MAX`
+  characters). Returns the errorlevel the command left (0 success, 1 it printed an error or failed). The caller's own arguments (`os->args`) and
+  errorlevel are unchanged afterwards. The command may be a program module, which is loaded next to the caller. CC uses it to run ASM. The caller's Ctrl-C flag and pump
+  hook are put back too. A line of `DOS_LINE_MAX` characters or more is not run (1). A program whose own output is piped must not `exec` a line with a
+  pipe of its own (the two would share the shell's temporary file).
+- `MOD_MAX_WORDS` = 524,288: the loader's limit on a module's image and on its data (it was 65,536 up to API 18). A module larger than 65,536 words
+  is a module built for 19: an older V32DOS refuses it as `bad module header` or `needs a newer V32DOS`.
+- `tools/v32mod.c` has `-A file.asm` (pack an assembly already written by `v32cc --pic-data`, the data size from the `.sym` file).
+  `mod/buildcc.sh` builds `obj/mod/CC.COM`; `mod/ccnone.h` is the empty `mod/ccfiles.h` for the kernel inside V32BIOS.

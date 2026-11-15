@@ -5,7 +5,7 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 50 file(s)
+CART:    cartridge, read-only, 61 file(s)
 BIOS:    not present (no V32BIOS)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -18,7 +18,7 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 50 file(s)
+CART:    cartridge, read-only, 61 file(s)
 BIOS:    not present (no V32BIOS)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -31,7 +31,7 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 50 file(s)
+CART:    cartridge, read-only, 61 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -48,7 +48,7 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 50 file(s)
+CART:    cartridge, read-only, 61 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -67,7 +67,7 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 50 file(s)
+CART:    cartridge, read-only, 61 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -90,7 +90,7 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 50 file(s)
+CART:    cartridge, read-only, 61 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -113,7 +113,7 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 50 file(s)
+CART:    cartridge, read-only, 61 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -135,7 +135,7 @@ N instead of a size: a v32nix volume (V32DOS leaves it alone).
       v32nix volume: size (words, or K, ENTER = an equal share; at least 16 K)?
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 50 file(s)
+CART:    cartridge, read-only, 61 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -158,7 +158,7 @@ N instead of a size: a v32nix volume (V32DOS leaves it alone).
 64K
   MEM2: ?
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 50 file(s)
+CART:    cartridge, read-only, 61 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -199,7 +199,7 @@ MEM:     memory card partition, N words free
          boot image: none (SYS file installs one)
 MEM2:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 50 file(s)
+CART:    cartridge, read-only, 61 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -223,7 +223,7 @@ MEM:     memory card partition, N words free
          boot image: none (SYS file installs one)
 MEM2:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 50 file(s)
+CART:    cartridge, read-only, 61 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -246,7 +246,7 @@ MEM:     memory card partition, N words free
          boot image: none (SYS file installs one)
 MEM2:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 50 file(s)
+CART:    cartridge, read-only, 61 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -268,7 +268,7 @@ MEM:     memory card partition, N words free
          boot image: none (SYS file installs one)
 MEM2:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 50 file(s)
+CART:    cartridge, read-only, 61 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -280,7 +280,7 @@ MEM:\>
          boot image: none (SYS file installs one)
 MEM2:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 50 file(s)
+CART:    cartridge, read-only, 61 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -303,7 +303,7 @@ HELLO.COM               N words
 MEM:\>
 MEM2:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 50 file(s)
+CART:    cartridge, read-only, 61 file(s)
 BIOS:    not present (no V32BIOS)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table

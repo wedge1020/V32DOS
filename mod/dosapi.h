@@ -23,7 +23,8 @@
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     18
+#define DOSAPI_VERSION     19
+#define MOD_MAX_WORDS      524288  /* the loader's limit on a module's image and on its data (it was 65536 up to API 18) */
 #define DOSAPI_MIN_VERSION 15      /* older modules saw another device table or driver struct */
 
 #define DOS_LINE_MAX       96      /* longest command line */
@@ -481,6 +482,17 @@ struct dos_api {
     int  (*unit_write)(int device, int *src, int off, int n);
     void (*volume_sync)(int device);
     int  (*hdd_sound)(int on);
+
+    /* version 19: a program that runs another command (CC runs ASM). DOSAPI_MIN_VERSION stays 15.
+     *   exec: run `line` as if it had been typed at the prompt (path search, redirection, batch files and all);
+     *     the line is at most DOS_LINE_MAX characters. Returns the errorlevel the command left (0 success, 1 the
+     *     command printed an error or failed). The caller's own arguments (os->args) and errorlevel are
+     *     unchanged afterwards. The command may be a program module, which is loaded next to the caller.
+     *     A line that is too long is not run (1). Do not call it from a program whose own output is piped while the
+     *     line has a pipe of its own: the two would share the shell's temporary file.
+     *   A module larger than 65536 words (the limit up to version 18) is a module built for version 19: an older
+     *   V32DOS refuses it as "bad module header" or "needs a newer V32DOS". */
+    int  (*exec)(char *line);
 };
 
 #define DOS_RGB(r, g, b)   (0xFF000000 + ((b) << 16) + ((g) << 8) + (r))   /* 0-255 each */

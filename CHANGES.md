@@ -1,5 +1,34 @@
 # V32DOS changes
 
+## 20261115 (CC; `DOS_VERSION` not bumped, still 20261109)
+
+- **CC, the C compiler on the console** (`mod/cc.c`; docs/CC.md, docs/COMMAND.md "ASM and CC"): `CC [-o FILE] [-S] [-I DIR] [-D NAME[=VAL]] [-d] [-a N] [-v] [-k] FILE.C [FILE.C ...]`
+  compiles module-style C (no C library; `#include "dosmod.h"`, everything through the `os` table) with v32cc itself, runs `ASM -p` on the result and writes `FILE.COM`
+  (`.SYS` with `-d`) next to the first source; several sources are linked into one program. A compile error prints v32cc's messages, writes nothing, leaves an existing
+  `FILE.COM` alone and sets errorlevel 1; success prints `FILE.COM written`, errorlevel 0. Not supported: the C library, `-c`/object files/archives, ISO hosted programs.
+  `C:\CC\CC.COM` (734,924 bytes; 164,899 image words) is started by `C:\DOS\CC.BAT` (`@C:\CC\CC.COM %*`), so `COPY C:\DOS\*.COM` and SETUP keep working; it needs a
+  byte-addressed or SPACESAVE volume to be copied to a card. Headers in `C:\INC`, samples HELLO.C VER.C CLS.C TABLES.C API.C in `C:\CC`. Not in V32BIOS's `B:` (it does not fit
+  the ROM window); SETUP does not install it. On V32DOS (60 frames/s): loading 173 frames (2.9 s); `CC CLS.C` 4.6 s, `CC HELLO.C` 4.8 s, `CC DIR.C` (305 lines) 6.6 s;
+  heap high-water 189 K words (hello), 467 K (dir).
+- **ASM.COM reads the compiler's assembly** (docs/ASM-NOTES.md): `.local` labels, `label+N` / `label-N`, `%ifdef` / `%ifndef` / `%else` / `%endif`, `datasym` and `__data_base+N`
+  (data relocations), the `__v32mod_end` data-size sentinel. Errorlevel 1 on any failure (nothing written), 0 on success. Module limit 524,288 words (65,536 when memory is short).
+  Its output is byte-identical to the host `v32mod`'s for all 36 modules of the tree (`tests/asmdiff.sh`).
+- **Module API 19** (`DOSAPI_VERSION`; docs/MODULES.md): `int (*exec)(char *line)` runs a command line as if typed and returns the errorlevel it left; the caller's args and
+  errorlevel are preserved. `MOD_MAX_WORDS` = 524,288, the loader's limit on a module's image and on its data (was 65,536). `DOSAPI_MIN_VERSION` stays 15. Every module is
+  re-stamped 19, `mod/modfiles.h` regenerated.
+- **Tools**: `tools/v32mod.c` `-A file.asm` (pack an assembly already written by `v32cc --pic-data`, data size from the `.sym` file); `mod/buildcc.sh` builds `obj/mod/CC.COM` from the
+  unmodified `toolchain/src/v32cc` sources plus `mod/cc.c` and writes `mod/ccfiles.h` (CC.COM, headers and samples packed for the cartridge); `make cc`. `mod/ccnone.h` is the empty
+  version for the kernel inside V32BIOS; `bios/tools/stageromvol.py` leaves CC.COM out of the ROM volume.
+- **Tests**: `tests/session14.txt` with goldens for both BIOSes; `tests/asmdiff.sh` (39 checks); `tests/ccdiff.sh` (8 programs, CC on the console against the host tools,
+  byte-identical). In the goldens of sessions 1-13 the one line `CART: cartridge, read-only, 50 file(s)` became `61 file(s)`; nothing else changed. `bin/V32DOS.v32` grew from
+  3,543,968 to about 7.4 MB.
+- **New files**: `mod/cc.c`, `mod/buildcc.sh`, `mod/ccfiles.h`, `mod/ccnone.h`, `examples/api.c`, `tests/reloc.c`, `tests/session14.txt`, `tests/golden/session14.txt`,
+  `tests/golden-v32bios/session14.txt`, `tests/asmdiff.sh`, `tests/ccdiff.sh`, `docs/CC.md`, `docs/ASM-NOTES.md`. **Changed**: `src/loader.c`, `src/fs.c`, `V32DOS.c`, `mod/dosapi.h`,
+  `mod/asm.c`, `mod/asmapi.h`, `mod/modfiles.h`, `examples/asmhost.c`, `tools/v32mod.c`, `Makefile`, `bios/tools/stageromvol.py`, docs/COMMAND.md, docs/MODULES.md.
+- **Independent check** (docs/CC.md): a fresh build from the archive and the bootstrap; four findings fixed (CC's name buffers, `os->exec`'s line length and
+  the caller's Ctrl-C flag and pump hook, ASM ignoring a failed write), one documented (`exec` and nested pipes). The optimized cart fails sessions 4, 8, 11 as before.
+- Checked: `tests/run.sh` 14/14 with the stock BIOS and with V32BIOS, `tests/asmdiff.sh` 39/39, `tests/ccdiff.sh` 8/8. No upstream (v32cc, v32as, v32sim, v32opt) change is needed.
+
 ## 20261109 (bootstrap)
 - **Bootstrap `V32DOS-bootstrap-20261109`** (replaces 20261106): v32cc, v32as, v32cxx, v32opt and v32sim re-cut from the 2026-11-09 project zips; ComputerSoftware
   carried over. v32sim's grammars changed, so its `gen/` was regenerated with flex 2.6.4 (built from the tarball); v32as's was reused.

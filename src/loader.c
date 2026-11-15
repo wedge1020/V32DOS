@@ -218,6 +218,30 @@ static int api_hdd_sound(int on)
     return old;
 }
 
+/* version 19: run a command line as if it had been typed, from inside a program (CC runs ASM this way).
+ * Returns the errorlevel the command left (0 success); 1, with nothing run, for a line of DOS_LINE_MAX
+ * characters or more. The caller's argument tail, errorlevel, Ctrl-C flag and pump hook are put back
+ * afterwards (a program the line starts clears the last two when it is loaded and when it ends). */
+static int api_exec(char *line)
+{
+    char buf[DOS_LINE_MAX];
+    char *saved_args = mod_api.args;
+    dos_hook saved_pump = dos_pump;
+    int saved_level = dos_errorlevel, saved_break = dos_break, r;
+
+    if (slen(line) >= DOS_LINE_MAX)
+        return 1;
+    scopy(buf, line);
+    dos_errorlevel = 0;
+    execute_line(buf);
+    r = dos_errorlevel;
+    dos_errorlevel = saved_level;
+    dos_break = saved_break;
+    dos_pump = saved_pump;
+    mod_api.args = saved_args;
+    return r;
+}
+
 static int api_disk_read(int device, int *dst, int off, int n)
 {
     return dos_disk_raw(device, dst, off, n, 0);
@@ -625,6 +649,7 @@ static void mod_api_init(void)
     mod_api.unit_write = api_unit_write;
     mod_api.volume_sync = api_volume_sync;
     mod_api.hdd_sound = api_hdd_sound;
+    mod_api.exec = api_exec;
 }
 
 /* ---- reading a module file ---------------------------------------------------- */
@@ -720,8 +745,8 @@ static int mod_run(char *path, int kind, char *tail)
     ncode = mod_rdword(h, &bad);
     ndatar = mod_rdword(h, &bad);
     checksum = mod_rdword(h, &bad);
-    if (bad || version != MOD_FORMAT || nimage < 5 || nimage > 65536 ||
-        ndata < 1 || ndata > 65536 || ncode < 0 || ncode > nimage ||
+    if (bad || version != MOD_FORMAT || nimage < 5 || nimage > MOD_MAX_WORDS ||
+        ndata < 1 || ndata > MOD_MAX_WORDS || ncode < 0 || ncode > nimage ||
         ndatar < 0 || ndatar > nimage) {
         dos_fclose(h);
         printf("%s: bad module header\n", path);

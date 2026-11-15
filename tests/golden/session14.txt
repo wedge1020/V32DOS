@@ -1,0 +1,807 @@
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 61 file(s)
+BIOS:    not present (no V32BIOS)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>mem:
+MEM:\>
+BIOS:    not present (no V32BIOS)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>mem:
+MEM:\>dir c:\cc
+
+ Volume in CART: is V32DOS INSTALL DISK
+ Directory of CART:\CC
+
+.                   <DIR>
+..                  <DIR>
+API.C                   N words
+CC.COM                N words
+CLS.C                     N words
+HELLO.C                 N words
+TABLES.C                N words
+VER.C                     N words
+
+     6 file(s) N words
+     2 dir(s)
+     N words free
+MEM:\>
+API.C                   N words
+CC.COM                N words
+CLS.C                     N words
+HELLO.C                 N words
+TABLES.C                N words
+VER.C                     N words
+
+     6 file(s) N words
+     2 dir(s)
+     N words free
+MEM:\>dir c:\inc
+
+ Volume in CART: is V32DOS INSTALL DISK
+ Directory of CART:\INC
+
+.                   <DIR>
+..                  <DIR>
+DOSAPI.H               N words
+DOSMOD.H                N words
+
+     2 file(s) N words
+     2 dir(s)
+     N words free
+MEM:\>
+     6 file(s) N words
+     2 dir(s)
+     N words free
+MEM:\>dir c:\inc
+
+ Volume in CART: is V32DOS INSTALL DISK
+ Directory of CART:\INC
+
+.                   <DIR>
+..                  <DIR>
+DOSAPI.H               N words
+DOSMOD.H                N words
+
+     2 file(s) N words
+     2 dir(s)
+     N words free
+MEM:\>copy c:\cc\*.c mem:
+HELLO.C
+VER.C
+CLS.C
+TABLES.C
+API.C
+5 file(s) copied
+MEM:\>
+MEM:\>dir c:\inc
+
+ Volume in CART: is V32DOS INSTALL DISK
+ Directory of CART:\INC
+
+.                   <DIR>
+..                  <DIR>
+DOSAPI.H               N words
+DOSMOD.H                N words
+
+     2 file(s) N words
+     2 dir(s)
+     N words free
+MEM:\>copy c:\cc\*.c mem:
+HELLO.C
+VER.C
+CLS.C
+TABLES.C
+API.C
+5 file(s) copied
+MEM:\>cc hello.c
+N words, 17 code and 15 data relocations -> _CCTMP.COM
+HELLO.COM written
+MEM:\>
+..                  <DIR>
+DOSAPI.H               N words
+DOSMOD.H                N words
+
+     2 file(s) N words
+     2 dir(s)
+     N words free
+MEM:\>copy c:\cc\*.c mem:
+HELLO.C
+VER.C
+CLS.C
+TABLES.C
+API.C
+5 file(s) copied
+MEM:\>cc hello.c
+N words, 17 code and 15 data relocations -> _CCTMP.COM
+HELLO.COM written
+MEM:\>hello one two
+Hello from a loadable program!
+Your arguments: [one two]
+  MEM: ready
+  RAM: ready
+  CART: ready
+MEM:\>
+DOSMOD.H                N words
+
+     2 file(s) N words
+     2 dir(s)
+     N words free
+MEM:\>copy c:\cc\*.c mem:
+HELLO.C
+VER.C
+CLS.C
+TABLES.C
+API.C
+5 file(s) copied
+MEM:\>cc hello.c
+N words, 17 code and 15 data relocations -> _CCTMP.COM
+HELLO.COM written
+MEM:\>hello one two
+Hello from a loadable program!
+Your arguments: [one two]
+  MEM: ready
+  RAM: ready
+  CART: ready
+MEM:\>echo %errorlevel%
+0
+MEM:\>
+     2 dir(s)
+     N words free
+MEM:\>copy c:\cc\*.c mem:
+HELLO.C
+VER.C
+CLS.C
+TABLES.C
+API.C
+5 file(s) copied
+MEM:\>cc hello.c
+N words, 17 code and 15 data relocations -> _CCTMP.COM
+HELLO.COM written
+MEM:\>hello one two
+Hello from a loadable program!
+Your arguments: [one two]
+  MEM: ready
+  RAM: ready
+  CART: ready
+MEM:\>echo %errorlevel%
+0
+MEM:\>cc ver.c
+N words, 11 code and 10 data relocations -> _CCTMP.COM
+VER.COM written
+MEM:\>
+5 file(s) copied
+MEM:\>cc hello.c
+N words, 17 code and 15 data relocations -> _CCTMP.COM
+HELLO.COM written
+MEM:\>hello one two
+Hello from a loadable program!
+Your arguments: [one two]
+  MEM: ready
+  RAM: ready
+  CART: ready
+MEM:\>echo %errorlevel%
+0
+MEM:\>cc ver.c
+N words, 11 code and 10 data relocations -> _CCTMP.COM
+VER.COM written
+MEM:\>ver
+
+V32DOS Version VER
+Vircon32 Disk Operating System
+Keyboard through v32io (v32kbd)
+Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
+D: (DISK:-DISK8:) host disks (V32DEV.SYS),
+B: BIOS ROM disk (needs V32BIOS: not present)
+MEM:\>
+HELLO.COM written
+MEM:\>hello one two
+Hello from a loadable program!
+Your arguments: [one two]
+  MEM: ready
+  RAM: ready
+  CART: ready
+MEM:\>echo %errorlevel%
+0
+MEM:\>cc ver.c
+N words, 11 code and 10 data relocations -> _CCTMP.COM
+VER.COM written
+MEM:\>ver
+
+V32DOS Version VER
+Vircon32 Disk Operating System
+Keyboard through v32io (v32kbd)
+Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
+D: (DISK:-DISK8:) host disks (V32DEV.SYS),
+B: BIOS ROM disk (needs V32BIOS: not present)
+MEM:\>cc cls.c
+N words, 2 code and 1 data relocations -> _CCTMP.COM
+CLS.COM written
+MEM:\>
+Your arguments: [one two]
+  MEM: ready
+  RAM: ready
+  CART: ready
+MEM:\>echo %errorlevel%
+0
+MEM:\>cc ver.c
+N words, 11 code and 10 data relocations -> _CCTMP.COM
+VER.COM written
+MEM:\>ver
+
+V32DOS Version VER
+Vircon32 Disk Operating System
+Keyboard through v32io (v32kbd)
+Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
+D: (DISK:-DISK8:) host disks (V32DEV.SYS),
+B: BIOS ROM disk (needs V32BIOS: not present)
+MEM:\>cc cls.c
+N words, 2 code and 1 data relocations -> _CCTMP.COM
+CLS.COM written
+MEM:\>cc tables.c
+N words, 43 code and 40 data relocations -> _CCTMP.COM
+TABLES.COM written
+MEM:\>
+  RAM: ready
+  CART: ready
+MEM:\>echo %errorlevel%
+0
+MEM:\>cc ver.c
+N words, 11 code and 10 data relocations -> _CCTMP.COM
+VER.COM written
+MEM:\>ver
+
+V32DOS Version VER
+Vircon32 Disk Operating System
+Keyboard through v32io (v32kbd)
+Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
+D: (DISK:-DISK8:) host disks (V32DEV.SYS),
+B: BIOS ROM disk (needs V32BIOS: not present)
+MEM:\>cc cls.c
+N words, 2 code and 1 data relocations -> _CCTMP.COM
+CLS.COM written
+MEM:\>cc tables.c
+N words, 43 code and 40 data relocations -> _CCTMP.COM
+TABLES.COM written
+MEM:\>tables
+twice square three 34
+MEM:\>
+0
+MEM:\>cc ver.c
+N words, 11 code and 10 data relocations -> _CCTMP.COM
+VER.COM written
+MEM:\>ver
+
+V32DOS Version VER
+Vircon32 Disk Operating System
+Keyboard through v32io (v32kbd)
+Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
+D: (DISK:-DISK8:) host disks (V32DEV.SYS),
+B: BIOS ROM disk (needs V32BIOS: not present)
+MEM:\>cc cls.c
+N words, 2 code and 1 data relocations -> _CCTMP.COM
+CLS.COM written
+MEM:\>cc tables.c
+N words, 43 code and 40 data relocations -> _CCTMP.COM
+TABLES.COM written
+MEM:\>tables
+twice square three 34
+MEM:\>cc api.c
+N words, 30 code and 28 data relocations -> _CCTMP.COM
+API.COM written
+MEM:\>
+VER.COM written
+MEM:\>ver
+
+V32DOS Version VER
+Vircon32 Disk Operating System
+Keyboard through v32io (v32kbd)
+Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
+D: (DISK:-DISK8:) host disks (V32DEV.SYS),
+B: BIOS ROM disk (needs V32BIOS: not present)
+MEM:\>cc cls.c
+N words, 2 code and 1 data relocations -> _CCTMP.COM
+CLS.COM written
+MEM:\>cc tables.c
+N words, 43 code and 40 data relocations -> _CCTMP.COM
+TABLES.COM written
+MEM:\>tables
+twice square three 34
+MEM:\>cc api.c
+N words, 30 code and 28 data relocations -> _CCTMP.COM
+API.COM written
+MEM:\>api
+wrote and read back 14 characters in 3 lines; the file is gone again
+plenty of heap
+MEM:\>
+MEM:\>ver
+
+V32DOS Version VER
+Vircon32 Disk Operating System
+Keyboard through v32io (v32kbd)
+Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
+D: (DISK:-DISK8:) host disks (V32DEV.SYS),
+B: BIOS ROM disk (needs V32BIOS: not present)
+MEM:\>cc cls.c
+N words, 2 code and 1 data relocations -> _CCTMP.COM
+CLS.COM written
+MEM:\>cc tables.c
+N words, 43 code and 40 data relocations -> _CCTMP.COM
+TABLES.COM written
+MEM:\>tables
+twice square three 34
+MEM:\>cc api.c
+N words, 30 code and 28 data relocations -> _CCTMP.COM
+API.COM written
+MEM:\>api
+wrote and read back 14 characters in 3 lines; the file is gone again
+plenty of heap
+MEM:\>echo void main(void) { x = 1; } > bad.c
+MEM:\>
+Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
+D: (DISK:-DISK8:) host disks (V32DEV.SYS),
+B: BIOS ROM disk (needs V32BIOS: not present)
+MEM:\>cc cls.c
+N words, 2 code and 1 data relocations -> _CCTMP.COM
+CLS.COM written
+MEM:\>cc tables.c
+N words, 43 code and 40 data relocations -> _CCTMP.COM
+TABLES.COM written
+MEM:\>tables
+twice square three 34
+MEM:\>cc api.c
+N words, 30 code and 28 data relocations -> _CCTMP.COM
+API.COM written
+MEM:\>api
+wrote and read back 14 characters in 3 lines; the file is gone again
+plenty of heap
+MEM:\>echo void main(void) { x = 1; } > bad.c
+MEM:\>cc bad.c
+bad.c:1:19: error: 'x' undeclared
+bad.c:1:21: error: expression is not assignable
+v32cc: error: parser finished with errors
+CC: no output written
+MEM:\>
+B: BIOS ROM disk (needs V32BIOS: not present)
+MEM:\>cc cls.c
+N words, 2 code and 1 data relocations -> _CCTMP.COM
+CLS.COM written
+MEM:\>cc tables.c
+N words, 43 code and 40 data relocations -> _CCTMP.COM
+TABLES.COM written
+MEM:\>tables
+twice square three 34
+MEM:\>cc api.c
+N words, 30 code and 28 data relocations -> _CCTMP.COM
+API.COM written
+MEM:\>api
+wrote and read back 14 characters in 3 lines; the file is gone again
+plenty of heap
+MEM:\>echo void main(void) { x = 1; } > bad.c
+MEM:\>cc bad.c
+bad.c:1:19: error: 'x' undeclared
+bad.c:1:21: error: expression is not assignable
+v32cc: error: parser finished with errors
+CC: no output written
+MEM:\>echo %errorlevel%
+1
+MEM:\>
+N words, 30 code and 28 data relocations -> _CCTMP.COM
+API.COM written
+MEM:\>api
+wrote and read back 14 characters in 3 lines; the file is gone again
+plenty of heap
+MEM:\>echo void main(void) { x = 1; } > bad.c
+MEM:\>cc bad.c
+bad.c:1:19: error: 'x' undeclared
+bad.c:1:21: error: expression is not assignable
+v32cc: error: parser finished with errors
+CC: no output written
+MEM:\>echo %errorlevel%
+1
+MEM:\>dir bad.*
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+BAD.C                      N words
+
+     1 file(s) N words
+     0 dir(s)
+     N words free
+MEM:\>
+MEM:\>api
+wrote and read back 14 characters in 3 lines; the file is gone again
+plenty of heap
+MEM:\>echo void main(void) { x = 1; } > bad.c
+MEM:\>cc bad.c
+bad.c:1:19: error: 'x' undeclared
+bad.c:1:21: error: expression is not assignable
+v32cc: error: parser finished with errors
+CC: no output written
+MEM:\>echo %errorlevel%
+1
+MEM:\>dir bad.*
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+BAD.C                      N words
+
+     1 file(s) N words
+     0 dir(s)
+     N words free
+MEM:\>copy hello.com keep.com
+    N byte(s) copied
+MEM:\>
+bad.c:1:19: error: 'x' undeclared
+bad.c:1:21: error: expression is not assignable
+v32cc: error: parser finished with errors
+CC: no output written
+MEM:\>echo %errorlevel%
+1
+MEM:\>dir bad.*
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+BAD.C                      N words
+
+     1 file(s) N words
+     0 dir(s)
+     N words free
+MEM:\>copy hello.com keep.com
+    N byte(s) copied
+MEM:\>cc -o keep.com bad.c
+bad.c:1:19: error: 'x' undeclared
+bad.c:1:21: error: expression is not assignable
+v32cc: error: parser finished with errors
+CC: no output written
+MEM:\>
+MEM:\>dir bad.*
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+BAD.C                      N words
+
+     1 file(s) N words
+     0 dir(s)
+     N words free
+MEM:\>copy hello.com keep.com
+    N byte(s) copied
+MEM:\>cc -o keep.com bad.c
+bad.c:1:19: error: 'x' undeclared
+bad.c:1:21: error: expression is not assignable
+v32cc: error: parser finished with errors
+CC: no output written
+MEM:\>keep still here
+Hello from a loadable program!
+Your arguments: [still here]
+  MEM: ready
+  RAM: ready
+  CART: ready
+MEM:\>
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+BAD.C                      N words
+
+     1 file(s) N words
+     0 dir(s)
+     N words free
+MEM:\>copy hello.com keep.com
+    N byte(s) copied
+MEM:\>cc -o keep.com bad.c
+bad.c:1:19: error: 'x' undeclared
+bad.c:1:21: error: expression is not assignable
+v32cc: error: parser finished with errors
+CC: no output written
+MEM:\>keep still here
+Hello from a loadable program!
+Your arguments: [still here]
+  MEM: ready
+  RAM: ready
+  CART: ready
+MEM:\>cc nosuch.c
+CC: cannot open nosuch.c
+MEM:\>
+
+BAD.C                      N words
+
+     1 file(s) N words
+     0 dir(s)
+     N words free
+MEM:\>copy hello.com keep.com
+    N byte(s) copied
+MEM:\>cc -o keep.com bad.c
+bad.c:1:19: error: 'x' undeclared
+bad.c:1:21: error: expression is not assignable
+v32cc: error: parser finished with errors
+CC: no output written
+MEM:\>keep still here
+Hello from a loadable program!
+Your arguments: [still here]
+  MEM: ready
+  RAM: ready
+  CART: ready
+MEM:\>cc nosuch.c
+CC: cannot open nosuch.c
+MEM:\>echo %errorlevel%
+1
+MEM:\>
+     1 file(s) N words
+     0 dir(s)
+     N words free
+MEM:\>copy hello.com keep.com
+    N byte(s) copied
+MEM:\>cc -o keep.com bad.c
+bad.c:1:19: error: 'x' undeclared
+bad.c:1:21: error: expression is not assignable
+v32cc: error: parser finished with errors
+CC: no output written
+MEM:\>keep still here
+Hello from a loadable program!
+Your arguments: [still here]
+  MEM: ready
+  RAM: ready
+  CART: ready
+MEM:\>cc nosuch.c
+CC: cannot open nosuch.c
+MEM:\>echo %errorlevel%
+1
+MEM:\>cc -S -o second.com tables.c
+N words, 43 code and 40 data relocations -> _CCTMP.COM
+SECOND.COM written
+MEM:\>
+Hello from a loadable program!
+Your arguments: [still here]
+  MEM: ready
+  RAM: ready
+  CART: ready
+MEM:\>cc nosuch.c
+CC: cannot open nosuch.c
+MEM:\>echo %errorlevel%
+1
+MEM:\>cc -S -o second.com tables.c
+N words, 43 code and 40 data relocations -> _CCTMP.COM
+SECOND.COM written
+MEM:\>dir second.*
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+SECOND.ASM              N words
+SECOND.COM              N words
+
+     2 file(s) N words
+     0 dir(s)
+     N words free
+MEM:\>
+  MEM: ready
+  RAM: ready
+  CART: ready
+MEM:\>cc nosuch.c
+CC: cannot open nosuch.c
+MEM:\>echo %errorlevel%
+1
+MEM:\>cc -S -o second.com tables.c
+N words, 43 code and 40 data relocations -> _CCTMP.COM
+SECOND.COM written
+MEM:\>dir second.*
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+SECOND.ASM              N words
+SECOND.COM              N words
+
+     2 file(s) N words
+     0 dir(s)
+     N words free
+MEM:\>asm -p -o third.com second.asm
+N words, 43 code and 40 data relocations -> third.com
+MEM:\>
+  CART: ready
+MEM:\>cc nosuch.c
+CC: cannot open nosuch.c
+MEM:\>echo %errorlevel%
+1
+MEM:\>cc -S -o second.com tables.c
+N words, 43 code and 40 data relocations -> _CCTMP.COM
+SECOND.COM written
+MEM:\>dir second.*
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+SECOND.ASM              N words
+SECOND.COM              N words
+
+     2 file(s) N words
+     0 dir(s)
+     N words free
+MEM:\>asm -p -o third.com second.asm
+N words, 43 code and 40 data relocations -> third.com
+MEM:\>third
+twice square three 34
+MEM:\>
+MEM:\>cc nosuch.c
+CC: cannot open nosuch.c
+MEM:\>echo %errorlevel%
+1
+MEM:\>cc -S -o second.com tables.c
+N words, 43 code and 40 data relocations -> _CCTMP.COM
+SECOND.COM written
+MEM:\>dir second.*
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+SECOND.ASM              N words
+SECOND.COM              N words
+
+     2 file(s) N words
+     0 dir(s)
+     N words free
+MEM:\>asm -p -o third.com second.asm
+N words, 43 code and 40 data relocations -> third.com
+MEM:\>third
+twice square three 34
+MEM:\>echo #include "dosmod.h" > m1.c
+MEM:\>
+CC: cannot open nosuch.c
+MEM:\>echo %errorlevel%
+1
+MEM:\>cc -S -o second.com tables.c
+N words, 43 code and 40 data relocations -> _CCTMP.COM
+SECOND.COM written
+MEM:\>dir second.*
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+SECOND.ASM              N words
+SECOND.COM              N words
+
+     2 file(s) N words
+     0 dir(s)
+     N words free
+MEM:\>asm -p -o third.com second.asm
+N words, 43 code and 40 data relocations -> third.com
+MEM:\>third
+twice square three 34
+MEM:\>echo #include "dosmod.h" > m1.c
+MEM:\>echo int twice(int x); >> m1.c
+MEM:\>
+MEM:\>echo %errorlevel%
+1
+MEM:\>cc -S -o second.com tables.c
+N words, 43 code and 40 data relocations -> _CCTMP.COM
+SECOND.COM written
+MEM:\>dir second.*
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+SECOND.ASM              N words
+SECOND.COM              N words
+
+     2 file(s) N words
+     0 dir(s)
+     N words free
+MEM:\>asm -p -o third.com second.asm
+N words, 43 code and 40 data relocations -> third.com
+MEM:\>third
+twice square three 34
+MEM:\>echo #include "dosmod.h" > m1.c
+MEM:\>echo int twice(int x); >> m1.c
+MEM:\>echo void main(void) { (*os).putd(twice(21)); (*os).putc(10); } >> m1.c
+MEM:\>
+1
+MEM:\>cc -S -o second.com tables.c
+N words, 43 code and 40 data relocations -> _CCTMP.COM
+SECOND.COM written
+MEM:\>dir second.*
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+SECOND.ASM              N words
+SECOND.COM              N words
+
+     2 file(s) N words
+     0 dir(s)
+     N words free
+MEM:\>asm -p -o third.com second.asm
+N words, 43 code and 40 data relocations -> third.com
+MEM:\>third
+twice square three 34
+MEM:\>echo #include "dosmod.h" > m1.c
+MEM:\>echo int twice(int x); >> m1.c
+MEM:\>echo void main(void) { (*os).putd(twice(21)); (*os).putc(10); } >> m1.c
+MEM:\>echo int twice(int x) { return x * 2; } > m2.c
+MEM:\>
+SECOND.COM written
+MEM:\>dir second.*
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+SECOND.ASM              N words
+SECOND.COM              N words
+
+     2 file(s) N words
+     0 dir(s)
+     N words free
+MEM:\>asm -p -o third.com second.asm
+N words, 43 code and 40 data relocations -> third.com
+MEM:\>third
+twice square three 34
+MEM:\>echo #include "dosmod.h" > m1.c
+MEM:\>echo int twice(int x); >> m1.c
+MEM:\>echo void main(void) { (*os).putd(twice(21)); (*os).putc(10); } >> m1.c
+MEM:\>echo int twice(int x) { return x * 2; } > m2.c
+MEM:\>cc -o both.com m1.c m2.c
+N words, 3 code and 2 data relocations -> _CCTMP.COM
+BOTH.COM written
+MEM:\>
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+SECOND.ASM              N words
+SECOND.COM              N words
+
+     2 file(s) N words
+     0 dir(s)
+     N words free
+MEM:\>asm -p -o third.com second.asm
+N words, 43 code and 40 data relocations -> third.com
+MEM:\>third
+twice square three 34
+MEM:\>echo #include "dosmod.h" > m1.c
+MEM:\>echo int twice(int x); >> m1.c
+MEM:\>echo void main(void) { (*os).putd(twice(21)); (*os).putc(10); } >> m1.c
+MEM:\>echo int twice(int x) { return x * 2; } > m2.c
+MEM:\>cc -o both.com m1.c m2.c
+N words, 3 code and 2 data relocations -> _CCTMP.COM
+BOTH.COM written
+MEM:\>both
+42
+MEM:\>
+     2 file(s) N words
+     0 dir(s)
+     N words free
+MEM:\>asm -p -o third.com second.asm
+N words, 43 code and 40 data relocations -> third.com
+MEM:\>third
+twice square three 34
+MEM:\>echo #include "dosmod.h" > m1.c
+MEM:\>echo int twice(int x); >> m1.c
+MEM:\>echo void main(void) { (*os).putd(twice(21)); (*os).putc(10); } >> m1.c
+MEM:\>echo int twice(int x) { return x * 2; } > m2.c
+MEM:\>cc -o both.com m1.c m2.c
+N words, 3 code and 2 data relocations -> _CCTMP.COM
+BOTH.COM written
+MEM:\>both
+42
+MEM:\>cc
+usage: CC [-o FILE] [-S] [-I DIR] [-D NAME[=VAL]] [-d] [-a N] [-v] [-k] FILE.C [
+FILE.C ...]
+  -o FILE  output (default FILE.COM, .SYS with -d, next to the first source)
+  -S       keep the assembly (FILE.ASM)    -k  keep the temporaries
+  -I DIR   include directory   -D NAME[=VAL]  define a macro
+  -d       a driver (.SYS)     -a N  API version   -v  stages and figures
+MEM:\>

@@ -31,6 +31,9 @@
 # *              v32cc and v32as in PATH. The generated header is
 # *              kept in the tree, so `cart` works without this step until a
 # *              module or mod/dosapi.h changes.
+# *    cc        CC.COM, the C compiler on the console (mod/buildcc.sh: v32cc's
+# *              own sources from the bootstrap, as a module), baked into
+# *              mod/ccfiles.h (C:\DOS\CC.COM, C:\INC); see docs/CC.md
 # *    tools     every tools/*.c, built into bin/ with the host compiler
 # *    clean     remove bin/ obj/ put/ and any .zip files
 # *    archive   a zip of the project; its paths are relative, so it
@@ -79,12 +82,12 @@ VERSION    := $(shell sed -n 's/^\#define[[:space:]]*DOS_VERSION[[:space:]]*"\(.
 
 MOD_SRC  := $(wildcard mod/*.c) $(wildcard mod/*.h) mod/build.sh
 SOURCES := V32DOS.c $(wildcard src/*.c) $(wildcard *.wav) \
-           $(wildcard mod/*.h)
+           $(wildcard mod/*.h) mod/ccfiles.h
 TOOL_SRC := $(wildcard tools/*.c)
 TOOLS    := $(TOOL_SRC:tools/%.c=bin/%)
 
 .DEFAULT_GOAL := all
-.PHONY: games games-clean all full cart mods tools clean archive put bootsim version bootstrap \
+.PHONY: cc games games-clean all full cart mods tools clean archive put bootsim version bootstrap \
         opt mods-opt bios-opt bios V32BIOS bios-plain bios-install bios-installOpt bios-clean \
         install uninstall sysinstall sysuninstall
 
@@ -129,6 +132,16 @@ mod/modfiles.h: $(MOD_SRC) tools/v32mod.c
 	@mkdir -p bin
 	$(CC) $(CFLAGS) -o bin/v32mod tools/v32mod.c
 	sh mod/build.sh bin/v32mod
+
+# the C compiler (docs/CC.md): CC.COM is v32cc itself (toolchain/src/v32cc, unmodified) with its libc and mod/cc.c, built
+# as a module by mod/buildcc.sh and baked, with the two headers of C:\INC, into mod/ccfiles.h, which the cart includes.
+# It needs the compiler's sources, so the bootstrap ($(V32CC_SRC)); the header is kept in the tree like mod/modfiles.h.
+V32CC_SRC ?= toolchain/src/v32cc
+cc: mod/ccfiles.h
+
+mod/ccfiles.h: mod/cc.c mod/buildcc.sh mod/dosapi.h mod/dosmod.h tools/v32mod.c tools/v32pack.c mod/hello.c mod/ver.c mod/cls.c tests/reloc.c examples/api.c
+	@test -d $(V32CC_SRC)/src || { echo "$(V32CC_SRC)/src is missing (make bootstrap): keeping mod/ccfiles.h as it is"; test -f $@ && touch $@; }
+	@if test -d $(V32CC_SRC)/src; then sh mod/buildcc.sh; fi
 
 # story files (not distributed: tools/getzork.sh fetches them into games/): packed into mod/gamefiles.h, which the
 # cart includes. Without games/ZORK1.Z3 the header is the empty one that ships. `make games-clean` empties it again.

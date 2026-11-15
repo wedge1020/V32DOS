@@ -4,7 +4,7 @@
  *  from a file at run time. A host tool (plain C, any compiler).
  *
  *    v32mod [-d | -p | -b] [-I dir] [-w workdir] [-O] [-o file.mod]
- *           [-c name file.h] source.c
+ *           [-c name file.h] source.c      (or -A file.asm instead of source.c)
  *
  *      -d  the module is a DRIVER: its main() registers it and returns, and
  *          it stays resident (the default)
@@ -18,6 +18,11 @@
  *      -w  where the intermediate files go (default: <output>.work)
  *      -O[LEVEL]  run v32opt on the generated assembly (LEVEL 1, 2, 3 or s; -O alone is -O3; needs v32opt in PATH)
  *      -o  the module file (default: the source name with .mod)
+ *      -A file.asm  do not compile: pack this assembly, already written by v32cc --pic-data
+ *          --data-base 0 (any number of C files with the hosted libc, as mod/buildcc.sh
+ *          builds CC.COM); the data size comes from file.asm.sym (v32cc -g: the end of the
+ *          last RAM variable) since a sentinel cannot be placed after the library's globals.
+ *          `os` must still be data word 0. No source.c is given then.
  *      -c  also write a C header with the module's bytes as a string literal
  *          `char *name` (five printable characters to a word) and
  *          `#define NAME_SIZE`, for baking a module into the cartridge as one
@@ -129,6 +134,8 @@ static u32 *read_vbin(const char *path, int *count)
 
 /* build one variant: its source, through v32cc and v32as, to its words (and, for the
  * first one, the list of the words that are code addresses) */
+static const char *prebuilt;    /* -A: the assembly is given */
+
 static u32 *build(const char *work, const char *tag, int data_base, const char *src,
                   const char *incs, const char *opt, int *count, int **rel, int *nrel, int **drel, int *ndrel)
 {
@@ -138,6 +145,14 @@ static u32 *build(const char *work, const char *tag, int data_base, const char *
     long n;
     int *r = NULL, *dd = NULL, k = 0, kd = 0;
 
+    if (prebuilt) {
+        asmtext = slurp(prebuilt, &n);
+        snprintf(path, sizeof path, "%s/%s.asm", work, tag);
+        spit(path, "", asmtext);
+        free(asmtext);
+        opt = NULL;
+        goto assembled;
+    }
     snprintf(path, sizeof path, "%s/%s.c", work, tag);
     spit(path, "", src);
     /* a module is built as the stock dialect has it: the stock headers, no ISO library, the
@@ -158,6 +173,7 @@ static u32 *build(const char *work, const char *tag, int data_base, const char *
         snprintf(cmd, sizeof cmd, "mv %s/%s_o.asm %s/%s.asm", work, tag, work, tag);
         run("mv", cmd);
     }
+assembled:
     /* the loader calls the global initializer (image word 1) and then main (word 3): v32cc
      * writes the first call only when there is something to initialize, so give it one */
     snprintf(path, sizeof path, "%s/%s.asm", work, tag);
@@ -224,10 +240,35 @@ static int data_words(const char *work)
 
     snprintf(path, sizeof path, "%s/A.asm", work);
     t = slurp(path, NULL);
+    if (prebuilt) {
+        /* -A: the end of the last RAM variable, from v32cc -g's symbol file (V,name,address,words,...) */
+        char spath[2400], *s, *q;
+        snprintf(spath, sizeof spath, "%s.sym", prebuilt);
+        s = slurp(spath, NULL);
+        g = 0;
+        for (q = s; *q; ) {
+            if (q[0] == 'V' && q[1] == ',') {
+                char *c = strchr(q + 2, ',');
+                if (c) {
+                    long a = strtol(c + 1, &c, 10), w = (*c == ',') ? strtol(c + 1, NULL, 10) : 1;
+                    if (a + w > g)
+                        g = (int)(a + w);
+                }
+            }
+            while (*q && *q != '\n')
+                q++;
+            while (*q == '\n')
+                q++;
+        }
+        free(s);
+        if (g < 1)
+            die("no RAM variables in %s (was it written with v32cc -g?)", spath);
+    } else {
     p = strstr(t, "%define global___v32mod_end ");
     if (!p)
         die("the data sentinel is missing from %s (is main() kept?)", path);
     g = atoi(p + strlen("%define global___v32mod_end ")) + 1;
+    }
     /* The loader stores the API table at the module's data word 0, where dosmod.h puts `os`.
      * A compiler that lays hidden arrays out before the program's globals would move `os` and
      * break that silently (v32c++ did, for a string literal with a control code in it). */
@@ -302,7 +343,9 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "-I") && i + 1 < argc) {
             snprintf(tmp, sizeof tmp, " -I %s", argv[++i]);
             snprintf(incs + strlen(incs), sizeof incs - strlen(incs), "%s", tmp);
-        } else if (!strcmp(argv[i], "-w") && i + 1 < argc)
+        } else if (!strcmp(argv[i], "-A") && i + 1 < argc)
+            prebuilt = src = argv[++i];
+        else if (!strcmp(argv[i], "-w") && i + 1 < argc)
             work = argv[++i];
         else if (!strcmp(argv[i], "-o") && i + 1 < argc)
             out = argv[++i];
@@ -316,7 +359,7 @@ int main(int argc, char **argv)
     }
     if (!src) {
         fprintf(stderr, "usage: v32mod [-d|-p|-b] [-I dir] [-w workdir] [-O] "
-                        "[-o file.mod] [-c name file.h] source.c\n");
+                        "[-o file.mod] [-c name file.h] source.c | -A file.asm\n");
         return 1;
     }
     if (!out) {
@@ -342,9 +385,13 @@ int main(int argc, char **argv)
     snprintf(tmp, sizeof tmp, "mkdir -p %s", work);
     run("mkdir", tmp);
 
+    if (prebuilt) {
+        sentinel_src = NULL;
+    } else {
     text = slurp(src, &len);
     sentinel_src = (char *)malloc((size_t)len + 64);
     sprintf(sentinel_src, "%s\nint __v32mod_end;\n", text);
+    }
     /* compiled once, with --pic-data: v32as -r lists the code addresses (C) and the references to the data base (D).
      * (Before 2026-10-25 a module was compiled twice, globals PAD_DATA words apart, and the words that differed were the
      * data relocations: attic/v32mod-double-compile.c.) */

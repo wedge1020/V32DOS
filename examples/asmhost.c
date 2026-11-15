@@ -6,6 +6,7 @@
  *      ./asmhost "-c -o out.vbn prog.asm"
  *
  *  The options and file names are ONE argument (the DOS command tail).
+ *  The exit status is the errorlevel ASM set (0 success, 1 failure).
  *  Not part of the cartridge.
  * ****************************************************************************/
 #include <stdio.h>
@@ -28,8 +29,9 @@ static void h_puts(char*s){ fputs(s,stdout);} static void h_putc(int c){ putchar
 static void *h_malloc(int w){ return calloc(w,sizeof(void*)); } static void h_free(void*p){ free(p);}
 static int h_slen(char*s){return strlen(s);} static void h_scopy(char*d,char*s){strcpy(d,s);} static void h_sappend(char*d,char*s){strcat(d,s);}
 static void h_pe(void){ perror("file"); }
+static int errlvl; static void h_sel(int n){ errlvl=n; }
 int main(int argc,char**argv){
   static struct dos_api a; os=&a; a.args=argv[1]?argv[1]:"";
   a.puts=h_puts;a.putc=h_putc;a.putd=h_putd;a.malloc=h_malloc;a.free=h_free;a.slen=h_slen;a.scopy=h_scopy;a.sappend=h_sappend;
-  a.fopen=h_fopen;a.fgetc=h_fgetc;a.fputc=h_fputc;a.fclose=h_fclose;a.print_error=h_pe;
-  asm_main(); return 0; }
+  a.fopen=h_fopen;a.fgetc=h_fgetc;a.fputc=h_fputc;a.fclose=h_fclose;a.print_error=h_pe;a.set_errorlevel=h_sel;a.version=DOSAPI_VERSION;
+  asm_main(); return errlvl; }   /* the exit status is the errorlevel ASM left */

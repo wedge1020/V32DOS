@@ -42,7 +42,8 @@ for f, c in zip(files, cmds):
     kind = "DRIVER %s.SYS" % c if c in ("BYTEADDR", "SPACESAVE", "V32DEV") else "BUILTIN " + c
     put("DOS/" + f, "V32COM %s\n" % kind)
 for f in sorted(os.listdir(mods)):
-    if f.endswith(".COM") and f != "SETUP.COM" or f == "BOOTDEMO.SYS":
+    # CC.COM (the C compiler, 183 K words, docs/CC.md) does not fit the BIOS ROM window: it is on C: only
+    if f.endswith(".COM") and f not in ("SETUP.COM", "CC.COM") or f == "BOOTDEMO.SYS":
         put("DOS/" + f, open(os.path.join(mods, f), "rb").read())
 # B:\\EXAMPLES: the example programs of the V32DOS project (examples/*.BAS, *.ASM) ...
 ex = os.path.join(dos, "examples")

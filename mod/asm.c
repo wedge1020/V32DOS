@@ -40,6 +40,25 @@
  *  of digits up to 28 significant), except that results below the smallest
  *  normal float become zero.
  *
+ *  It also reads what the C compiler writes for a module, so that a program can be
+ *  compiled on the console (v32cc --pic-data, as tools/v32mod.c runs it) and
+ *  assembled here into the same .COM, byte for byte, that v32mod makes on a PC:
+ *
+ *      .name           a file-local label: after the global label `_f:`, `.name`
+ *                      is `_f__name` (as v32as has it)
+ *      label+N label-N a label plus a constant, wherever a label is accepted
+ *      datasym NAME    NAME is the base of the module's data (value 0): a word that
+ *                      refers to NAME+N is a DATA relocation, like `_os`
+ *      %ifdef NAME  %ifndef NAME  %else  %endif   (NAME: a %define)
+ *
+ *  A source that defines `_main` gets the start section from ASM (as above); one
+ *  that does not must begin with its own, `call init / call main / hlt`, as the
+ *  compiler writes it (when the compiler wrote only `call __function_main / hlt`,
+ *  ASM adds the empty initializer `__v32mod_noinit` that v32mod adds). The data
+ *  size of a module is `%define global___v32mod_end N` + 1 when the source has that
+ *  sentinel (v32mod appends the global `__v32mod_end` to a C module), else the
+ *  highest data word referred to + 1 (at least 1, for `_os`). See docs/ASM-NOTES.md.
+ *
  *  Build:  v32mod -p -o ASM.COM mod/asm.c                (mod/build.sh does)
  * ****************************************************************************/
 
@@ -55,7 +74,11 @@
 #define HSIZE      32768        /* symbol hash table */
 #define KWMAX      512
 #define KWSIZE     2048
-#define MOD_WORDS  65536        /* the loader's limit */
+#define MOD_WORDS  MOD_MAX_WORDS  /* the loader's limit (dosapi.h); ASM takes less if memory is short */
+#define MOD_MIN    65536        /* ...but not less than this */
+#define START_WORDS 6           /* the start section ASM writes: call init, call main, hlt, init: ret */
+#define LGMAX      256          /* the name of the last global label (for .local labels) */
+#define CONDMAX    32           /* nesting of %ifdef */
 #define VBIN_WORDS 262144
 
 /* token types */
@@ -72,7 +95,7 @@
 #define T_LABEL    10           /* tv: the symbol */
 #define T_LABELDEF 11
 #define T_STRING   12           /* tv: start in sbuf; tx: length */
-#define T_DIR      13           /* tv: 0 integer 1 float 2 string 3 zstring 4 pointer 5 datafile */
+#define T_DIR      13           /* tv: 0 integer 1 float 2 string 3 zstring 4 pointer 5 datafile 6 datasym */
 #define T_OP       14           /* tv: the opcode; tx: its class */
 #define T_BAD      15
 
@@ -124,14 +147,27 @@ static char *curfile;
 
 static int  *outw;              /* the image */
 static int   nw;
-static int  *crel, *drel;       /* relocations: indices of image words */
-static int   ncr, ndr;
+static int  *crel;              /* relocations: indices of image words. One buffer, code ones from */
+static int   ncr, ndr;          /* its bottom, data ones from its top down (DREL): a word is at most */
+static int   relcap;            /* one of them, so they never meet */
+#define DREL(i) crel[relcap - 1 - (i)]
+
+/* .local labels: the last global label; a mangled name */
+static char *lastglob;
+static int   lastglob_n;
+static char *lname;
+
+/* %ifdef / %ifndef / %else / %endif */
+static int   cskip[CONDMAX], cpar[CONDMAX], celse[CONDMAX];
+static int   ncond;
+
+static int   noinit_sym;        /* + 1: the start section had no initializer call; ASM adds one */
 
 static int  *fixw, *fixs, *fixl; /* forward references: word, symbol, line */
 static char **fixf;
 static int   nfix;
 
-/* symbols: labels (kind 0), the data label _os (1), constants from %define (2) */
+/* symbols: labels (kind 0), data labels: _os and datasyms (1), constants from %define (2) */
 static int  *sname, *saddr, *sdef, *skind, *sfloat, *snext;
 static int   nsym;
 static int  *shash;
@@ -351,6 +387,7 @@ static void kw_init(void)
     kw_add("zstring", 7, K_DIR, 0, 3);
     kw_add("pointer", 7, K_DIR, 0, 4);
     kw_add("datafile", 8, K_DIR, 0, 5);
+    kw_add("datasym", 7, K_DIR, 0, 6);
     for (i = 0; i < 11; i++) {
         nm[0] = 'R';
         if (i < 10) {
@@ -991,6 +1028,14 @@ static void lex_line(void)
                 if (c == '_' && len >= 2) {
                     sym = sym_intern(ln + p, len, 1);
                     tok(T_LABELDEF, sym, 0);
+                    if (len < LGMAX) {                  /* the scope of the .local labels after it */
+                        for (k = 0; k < len; k++)
+                            lastglob[k] = ln[p + k];
+                        lastglob[len] = '\0';
+                        lastglob_n = len;
+                    } else {
+                        lastglob_n = -1;
+                    }
                     p += len + 1;
                     continue;
                 }
@@ -1052,6 +1097,44 @@ static void lex_line(void)
             p += len;
             continue;
         }
+        if (c == '.' && (is_alpha(ln[p + 1]) || ln[p + 1] == '_') &&
+            (p == 0 || !(is_idc(ln[p - 1]) || ln[p - 1] == '.'))) {
+            /* a file-local label: .name is LASTGLOBAL__name (v32as: _draw: .loop -> _draw__loop) */
+            len = 0;
+            while (is_idc(ln[p + 1 + len]))
+                len++;
+            if (lastglob_n == 0) {
+                lex_fail("local label used before any global label");
+                p += len + 1;
+                continue;
+            }
+            if (lastglob_n < 0 || lastglob_n + 2 + len >= LGMAX * 2) {
+                lex_fail("label name too long");
+                p += len + 1;
+                continue;
+            }
+            for (k = 0; k < lastglob_n; k++)
+                lname[k] = lastglob[k];
+            lname[k++] = '_';
+            lname[k++] = '_';
+            for (n = 0; n < len; n++)
+                lname[k++] = ln[p + 1 + n];
+            sym = sym_intern(lname, k, 1);
+            if (sym < 0) {
+                lexerr = 1;
+                tok(T_BAD, 0, 0);
+                p += len + 1;
+                continue;
+            }
+            if (ln[p + 1 + len] == ':') {
+                tok(T_LABELDEF, sym, 0);
+                p += len + 2;
+            } else {
+                tok(T_LABEL, sym, 0);
+                p += len + 1;
+            }
+            continue;
+        }
         msg_where("error");
         os->puts("unexpected character\n");
         errors++;
@@ -1090,17 +1173,19 @@ static void add_code_reloc(int word)
 
 static void add_data_reloc(int word)
 {
-    if ((mode == 'p' || mode == 'd') && word < maxwords)
-        drel[ndr++] = word;
+    if ((mode == 'p' || mode == 'd') && word < maxwords) {
+        DREL(ndr) = word;
+        ndr++;
+    }
 }
 
-/* the immediate word of an instruction or of a data directive */
+/* the immediate word of an instruction or of a data directive (for a symbol, b is the N of label+N) */
 static void emit_imm(int k, int b, int s)
 {
     int idx;
 
     if (k == IM_SYM) {
-        idx = emit_word(sdef[s] ? saddr[s] : 0);
+        idx = emit_word(sdef[s] ? saddr[s] + b : b);
         if (skind[s] == 1) {                    /* the data label (_os) */
             add_data_reloc(idx);
         } else {
@@ -1222,6 +1307,25 @@ static int parse_offs(int *bits)
     return 1;
 }
 
+/* the +N or -N after a label (none: 0); 0 if what follows the sign is not a number */
+static int parse_addend(int *add)
+{
+    int b, f;
+
+    *add = 0;
+    if (tk() != T_PLUS && tk() != T_MINUS)
+        return 1;
+    if (!parse_sint(&b, &f))
+        return 0;
+    if (f) {
+        err("an integer is required here, not a float");
+        lexerr = 1;
+        b = 0;
+    }
+    *add = b;
+    return 1;
+}
+
 static void imm_set_bits(int b)
 {
     im_k = IM_BITS;
@@ -1240,7 +1344,7 @@ static int parse_imm_val(int *fl)
         im_b = 0;
         im_s = tv[ti];
         ti++;
-        return 1;
+        return parse_addend(&im_b);
     }
     if (parse_sint(&b, &f)) {
         imm_set_bits(b);
@@ -1617,6 +1721,22 @@ static void do_directive(void)
     int dir = tv[ti], b, f, n = 0, i, k, bs[TOKMAX], ks[TOKMAX], ss[TOKMAX], w;
 
     ti++;
+    if (dir == 6) {                             /* datasym NAME: the base of the data, value 0 */
+        if (tk() != T_LABEL) { syntax(); return; }
+        k = tv[ti];
+        ti++;
+        if (tk() != T_END) { syntax(); return; }
+        if (lexerr)
+            return;
+        if (sdef[k] && skind[k] != 1) {
+            err_name("label '", names + sname[k], "' is already defined, it cannot be a datasym");
+            return;
+        }
+        skind[k] = 1;
+        sdef[k] = 1;
+        saddr[k] = 0;
+        return;
+    }
     if (dir == 2 || dir == 3 || dir == 5) {
         if (tk() != T_STRING) { syntax(); return; }
         b = tv[ti];
@@ -1650,9 +1770,9 @@ static void do_directive(void)
         if (dir == 4) {
             if (tk() != T_LABEL) { syntax(); return; }
             ks[n] = IM_SYM;
-            bs[n] = 0;
             ss[n] = tv[ti];
             ti++;
+            if (!parse_addend(&bs[n])) { syntax(); return; }
         } else {
             if (!parse_sint(&b, &f)) { syntax(); return; }
             if (dir == 0) {
@@ -1720,21 +1840,110 @@ static void do_define(int p)
     sfloat[sym] = f;
 }
 
-/* one source line */
-static void do_line(void)
+/* is symbol s spelled w? */
+static int name_is(int s, char *w)
 {
-    int p = 0;
+    char *n = names + sname[s];
+    int i;
+
+    for (i = 0; w[i] != '\0'; i++)
+        if (n[i] != w[i])
+            return 0;
+    return n[i] == '\0';
+}
+
+/* the % directive at ln[p] (after the %) is `word` (lowercase), followed by a blank or the end */
+static int pct_is(int p, char *word)
+{
+    int i, c;
+
+    for (i = 0; word[i] != '\0'; i++) {
+        c = ln[p + i];
+        if (c >= 'A' && c <= 'Z')
+            c += 32;
+        if (c != word[i])
+            return 0;
+    }
+    c = ln[p + i];
+    return c == ' ' || c == '\t' || c == '\0' || c == ';';
+}
+
+/* %ifdef NAME / %ifndef NAME at ln[p] (after the directive): is NAME a %define? -1 on error */
+static int cond_name(int p)
+{
+    int len = 0, start, sym;
 
     while (ln[p] == ' ' || ln[p] == '\t')
         p++;
+    start = p;
+    while (is_idc(ln[p + len]))
+        len++;
+    if (len == 0 || is_dig(ln[p])) {
+        err("%ifdef and %ifndef need a name");
+        return -1;
+    }
+    p += len;
+    while (ln[p] == ' ' || ln[p] == '\t')
+        p++;
+    if (ln[p] != '\0' && ln[p] != ';') {
+        err("unexpected text after the name");
+        return -1;
+    }
+    sym = sym_intern(ln + start, len, 0);
+    return (sym >= 0 && skind[sym] == 2 && sdef[sym]) ? 1 : 0;
+}
+
+/* one source line */
+static void do_line(void)
+{
+    int p = 0, skipping, d, s;
+
+    while (ln[p] == ' ' || ln[p] == '\t')
+        p++;
+    skipping = ncond > 0 && cskip[ncond - 1];
     if (ln[p] == '%') {
-        if (ln[p + 1] == 'd' && ln[p + 2] == 'e' && ln[p + 3] == 'f' && ln[p + 4] == 'i' &&
-            ln[p + 5] == 'n' && ln[p + 6] == 'e' && (ln[p + 7] == ' ' || ln[p + 7] == '\t'))
+        if (pct_is(p + 1, "ifdef") || pct_is(p + 1, "ifndef")) {
+            d = (ln[p + 3] == 'n' || ln[p + 3] == 'N');      /* %ifndef */
+            s = 0;
+            if (!skipping) {
+                s = cond_name(p + (d ? 7 : 6));
+                if (s == -1)
+                    s = 0;                                  /* an error: take it as false */
+                else
+                    s = (s == 1) != d;
+            }
+            if (ncond >= CONDMAX) {
+                err("%ifdef nested too deeply");
+                return;
+            }
+            cpar[ncond] = skipping;
+            cskip[ncond] = skipping || !s;
+            celse[ncond] = 0;
+            ncond++;
+        } else if (pct_is(p + 1, "else")) {
+            if (ncond == 0 || celse[ncond - 1]) {
+                err(ncond == 0 ? "%else without %ifdef" : "a second %else");
+                return;
+            }
+            celse[ncond - 1] = 1;
+            cskip[ncond - 1] = cpar[ncond - 1] || !cskip[ncond - 1];
+        } else if (pct_is(p + 1, "endif")) {
+            if (ncond == 0) {
+                err("%endif without %ifdef");
+                return;
+            }
+            ncond--;
+        } else if (skipping) {
+            return;                                 /* a skipped block drops every line */
+        } else if (pct_is(p + 1, "define") && ln[p + 7] != '\0' && ln[p + 7] != ';') {
             do_define(p + 7);
-        else
+        } else {
             err("unknown % directive");
+        }
         return;
     }
+    if (skipping)
+        return;
     lex_line();
     ti = 0;
     while (tk() == T_LABELDEF) {
@@ -1745,6 +1954,13 @@ static void do_line(void)
         return;
     if (tk() == T_END)
         return;
+    if (tk() == T_OP && tv[ti] == 3 && nw == START_WORDS && noinit_sym == 0 && (mode == 'p' || mode == 'd') &&
+        tt[ti + 1] == T_LABEL && tt[ti + 2] == T_END && name_is(tv[ti + 1], "__function_main")) {
+        /* compiler output whose start section has no initializer call: add the empty one, as v32mod does */
+        noinit_sym = sym_intern("__v32mod_noinit", 15, 1) + 1;
+        if (noinit_sym > 0)
+            emit_inst(3, 0, 0, 0, 0, IM_SYM, 0, noinit_sym - 1);
+    }
     if (tk() == T_OP)
         do_instruction();
     else if (tk() == T_DIR)
@@ -1798,25 +2014,45 @@ static void assemble_file(char *name)
     }
     curfile = name;
     lineno = 0;
+    ncond = 0;
     while (read_line(h) >= 0) {
         lineno++;
         do_line();
     }
+    if (ncond > 0)
+        err("%ifdef without %endif");
+    ncond = 0;
     os->fclose(h);
 }
 
+static int wfail;                /* a write failed (a full volume): write_output takes the file away again */
+
 static void put32(int h, int v)
 {
-    os->fputc(h, v & 255);
-    os->fputc(h, (v >> 8) & 255);
-    os->fputc(h, (v >> 16) & 255);
-    os->fputc(h, (v >> 24) & 255);
+    if (os->fputc(h, v & 255) < 0 || os->fputc(h, (v >> 8) & 255) < 0 ||
+        os->fputc(h, (v >> 16) & 255) < 0 || os->fputc(h, (v >> 24) & 255) < 0)
+        wfail = 1;
 }
 
-static int write_output(char *name)
+/* the end of write_output: 1 when every byte and the close went well; otherwise the error is printed
+ * and the partial file deleted, so that a failed assembly never leaves an output */
+static int write_done(int h, char *name)
+{
+    if (os->fclose(h) < 0)
+        wfail = 1;
+    if (!wfail)
+        return 1;
+    os->puts("ASM: ");
+    os->print_error();
+    os->delete(name);
+    return 0;
+}
+
+static int write_output(char *name, int dwords)
 {
     int h, i, sum, kind;
 
+    wfail = 0;
     h = os->fopen(name, 1);
     if (h < 0) {
         os->puts("ASM: ");
@@ -1835,8 +2071,7 @@ static int write_output(char *name)
         put32(h, nw);
         for (i = 0; i < nw; i++)
             put32(h, outw[i]);
-        os->fclose(h);
-        return 1;
+        return write_done(h, name);
     }
     kind = (mode == 'd') ? 1 : 2;
     sum = 0;
@@ -1845,13 +2080,13 @@ static int write_output(char *name)
     for (i = 0; i < ncr; i++)
         sum += crel[i];
     for (i = 0; i < ndr; i++)
-        sum += drel[i];
+        sum += DREL(i);
     put32(h, 0x4D323356);                       /* V32M */
     put32(h, 1);
     put32(h, kind);
     put32(h, api_want);
     put32(h, nw);
-    put32(h, 1);                                /* data words: just `os` */
+    put32(h, dwords);                           /* data words */
     put32(h, ncr);
     put32(h, ndr);
     put32(h, sum);
@@ -1860,9 +2095,8 @@ static int write_output(char *name)
     for (i = 0; i < ncr; i++)
         put32(h, crel[i]);
     for (i = 0; i < ndr; i++)
-        put32(h, drel[i]);
-    os->fclose(h);
-    return 1;
+        put32(h, DREL(i));
+    return write_done(h, name);
 }
 
 static void default_output(char *out)
@@ -1995,22 +2229,64 @@ static void show_labels(void)
     }
 }
 
+/* compiler output brings its own start section: take out the one ASM wrote (START_WORDS words,
+ * code relocations 1 and 3); 0 if what is left does not begin with one */
+static int drop_start(void)
+{
+    int i;
+
+    for (i = START_WORDS; i < nw; i++)
+        outw[i - START_WORDS] = outw[i];
+    nw -= START_WORDS;
+    for (i = 2; i < ncr; i++) {
+        crel[i - 2] = crel[i] - START_WORDS;
+        outw[crel[i - 2]] -= START_WORDS;
+    }
+    ncr -= 2;
+    for (i = 0; i < ndr; i++)
+        DREL(i) -= START_WORDS;
+    for (i = 0; i < nsym; i++)
+        if (skind[i] == 0 && sdef[i])
+            saddr[i] -= START_WORDS;
+    /* what v32mod checks: words 1 and 3 (call init, call main) are the first code addresses */
+    return nw >= 5 && ncr >= 2 && crel[0] == 1 && crel[1] == 3;
+}
+
+/* the module's data words: the C sentinel's address + 1, else past the highest data word referred to */
+static int data_words(void)
+{
+    int s, i, g, d = 1;
+
+    s = sym_intern("global___v32mod_end", 19, 0);
+    if (s >= 0 && skind[s] == 2 && sdef[s])
+        return saddr[s] + 1;
+    for (i = 0; i < ndr; i++) {
+        g = outw[DREL(i)];
+        if (g >= d)
+            d = g + 1;
+    }
+    if (d > MOD_MAX_WORDS || d < 1) {
+        fatal("the module's data is too big");
+        d = 1;
+    }
+    return d;
+}
+
 void main(void)
 {
     char outbuf[56];
-    int i, s, mainsym, osym, ok = 1;
+    int i, s, mainsym = 0, osym, ok = 1, size, module, cmode, dwords = 1;
 
-    if (!parse_args(os->args))
+    os->set_errorlevel(0);
+    if (!parse_args(os->args)) {
+        os->set_errorlevel(1);                  /* a bad option, or no source file */
         return;
-    if (mode == 'p' || mode == 'd')
-        maxwords = MOD_WORDS;
-    else
-        maxwords = VBIN_WORDS;
+    }
+    module = (mode == 'p' || mode == 'd');
     base = (mode == 'b') ? BIOS_BASE : CODE_BASE;
     ln = (char *)os->malloc(LNMAX);
     sbuf = (char *)os->malloc(SBMAX);
     names = (char *)os->malloc(NAMEMAX);
-    outw = (int *)os->malloc(maxwords + 16);
     fixw = (int *)os->malloc(MAXFIX);
     fixs = (int *)os->malloc(MAXFIX);
     fixl = (int *)os->malloc(MAXFIX);
@@ -2022,13 +2298,41 @@ void main(void)
     sfloat = (int *)os->malloc(MAXSYM);
     snext = (int *)os->malloc(MAXSYM);
     shash = (int *)os->malloc(HSIZE);
-    crel = (int *)os->malloc((mode == 'p' || mode == 'd') ? maxwords + 16 : 16);   /* relocations: modules only */
-    drel = (int *)os->malloc((mode == 'p' || mode == 'd') ? maxwords + 16 : 16);
+    lastglob = (char *)os->malloc(LGMAX);
+    lname = (char *)os->malloc(LGMAX * 2 + 4);
+    outw = 0;
+    crel = 0;
+    kwpool = 0;
+    if (module) {
+        /* the image and the relocations (one buffer for both kinds): as big as the loader takes,
+         * or as big as memory allows */
+        for (size = MOD_WORDS; ; size = size / 2) {
+            outw = (int *)os->malloc(size + 16);
+            crel = (int *)os->malloc(size + 16);
+            if ((outw != 0 && crel != 0) || size <= MOD_MIN)
+                break;
+            if (outw != 0)
+                os->free(outw);
+            if (crel != 0)
+                os->free(crel);
+            outw = 0;
+            crel = 0;
+        }
+        maxwords = size + START_WORDS;          /* compiler output drops ASM's start section again */
+        relcap = size + 16;
+    } else {
+        size = VBIN_WORDS;
+        maxwords = size;
+        outw = (int *)os->malloc(maxwords + 16);
+        crel = (int *)os->malloc(16);           /* relocations: modules only */
+        relcap = 16;
+    }
     if (ln == 0 || sbuf == 0 || names == 0 || outw == 0 || fixw == 0 || fixs == 0 || fixl == 0 ||
         fixf == 0 || sname == 0 || saddr == 0 || sdef == 0 || skind == 0 || sfloat == 0 ||
-        snext == 0 || shash == 0 || crel == 0 || drel == 0) {
+        snext == 0 || shash == 0 || crel == 0 || lastglob == 0 || lname == 0) {
         os->puts("ASM: not enough memory\n");
-        return;
+        ok = 0;
+        goto done;
     }
     for (i = 0; i < HSIZE; i++)
         shash[i] = 0;
@@ -2043,10 +2347,14 @@ void main(void)
     openfail = 0;
     curfile = 0;
     lineno = 0;
+    lastglob_n = 0;
+    ncond = 0;
+    noinit_sym = 0;
     kw_init();
 
-    if (mode == 'p' || mode == 'd') {
-        /* the entry code the loader expects: call init, call main, hlt; init is a bare ret */
+    if (module) {
+        /* the entry code the loader expects: call init, call main, hlt; init is a bare ret
+         * (taken out again at the end if the source has no _main but a start section of its own) */
         osym = sym_intern("_os", 3, 1);
         skind[osym] = 1;
         sdef[osym] = 1;
@@ -2062,23 +2370,40 @@ void main(void)
 
     for (s = 0; s < nsrc; s++)
         assemble_file(srcname[s]);
+    if (noinit_sym > 0 && !openfail) {
+        curfile = 0;
+        define_label(noinit_sym - 1);           /* the empty initializer, at the end (v32mod's place) */
+        emit_word(4 << 26);
+    }
+    cmode = module && !sdef[mainsym];
 
     /* the second pass: forward references (not when a file was missing: that error says it all) */
     for (i = 0; i < nfix && !openfail; i++) {
-        if (sdef[fixs[i]]) {
+        if (cmode && i == 0)
+            continue;                           /* the call _main of ASM's start section */
+        if (sdef[fixs[i]] && skind[fixs[i]] == 1) {
+            curfile = fixf[i];
+            lineno = fixl[i];
+            err_name("datasym '", names + sname[fixs[i]], "' is used before it is declared");
+        } else if (sdef[fixs[i]]) {
             if (fixw[i] < maxwords)
-                outw[fixw[i]] = saddr[fixs[i]];
+                outw[fixw[i]] += saddr[fixs[i]];
         } else {
             curfile = fixf[i];
             lineno = fixl[i];
             err_name("undefined label '", names + sname[fixs[i]], "'");
         }
     }
-    if ((mode == 'p' || mode == 'd') && !sdef[mainsym] && !openfail) {
-        curfile = 0;
-        fatal("a module needs a _main label");
+    curfile = 0;
+    if (module && !openfail && nw <= maxwords) {
+        if (cmode && !drop_start())
+            fatal("a module needs a _main label, or a start section of its own (call init / call main / hlt)");
+        dwords = data_words();
+        s = sym_intern("global_os", 9, 0);
+        if (s >= 0 && skind[s] == 2 && sdef[s] && saddr[s] != 0)
+            fatal("`os` is not the first global (dosmod.h must declare it first)");
     }
-    if (nw > maxwords) {
+    if (nw > size) {
         fatal("the program is too big for the output");
     }
     if (want_labels)
@@ -2092,11 +2417,11 @@ void main(void)
             default_output(outbuf);
             outname = outbuf;
         }
-        ok = write_output(outname);
+        ok = write_output(outname, dwords);
         if (ok) {
             os->putd(nw);
             os->puts(" words");
-            if (mode == 'p' || mode == 'd') {
+            if (module) {
                 os->puts(", ");
                 os->putd(ncr);
                 os->puts(" code and ");
@@ -2113,22 +2438,26 @@ void main(void)
             os->putc('\n');
         }
     }
-    os->free(ln);
-    os->free(sbuf);
-    os->free(names);
-    os->free(outw);
-    os->free(fixw);
-    os->free(fixs);
-    os->free(fixl);
-    os->free(fixf);
-    os->free(sname);
-    os->free(saddr);
-    os->free(sdef);
-    os->free(skind);
-    os->free(sfloat);
-    os->free(snext);
-    os->free(shash);
-    os->free(crel);
-    os->free(drel);
-    os->free(kwpool);
+done:
+    if (!ok)
+        os->set_errorlevel(1);                  /* IF ERRORLEVEL 1: nothing was written */
+    if (ln != 0) os->free(ln);
+    if (sbuf != 0) os->free(sbuf);
+    if (names != 0) os->free(names);
+    if (outw != 0) os->free(outw);
+    if (fixw != 0) os->free(fixw);
+    if (fixs != 0) os->free(fixs);
+    if (fixl != 0) os->free(fixl);
+    if (fixf != 0) os->free(fixf);
+    if (sname != 0) os->free(sname);
+    if (saddr != 0) os->free(saddr);
+    if (sdef != 0) os->free(sdef);
+    if (skind != 0) os->free(skind);
+    if (sfloat != 0) os->free(sfloat);
+    if (snext != 0) os->free(snext);
+    if (shash != 0) os->free(shash);
+    if (crel != 0) os->free(crel);
+    if (lastglob != 0) os->free(lastglob);
+    if (lname != 0) os->free(lname);
+    if (kwpool != 0) os->free(kwpool);
 }

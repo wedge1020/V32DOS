@@ -36,7 +36,7 @@ without the `V32COM` word prints `... is not a V32DOS program`.
 
 A `.COM` file that does not begin with a line at all but with the **module
 magic** (the bytes `V32M`) is a *program*: real code, read into RAM by the
-loader, run, and freed ([MODULES.md](MODULES.md)). `C:\DOS\HELLO.COM`, `KEYS.COM`, `ZM.COM` (a Z-machine interpreter) and `ASM.COM` (the assembler, which writes more of them) are examples.
+loader, run, and freed ([MODULES.md](MODULES.md)). `C:\DOS\HELLO.COM`, `KEYS.COM`, `ZM.COM` (a Z-machine interpreter), `ASM.COM` (the assembler, which writes more of them) and `CC.COM` (the C compiler, started by `C:\DOS\CC.BAT`) are examples.
 `ECHO VER CLS DATE TIME TYPE MD RD REN FREE DIR COPY DEL MOVE` are program files of this kind; the
 others are still stubs of the `BUILTIN` kind (the code is in the cartridge, the
 file says which of it to run), so a built-in can be turned into a program file
@@ -255,7 +255,7 @@ The installer tells what it is about to copy (files and sizes in the volume's ow
 anything, how much the first volume will hold. **BASIC** (about 144,000 words), **ZM** (43,000) and **ASM** (94,000) are
 offered one at a time, in that order, each when it fits in what the other commands leave (a byte-addressed volume holds four times as much).
 SETUP says which ones do not fit and leaves them out; with `/D` every one that fits goes in; a repair keeps exactly the ones already
-on the volume and asks nothing about them. A command on the card is read as it is, while one from `C:` is unpacked from the cartridge first. A file that
+on the volume and asks nothing about them. `CC` is never offered (see *ASM and CC*). A command on the card is read as it is, while one from `C:` is unpacked from the cartridge first. A file that
 cannot be written because the card is full is removed again and named, rather than left empty.
 
 SETUP's exit status is 0 when it installed or repaired something and 1 otherwise (`IF ERRORLEVEL 1` in a batch file).
@@ -322,6 +322,46 @@ The filters are programs: `FIND [/V] [/I] [/C] [/N] "text" [file]` (lines that c
 ignoring case, `/C` only counting, `/N` numbering), `SORT [/R] [file]` (the lines in order, to 400 of them) and
 `MORE [file]` (a screenful at a time when the output is the screen; ESC stops). `TYPE FILE | FIND "x"`,
 `FIND "x" < FILE` and `DIR | SORT` do what they say.
+
+## ASM and CC: programs that make programs
+
+`ASM [-p|-d|-c|-b] [-o FILE] [-a N] [-l] FILE.ASM [MORE.ASM ...]` assembles Vircon32 assembly; by default it writes a `.COM` program module
+in the current directory ([MODULES.md](MODULES.md)). It reads hand-written assembly and also what the C compiler writes (`.local` labels,
+`label+N`, `%ifdef`, `datasym`; [ASM-NOTES.md](ASM-NOTES.md)). Any failure sets the errorlevel to 1 and writes nothing; success sets 0.
+
+`CC [-o FILE] [-S] [-I DIR] [-D NAME[=VAL]] [-d] [-a N] [-v] [-k] FILE.C [FILE.C ...]` compiles C on the console and writes the program.
+
+| option | does |
+|--------|------|
+| `-o FILE` | the output; by default the first source's name with `.COM` (`.SYS` with `-d`), in the source's directory |
+| `-S` | also keep the assembly, `FILE.ASM` next to the output (otherwise it is a temporary, `_CCTMP.ASM`, and is deleted) |
+| `-I DIR` | add a directory to the include path (repeatable) |
+| `-D NAME[=VAL]` | define a macro (repeatable) |
+| `-d` | build a driver module (`.SYS`) instead of a program |
+| `-a N` | the API version the module asks for (handed to ASM) |
+| `-v` | name the stages, with their time (frames) and the heap used |
+| `-k` | keep the temporaries |
+
+The include path is the directory of the file that includes (for `"x.h"`), then each `-I`, then the first source's directory, then `C:\INC`
+(`DOSMOD.H`, `DOSAPI.H`). Several sources are linked into one program. The language is module-style C: `#include "dosmod.h"`, no C library,
+everything through the `os` table (`os->puts`, `os->malloc` ...). Not supported: the C library (`printf`, `malloc` from libc), `-c`, object files
+and archives, hosted (ISO) programs. CC compiles with v32cc itself and runs `ASM -p` on the result.
+
+```
+M:\>COPY C:\CC\HELLO.C MEM:
+M:\>CC HELLO.C
+HELLO.COM written
+M:\>HELLO
+```
+
+On a compile error v32cc's messages are printed, nothing is written (an existing `HELLO.COM` stays as it was) and the errorlevel is 1; on
+success it prints `FILE.COM written` and the errorlevel is 0. `C:\CC` also holds `VER.C`, `CLS.C`, `TABLES.C` and `API.C`.
+
+`CC.COM` is 734,924 bytes (164,899 image words): it lives in `C:\CC\CC.COM`, and `C:\DOS\CC.BAT` (`@C:\CC\CC.COM %*`) starts it, so that
+`COPY C:\DOS\*.COM` and SETUP go on working. It does not fit a word-addressed volume: copying it to a card needs a byte-addressed or SPACESAVE
+volume. SETUP does not install it, and V32BIOS's `B:` volume does not have it (it does not fit the BIOS ROM window). Measured on V32DOS
+(60 frames a second): loading `CC.COM` from the cartridge takes 173 frames (2.9 s); `CC CLS.C` takes 4.6 s in all, `CC HELLO.C` 4.8 s and
+`CC DIR.C` (305 lines) 6.6 s; the heap high-water mark is 189 K words for HELLO and 467 K for DIR. See [CC.md](CC.md).
 
 ## Zork and other story files
 

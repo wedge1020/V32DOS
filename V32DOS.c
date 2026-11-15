@@ -241,7 +241,9 @@ static int wild_match(char *pat, char *name)
 #ifdef V32DOS_ROMHOST
 #include "mod/modnone.h" /* the kernel inside V32BIOS: no modules of its own, B:\DOS has them */
 #include "mod/gamenone.h" /* ...and no story files: B:\GAMES has them (bios/romvol-extra) */
+#include "mod/ccnone.h"  /* ...and no C compiler: it does not fit the BIOS ROM (docs/CC.md); C: has it */
 #else
+#include "mod/ccfiles.h" /* CC.COM and C:\INC, baked in by `make cc` (mod/buildcc.sh) */
 #include "mod/gamefiles.h" /* story files baked in by `make games` (tools/getzork.sh); empty as shipped */
 #ifdef V32DOS_OPTMODS
 #include "obj/modO/modfiles.h" /* make opt: the optimized modules (mod/build.sh with MODOPT) */

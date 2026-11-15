@@ -1,0 +1,53 @@
+# CC, the C compiler on the console (docs/CC.md): C:\DOS\CC.BAT starts C:\CC\CC.COM, the headers are in C:\INC, samples in C:\CC
+mem:
+dir c:\cc
+dir c:\inc
+copy c:\cc\*.c mem:
+# hello: compile, assemble, run
+cc hello.c
+=HELLO.COM written
+hello one two
+=Your arguments: [one two]
+echo %errorlevel%
+# V32DOS's own small modules, built on the console
+cc ver.c
+=VER.COM written
+ver
+cc cls.c
+=CLS.COM written
+# initialised pointer tables, function pointers, a switch: every kind of relocation
+cc tables.c
+=TABLES.COM written
+tables
+=twice square three 34
+# the module API: files and the heap
+cc api.c
+api
+=wrote and read back 14 characters in 3 lines; the file is gone again
+# an error: the message, errorlevel 1, nothing written, and an existing .COM is left alone
+echo void main(void) { x = 1; } > bad.c
+cc bad.c
+='x' undeclared
+echo %errorlevel%
+dir bad.*
+copy hello.com keep.com
+cc -o keep.com bad.c
+keep still here
+=Your arguments: [still here]
+cc nosuch.c
+echo %errorlevel%
+# -o, and -S keeps the assembly, which ASM takes by hand as well
+cc -S -o second.com tables.c
+dir second.*
+asm -p -o third.com second.asm
+third
+=twice square three 34
+# two source files, one program
+echo #include "dosmod.h" > m1.c
+echo int twice(int x); >> m1.c
+echo void main(void) { (*os).putd(twice(21)); (*os).putc(10); } >> m1.c
+echo int twice(int x) { return x * 2; } > m2.c
+cc -o both.com m1.c m2.c
+both
+=42
+cc
