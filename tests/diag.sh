@@ -11,7 +11,7 @@
 cd "$(dirname "$0")/.."
 N=${1:?usage: tests/diag.sh N [CART [BIOS]]}
 CART=${2:-bin/V32DOS.v32}
-BIOS=${3:-${V32DOS_BIOS:-$(command -v StandardBios.v32)}}
+BIOS=${3:-$(sh tools/findbios.sh)}    # the stock BIOS: see tools/findbios.sh
 SESS=tests/session$N.txt
 [ -f "$SESS" ] && [ -f "$CART" ] && [ -f "$BIOS" ] || { echo "diag: need $SESS, $CART and a BIOS (V32DOS_BIOS)"; exit 2; }
 HOME_=$(sh tools/simtools.sh)/..    # v32sim's tools/: see tools/simtools.sh

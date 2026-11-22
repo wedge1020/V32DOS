@@ -12,7 +12,7 @@
 cd "$(dirname "$0")/.." || exit 2
 UPDATE=; [ "$1" = "-u" ] && { UPDATE=1; shift; }
 CART=${1:-bin/V32DOS.v32}
-BIOS=${2:-${V32DOS_BIOS:-$(command -v StandardBios.v32)}}
+BIOS=${2:-$(sh tools/findbios.sh)}    # the stock BIOS: see tools/findbios.sh
 [ -f "$CART" ] && [ -f "$BIOS" ] || { echo "scripted: need a cartridge and a BIOS (V32DOS_BIOS)"; exit 2; }
 G=tests/golden-scripts; case $(basename "$BIOS") in V32BIOS*) G=tests/golden-scripts-v32bios;; esac
 SYM=${CART%.v32}.asm.sym; [ -f "$SYM" ] || SYM=obj/$(basename "${CART%.v32}").asm.sym

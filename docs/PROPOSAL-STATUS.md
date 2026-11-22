@@ -1,4 +1,4 @@
-# Status of the proposals (updated 2026-11-22, eleventh round: bootstrap 20261121b, opt mismatches, V32AS, CC library and objects; V32DOS 20261122-dev)
+# Status of the proposals (updated 2026-11-22, twelfth round: v32frag, bootstrap 20261122 with the fast v32sim, test-script lookups; V32DOS 20261122-dev)
 
 V32DOS builds against v32cc 20261025-dev (the copy with the VC-11 header fix) and the v32as/v32ld of the same day (cart, 31 modules, BIOS in C, bootsim): all tests pass. Every request to v32cc, v32as and v32sim is closed.
 
@@ -125,3 +125,19 @@ What is left is the LZ search itself on 32-bit code words (1024 bytes a block, a
 - **20261122-dev**: `make version V=20261122-dev` (DOS_VERSION; BIOS_DATE 2026.11.22). Fix found on a clean build: `bios/tools/embedkernel.sh` packed a stale `obj/V32BIOS.pack.xml` left from before `--rom-xml`, so a clean tree could not build V32BIOS; it packs `obj/V32BIOS.xml` now.
 - **Compression decision** (no released images, so the on-disk format may change): recommended direction is a word-unit LZ for code blocks (storage mode 2): search on word boundaries and code tokens in words (8-bit distance covers the 256-word block, 8-bit length), keeping the byte LZ for text blocks (mode 1), plus a fast path for zero and repeated words. Not built: first prototype it on the host over the 37 `C:\DOS` files and adopt it if the ratio loss is no more than about 5%; otherwise keep the current encoder and add only the fast path. Options and trade-offs: `docs/compression-choices.md`.
 - Still open: prototype and measure the compression change; hosted ISO programs in CC.COM; unify `V32AS -p` with the packer; macOS check of the new scripts; Windows beta testing of `Make.bat`.
+
+## Twelfth round (2026-11-22): v32frag, bootstrap 20261122, the test scripts on macOS
+
+- **`bin/v32frag`** (`tools/v32frag.c`) scatters the files of a card or v32dev host disk image for demonstrating DEFRAG: plain or partitioned, word, byte or
+  SPACESAVE volumes; nothing but the files' places changes; the written file is checked before it replaces the image (`IMAGE.bak` kept); only layouts
+  DEFRAG's own algorithm (run on the host) can finish are kept, and its prediction matched DEFRAG's real moves exactly. `tests/frag.sh` (host),
+  `tests/fragsim.sh` (DEFRAG in v32sim). v32mem: a compressed volume of more than 2^20 logical words is refused (it crashed).
+- **Bootstrap `V32DOS-bootstrap-20261122`**: v32sim 20261122-dev. `tests/run.sh` takes 36 s (stock BIOS) and 49 s (V32BIOS) here, down from about 11 minutes.
+  The v32sim install-layout request (docs/V32SIM-INSTALL-REQUEST.md) is in it.
+- **Lookups**: `tools/simtools.sh` (v32sim's tools/) and `tools/findbios.sh` (the stock BIOS) for every test script, `tools/profile.py`, `tests/dev.py`;
+  `tools/env.sh` no longer exports paths to a toolchain that is not there. `tests/vasdiff.sh` carries its macro input (`tests/vas/MACRO.ASM`).
+  `.gitignore` ignored `tests/scripts/*.cmd` (the `*.cmd` rule): excepted now.
+- Checked on the fresh 20261122 bootstrap: `tests/run.sh` 17/17 on plain and opt carts with the stock BIOS and V32BIOS (opt with V32BIOSOpt), `scripted.sh`
+  2/2 on both BIOSes, `asmdiff` 39/39, `ccdiff` 9/9, `vasdiff` 8/8, `frag.sh`, `fragsim.sh`. macOS (user): `frag.sh`, `fragsim.sh` with V32BIOS, `run.sh` on both BIOSes and the opt cart.
+- DEFRAG findings, not changed: it refuses SPACESAVE volumes; it can get stuck on layouts left by ordinary use when no gap holds the next file; its top line runs
+  "1 block = N units" into the legend.

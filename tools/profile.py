@@ -45,7 +45,7 @@ if not os.path.exists(sym): sym = "obj/%s.asm.sym" % name
 kdbg = "obj/%s.vbin.debug" % name
 for f in (cart, sym, kdbg, masm, sess):
     if not os.path.exists(f): sys.exit("missing %s (make the cart / modules first)" % f)
-bios = os.environ.get("V32DOS_BIOS") or shutil.which("StandardBios.v32")
+bios = subprocess.run(["sh", os.path.join(os.path.dirname(os.path.abspath(__file__)), "findbios.sh")], capture_output=True, text=True).stdout.strip()  # tools/findbios.sh
 w = tempfile.mkdtemp()
 card = w + "/card.memc"
 subprocess.check_call(["bin/v32mem", "format", card], stdout=subprocess.DEVNULL)

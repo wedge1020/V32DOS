@@ -25,7 +25,7 @@ if not V32DEV or not os.path.exists(V32DEV):
     print("skip dev: set V32DEV_PY to v32io's tools/v32dev.py")
     sys.exit(77)
 CART = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "bin/V32DOS.v32")
-BIOS = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("V32DOS_BIOS") or shutil.which("StandardBios.v32")
+BIOS = sys.argv[2] if len(sys.argv) > 2 else subprocess.run(["sh", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "findbios.sh")], capture_output=True, text=True).stdout.strip()  # tools/findbios.sh
 FRAME_US = os.environ.get("DEV_FRAME_US", "2500")
 W = tempfile.mkdtemp(prefix="V32DOS-dev.")
 card = os.path.join(W, "card.memc")

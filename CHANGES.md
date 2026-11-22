@@ -2,6 +2,9 @@
 
 ## 20261122-dev
 
+- **Bootstrap `V32DOS-bootstrap-20261122`**: 20261121b with v32sim 20261122-dev (faster; tools installed under `Vircon32/v32tools/v32sim/tools`, docs/V32SIM-INSTALL-REQUEST.md, done). No flex needed (its grammar is unchanged).
+- **`tools/findbios.sh`** finds the stock BIOS for every test script and `tools/profile.py`, `tests/dev.py`: `$V32DOS_BIOS`, the PATH, `toolchain/bin`, then the emulator's `/usr/local/Vircon32/Emulator/Bios` (`V32DOS_EMU`). `tools/env.sh` sets `V32DOS_BIOS` only when the toolchain has one (it used to name a missing file on a machine without the bootstrap, which made `ccdiff.sh` fail). `ccdiff.sh` and `vasdiff.sh` say so when there is no BIOS.
+- `tests/vasdiff.sh` no longer needs a v32as checkout: its macro test input is kept as `tests/vas/MACRO.ASM`.
 - **Version** `20261122-dev` (DOS_VERSION; `make version V=20261122-dev` also set V32BIOS's BIOS_DATE to 2026.11.22).
 - **`tools/v32frag.c`** (`bin/v32frag`): scatters the files of a card or v32dev host disk image (plain or partitioned; word, byte or
   compressed volumes) for demonstrating DEFRAG, changing nothing but the files' places; checks the written file before it replaces the

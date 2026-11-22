@@ -9,7 +9,7 @@
 # The screens are left in $W (WORKDIR, default a temp directory) for a look: card1.out, card2.out.
 cd "$(dirname "$0")/.." || exit 2
 CART=${1:-bin/V32DOS.v32}
-BIOS=${2:-${V32DOS_BIOS:-$(command -v StandardBios.v32)}}
+BIOS=${2:-$(sh tools/findbios.sh)}    # the stock BIOS: see tools/findbios.sh
 SIM=${V32SIM:-$(command -v v32sim)}
 W=${WORKDIR:-${TMPDIR:-/tmp}/v32dos-fragsim.$$}
 SYM=${CART%.v32}.asm.sym; [ -f "$SYM" ] || SYM=obj/$(basename "${CART%.v32}").asm.sym
@@ -18,7 +18,7 @@ miss=
 [ -f "$CART" ] || miss="$miss
   the cart $CART (make full)"
 [ -n "$BIOS" ] && [ -f "$BIOS" ] || miss="$miss
-  a BIOS (pass it as the second argument, or set V32DOS_BIOS; StandardBios.v32 is not in the PATH)"
+  a BIOS (pass it as the second argument, or set V32DOS_BIOS: tools/findbios.sh found none)"
 [ -n "$SIM" ] && [ -x "$SIM" ] || miss="$miss
   v32sim (not in the PATH: . tools/env.sh, or set V32SIM)"
 [ -n "$HERE" ] || miss="$miss

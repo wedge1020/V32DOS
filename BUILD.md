@@ -447,7 +447,8 @@ from `tests/mkcard.sh`; the masks are `tests/mask.sed`). It needs v32sim's `tool
 `tools/profile.py` all ask it): `$V32SIM_HOME/tools` (`. tools/env.sh` sets it to `toolchain/src/v32sim` when that is there), the checkout
 the `v32sim` binary (or the symlink to it) is in, an installed v32sim's `PREFIX/Vircon32/v32tools/v32sim/tools` (`make sysinstall`; the
 v32tools tree v32cc and v32cxx use) or `~/.local/lib/v32sim/tools` (`make install`), the older `share/v32sim/tools`, then
-`toolchain/src/v32sim/tools`. `sh tools/simtools.sh` prints the one it finds.
+`toolchain/src/v32sim/tools`. `sh tools/simtools.sh` prints the one it finds. The stock BIOS comes from `tools/findbios.sh` the same way: `$V32DOS_BIOS`, the PATH,
+`toolchain/bin`, the emulator's `/usr/local/Vircon32/Emulator/Bios/StandardBios.v32`.
 
 `sh tests/frag.sh` checks `v32frag` (and `v32mem` on the images it scatters) without the emulator. `sh tests/nixpart.sh` checks `v32mem`'s v32nix partitions (type 4) without the emulator; `sh bios/tests/trapvec.sh` checks V32BIOS's fault vector
 (headless, with `v32peek`; both exit 0 when everything passes). The V32BIOS goldens (`tests/golden-v32bios/`) need the BIOS with the kernel built in:

@@ -6,16 +6,16 @@
 #   sh tests/vasdiff.sh [CART [BIOS]]         (after make; needs . tools/env.sh)
 cd "$(dirname "$0")/.." || exit 2
 CART=${1:-bin/V32DOS.v32}
-BIOS=${2:-${V32DOS_BIOS:-$(command -v StandardBios.v32)}}
+BIOS=${2:-$(sh tools/findbios.sh)}    # the stock BIOS: see tools/findbios.sh
 SYM=obj/V32DOS.asm.sym
+[ -n "$BIOS" ] && [ -f "$BIOS" ] || { echo "no BIOS: set V32DOS_BIOS (tools/findbios.sh lists where it looks)"; exit 2; }
 TOOLS=$(sh tools/simtools.sh) || { echo "v32sim's tools not found (see tools/simtools.sh)"; exit 2; }
 W=${TMPDIR:-/tmp}/vasdiff.$$; mkdir -p "$W/host"
 trap 'rm -rf "$W"' EXIT
 [ -x bin/v32mem ] || make tools >/dev/null || exit 2
 # the inputs: v32cc's assembly of a module, a bigger one, another module, and v32as's own test sources (macros, conditionals)
-S=toolchain/src/v32as/tests
 cp obj/mod/echo.work/A.asm "$W/ECHO.ASM"; cp obj/mod/dir.work/A.asm "$W/DIR.ASM"; cp obj/mod/more.work/A.asm "$W/MORE.ASM"
-cp $S/std/macro_directive.asm "$W/MACRO.ASM"
+cp tests/vas/MACRO.ASM "$W/MACRO.ASM"     # v32as's tests/std/macro_directive.asm, kept here: no v32as checkout needed
 # CASE NAME|options|input   (the output name is OUT<n>.VBN; every file called OUT<n>* is compared)
 cat > "$W/cases.txt" <<'EOT'
 -o OUT1.VBN ECHO.ASM

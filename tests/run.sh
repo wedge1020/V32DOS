@@ -8,13 +8,13 @@
 # (syntax: v32sim tools/v32sim-session.py), the memory card comes from tests/mkcard.sh, the screen is dumped after every command
 # and compared with tests/golden/ (tests/golden-v32bios/ when the BIOS is V32BIOS). tests/mask.sed masks sizes, the clock and
 # the memory figures; nothing else is masked.
-# CART defaults to bin/V32DOS.v32, BIOS to $V32DOS_BIOS or StandardBios.v32 in the PATH (the toolchain has it).
+# CART defaults to bin/V32DOS.v32, BIOS to the stock BIOS tools/findbios.sh finds ($V32DOS_BIOS, the PATH, the toolchain, the emulator).
 cd "$(dirname "$0")/.."
 UPDATE=; [ "$1" = "-u" ] && { UPDATE=-u; shift; }
 CART=${1:-bin/V32DOS.v32}
-BIOS=${2:-${V32DOS_BIOS:-$(command -v StandardBios.v32)}}
+BIOS=${2:-$(sh tools/findbios.sh)}    # the stock BIOS: see tools/findbios.sh
 [ -f "$CART" ] || { echo "no cartridge: $CART (make first)"; exit 2; }
-[ -f "$BIOS" ] || { echo "no BIOS: set V32DOS_BIOS"; exit 2; }
+[ -n "$BIOS" ] && [ -f "$BIOS" ] || { echo "no BIOS: set V32DOS_BIOS (tools/findbios.sh lists where it looks)"; exit 2; }
 GOLDEN=${V32SIM_GOLDEN:-}
 if [ -z "$GOLDEN" ]; then
     d=$(sh tools/simtools.sh) && [ -f "$d/v32sim-golden.sh" ] && GOLDEN=$d/v32sim-golden.sh    # where: tools/simtools.sh

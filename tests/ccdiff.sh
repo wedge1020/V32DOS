@@ -10,8 +10,9 @@
 # examples/api.c and examples/libtest.c (the C library headers of C:\INC, which are mod/inc/ on the host).
 cd "$(dirname "$0")/.." || exit 2
 CART=${1:-bin/V32DOS.v32}
-BIOS=${2:-${V32DOS_BIOS:-$(command -v StandardBios.v32)}}
+BIOS=${2:-$(sh tools/findbios.sh)}    # the stock BIOS: see tools/findbios.sh
 SYM=obj/V32DOS.asm.sym
+[ -n "$BIOS" ] && [ -f "$BIOS" ] || { echo "no BIOS: set V32DOS_BIOS (tools/findbios.sh lists where it looks)"; exit 2; }
 TOOLS=$(sh tools/simtools.sh) || { echo "v32sim's tools not found (see tools/simtools.sh)"; exit 2; }
 W=${TMPDIR:-/tmp}/ccdiff.$$; mkdir -p "$W/host"
 trap 'rm -rf "$W"' EXIT
