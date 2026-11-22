@@ -11,11 +11,25 @@ cd "$(dirname "$0")/.." || exit 2
 CART=${1:-bin/V32DOS.v32}
 BIOS=${2:-${V32DOS_BIOS:-$(command -v StandardBios.v32)}}
 SIM=${V32SIM:-$(command -v v32sim)}
-HERE=${V32SIM_HOME:-toolchain/src/v32sim}/tools
 W=${WORKDIR:-${TMPDIR:-/tmp}/v32dos-fragsim.$$}
 SYM=${CART%.v32}.asm.sym; [ -f "$SYM" ] || SYM=obj/$(basename "${CART%.v32}").asm.sym
-[ -f "$CART" ] && [ -f "$BIOS" ] && [ -x "$SIM" ] && [ -f "$HERE/v32sim-session.py" ] && [ -f "$SYM" ] ||
-    { echo "fragsim: need the cart (make full), a BIOS, v32sim and its tools (. tools/env.sh)"; exit 2; }
+# v32sim's tools/ (v32sim-session.py): the places tests/run.sh looks for them
+HERE=
+for d in "${V32SIM_HOME:+$V32SIM_HOME/tools}" "${SIM:+$(dirname "$SIM")/../tools}" toolchain/src/v32sim/tools; do
+    [ -n "$d" ] && [ -f "$d/v32sim-session.py" ] && { HERE=$d; break; }
+done
+miss=
+[ -f "$CART" ] || miss="$miss
+  the cart $CART (make full)"
+[ -n "$BIOS" ] && [ -f "$BIOS" ] || miss="$miss
+  a BIOS (pass it as the second argument, or set V32DOS_BIOS; StandardBios.v32 is not in the PATH)"
+[ -n "$SIM" ] && [ -x "$SIM" ] || miss="$miss
+  v32sim (not in the PATH: . tools/env.sh, or set V32SIM)"
+[ -n "$HERE" ] || miss="$miss
+  v32sim's tools/v32sim-session.py (set V32SIM_HOME to a v32sim checkout, e.g. toolchain/src/v32sim)"
+[ -f "$SYM" ] || miss="$miss
+  the symbol file $SYM (make the cart first)"
+[ -z "$miss" ] || { echo "fragsim: missing:$miss"; exit 2; }
 [ -x bin/v32frag ] && [ -x bin/v32mem ] || make tools >/dev/null || exit 2
 mkdir -p "$W" || exit 2
 TMO=; command -v timeout >/dev/null 2>&1 && TMO="timeout 900"
