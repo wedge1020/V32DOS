@@ -13,11 +13,7 @@ BIOS=${2:-${V32DOS_BIOS:-$(command -v StandardBios.v32)}}
 SIM=${V32SIM:-$(command -v v32sim)}
 W=${WORKDIR:-${TMPDIR:-/tmp}/v32dos-fragsim.$$}
 SYM=${CART%.v32}.asm.sym; [ -f "$SYM" ] || SYM=obj/$(basename "${CART%.v32}").asm.sym
-# v32sim's tools/ (v32sim-session.py): the places tests/run.sh looks for them
-HERE=
-for d in "${V32SIM_HOME:+$V32SIM_HOME/tools}" "${SIM:+$(dirname "$SIM")/../tools}" toolchain/src/v32sim/tools; do
-    [ -n "$d" ] && [ -f "$d/v32sim-session.py" ] && { HERE=$d; break; }
-done
+HERE=$(sh tools/simtools.sh)    # v32sim's tools/ (v32sim-session.py): see tools/simtools.sh
 miss=
 [ -f "$CART" ] || miss="$miss
   the cart $CART (make full)"
@@ -26,7 +22,7 @@ miss=
 [ -n "$SIM" ] && [ -x "$SIM" ] || miss="$miss
   v32sim (not in the PATH: . tools/env.sh, or set V32SIM)"
 [ -n "$HERE" ] || miss="$miss
-  v32sim's tools/v32sim-session.py (set V32SIM_HOME to a v32sim checkout, e.g. toolchain/src/v32sim)"
+  v32sim's tools/v32sim-session.py (not found where tools/simtools.sh looks: set V32SIM_HOME to a v32sim checkout)"
 [ -f "$SYM" ] || miss="$miss
   the symbol file $SYM (make the cart first)"
 [ -z "$miss" ] || { echo "fragsim: missing:$miss"; exit 2; }

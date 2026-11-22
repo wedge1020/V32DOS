@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.." || exit 2
 CART=${1:-bin/V32DOS.v32}
 BIOS=${2:-${V32DOS_BIOS:-$(command -v StandardBios.v32)}}
 SYM=obj/V32DOS.asm.sym
-TOOLS=$(dirname "$(command -v v32sim)")/../tools; [ -f "$TOOLS/v32sim-session.py" ] || TOOLS=toolchain/src/v32sim/tools
+TOOLS=$(sh tools/simtools.sh) || { echo "v32sim's tools not found (see tools/simtools.sh)"; exit 2; }
 W=${TMPDIR:-/tmp}/vasdiff.$$; mkdir -p "$W/host"
 trap 'rm -rf "$W"' EXIT
 [ -x bin/v32mem ] || make tools >/dev/null || exit 2

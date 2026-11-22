@@ -7,6 +7,10 @@
   compressed volumes) for demonstrating DEFRAG, changing nothing but the files' places; checks the written file before it replaces the
   image, keeps `IMAGE.bak`, and only keeps layouts DEFRAG's own algorithm (run on the host) can finish. `-n` only looks, `--compare A B`
   checks that two images hold the same files. `tests/frag.sh` (host only) and its helper `tests/mkss.c` (makes a blank SPACESAVE volume).
+- **`tools/simtools.sh`** finds v32sim's `tools/` for every script that needs them (`tests/run.sh`, `fragsim.sh`, `diag.sh`, `ccdiff.sh`,
+  `vasdiff.sh`, `tools/profile.py`): `$V32SIM_HOME`, the checkout behind a (symlinked) `v32sim`, `PREFIX/Vircon32/v32tools/v32sim/tools`
+  (v32sim's `sysinstall` with docs/V32SIM-INSTALL-REQUEST.md), `~/.local/lib/v32sim/tools`, the older `share/v32sim/tools`, the PATH,
+  `toolchain/src/v32sim`. `tools/env.sh` sets `V32SIM_HOME` only when `toolchain/src/v32sim/tools` is there. `tests/fragsim.sh` names what it misses.
 - `tools/v32mem.c`: a compressed volume of more than 1,048,576 logical words is refused instead of overrunning the window (crashed).
 - Fix: `bios/tools/embedkernel.sh` packed `obj/V32BIOS.pack.xml`, left over from before `--rom-xml`; a clean tree could not build V32BIOS. It packs `obj/V32BIOS.xml` (written by v32as) now.
 

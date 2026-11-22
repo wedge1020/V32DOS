@@ -17,11 +17,9 @@ BIOS=${2:-${V32DOS_BIOS:-$(command -v StandardBios.v32)}}
 [ -f "$BIOS" ] || { echo "no BIOS: set V32DOS_BIOS"; exit 2; }
 GOLDEN=${V32SIM_GOLDEN:-}
 if [ -z "$GOLDEN" ]; then
-    for d in "$V32SIM_HOME/tools" "$(dirname "$(command -v v32sim 2>/dev/null)")/../tools" toolchain/src/v32sim/tools; do
-        [ -f "$d/v32sim-golden.sh" ] && { GOLDEN=$d/v32sim-golden.sh; break; }
-    done
+    d=$(sh tools/simtools.sh) && [ -f "$d/v32sim-golden.sh" ] && GOLDEN=$d/v32sim-golden.sh    # where: tools/simtools.sh
 fi
-[ -n "$GOLDEN" ] || { echo "v32sim-golden.sh not found: set V32SIM_HOME to a v32sim checkout"; exit 2; }
+[ -n "$GOLDEN" ] || { echo "v32sim-golden.sh not found (tools/simtools.sh lists where it looks): set V32SIM_HOME to a v32sim checkout"; exit 2; }
 G=tests/golden; case $(basename "$BIOS") in V32BIOS*) G=tests/golden-v32bios;; esac
 # the symbols (the shell's prompt routine is what the sessions wait for) and the C-line map of the cartridge, written by the build
 SYM=${CART%.v32}.asm.sym; [ -f "$SYM" ] || SYM=obj/$(basename "${CART%.v32}").asm.sym

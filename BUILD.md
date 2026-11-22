@@ -443,8 +443,11 @@ version no longer changes the expected screens. (Until 20261105 it did, and ever
 `make version`.)
 
 `run.sh` is a thin wrapper: the work is v32sim's `tools/v32sim-golden.sh` (the session syntax is `tools/v32sim-session.py`; the card comes
-from `tests/mkcard.sh`; the masks are `tests/mask.sed`). It needs a v32sim checkout: `V32SIM_HOME` (`. tools/env.sh` sets it to
-`toolchain/src/v32sim`).
+from `tests/mkcard.sh`; the masks are `tests/mask.sed`). It needs v32sim's `tools/`, which `tools/simtools.sh` finds (the test scripts and
+`tools/profile.py` all ask it): `$V32SIM_HOME/tools` (`. tools/env.sh` sets it to `toolchain/src/v32sim` when that is there), the checkout
+the `v32sim` binary (or the symlink to it) is in, an installed v32sim's `PREFIX/Vircon32/v32tools/v32sim/tools` (`make sysinstall`; the
+v32tools tree v32cc and v32cxx use) or `~/.local/lib/v32sim/tools` (`make install`), the older `share/v32sim/tools`, then
+`toolchain/src/v32sim/tools`. `sh tools/simtools.sh` prints the one it finds.
 
 `sh tests/frag.sh` checks `v32frag` (and `v32mem` on the images it scatters) without the emulator. `sh tests/nixpart.sh` checks `v32mem`'s v32nix partitions (type 4) without the emulator; `sh bios/tests/trapvec.sh` checks V32BIOS's fault vector
 (headless, with `v32peek`; both exit 0 when everything passes). The V32BIOS goldens (`tests/golden-v32bios/`) need the BIOS with the kernel built in:

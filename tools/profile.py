@@ -51,7 +51,8 @@ card = w + "/card.memc"
 subprocess.check_call(["bin/v32mem", "format", card], stdout=subprocess.DEVNULL)
 for f in [os.path.join("tests/files", x) for x in os.listdir("tests/files")] + extra:
     subprocess.check_call(["bin/v32mem", "insert", card, f, "\\" + os.path.basename(f).upper()], stdout=subprocess.DEVNULL)
-home = os.environ.get("V32SIM_HOME") or os.path.join(os.path.dirname(shutil.which("v32sim") or ""), "..")
+SIMHOME = os.path.join(subprocess.run(["sh", os.path.join(os.path.dirname(os.path.abspath(__file__)), "simtools.sh")], capture_output=True, text=True).stdout.strip() or "/nonexistent", "..")  # v32sim's tools/: tools/simtools.sh
+home = SIMHOME
 subprocess.check_call([sys.executable, "-I", os.path.join(home, "tools", "v32sim-session.py"), "--prompt-symbol", "dos_print_prompt",
                        "--file", w + "/s.cmd", sess])
 raw = "obj/profile/%s-%s.raw" % (name, what)
@@ -73,9 +74,9 @@ with open(tmp + "/m.debug", "w") as f:                                  # addres
         if len(p) >= 4 and p[0].startswith("0x"):
             p[0] = "0x%X" % (int(p[0], 16) - 0x20000000)
             f.write(",".join(p) + "\n")
-home = os.environ.get("V32SIM_HOME") or os.path.join(os.path.dirname(shutil.which("v32sim") or ""), "..")
+home = SIMHOME
 prof = os.path.join(home, "tools", "v32sim-addrprof.py")
-if not os.path.exists(prof): sys.exit("v32sim-addrprof.py not found: set V32SIM_HOME to a v32sim checkout")
+if not os.path.exists(prof): sys.exit("v32sim-addrprof.py not found: set V32SIM_HOME to a v32sim checkout (see tools/simtools.sh)")
 out = "obj/profile/%s-%s.txt" % (name, what)
 r = subprocess.run([sys.executable, "-I", prof, raw, "--map", "kernel:" + kdbg, "--map", "module:%s/m.debug@AUTO" % tmp, "-n", "40", "-o", out],
                    capture_output=True, text=True)
