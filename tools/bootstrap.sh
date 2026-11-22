@@ -10,9 +10,12 @@ ARC=${1:?usage: bootstrap.sh BOOTSTRAP.tar.gz}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TC="$ROOT/toolchain"
 rm -rf "$TC/src"; mkdir -p "$TC/src" "$TC/bin"
-tar -xzf "$ARC" -C "$TC/src" --strip-components=2 --wildcards '*/src'
+# the archive's top directory (V32DOS-bootstrap), so members can be named exactly: BSD tar (macOS) has no --wildcards
+TOP=$(tar -tzf "$ARC" | sed -n '1{s|^\./||;s|/.*||;p;}')
+[ -n "$TOP" ] || { echo "bootstrap: cannot read $ARC" >&2; exit 1; }
+tar -xzf "$ARC" -C "$TC/src" --strip-components=2 "$TOP/src"
 for p in v32cc v32as v32cxx ComputerSoftware; do [ -d "$TC/src/$p" ] || { echo "bootstrap: archive has no src/$p" >&2; exit 1; }; done
-tar -xzf "$ARC" -C "$TC" --strip-components=1 --wildcards '*/tools/wav2vircon.py' 2>/dev/null || true
+tar -xzf "$ARC" -C "$TC" --strip-components=1 "$TOP/tools/wav2vircon.py" 2>/dev/null || true
 
 echo "== v32cc (compiler + ISO libc)"
 ( cd "$TC/src/v32cc" && make -s >/dev/null )

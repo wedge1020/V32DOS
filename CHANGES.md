@@ -2,6 +2,7 @@
 
 ## 20261122-dev
 
+- `tools/bootstrap.sh`: no `tar --wildcards` (BSD tar on macOS has none): the archive's top directory is read and the members named exactly.
 - **V32BIOS SETUP's Save keeps settings it does not know** (v32nix asked: its 32..34 would have been wiped): with a sound block on the
   card, `n` stays the larger of the old one and 18 and the unknown words are kept; numbers 0–17 V32BIOS, 18–31 reserved for it,
   32–55 v32nix / V32Firmware (docs/BOOT.md). `bios/tests/settings.sh` (headless: two SETUP Saves).
