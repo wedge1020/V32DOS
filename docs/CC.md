@@ -177,6 +177,27 @@ card the load measured 229 frames (3.8 s). Heap: CC takes one block (1.78
 M words here) for the compiler; the high-water mark inside it was 188,518
 words for hello and 466,716 for dir. It is given back before `ASM` runs.
 
+## The C library for CC programs (round 11)
+
+C:\INC holds a small C library as headers (`mod/inc/*.h` on the host: `-I mod/inc`), plain C, every function `static` so what a program
+does not call is dropped: **STDIO.H** (`printf fprintf sprintf snprintf vprintf vfprintf vsprintf vsnprintf puts putchar fputs fputc fgets fgetc
+getchar ungetc fopen fclose fread fwrite feof ferror fflush remove rename perror`; `%d %i %u %x %X %o %c %s %p %%`, flags `- 0 + space #`, width,
+precision, `*`; no `%f`), **STRING.H** (`mem*`, `str*` incl. `strstr strpbrk strspn strcspn strcasecmp`), **CTYPE.H**, **STDLIB.H** (`malloc free
+calloc realloc` over `os->malloc` with a size word, `atoi strtol strtoul abs rand srand qsort bsearch`), **ASSERT.H**, and the compiler's own
+STDARG/STDDEF/LIMITS/STDBOOL/STDINT. Output goes through `os->putc`, so it follows `>` and `|`; files are V32DOS's (read or write, no append, no
+seek); stdin is the keyboard or the redirected input. A program ends by returning from `main()` (no `exit`, `abort`, `scanf`, floating point).
+`examples/libtest.c` (`C:\CC\LIBTEST.C`) uses all of it; it is byte-identical to the host build (`tests/ccdiff.sh`) and session 15 runs it.
+
+**Separate compilation**: `CC -c UTIL.C` writes `UTIL.V32O` (v32cc's object format, no data layout yet); `CC MAIN.C UTIL.V32O` or `CC MAIN.V32O UTIL.V32O`
+links them. A link with objects adds `int __v32mod_end;` as a unit of its own (`_CCEND.C`), linked last, instead of appending it to the last source.
+The result is the same as the all-in-one build (checked on the host: the assembly is identical). Several `dosmod.h` includes define `os` more than
+once: the linker merges them. Archives (`.V32A`) are passed through to v32cc; none is made on the console.
+
+**Hosted ISO programs (`--hosted`, `libc.v32a`) are not done.** What it would take: the 264 K-word library and the hosted headers on a volume; a runtime
+unit (CC.COM's own glue: heap, `v32_set_store`, exit by `longjmp`) linked into every program; and ASM learning the data size from the `.sym` file
+(the library's globals follow the program's, so no sentinel can be last: `tools/v32mod.c -A` does this on the PC). Compile and link of a program with
+`printf` would also pull in the stdio/format code of the library on top of CC's 188 K-466 K words of heap. Not attempted in this round.
+
 ## What works
 
 * `CC HELLO.C` then `HELLO`; `-o`, `-S`; one or several sources (`tests/session14.txt`, goldens for the stock BIOS and V32BIOS).
@@ -187,14 +208,15 @@ words for hello and 466,716 for dir. It is given back before `ASM` runs.
 * `ASM.COM` writes the same module as `v32mod` for all 36 modules of the tree, itself, BASIC and ZM included, and sets errorlevel 1
   and writes nothing on an error (`tests/asmdiff.sh`, 39 of 39).
 * A compile error prints v32cc's message, sets errorlevel 1, writes nothing and leaves an existing `.COM` alone (session 14).
-* Sessions 1-13 pass unchanged except for one line of their goldens: `CART: ... 50 file(s)` is now `61 file(s)`.
+* Sessions 1-13 pass unchanged except for one line of their goldens: `CART: ... 50 file(s)` is now `61 file(s)` (round 11: more files, see COMMAND.md; the figure is in the goldens).
+* Round 11: the C library headers, `CC -c` and objects (`tests/session15.txt`), `examples/libtest.c` byte-identical to the host build (`tests/ccdiff.sh`, 9 of 9).
 
 ## What does not work, and where the line is
 
-* **No C library.** `CC` builds modules: `#include "dosmod.h"`, everything through `os`. `printf`, `malloc`, `<stdio.h>` are not there
-  (the hosted headers and `libc.v32a`, 264 K words, are not on the cartridge, and a module cannot share the kernel's libc). The
-  language itself is all of v32cc's C.
-* No `-c`, objects or archives; no optimizer (`v32opt` is a host tool); the boot-image kind (`-b`) is not offered.
+* **No hosted ISO library.** `CC` builds modules: `#include "dosmod.h"`, everything through `os`. Since round 11 `<stdio.h>`, `<string.h>`,
+  `<ctype.h>`, `<stdlib.h>` are small header-only versions (above); the real hosted headers and `libc.v32a`, 264 K words, are not on the cartridge,
+  and a module cannot share the kernel's libc. The language itself is all of v32cc's C.
+* No archives made on the console (`-c` and objects work since round 11); no optimizer (`v32opt` is a host tool); the boot-image kind (`-b`) is not offered.
 * CC.COM cannot be copied to a word-addressed volume, is not installed by `SETUP`, and is not on `B:`.
 * Loading takes 2.9 s every time. The fix is in the loader (read a module file straight into its image in blocks, without the
   734 K-word temporary); it was measured, not done.

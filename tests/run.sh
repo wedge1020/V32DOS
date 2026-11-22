@@ -27,5 +27,15 @@ G=tests/golden; case $(basename "$BIOS") in V32BIOS*) G=tests/golden-v32bios;; e
 SYM=${CART%.v32}.asm.sym; [ -f "$SYM" ] || SYM=obj/$(basename "${CART%.v32}").asm.sym
 DBG=obj/$(basename "${CART%.v32}").vbin.debug
 [ -f "$SYM" ] || { echo "no $SYM: the sessions wait for dos_print_prompt (make the cart first)"; exit 2; }
-exec sh "$GOLDEN" $UPDATE --cart "$CART" --bios "$BIOS" --sessions tests --golden "$G" --prompt-symbol dos_print_prompt \
+# SESSIONS="4 8" runs only those sessions (with -u it writes only their goldens)
+SDIR=tests
+if [ -n "${SESSIONS:-}" ]; then
+    SDIR=$(mktemp -d "${TMPDIR:-/tmp}/v32dos-sessions.XXXXXX")
+    for n in $SESSIONS; do cp "tests/session$n.txt" "$SDIR/" || exit 2; done
+fi
+sh "$GOLDEN" $UPDATE --cart "$CART" --bios "$BIOS" --sessions "$SDIR" --golden "$G" --prompt-symbol dos_print_prompt \
     --mask tests/mask.sed --prepare tests/mkcard.sh --max-frames "${MAXFRAMES:-40000}" -- --symbol-file="$SYM" --cart-c-debug="$DBG"
+st=$?
+[ $st -eq 0 ] || echo "a session failed: replay it with tests/diag.sh (bt, locals, stats, console) to see where"
+[ "$SDIR" = tests ] || rm -rf "$SDIR"
+exit $st

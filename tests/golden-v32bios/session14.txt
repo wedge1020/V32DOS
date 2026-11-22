@@ -5,7 +5,7 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -13,10 +13,6 @@ Command interpreter: C:\COMMAND.COM
 
 MEM:\>mem:
 MEM:\>
-BIOS:    BIOS ROM, read-only, 58 file(s)
-
-Keyboard: v32kbd device on gamepad port 2
-Command interpreter: C:\COMMAND.COM
 
 MEM:\>mem:
 MEM:\>dir c:\cc
@@ -26,27 +22,21 @@ MEM:\>dir c:\cc
 
 .                   <DIR>
 ..                  <DIR>
-API.C                   N words
-CC.COM                N words
-CLS.C                     N words
-HELLO.C                 N words
-TABLES.C                N words
-VER.C                     N words
+API.C N words
+CC.COM N words
+CLS.C N words
+HELLO.C N words
+LIBTEST.C N words
+OBJMAIN.C N words
+OBJUTIL.C N words
+TABLES.C N words
+V32AS.COM N words
+VER.C N words
 
-     6 file(s) N words
+     10 file(s) N words
      2 dir(s)
-     N words free
+ N words free
 MEM:\>
-API.C                   N words
-CC.COM                N words
-CLS.C                     N words
-HELLO.C                 N words
-TABLES.C                N words
-VER.C                     N words
-
-     6 file(s) N words
-     2 dir(s)
-     N words free
 MEM:\>dir c:\inc
 
  Volume in CART: is V32DOS INSTALL DISK
@@ -54,74 +44,84 @@ MEM:\>dir c:\inc
 
 .                   <DIR>
 ..                  <DIR>
-DOSAPI.H               N words
-DOSMOD.H                N words
+ASSERT.H N words
+CTYPE.H N words
+DOSAPI.H N words
+DOSMOD.H N words
+LIMITS.H N words
+STDARG.H N words
+STDBOOL.H N words
+STDDEF.H N words
+STDINT.H N words
+STDIO.H N words
+STDLIB.H N words
+STRING.H N words
 
-     2 file(s) N words
+     12 file(s) N words
      2 dir(s)
-     N words free
+ N words free
 MEM:\>
-     6 file(s) N words
+DOSMOD.H N words
+LIMITS.H N words
+STDARG.H N words
+STDBOOL.H N words
+STDDEF.H N words
+STDINT.H N words
+STDIO.H N words
+STDLIB.H N words
+STRING.H N words
+
+     12 file(s) N words
      2 dir(s)
-     N words free
-MEM:\>dir c:\inc
-
- Volume in CART: is V32DOS INSTALL DISK
- Directory of CART:\INC
-
-.                   <DIR>
-..                  <DIR>
-DOSAPI.H               N words
-DOSMOD.H                N words
-
-     2 file(s) N words
-     2 dir(s)
-     N words free
+ N words free
 MEM:\>copy c:\cc\*.c mem:
 HELLO.C
 VER.C
 CLS.C
 TABLES.C
 API.C
-5 file(s) copied
+LIBTEST.C
+OBJMAIN.C
+OBJUTIL.C
+8 file(s) copied
 MEM:\>
-MEM:\>dir c:\inc
+STDBOOL.H N words
+STDDEF.H N words
+STDINT.H N words
+STDIO.H N words
+STDLIB.H N words
+STRING.H N words
 
- Volume in CART: is V32DOS INSTALL DISK
- Directory of CART:\INC
-
-.                   <DIR>
-..                  <DIR>
-DOSAPI.H               N words
-DOSMOD.H                N words
-
-     2 file(s) N words
+     12 file(s) N words
      2 dir(s)
-     N words free
+ N words free
 MEM:\>copy c:\cc\*.c mem:
 HELLO.C
 VER.C
 CLS.C
 TABLES.C
 API.C
-5 file(s) copied
+LIBTEST.C
+OBJMAIN.C
+OBJUTIL.C
+8 file(s) copied
 MEM:\>cc hello.c
 N words, 17 code and 15 data relocations -> _CCTMP.COM
 HELLO.COM written
 MEM:\>
-DOSAPI.H               N words
-DOSMOD.H                N words
-
-     2 file(s) N words
+     12 file(s) N words
      2 dir(s)
-     N words free
+ N words free
 MEM:\>copy c:\cc\*.c mem:
 HELLO.C
 VER.C
 CLS.C
 TABLES.C
 API.C
-5 file(s) copied
+LIBTEST.C
+OBJMAIN.C
+OBJUTIL.C
+8 file(s) copied
 MEM:\>cc hello.c
 N words, 17 code and 15 data relocations -> _CCTMP.COM
 HELLO.COM written
@@ -133,17 +133,17 @@ Your arguments: [one two]
   CART: ready
   BIOS: ready
 MEM:\>
-
-     2 file(s) N words
-     2 dir(s)
-     N words free
+ N words free
 MEM:\>copy c:\cc\*.c mem:
 HELLO.C
 VER.C
 CLS.C
 TABLES.C
 API.C
-5 file(s) copied
+LIBTEST.C
+OBJMAIN.C
+OBJUTIL.C
+8 file(s) copied
 MEM:\>cc hello.c
 N words, 17 code and 15 data relocations -> _CCTMP.COM
 HELLO.COM written
@@ -157,14 +157,14 @@ Your arguments: [one two]
 MEM:\>echo %errorlevel%
 0
 MEM:\>
-     N words free
-MEM:\>copy c:\cc\*.c mem:
-HELLO.C
 VER.C
 CLS.C
 TABLES.C
 API.C
-5 file(s) copied
+LIBTEST.C
+OBJMAIN.C
+OBJUTIL.C
+8 file(s) copied
 MEM:\>cc hello.c
 N words, 17 code and 15 data relocations -> _CCTMP.COM
 HELLO.COM written
@@ -415,11 +415,11 @@ MEM:\>dir bad.*
  Volume in MEM: is V32DOS DISK V1
  Directory of MEM:\
 
-BAD.C                      N words
+BAD.C N words
 
      1 file(s) N words
      0 dir(s)
-     N words free
+ N words free
 MEM:\>
 MEM:\>api
 wrote and read back 14 characters in 3 lines; the file is gone again
@@ -437,13 +437,13 @@ MEM:\>dir bad.*
  Volume in MEM: is V32DOS DISK V1
  Directory of MEM:\
 
-BAD.C                      N words
+BAD.C N words
 
      1 file(s) N words
      0 dir(s)
-     N words free
+ N words free
 MEM:\>copy hello.com keep.com
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>
 bad.c:1:19: error: 'x' undeclared
 bad.c:1:21: error: expression is not assignable
@@ -456,13 +456,13 @@ MEM:\>dir bad.*
  Volume in MEM: is V32DOS DISK V1
  Directory of MEM:\
 
-BAD.C                      N words
+BAD.C N words
 
      1 file(s) N words
      0 dir(s)
-     N words free
+ N words free
 MEM:\>copy hello.com keep.com
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>cc -o keep.com bad.c
 bad.c:1:19: error: 'x' undeclared
 bad.c:1:21: error: expression is not assignable
@@ -473,35 +473,13 @@ MEM:\>
  Volume in MEM: is V32DOS DISK V1
  Directory of MEM:\
 
-BAD.C                      N words
+BAD.C N words
 
      1 file(s) N words
      0 dir(s)
-     N words free
+ N words free
 MEM:\>copy hello.com keep.com
-    N byte(s) copied
-MEM:\>cc -o keep.com bad.c
-bad.c:1:19: error: 'x' undeclared
-bad.c:1:21: error: expression is not assignable
-v32cc: error: parser finished with errors
-CC: no output written
-MEM:\>keep still here
-Hello from a loadable program!
-Your arguments: [still here]
-  MEM: ready
-  RAM: ready
-  CART: ready
-  BIOS: ready
-MEM:\>
- Directory of MEM:\
-
-BAD.C                      N words
-
-     1 file(s) N words
-     0 dir(s)
-     N words free
-MEM:\>copy hello.com keep.com
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>cc -o keep.com bad.c
 bad.c:1:19: error: 'x' undeclared
 bad.c:1:21: error: expression is not assignable
@@ -514,16 +492,16 @@ Your arguments: [still here]
   RAM: ready
   CART: ready
   BIOS: ready
-MEM:\>cc nosuch.c
-CC: cannot open nosuch.c
 MEM:\>
-BAD.C                      N words
+ Directory of MEM:\
+
+BAD.C N words
 
      1 file(s) N words
      0 dir(s)
-     N words free
+ N words free
 MEM:\>copy hello.com keep.com
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>cc -o keep.com bad.c
 bad.c:1:19: error: 'x' undeclared
 bad.c:1:21: error: expression is not assignable
@@ -538,13 +516,35 @@ Your arguments: [still here]
   BIOS: ready
 MEM:\>cc nosuch.c
 CC: cannot open nosuch.c
+MEM:\>
+BAD.C N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>copy hello.com keep.com
+ N byte(s) copied
+MEM:\>cc -o keep.com bad.c
+bad.c:1:19: error: 'x' undeclared
+bad.c:1:21: error: expression is not assignable
+v32cc: error: parser finished with errors
+CC: no output written
+MEM:\>keep still here
+Hello from a loadable program!
+Your arguments: [still here]
+  MEM: ready
+  RAM: ready
+  CART: ready
+  BIOS: ready
+MEM:\>cc nosuch.c
+CC: cannot open nosuch.c
 MEM:\>echo %errorlevel%
 1
 MEM:\>
      0 dir(s)
-     N words free
+ N words free
 MEM:\>copy hello.com keep.com
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>cc -o keep.com bad.c
 bad.c:1:19: error: 'x' undeclared
 bad.c:1:21: error: expression is not assignable
@@ -582,12 +582,12 @@ MEM:\>dir second.*
  Volume in MEM: is V32DOS DISK V1
  Directory of MEM:\
 
-SECOND.ASM              N words
-SECOND.COM              N words
+SECOND.ASM N words
+SECOND.COM N words
 
      2 file(s) N words
      0 dir(s)
-     N words free
+ N words free
 MEM:\>
   RAM: ready
   CART: ready
@@ -604,12 +604,12 @@ MEM:\>dir second.*
  Volume in MEM: is V32DOS DISK V1
  Directory of MEM:\
 
-SECOND.ASM              N words
-SECOND.COM              N words
+SECOND.ASM N words
+SECOND.COM N words
 
      2 file(s) N words
      0 dir(s)
-     N words free
+ N words free
 MEM:\>asm -p -o third.com second.asm
 N words, 43 code and 40 data relocations -> third.com
 MEM:\>
@@ -626,12 +626,12 @@ MEM:\>dir second.*
  Volume in MEM: is V32DOS DISK V1
  Directory of MEM:\
 
-SECOND.ASM              N words
-SECOND.COM              N words
+SECOND.ASM N words
+SECOND.COM N words
 
      2 file(s) N words
      0 dir(s)
-     N words free
+ N words free
 MEM:\>asm -p -o third.com second.asm
 N words, 43 code and 40 data relocations -> third.com
 MEM:\>third
@@ -649,12 +649,12 @@ MEM:\>dir second.*
  Volume in MEM: is V32DOS DISK V1
  Directory of MEM:\
 
-SECOND.ASM              N words
-SECOND.COM              N words
+SECOND.ASM N words
+SECOND.COM N words
 
      2 file(s) N words
      0 dir(s)
-     N words free
+ N words free
 MEM:\>asm -p -o third.com second.asm
 N words, 43 code and 40 data relocations -> third.com
 MEM:\>third
@@ -672,12 +672,12 @@ MEM:\>dir second.*
  Volume in MEM: is V32DOS DISK V1
  Directory of MEM:\
 
-SECOND.ASM              N words
-SECOND.COM              N words
+SECOND.ASM N words
+SECOND.COM N words
 
      2 file(s) N words
      0 dir(s)
-     N words free
+ N words free
 MEM:\>asm -p -o third.com second.asm
 N words, 43 code and 40 data relocations -> third.com
 MEM:\>third
@@ -695,12 +695,12 @@ MEM:\>dir second.*
  Volume in MEM: is V32DOS DISK V1
  Directory of MEM:\
 
-SECOND.ASM              N words
-SECOND.COM              N words
+SECOND.ASM N words
+SECOND.COM N words
 
      2 file(s) N words
      0 dir(s)
-     N words free
+ N words free
 MEM:\>asm -p -o third.com second.asm
 N words, 43 code and 40 data relocations -> third.com
 MEM:\>third
@@ -718,12 +718,12 @@ MEM:\>dir second.*
  Volume in MEM: is V32DOS DISK V1
  Directory of MEM:\
 
-SECOND.ASM              N words
-SECOND.COM              N words
+SECOND.ASM N words
+SECOND.COM N words
 
      2 file(s) N words
      0 dir(s)
-     N words free
+ N words free
 MEM:\>asm -p -o third.com second.asm
 N words, 43 code and 40 data relocations -> third.com
 MEM:\>third
@@ -739,12 +739,12 @@ MEM:\>dir second.*
  Volume in MEM: is V32DOS DISK V1
  Directory of MEM:\
 
-SECOND.ASM              N words
-SECOND.COM              N words
+SECOND.ASM N words
+SECOND.COM N words
 
      2 file(s) N words
      0 dir(s)
-     N words free
+ N words free
 MEM:\>asm -p -o third.com second.asm
 N words, 43 code and 40 data relocations -> third.com
 MEM:\>third
@@ -761,12 +761,12 @@ MEM:\>
  Volume in MEM: is V32DOS DISK V1
  Directory of MEM:\
 
-SECOND.ASM              N words
-SECOND.COM              N words
+SECOND.ASM N words
+SECOND.COM N words
 
      2 file(s) N words
      0 dir(s)
-     N words free
+ N words free
 MEM:\>asm -p -o third.com second.asm
 N words, 43 code and 40 data relocations -> third.com
 MEM:\>third
@@ -781,9 +781,7 @@ BOTH.COM written
 MEM:\>both
 42
 MEM:\>
-     2 file(s) N words
-     0 dir(s)
-     N words free
+ N words free
 MEM:\>asm -p -o third.com second.asm
 N words, 43 code and 40 data relocations -> third.com
 MEM:\>third
@@ -798,8 +796,10 @@ BOTH.COM written
 MEM:\>both
 42
 MEM:\>cc
-usage: CC [-o FILE] [-S] [-I DIR] [-D NAME[=VAL]] [-d] [-a N] [-v] [-k] FILE.C [
-FILE.C ...]
+usage: CC [-o FILE] [-c] [-S] [-I DIR] [-D NAME[=VAL]] [-d] [-a N] [-v] [-k] FIL
+E.C [FILE.C|FILE.V32O ...]
+  -c       compile each source to FILE.V32O and stop (link objects by naming the
+m)
   -o FILE  output (default FILE.COM, .SYS with -d, next to the first source)
   -S       keep the assembly (FILE.ASM)    -k  keep the temporaries
   -I DIR   include directory   -D NAME[=VAL]  define a macro

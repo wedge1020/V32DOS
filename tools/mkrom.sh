@@ -1,7 +1,13 @@
 #!/bin/sh
 # mkrom.sh -- pack a ROM from the definition v32cc writes (--rom-xml).
 #
-#   sh tools/mkrom.sh ROM.xml OUT.v32            (run in the project directory: the .wav/.png paths
+#   sh tools/mkrom.sh ROM.xml OUT.v32 RESOURCES.inc
+#       ROM.xml was written by `v32as --rom-xml` from RESOURCES.inc (%title, %version, %texture, %sound): it already names the
+#       converted files (x.vtex, x.vsnd beside it), so this only converts each .png / .wav RESOURCES.inc lists, into the
+#       definition's directory, and packs. Nothing in the definition is rewritten. (v32as 20261109 and later.)
+#
+#   sh tools/mkrom.sh ROM.xml OUT.v32            the older way, for a definition written by `v32cc --rom-xml` (examples/bootsim.c):
+#                                                 (run in the project directory: the .wav/.png paths
 #                                                 in ROM.xml are the ones written in #sound / #texture)
 #
 # (v32cc's default xml already names x.vtex / x.vsnd beside the definition, without the source's directory: pass
@@ -13,8 +19,31 @@
 # (sed -E, not \| in a basic regular expression: the BSD sed of macOS does not know \|, and the loop below would see no resource at all)
 set -e
 XML=${1:?usage: mkrom.sh ROM.xml OUT.v32}
-OUT=${2:?usage: mkrom.sh ROM.xml OUT.v32}
+OUT=${2:?usage: mkrom.sh ROM.xml OUT.v32 [RESOURCES.inc]}
 DIR=$(dirname "$XML")
+RES=${3:-}
+if [ -n "$RES" ]; then
+    [ -f "$RES" ] || { echo "mkrom: $RES not found" >&2; exit 1; }
+    RDIR=$(dirname "$RES"); seen=" "
+    # the paths are relative to RESOURCES.inc (as v32as reads them); the converted file is named like v32as names it: the base name
+    # with .vtex / .vsnd beside the definition, so two resources with the same base name are refused
+    for f in $(sed -n -E 's/^%(texture|sound)[[:space:]]+([A-Za-z_][A-Za-z_0-9]*[[:space:]]+)?"([^"]*)".*/\3/p' "$RES"); do
+        base=$(basename "$f"); stem=${base%.*}
+        case "$f" in
+            *.wav|*.WAV) conv=wav2vircon; ext=vsnd ;;
+            *.png|*.PNG) conv=png2vircon; ext=vtex ;;
+            *) continue ;;                            # already converted: v32as names it as written
+        esac
+        case "$seen" in *" $stem.$ext "*) echo "mkrom: two resources are called $stem.$ext" >&2; exit 1 ;; esac
+        seen="$seen$stem.$ext "
+        command -v $conv >/dev/null 2>&1 || { echo "mkrom: $conv is needed for $f but was not found in PATH" >&2; exit 1; }
+        [ -f "$RDIR/$f" ] || { echo "mkrom: $RDIR/$f (named by $RES) not found" >&2; exit 1; }
+        $conv "$RDIR/$f" -o "$DIR/$stem.$ext" >/dev/null || exit 1
+    done
+    packrom "$XML" -o "$OUT" >/dev/null
+    echo "$OUT written ($(wc -c < "$OUT") bytes)"
+    exit 0
+fi
 PACK="${XML%.xml}.pack.xml"
 sed_script=$(mktemp); trap 'rm -f "$sed_script"' EXIT
 : > "$sed_script"

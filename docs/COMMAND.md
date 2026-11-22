@@ -281,12 +281,14 @@ control always returns to the caller).
 | `IF [NOT] EXIST file cmd` | run `cmd` if the file is there |
 | `IF [NOT] ERRORLEVEL n cmd` | run `cmd` if the last command's exit status is at least n |
 | `IF [NOT] a==b cmd` | run `cmd` if the two words are equal (case matters): `IF "%1"=="" GOTO usage` |
+| `IF /I [NOT] a==b cmd` | the same, ignoring case (`IF /I "%1"=="GO" ...`); `/I` and `NOT` may come in either order |
+| `FOR /L %%v IN (start,step,end) DO cmd` | run `cmd` for the numbers start, start+step ... up to end (down to it when the step is negative; a step of 0 is an error; at most 100,000 times; Ctrl-C stops it): `FOR /L %%i IN (1,1,5) DO ECHO %%i` |
 | `FOR %%v IN (set) DO cmd` | run `cmd` once for each item of the set, `%%v` replaced by it (`%v` at the prompt). Items are separated by blanks, commas or semicolons; an item with `*` or `?` is the files that match (up to 32, in directory order, with the directory part as written): `FOR %%f IN (*.TXT M:\DOC\*.BAK) DO TYPE %%f` |
 | `PAUSE` | "Press any key to continue . . ." |
 | `ECHO OFF`, `ECHO ON`, `@cmd` | echo of the lines; `ECHO.` prints a blank line (ON again when the outermost file ends) |
 | `SET NAME=value` | a variable (16 at most, names to 11 characters, upper-cased; `SET NAME=` removes it); `SET` lists them; `SET /P NAME=prompt` reads a line into one |
 | `%1`..`%9`, `%0`, `%*` | the arguments, the file's name, all the arguments |
-| `%NAME%`, `%%` | a variable; a percent sign. `%ERRORLEVEL%` is the last command's exit status (and `%PATH%` the search path) |
+| `%NAME%`, `%%` | a variable; a percent sign. `%ERRORLEVEL%` is the last command's exit status (`%PATH%` the search path, `%CD%` the current directory as the prompt shows it: `MEM:\DIR`) |
 
 `IF` can be nested (`IF EXIST X IF NOT "%1"=="" GOTO go`), and its command may be a `FOR` or the reverse. Variables and
 parameters are expanded before the line is looked at, so `%1` can hold a command. Typed at the prompt, a line has its
@@ -318,7 +320,7 @@ The keyboard is what a program reads when nothing is redirected. A program readi
 `os->output_is_screen()` and `os->getkey_tty()` are for a program that must still talk to the person, as MORE does).
 In a `FOR` the redirection belongs to the command inside it (so `FOR %%i IN (A B) DO ECHO %%i >> OUT.TXT` appends twice).
 
-The filters are programs: `FIND [/V] [/I] [/C] [/N] "text" [file]` (lines that contain a text; `/V` the others, `/I`
+The filters are programs: `FIND [/V] [/I] [/C] [/N] "text" [file ...]` (lines that contain a text, in one file, in several (each under a line `---------- NAME`; with `/C` `---------- NAME: count`; wildcards: `FOR %f IN (*.TXT) DO FIND "x" %f`) or in the input; `/V` the others, `/I`
 ignoring case, `/C` only counting, `/N` numbering), `SORT [/R] [file]` (the lines in order, to 400 of them) and
 `MORE [file]` (a screenful at a time when the output is the screen; ESC stops). `TYPE FILE | FIND "x"`,
 `FIND "x" < FILE` and `DIR | SORT` do what they say.
@@ -329,11 +331,14 @@ ignoring case, `/C` only counting, `/N` numbering), `SORT [/R] [file]` (the line
 in the current directory ([MODULES.md](MODULES.md)). It reads hand-written assembly and also what the C compiler writes (`.local` labels,
 `label+N`, `%ifdef`, `datasym`; [ASM-NOTES.md](ASM-NOTES.md)). Any failure sets the errorlevel to 1 and writes nothing; success sets 0.
 
-`CC [-o FILE] [-S] [-I DIR] [-D NAME[=VAL]] [-d] [-a N] [-v] [-k] FILE.C [FILE.C ...]` compiles C on the console and writes the program.
+`CC [-o FILE] [-c] [-S] [-I DIR] [-D NAME[=VAL]] [-d] [-a N] [-v] [-k] FILE.C [FILE.C|FILE.V32O ...]` compiles C on the console and writes the program.
+`CC -c` compiles each source to an object (`FILE.V32O`) and stops; objects named with the sources are linked in.
+`V32AS [options] FILE.ASM ...` is the host assembler `v32as` itself (every option: `-b -c -g -r FILE --symbols FILE -E` ...), see [ASM-NOTES.md](ASM-NOTES.md).
 
 | option | does |
 |--------|------|
 | `-o FILE` | the output; by default the first source's name with `.COM` (`.SYS` with `-d`), in the source's directory |
+| `-c` | compile each source to `FILE.V32O` next to it and stop (no link, no ASM); `.V32O` objects and `.V32A` archives among the sources are linked in, in the order given |
 | `-S` | also keep the assembly, `FILE.ASM` next to the output (otherwise it is a temporary, `_CCTMP.ASM`, and is deleted) |
 | `-I DIR` | add a directory to the include path (repeatable) |
 | `-D NAME[=VAL]` | define a macro (repeatable) |
@@ -343,9 +348,8 @@ in the current directory ([MODULES.md](MODULES.md)). It reads hand-written assem
 | `-k` | keep the temporaries |
 
 The include path is the directory of the file that includes (for `"x.h"`), then each `-I`, then the first source's directory, then `C:\INC`
-(`DOSMOD.H`, `DOSAPI.H`). Several sources are linked into one program. The language is module-style C: `#include "dosmod.h"`, no C library,
-everything through the `os` table (`os->puts`, `os->malloc` ...). Not supported: the C library (`printf`, `malloc` from libc), `-c`, object files
-and archives, hosted (ISO) programs. CC compiles with v32cc itself and runs `ASM -p` on the result.
+(`DOSMOD.H`, `DOSAPI.H`, the C library headers `STDIO.H STRING.H CTYPE.H STDLIB.H ASSERT.H`, and the compiler's `STDARG.H STDDEF.H LIMITS.H STDBOOL.H STDINT.H`). Several sources are linked into one program. The language is module-style C: `#include "dosmod.h"`, everything through the `os` table (`os->puts`, `os->malloc` ...);
+the headers add `printf`, `snprintf`, `fopen`, `strlen`, `malloc`, `qsort` ... as header-only code (docs/CC.md, "The C library for CC programs"). Not supported: the hosted ISO library (`libc.v32a`) and hosted programs. CC compiles with v32cc itself and runs `ASM -p` on the result.
 
 ```
 M:\>COPY C:\CC\HELLO.C MEM:

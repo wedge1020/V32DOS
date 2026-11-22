@@ -5,7 +5,7 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    not present (no V32BIOS)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -20,7 +20,7 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    not present (no V32BIOS)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -28,7 +28,7 @@ Command interpreter: C:\COMMAND.COM
 
 MEM:\>echo first file > ram:\a.txt
 MEM:\>copy t.bas ram:\b.bas
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>
 
 V32DOS Version VER
@@ -37,7 +37,7 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    not present (no V32BIOS)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -45,7 +45,7 @@ Command interpreter: C:\COMMAND.COM
 
 MEM:\>echo first file > ram:\a.txt
 MEM:\>copy t.bas ram:\b.bas
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>echo third file > ram:\c.txt
 MEM:\>
 
@@ -55,7 +55,7 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    not present (no V32BIOS)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -63,30 +63,30 @@ Command interpreter: C:\COMMAND.COM
 
 MEM:\>echo first file > ram:\a.txt
 MEM:\>copy t.bas ram:\b.bas
-    N byte(s) copied
-MEM:\>echo third file > ram:\c.txt
-MEM:\>copy tokc1.bas ram:\d.bas
-    N byte(s) copied
-MEM:\>
-
-V32DOS Version VER
-A DOS for the Vircon32 fantasy console
-Boot device: MEM:
-
-MEM:     memory card, N words free
-RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
-BIOS:    not present (no V32BIOS)
-
-Keyboard: v32kbd device on gamepad port 2
-Command interpreter: C:\COMMAND.COM
-
-MEM:\>echo first file > ram:\a.txt
-MEM:\>copy t.bas ram:\b.bas
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>echo third file > ram:\c.txt
 MEM:\>copy tokc1.bas ram:\d.bas
-    N byte(s) copied
+ N byte(s) copied
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo first file > ram:\a.txt
+MEM:\>copy t.bas ram:\b.bas
+ N byte(s) copied
+MEM:\>echo third file > ram:\c.txt
+MEM:\>copy tokc1.bas ram:\d.bas
+ N byte(s) copied
 MEM:\>echo fifth file > ram:\e.txt
 MEM:\>
 
@@ -96,7 +96,7 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    not present (no V32BIOS)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -104,10 +104,10 @@ Command interpreter: C:\COMMAND.COM
 
 MEM:\>echo first file > ram:\a.txt
 MEM:\>copy t.bas ram:\b.bas
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>echo third file > ram:\c.txt
 MEM:\>copy tokc1.bas ram:\d.bas
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>echo fifth file > ram:\e.txt
 MEM:\>del ram:\a.txt
 MEM:\>
@@ -118,7 +118,7 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    not present (no V32BIOS)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -126,15 +126,15 @@ Command interpreter: C:\COMMAND.COM
 
 MEM:\>echo first file > ram:\a.txt
 MEM:\>copy t.bas ram:\b.bas
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>echo third file > ram:\c.txt
 MEM:\>copy tokc1.bas ram:\d.bas
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>echo fifth file > ram:\e.txt
 MEM:\>del ram:\a.txt
 MEM:\>del ram:\c.txt
 MEM:\>
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    not present (no V32BIOS)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -142,10 +142,10 @@ Command interpreter: C:\COMMAND.COM
 
 MEM:\>echo first file > ram:\a.txt
 MEM:\>copy t.bas ram:\b.bas
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>echo third file > ram:\c.txt
 MEM:\>copy tokc1.bas ram:\d.bas
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>echo fifth file > ram:\e.txt
 MEM:\>del ram:\a.txt
 MEM:\>del ram:\c.txt
@@ -153,7 +153,7 @@ MEM:\>chkdsk ram:
 Checking RAM:  (V32DOS RAM DISK, word addressed)
 
   3 file(s) and 0 directories in 3 of 192 entries
-  N word(s) in files, of 118,568 usable
+ N word(s) in files, of 118,568 usable
   118,121 free in 3 gap(s), the largest 118,099: fragmentation 1%
   DEFRAG RAM: gathers the files and joins the free space
   No problems found.
@@ -164,10 +164,10 @@ Command interpreter: C:\COMMAND.COM
 
 MEM:\>echo first file > ram:\a.txt
 MEM:\>copy t.bas ram:\b.bas
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>echo third file > ram:\c.txt
 MEM:\>copy tokc1.bas ram:\d.bas
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>echo fifth file > ram:\e.txt
 MEM:\>del ram:\a.txt
 MEM:\>del ram:\c.txt
@@ -175,38 +175,21 @@ MEM:\>chkdsk ram:
 Checking RAM:  (V32DOS RAM DISK, word addressed)
 
   3 file(s) and 0 directories in 3 of 192 entries
-  N word(s) in files, of 118,568 usable
-  118,121 free in 3 gap(s), the largest 118,099: fragmentation 1%
-  DEFRAG RAM: gathers the files and joins the free space
-  No problems found.
-MEM:\>defrag ram: /a /q
-RAM: 3 file(s), 118,121 free in 3 gap(s), scattered 1%
-MEM:\>
-Command interpreter: C:\COMMAND.COM
-
-MEM:\>echo first file > ram:\a.txt
-MEM:\>copy t.bas ram:\b.bas
-    N byte(s) copied
-MEM:\>echo third file > ram:\c.txt
-MEM:\>copy tokc1.bas ram:\d.bas
-    N byte(s) copied
-MEM:\>echo fifth file > ram:\e.txt
-MEM:\>del ram:\a.txt
-MEM:\>del ram:\c.txt
-MEM:\>chkdsk ram:
-Checking RAM:  (V32DOS RAM DISK, word addressed)
-
-  3 file(s) and 0 directories in 3 of 192 entries
-  N word(s) in files, of 118,568 usable
+ N word(s) in files, of 118,568 usable
   118,121 free in 3 gap(s), the largest 118,099: fragmentation 1%
   DEFRAG RAM: gathers the files and joins the free space
   No problems found.
 MEM:\>defrag ram: /a /q
 RAM: 3 file(s), 118,121 free in 3 gap(s), scattered 1%
-MEM:\>defrag ram: /q
-RAM: moved 3 file(s), N words; gaps 3 -> 1, scattered 1% -> 0%
 MEM:\>
-    N byte(s) copied
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo first file > ram:\a.txt
+MEM:\>copy t.bas ram:\b.bas
+ N byte(s) copied
+MEM:\>echo third file > ram:\c.txt
+MEM:\>copy tokc1.bas ram:\d.bas
+ N byte(s) copied
 MEM:\>echo fifth file > ram:\e.txt
 MEM:\>del ram:\a.txt
 MEM:\>del ram:\c.txt
@@ -214,7 +197,7 @@ MEM:\>chkdsk ram:
 Checking RAM:  (V32DOS RAM DISK, word addressed)
 
   3 file(s) and 0 directories in 3 of 192 entries
-  N word(s) in files, of 118,568 usable
+ N word(s) in files, of 118,568 usable
   118,121 free in 3 gap(s), the largest 118,099: fragmentation 1%
   DEFRAG RAM: gathers the files and joins the free space
   No problems found.
@@ -222,11 +205,28 @@ MEM:\>defrag ram: /a /q
 RAM: 3 file(s), 118,121 free in 3 gap(s), scattered 1%
 MEM:\>defrag ram: /q
 RAM: moved 3 file(s), N words; gaps 3 -> 1, scattered 1% -> 0%
+MEM:\>
+ N byte(s) copied
+MEM:\>echo fifth file > ram:\e.txt
+MEM:\>del ram:\a.txt
+MEM:\>del ram:\c.txt
 MEM:\>chkdsk ram:
 Checking RAM:  (V32DOS RAM DISK, word addressed)
 
   3 file(s) and 0 directories in 3 of 192 entries
-  N word(s) in files, of 118,568 usable
+ N word(s) in files, of 118,568 usable
+  118,121 free in 3 gap(s), the largest 118,099: fragmentation 1%
+  DEFRAG RAM: gathers the files and joins the free space
+  No problems found.
+MEM:\>defrag ram: /a /q
+RAM: 3 file(s), 118,121 free in 3 gap(s), scattered 1%
+MEM:\>defrag ram: /q
+RAM: moved 3 file(s), N words; gaps 3 -> 1, scattered 1% -> 0%
+MEM:\>chkdsk ram:
+Checking RAM:  (V32DOS RAM DISK, word addressed)
+
+  3 file(s) and 0 directories in 3 of 192 entries
+ N word(s) in files, of 118,568 usable
   118,121 free in 1 gap(s), the largest 118,121: fragmentation 0%
   No problems found.
 MEM:\>
@@ -236,7 +236,7 @@ MEM:\>chkdsk ram:
 Checking RAM:  (V32DOS RAM DISK, word addressed)
 
   3 file(s) and 0 directories in 3 of 192 entries
-  N word(s) in files, of 118,568 usable
+ N word(s) in files, of 118,568 usable
   118,121 free in 3 gap(s), the largest 118,099: fragmentation 1%
   DEFRAG RAM: gathers the files and joins the free space
   No problems found.
@@ -248,7 +248,7 @@ MEM:\>chkdsk ram:
 Checking RAM:  (V32DOS RAM DISK, word addressed)
 
   3 file(s) and 0 directories in 3 of 192 entries
-  N word(s) in files, of 118,568 usable
+ N word(s) in files, of 118,568 usable
   118,121 free in 1 gap(s), the largest 118,121: fragmentation 0%
   No problems found.
 MEM:\>type ram:\e.txt
@@ -257,7 +257,7 @@ MEM:\>
 Checking RAM:  (V32DOS RAM DISK, word addressed)
 
   3 file(s) and 0 directories in 3 of 192 entries
-  N word(s) in files, of 118,568 usable
+ N word(s) in files, of 118,568 usable
   118,121 free in 3 gap(s), the largest 118,099: fragmentation 1%
   DEFRAG RAM: gathers the files and joins the free space
   No problems found.
@@ -269,7 +269,7 @@ MEM:\>chkdsk ram:
 Checking RAM:  (V32DOS RAM DISK, word addressed)
 
   3 file(s) and 0 directories in 3 of 192 entries
-  N word(s) in files, of 118,568 usable
+ N word(s) in files, of 118,568 usable
   118,121 free in 1 gap(s), the largest 118,121: fragmentation 0%
   No problems found.
 MEM:\>type ram:\e.txt
@@ -278,7 +278,7 @@ MEM:\>chkdsk /x
 Unknown switch /x
 Usage: CHKDSK [device] [/F] [/V]
 MEM:\>
-  N word(s) in files, of 118,568 usable
+ N word(s) in files, of 118,568 usable
   118,121 free in 3 gap(s), the largest 118,099: fragmentation 1%
   DEFRAG RAM: gathers the files and joins the free space
   No problems found.
@@ -290,7 +290,7 @@ MEM:\>chkdsk ram:
 Checking RAM:  (V32DOS RAM DISK, word addressed)
 
   3 file(s) and 0 directories in 3 of 192 entries
-  N word(s) in files, of 118,568 usable
+ N word(s) in files, of 118,568 usable
   118,121 free in 1 gap(s), the largest 118,121: fragmentation 0%
   No problems found.
 MEM:\>type ram:\e.txt

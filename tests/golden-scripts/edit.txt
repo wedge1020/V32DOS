@@ -1,0 +1,148 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+F1=Save  ESC=Menu  memo.txt  Ln 1 Col 1 0/N words
+hello edit
+second line    after tab
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+F1=Save  ESC=Menu  memo.txt  Ln 2 Col 25 35/N words *
+hello edit
+second line    after tab
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+F1=Save  ESC=Menu  memo.txt  Ln 2 Col 25 35/N words
+hello edit
+second line    after tab
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+S=Save and exit  Q=Exit without saving  ESC=Keep editing
+hello edit
+second line    after tab
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Changes not saved. Discard them? (Y/N)
+hello edit
+second line    after tab
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+F1=Save  ESC=Menu  memo.txt  Ln 1 Col 10 35/N words *
+MEM:\>type memo.txt
+hello edit
+second line    after tab
+MEM:\>

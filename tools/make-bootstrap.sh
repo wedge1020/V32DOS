@@ -29,6 +29,11 @@ if [ -n "$FROM" ]; then
     mkdir -p "$W/old"; tar -xzf "$FROM" -C "$W/old" 2>/dev/null
     OLD=$(ls -d "$W"/old/*/ | head -1)       # V32DOS-bootstrap/ or v32nix-bootstrap/
 fi
+sha256() {   # portable: GNU sha256sum, or shasum / openssl (macOS)
+    if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -c1-64
+    elif command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | cut -c1-64
+    else openssl dgst -sha256 "$1" | sed 's/.*= //'; fi
+}
 have() { for f in "$IN"/*"$1"*; do [ -e "$f" ] && return 0; done; return 1; }
 
 get() {   # get KEY -> echoes the extracted directory
@@ -38,7 +43,7 @@ get() {   # get KEY -> echoes the extracted directory
         if [ -d "$f" ]; then found=$f
         else
             d="$W/raw/$key"; mkdir -p "$d"; unzip -q -o "$f" -d "$d"
-            echo "$key  $(sha256sum "$f" | cut -c1-16)  $(basename "$f")" >> "$B/MANIFEST.txt"
+            echo "$key  $(sha256 "$f" | cut -c1-16)  $(basename "$f")" >> "$B/MANIFEST.txt"
             found=$d
         fi
         break
@@ -61,7 +66,13 @@ cutproj() {  # cutproj KEY DIRNAME exclude-patterns...
     elif [ -n "$FROM" ] && [ -d "$OLD/src/$d" ]; then
         echo "  taking $k from $FROM" >&2
         cp -r "$OLD/src/$d" "$B/src/$d"
-        echo "$k  (carried over from $(basename "$FROM"))" >> "$B/MANIFEST.txt"
+        # keep the sha256 / zip name the old manifest recorded; a line that already says "carried over" stays as it is
+        o_=$(grep "^$k  " "$OLD/MANIFEST.txt" 2>/dev/null | grep -v ' files$' | head -1)
+        case $o_ in
+            "")             echo "$k  (carried over from $(basename "$FROM"))" >> "$B/MANIFEST.txt" ;;
+            *carried\ over*) echo "$o_" >> "$B/MANIFEST.txt" ;;
+            *)              echo "$o_  (carried over from $(basename "$FROM"))" >> "$B/MANIFEST.txt" ;;
+        esac
     else
         echo "make-bootstrap: no $k in $IN and none to carry over (--from)" >&2; exit 1
     fi

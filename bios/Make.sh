@@ -6,7 +6,7 @@
 #   v32cc -b (C -> assembly)  ->  v32as -b (assembly -> VBIN)  ->  packrom
 #
 # V32BIOS is plain C. (It used to be C++ and went through v32c++ first; the old sources are in ../attic.) v32cc writes the ROM
-# definition (obj/V32BIOS.xml) with the unconverted file names; the sed below points it at the converted ones.
+# definition (obj/V32BIOS.xml) is written by v32as --rom-xml from assets/resources.inc, with the converted file names.
 
 abort_build()
 {
@@ -32,12 +32,13 @@ echo
 echo Compile the C code
 echo --------------------------
 NOBS=; v32cc --help 2>&1 | grep -q -e --no-build-scripts && NOBS=--no-build-scripts
-v32cc -b --null 0 -g -I . $NOBS --rom-xml obj/V32BIOS.xml -o obj/V32BIOS.asm V32BIOS.c || abort_build
+v32as --help 2>&1 | grep -q -e --rom-xml || { echo "ERROR: v32as has no --rom-xml (20261109 or later is needed for the ROM definition)"; abort_build; }
+v32cc -b --null 0 -g -I . $NOBS -o obj/V32BIOS.asm V32BIOS.c || abort_build
 
 echo
 echo Assemble the ASM code
 echo --------------------------
-( cd obj && v32as -b -g --map V32BIOS.asm.debug -o V32BIOS.vbin V32BIOS.asm ) || abort_build
+( cd obj && v32as -b -g --map V32BIOS.asm.debug --rom-xml V32BIOS.xml -o V32BIOS.vbin V32BIOS.asm ../assets/resources.inc ) || abort_build
 
 echo
 echo Convert the PNG textures
@@ -52,8 +53,7 @@ wav2vircon assets/BiosSound.wav -o obj/BiosSound.vsnd || abort_build
 echo
 echo Pack the ROM
 echo --------------------------
-sed -e 's|assets/\([^"]*\)\.png|\1.vtex|' -e 's|assets/\([^"]*\)\.wav|\1.vsnd|' obj/V32BIOS.xml > obj/V32BIOS.pack.xml || abort_build
-packrom obj/V32BIOS.pack.xml -o bin/V32BIOS.v32 || abort_build
+packrom obj/V32BIOS.xml -o bin/V32BIOS.v32 || abort_build
 
 echo
 echo BUILD SUCCESSFUL

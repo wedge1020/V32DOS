@@ -5,7 +5,7 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    not present (no V32BIOS)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -52,39 +52,39 @@ MEM:\>dir r3:\
 .                   <DIR>
 ..                  <DIR>
 DOS                 <DIR>
-AUTOEXEC.BAT               N words
-BYTEADDR.SYS            N words
-COMMAND.COM                N words
-CONFIG.SYS                 N words
-SPACESAVE.SYS          N words
+AUTOEXEC.BAT N words
+BYTEADDR.SYS N words
+COMMAND.COM N words
+CONFIG.SYS N words
+SPACESAVE.SYS N words
 
      5 file(s) N words
      3 dir(s)
-     N words free
+ N words free
 MEM:\>
-KBD.COM                 N words
-KEYS.COM                N words
-MD.COM                    N words
-MEM.COM                 N words
-MKDIR.COM                  N words
-MORE.COM                N words
-MOVE.COM                N words
-RAMDISK.COM             N words
-RD.COM                    N words
-REN.COM                 N words
-RMDIR.COM                  N words
-SORT.COM                N words
-SPACESAVE.COM              N words
-SYS.COM                N words
-TIME.COM                  N words
-TYPE.COM                N words
-V32DEV.COM                 N words
-VER.COM                 N words
-ZM.COM                 N words
+KBD.COM N words
+KEYS.COM N words
+MD.COM N words
+MEM.COM N words
+MKDIR.COM N words
+MORE.COM N words
+MOVE.COM N words
+RAMDISK.COM N words
+RD.COM N words
+REN.COM N words
+RMDIR.COM N words
+SORT.COM N words
+SPACESAVE.COM N words
+SYS.COM N words
+TIME.COM N words
+TYPE.COM N words
+V32DEV.COM N words
+VER.COM N words
+ZM.COM N words
 
      38 file(s) N words
      2 dir(s)
-     N words free
+ N words free
 MEM:\>
   V32DOS SETUP                                                    ESC cancels
 

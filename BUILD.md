@@ -42,7 +42,7 @@ Every program here, V32DOS, V32BIOS and each module, goes through the same three
 * **v32as** turns that into **VBIN**: the machine code as a file of words.
 * **packrom** wraps a VBIN, the converted textures (`.vtex`) and sounds (`.vsnd`) in a cartridge file. The textures and sounds
   are first converted from PNG and WAV by `png2vircon` and `wav2vircon`. Because several steps are involved, V32DOS lets
-  `v32cc` write a *ROM definition* (`--rom-xml`) that names the pieces, and `tools/mkrom.sh` does the conversions and calls `packrom`.
+  `v32as` write a *ROM definition* (`--rom-xml`, from the `%title`, `%version`, `%sound` and `%texture` lines of `assets/resources.inc` and `bios/assets/resources.inc`) that names the pieces, and `tools/mkrom.sh` converts the resources and calls `packrom`.
 
 ### What gets built
 
@@ -173,9 +173,9 @@ The consequence: *if you change a module, rebuild it* (`make mods`; `make` does 
 
 **Step C. The cartridge.** In `Makefile`:
 
-    v32cc --null 0 --hosted -I . -g --rom-xml-ext --no-build-scripts --rom-xml obj/V32DOS.xml -o obj/V32DOS.asm V32DOS.c
-    cd obj && v32as -g --map V32DOS.asm.debug -o V32DOS.vbin V32DOS.asm
-    sh tools/mkrom.sh obj/V32DOS.xml bin/V32DOS.v32
+    v32cc --null 0 --hosted -I . -g --no-build-scripts -o obj/V32DOS.asm V32DOS.c
+    cd obj && v32as -g --map V32DOS.asm.debug --rom-xml V32DOS.xml -o V32DOS.vbin V32DOS.asm ../assets/resources.inc
+    sh tools/mkrom.sh obj/V32DOS.xml bin/V32DOS.v32 assets/resources.inc
 
 * `--null 0`: V32DOS is written with `0` as the null pointer. v32cc's default (like the stock compiler's) is `-1`. The mismatch makes
   zero-initialised pointers look valid and the program crashes at start, so every build passes this.
@@ -183,7 +183,10 @@ The consequence: *if you change a module, rebuild it* (`make mods`; `make` does 
 * `--hosted`: use v32cc's ISO C library (`printf`, `malloc`, the terminal, the on-screen keyboard).
 * `V32DOS.c` `#include`s the sources in `src/` and `mod/modfiles.h`: the *whole kernel is one translation unit*.
 * `-g` and `--map`: write the table that maps machine addresses back to C source lines, which `v32sim` uses for debugging and for the tests.
-* `mkrom.sh` converts `assets/tone.wav` with `wav2vircon`, rewrites the ROM definition to the converted names and runs `packrom`.
+* `--rom-xml` (v32as 2026-11-09 and later): `assets/resources.inc` is the last source of the v32as run; its `%title/%version/%sound` lines give the definition,
+  which already names the converted files (`tone.vsnd`, `hdd.vsnd` beside it). The C sources still say `#sound`/`#title` for v32cc's own numbering: keep the two in step.
+* `mkrom.sh` converts each resource that `resources.inc` lists with `wav2vircon` / `png2vircon` and runs `packrom`: nothing in the definition is rewritten.
+  (`mkrom.sh ROM.xml OUT` without the third argument is the older way, for a definition written by `v32cc --rom-xml`; `make bootsim` still uses it.)
 
 **Step D. The kernel for V32BIOS.** `obj/rom/V32DOS.asm` is the same program compiled with `-DV32DOS_ROMHOST`: no modules baked in,
 because in the BIOS they are files on `B:\DOS`. It is only compiled to assembly here; it is assembled later, in the BIOS.
@@ -501,6 +504,6 @@ Afterwards, run the tests and update the golden files (section 8). Write `V32DOS
 **Stub** A tiny `.COM` file whose first line (`V32COM BUILTIN DEL`) tells the shell which built-in command to run.
 **Install disk** `C:` or `B:`: a read-only volume with the commands and the installer's files.
 **Bootstrap** Rebuilding the tool chain from sources, starting from nothing but a compiler for the host.
-**ROM definition** The XML `v32cc --rom-xml` writes to tell `packrom` which program, textures and sounds make up a cartridge.
+**ROM definition** The XML `v32as --rom-xml` writes to tell `packrom` which program, textures and sounds make up a cartridge.
 **Window** The block of words in the BIOS ROM that holds BIOS code and the ROM volume, in front of the embedded kernel.
 **Golden file** The expected screen of a test session, in `tests/golden/`.

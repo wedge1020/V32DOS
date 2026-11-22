@@ -29,19 +29,20 @@ mkdir -p bin obj
 echo
 echo Compile the C code
 echo --------------------------
-XEXT=; v32cc --help 2>&1 | grep -q -e --rom-xml-ext && XEXT=--rom-xml-ext
-v32cc --help 2>&1 | grep -q -e --no-build-scripts && XEXT="$XEXT --no-build-scripts"
-v32cc --null 0 --hosted -I . -g $XEXT --rom-xml obj/V32DOS.xml -o obj/V32DOS.asm V32DOS.c || abort_build
+XEXT=; v32cc --help 2>&1 | grep -q -e --no-build-scripts && XEXT=--no-build-scripts
+v32as --help 2>&1 | grep -q -e --rom-xml || { echo "ERROR: v32as has no --rom-xml (20261109 or later is needed for the ROM definition)"; abort_build; }
+v32cc --null 0 --hosted -I . -g $XEXT -o obj/V32DOS.asm V32DOS.c || abort_build
 
 echo
 echo Assemble the ASM code
 echo --------------------------
-( cd obj && v32as -g --map V32DOS.asm.debug -o V32DOS.vbin V32DOS.asm ) || abort_build
+# assets/resources.inc is the last source: %title, %version and %sound lines for --rom-xml (obj/V32DOS.xml)
+( cd obj && v32as -g --map V32DOS.asm.debug --rom-xml V32DOS.xml -o V32DOS.vbin V32DOS.asm ../assets/resources.inc ) || abort_build
 
 echo
 echo Pack the ROM \(and convert the sounds\)
 echo --------------------------
-sh tools/mkrom.sh obj/V32DOS.xml bin/V32DOS.v32 || abort_build
+sh tools/mkrom.sh obj/V32DOS.xml bin/V32DOS.v32 assets/resources.inc || abort_build
 
 echo
 echo BUILD SUCCESSFUL

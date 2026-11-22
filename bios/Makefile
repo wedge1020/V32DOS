@@ -92,17 +92,16 @@ embed: $(BIOS)
 	V32DOS_TOOLS=$(DOS)/tools sh tools/embedkernel.sh $(KASM) $(WINDOW)
 
 # The BIOS build: v32cc -b -> v32as -b -> packrom. V32BIOS is plain C (it used to be C++ and went through v32c++). Signed >> is
-# arithmetic, as C says. v32cc writes the ROM definition (obj/V32BIOS.xml) with the unconverted file names; the sed
-# points it at the converted ones. The debug files (-g) are the C-line map v32sim reads; v32as runs in obj/ so the asm
+# arithmetic, as C says. The ROM definition (obj/V32BIOS.xml) is written by v32as --rom-xml from assets/resources.inc (v32as 20261109
+# and later), with the converted file names. The debug files (-g) are the C-line map v32sim reads; v32as runs in obj/ so the asm
 # file's name matches.
-$(BIOS): $(SOURCES) $(HEADERS) $(ASSETS)
+$(BIOS): $(SOURCES) $(HEADERS) $(ASSETS) assets/resources.inc
 	@mkdir -p obj bin
-	$(V32CC) -b --null 0 -g -I . $(NOBS) --rom-xml obj/$(PROJECT).xml -o obj/$(PROJECT).asm $(PROJECT).c
-	cd obj && $(V32AS) -b -g --map $(PROJECT).asm.debug -o $(PROJECT).vbin $(PROJECT).asm
+	$(V32CC) -b --null 0 -g -I . $(NOBS) -o obj/$(PROJECT).asm $(PROJECT).c
+	cd obj && $(V32AS) -b -g --map $(PROJECT).asm.debug --rom-xml $(PROJECT).xml -o $(PROJECT).vbin $(PROJECT).asm ../assets/resources.inc
 	png2vircon assets/BiosTexture.png -o obj/BiosTexture.vtex
 	wav2vircon assets/BiosSound.wav -o obj/BiosSound.vsnd
-	sed -e 's|assets/\([^"]*\)\.png|\1.vtex|' -e 's|assets/\([^"]*\)\.wav|\1.vsnd|' obj/$(PROJECT).xml > obj/$(PROJECT).pack.xml
-	packrom obj/$(PROJECT).pack.xml -o $@
+	packrom obj/$(PROJECT).xml -o $@
 
 # the BIOS sound (the stock chime and the cells appended to it) and the header with their
 # positions are generated, deterministically
@@ -157,4 +156,5 @@ ifneq ($(strip $(D)),)
 endif
 	@v=$$(sed -n 's/^#define[[:space:]]*BIOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' inc/config.h); \
 	sed "s/^\(#version[[:space:]]*\).*/\1$$v/" $(PROJECT).c > $(PROJECT).c.tmp && mv $(PROJECT).c.tmp $(PROJECT).c; \
+	sed "s/^\(%version[[:space:]]*\).*/\1$$v/" assets/resources.inc > assets/resources.inc.tmp && mv assets/resources.inc.tmp assets/resources.inc; \
 	echo "V32BIOS $$v (V32BIOS.c stamped)"

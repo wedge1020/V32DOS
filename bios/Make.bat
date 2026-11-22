@@ -16,13 +16,13 @@ if not exist obj mkdir obj
 echo.
 echo Compile the C code
 echo --------------------------
-v32cc -b --null 0 -g -I . --rom-xml obj\V32BIOS.xml -o obj\V32BIOS.asm V32BIOS.c || goto :failed
+v32cc -b --null 0 -g -I . --no-build-scripts -o obj\V32BIOS.asm V32BIOS.c || goto :failed
 
 echo.
 echo Assemble the ASM code
 echo --------------------------
 pushd obj
-v32as -b -g --map V32BIOS.asm.debug -o V32BIOS.vbin V32BIOS.asm || (popd & goto :failed)
+v32as -b -g --map V32BIOS.asm.debug --rom-xml V32BIOS.xml -o V32BIOS.vbin V32BIOS.asm ..\assets\resources.inc || (popd & goto :failed)
 popd
 
 echo.
@@ -38,8 +38,7 @@ wav2vircon assets\BiosSound.wav -o obj\BiosSound.vsnd || goto :failed
 echo.
 echo Pack the ROM
 echo --------------------------
-powershell -NoProfile -Command "(Get-Content obj/V32BIOS.xml) -replace 'assets/([^\"]*)\.png','$1.vtex' -replace 'assets/([^\"]*)\.wav','$1.vsnd' | Set-Content obj/V32BIOS.pack.xml" || goto :failed
-packrom obj\V32BIOS.pack.xml -o bin\V32BIOS.v32 || goto :failed
+packrom obj\V32BIOS.xml -o bin\V32BIOS.v32 || goto :failed
 goto :succeeded
 
 :failed

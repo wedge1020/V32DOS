@@ -4,10 +4,12 @@
  *  (toolchain/lib/libc.v32a), with this file as the glue, built as one
  *  V32DOS PROGRAM module by mod/buildcc.sh.
  *
- *    CC [options] file.c [file2.c ...]
+ *    CC [options] file.c [file2.c ...] [obj.v32o ...]
  *
  *      -o FILE   the output (default: the first source's name with .COM, or
  *                .SYS with -d, in the source's directory)
+ *      -c        compile each source to an object, FILE.V32O next to it, and stop (no link, no ASM). Objects and
+ *                archives (.V32O, .V32A) given with the sources are linked in, in the order given
  *      -S        also keep the assembly, FILE.ASM next to the output (by
  *                default the assembly is a temporary, _CCTMP.ASM there, and
  *                is deleted)
@@ -221,7 +223,9 @@ static char *defs[MAXSRC];
 static int ndefs;
 static char *outopt;
 static char *apiopt;
-static int opt_S, opt_d, opt_v, opt_k;
+static int opt_S, opt_d, opt_v, opt_k, opt_c;
+static int is_obj[MAXSRC];      /* a .V32O object or .V32A archive among the sources */
+static int nobj, ncsrc;
 
 static char srcdir[PATHLEN];        /* the first source's directory, with / (empty: the current one) */
 static char srcpath[MAXSRC][PATHLEN];
@@ -232,7 +236,8 @@ static char line[DOS_LINE_MAX + 64];
 
 static void usage(void)
 {
-    os->puts("usage: CC [-o FILE] [-S] [-I DIR] [-D NAME[=VAL]] [-d] [-a N] [-v] [-k] FILE.C [FILE.C ...]\n"
+    os->puts("usage: CC [-o FILE] [-c] [-S] [-I DIR] [-D NAME[=VAL]] [-d] [-a N] [-v] [-k] FILE.C [FILE.C|FILE.V32O ...]\n"
+             "  -c       compile each source to FILE.V32O and stop (link objects by naming them)\n"
              "  -o FILE  output (default FILE.COM, .SYS with -d, next to the first source)\n"
              "  -S       keep the assembly (FILE.ASM)    -k  keep the temporaries\n"
              "  -I DIR   include directory   -D NAME[=VAL]  define a macro\n"
@@ -260,7 +265,7 @@ static int slashpos(char *s)          /* index just after the last / or the driv
 
 static int split_args(void)
 {
-    int p = 0, i;
+    int p = 0, i, i_;
     char *a;
 
     cargc = 0;
@@ -288,7 +293,12 @@ static int split_args(void)
         if (a[0] != '-' || !a[1]) {
             if (nsrc == MAXSRC)
                 return 0;
-            src[nsrc++] = a;
+            src[nsrc] = a;
+            i_ = slen(a);
+            is_obj[nsrc] = (i_ > 5 && a[i_ - 5] == '.' && (a[i_ - 4] == 'V' || a[i_ - 4] == 'v') && a[i_ - 3] == '3' && a[i_ - 2] == '2' &&
+                            (a[i_ - 1] == 'O' || a[i_ - 1] == 'o' || a[i_ - 1] == 'A' || a[i_ - 1] == 'a'));
+            if (is_obj[nsrc]) nobj++; else ncsrc++;
+            nsrc++;
             continue;
         }
         if (a[2] && (a[1] == 'I' || a[1] == 'i' || a[1] == 'D')) {
@@ -308,6 +318,7 @@ static int split_args(void)
             return 0;
         switch (a[1]) {
         case 'S': case 's': opt_S = 1; break;
+        case 'c': case 'C': opt_c = 1; break;
         case 'd': opt_d = 1; break;
         case 'v': case 'V': opt_v = 1; break;
         case 'k': case 'K': opt_k = 1; break;
@@ -333,7 +344,7 @@ static int split_args(void)
             return 0;
         }
     }
-    return nsrc > 0;
+    return nsrc > 0 && (ncsrc > 0 || (!opt_c && nobj > 0));
 }
 
 /* the names: sources with /, FILE.COM (or -o), FILE.ASM or the temporary */
@@ -344,6 +355,13 @@ static void make_names(void)
 
     for (i = 0; i < nsrc; i++)
         fwd_slashes(srcpath[i], src[i]);
+    for (i = 0; i < nsrc; i++)
+        if (is_obj[i]) {                /* v32cc tells objects by ".v32o" / ".v32a" exactly */
+            k = slen(srcpath[i]);
+            srcpath[i][k - 3] = '3'; srcpath[i][k - 4] = 'v'; srcpath[i][k - 2] = '2';
+            if (srcpath[i][k - 1] == 'O') srcpath[i][k - 1] = 'o';
+            if (srcpath[i][k - 1] == 'A') srcpath[i][k - 1] = 'a';
+        }
     k = slashpos(srcpath[0]);
     for (i = 0; i < k; i++)
         srcdir[i] = srcpath[0][i];
@@ -509,8 +527,9 @@ void main(void)
     store.writable = st_writable;
     v32_set_store(&store);
 
-    /* the last source, with the data-size sentinel appended, as a memory file under its own name */
-    {
+    /* the last source, with the data-size sentinel appended, as a memory file under its own name (a link with objects, or -c,
+     * is different: -c has no data layout yet, and with objects the sentinel is a unit of its own, _CCEND.C, linked last) */
+    if (!opt_c && !nobj) {
         int *d = 0, len = 0, *s;
         static char tail[] = "\nint __v32mod_end;\n";
         int k = (int)strlen(tail);
@@ -535,16 +554,29 @@ void main(void)
         free(d);
         v32_file_add(srcpath[nsrc - 1], s, len + k);
     }
-    v32_file_add(asmname, 0, 0);        /* the output stays in memory until it is patched */
+    if (nobj && !opt_c) {
+        static char endsrc[] = "int __v32mod_end;\n";
+        int k = (int)strlen(endsrc), *e = (int *)malloc(k + 1);
+
+        for (i = 0; i < k; i++)
+            e[i] = endsrc[i];
+        v32_file_add("_CCEND.C", e, k);
+    }
+    if (!opt_c)
+        v32_file_add(asmname, 0, 0);    /* the output stays in memory until it is patched */
 
     vargv[vargc++] = "v32cc";
     vargv[vargc++] = "--null";
     vargv[vargc++] = "0";
-    vargv[vargc++] = "-k";
-    vargv[vargc++] = "__v32mod_end";
-    vargv[vargc++] = "--data-base";
-    vargv[vargc++] = "0";
-    vargv[vargc++] = "--pic-data";
+    if (opt_c) {
+        vargv[vargc++] = "-c";          /* objects: no data layout yet (the link has --data-base and --pic-data) */
+    } else {
+        vargv[vargc++] = "-k";
+        vargv[vargc++] = "__v32mod_end";
+        vargv[vargc++] = "--data-base";
+        vargv[vargc++] = "0";
+        vargv[vargc++] = "--pic-data";
+    }
     vargv[vargc++] = "--nostdinc";
     if (opt_v)
         vargv[vargc++] = "--stats";
@@ -560,10 +592,14 @@ void main(void)
     vargv[vargc++] = srcdir[0] ? srcdir : ".";
     vargv[vargc++] = "-I";
     vargv[vargc++] = incdir_c;
-    vargv[vargc++] = "-o";
-    vargv[vargc++] = asmname;
+    if (!opt_c) {
+        vargv[vargc++] = "-o";
+        vargv[vargc++] = asmname;
+    }
     for (i = 0; i < nsrc; i++)
         vargv[vargc++] = srcpath[i];
+    if (nobj && !opt_c)
+        vargv[vargc++] = "_CCEND.C";
     vargv[vargc] = 0;
 
     if (opt_v) {
@@ -583,6 +619,29 @@ void main(void)
     if (opt_v)
         say_frames("compile:", t0);
     ok = cc_status == 0;
+    if (opt_c) {                        /* each source is now FILE.v32o next to it: say so, and stop */
+        if (ok)
+            for (i = 0; i < nsrc; i++) {
+                if (is_obj[i])
+                    continue;
+                scopy(line, srcpath[i]);
+                n = slen(line);
+                while (n > 0 && line[n - 1] != '.' && line[n - 1] != '/')
+                    n--;
+                if (n > 0 && line[n - 1] == '.') {
+                    line[n] = '\0';
+                    sappend(line, "V32O");
+                    dos_name(outname, line);
+                    os->puts(outname);
+                    os->puts(" written\n");
+                }
+            }
+        os->free(heap);
+        if (!ok)
+            os->puts("CC: no output written\n");
+        os->set_errorlevel(ok ? 0 : 1);
+        return;
+    }
     t = ok ? (int *)v32_file_data(asmname, &n) : 0;
     if (ok && !t) {
         os->puts("CC: the compiler wrote no assembly\n");

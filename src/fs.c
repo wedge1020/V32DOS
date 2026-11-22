@@ -1193,11 +1193,12 @@ static char *cart_autoexec =
 
 /* the file contents: the files of the root, then the command stubs */
 #define DOS_CART_GAMES 1               /* story files after the programs: \GAMES\ZORK1.Z3 (mod/gamefiles.h) */
-#define DOS_CART_CC (4 + 8)            /* the C compiler after those (mod/ccfiles.h): \DOS\CC.BAT, \CC\CC.COM, \INC\DOSMOD.H,
-                                        * \INC\DOSAPI.H and at most 8 samples, \CC\*.C */
+#define DOS_CART_CC (4 + 8 + 24)      /* the C compiler after those (mod/ccfiles.h): \DOS\CC.BAT, \DOS\V32AS.BAT, \CC\CC.COM,
+                                        * \CC\V32AS.COM, at most 8 samples (\CC\*.C) and at most 24 headers (\INC\*.H) */
 /* CC.COM is 734 K bytes, more than a word-addressed volume holds: it is kept out of \DOS so that COPY C:\DOS\*.COM and SETUP
  * go on taking the commands that fit, and \DOS has this one line to start it */
 static char *cart_ccbat = "@C:\\CC\\CC.COM %*\n";
+static char *cart_vasbat = "@C:\\CC\\V32AS.COM %*\n";
 #define DOS_CART_ALL (DOS_CART_FILES + DOS_STUBS + DOS_PROGS + DOS_CART_GAMES + DOS_CART_CC)
 static char *cart_data[DOS_CART_ALL];
 /* 1: cart_data[i] is a binary file packed as printable characters (a module,
@@ -1352,16 +1353,20 @@ static void dfs_mount_cart(void)
         dfs_dir[DOS_DEV_CART][n].size = GAME_ZORK1_SIZE;
         n++;
     }
-    if (CCFILE_CC_SIZE > 0) {               /* ...and the C compiler with the two headers a module includes (make cc) */
+    if (CCFILE_CC_SIZE > 0) {               /* ...and the C compiler, the assembler V32AS and the headers a program includes (make cc) */
         i = DOS_CART_FILES + DOS_STUBS + DOS_PROGS + DOS_CART_GAMES;
         cart_data[i] = ccfile_cc;
-        cart_data[i + 1] = ccfile_dosmod;
-        cart_data[i + 2] = ccfile_dosapi;
-        cart_packed[i] = cart_packed[i + 1] = cart_packed[i + 2] = 1;
-        cart_data[i + 3] = cart_ccbat;
+        cart_data[i + 1] = ccfile_vas;
+        cart_packed[i] = cart_packed[i + 1] = 1;
+        cart_data[i + 2] = cart_ccbat;
+        cart_data[i + 3] = cart_vasbat;
         scopy(dfs_dir[DOS_DEV_CART][n].path, "\\DOS\\CC.BAT");
-        dfs_dir[DOS_DEV_CART][n].start = i + 3;
+        dfs_dir[DOS_DEV_CART][n].start = i + 2;
         dfs_dir[DOS_DEV_CART][n].size = slen(cart_ccbat);
+        n++;
+        scopy(dfs_dir[DOS_DEV_CART][n].path, "\\DOS\\V32AS.BAT");
+        dfs_dir[DOS_DEV_CART][n].start = i + 3;
+        dfs_dir[DOS_DEV_CART][n].size = slen(cart_vasbat);
         n++;
         scopy(dfs_dir[DOS_DEV_CART][n].path, "\\CC");
         dfs_dir[DOS_DEV_CART][n].start = 0;
@@ -1370,6 +1375,10 @@ static void dfs_mount_cart(void)
         scopy(dfs_dir[DOS_DEV_CART][n].path, "\\CC\\CC.COM");
         dfs_dir[DOS_DEV_CART][n].start = i;
         dfs_dir[DOS_DEV_CART][n].size = CCFILE_CC_SIZE;
+        n++;
+        scopy(dfs_dir[DOS_DEV_CART][n].path, "\\CC\\V32AS.COM");
+        dfs_dir[DOS_DEV_CART][n].start = i + 1;
+        dfs_dir[DOS_DEV_CART][n].size = CCFILE_VAS_SIZE;
         n++;
         ccsample_init();
         for (k = 0; k < CCFILE_SAMPLES && k < 8; k++) {     /* the samples: C:\\CC\\HELLO.C ... */
@@ -1385,14 +1394,16 @@ static void dfs_mount_cart(void)
         dfs_dir[DOS_DEV_CART][n].start = 0;
         dfs_dir[DOS_DEV_CART][n].size = -1;
         n++;
-        scopy(dfs_dir[DOS_DEV_CART][n].path, "\\INC\\DOSMOD.H");
-        dfs_dir[DOS_DEV_CART][n].start = i + 1;
-        dfs_dir[DOS_DEV_CART][n].size = CCFILE_DOSMOD_SIZE;
-        n++;
-        scopy(dfs_dir[DOS_DEV_CART][n].path, "\\INC\\DOSAPI.H");
-        dfs_dir[DOS_DEV_CART][n].start = i + 2;
-        dfs_dir[DOS_DEV_CART][n].size = CCFILE_DOSAPI_SIZE;
-        n++;
+        ccinc_init();
+        for (k = 0; k < CCFILE_INCS && k < 24; k++) {       /* the headers: C:\\INC\\DOSMOD.H, STDIO.H ... */
+            cart_data[i + 4 + 8 + k] = ccinc_data[k];
+            cart_packed[i + 4 + 8 + k] = 1;
+            scopy(dfs_dir[DOS_DEV_CART][n].path, "\\INC\\");
+            sappend(dfs_dir[DOS_DEV_CART][n].path, ccinc_name[k]);
+            dfs_dir[DOS_DEV_CART][n].start = i + 4 + 8 + k;
+            dfs_dir[DOS_DEV_CART][n].size = ccinc_size[k];
+            n++;
+        }
     }
     dfs_state[DOS_DEV_CART] = DOS_ST_READY;
 }

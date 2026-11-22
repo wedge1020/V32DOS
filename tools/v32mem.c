@@ -782,7 +782,7 @@ static int cmd_parts(void)
         const uint32_t *e = &bs[BOOT_PART_AT + p * BOOT_PART_WORDS];
         long base, len;
         const char *dev = "";
-        char name[32];
+        char name[64];
 
         if (e[0] == 0)
             continue;

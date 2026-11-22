@@ -1,5 +1,16 @@
 # V32DOS changes
 
+## 20261121b (round 11)
+
+- **Bootstrap `V32DOS-bootstrap-20261121b`**: 20261121 plus the new v32opt. `tools/make-bootstrap.sh` now keeps the sha256 of carried-over projects (portable `sha256()`: `sha256sum` or `shasum -a 256`).
+- **The opt "mismatches" (sessions 4, 8, 11) were not miscompilations.** Two were legitimate output differences (a size column padded to a different width; a BASIC `Break in line N` number) and one was a race in the test (session 8 typed before BASIC printed `going`). `tests/mask.sed` masks the padding and the line number, session 8 waits for the output. `make opt` and `make bios-opt` carts pass all sessions.
+- **v32as does the ROM xml**: `%title/%version/%texture/%sound` and `--rom-xml` replace the sed/PowerShell rewriting in Makefile, Make.sh, Make.bat, bios/*. ROM definitions live in `assets/resources.inc` and `bios/assets/resources.inc` (kept in step with the directives in V32DOS.c); carts are byte-identical to before. `tools/mkrom.sh` has a third-argument mode.
+- **Debugging helpers**: `tools/modsym.sh` (`--symbols --symbols-all`, optional rebasing), `tests/diag.sh` (replay a session, then `bt`, `locals`, `stats`, console), `tests/scripted.sh` with `tests/scripts/*.cmd` (EDIT, `--attrs` colours) and goldens in `tests/golden-scripts*`.
+- **V32AS.COM** (`mod/vas.c`, `mod/buildvas.sh`): the real v32as hosted on the console, byte-identical with the host on 8 of 8 cases (`tests/vasdiff.sh`). ASM.COM stays (small, fast, no cart needed). V32AS.COM runs from the cart (`C:\CC\V32AS.COM`, `V32AS.BAT`); not in V32BIOS's `B:`.
+- **CC.COM**: a header-only C library (`C:\INC` string, ctype, assert, stdlib, stdio), `-c` and object files (`X.V32O`), several sources mixed with objects; samples libtest.c, objmain.c, objutil.c. Hosted ISO programs are not done.
+- **Shell**: `IF /I`, `%CD%`, `FOR /L`; FIND takes several files. **Tests**: sessions 15 (V32AS/CC objects), 16 (BASIC), 17 (shell) for both BIOSes; the one line `CART: ... 61 file(s)` is now `76 file(s)`; the cart grew from 7.5 MB to 10.7 MB. `tools/v32mem.c:794` warning fixed.
+- Compression choices: a note only (compression-choices.md), nothing implemented.
+
 ## 20261115 (CC; `DOS_VERSION` not bumped, still 20261109)
 
 - **CC, the C compiler on the console** (`mod/cc.c`; docs/CC.md, docs/COMMAND.md "ASM and CC"): `CC [-o FILE] [-S] [-I DIR] [-D NAME[=VAL]] [-d] [-a N] [-v] [-k] FILE.C [FILE.C ...]`

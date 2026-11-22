@@ -62,3 +62,5 @@ games/*.SHA256
 bios/romvol-extra/GAMES/
 bin/
 obj/
+*.zip
+*.patch

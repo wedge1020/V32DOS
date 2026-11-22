@@ -300,6 +300,8 @@ static void sh_expand(int level, char *src, char *dst)
                 scopy(tmp, dos_path);
             else if (streq(name, "ERRORLEVEL"))
                 sprintf(tmp, "%d", dos_errorlevel);       /* the last command's exit status */
+            else if (streq(name, "CD"))
+                dos_show_cwd(tmp);                        /* the current directory, as the prompt shows it: MEM:\DIR */
             else
                 tmp[0] = '\0';
             i = j + 1;
@@ -330,25 +332,26 @@ static void sh_rawword(char *line, int *pos, char *word, int max)
     *pos = i;
 }
 
-/* IF [NOT] EXIST file cmd | IF [NOT] ERRORLEVEL n cmd | IF [NOT] a==b cmd.
- * Returns the command to run (an index into line), or -1 when the test fails. */
+/* IF [/I] [NOT] EXIST file cmd | IF [/I] [NOT] ERRORLEVEL n cmd | IF [/I] [NOT] a==b cmd  (/I: the comparison ignores case;
+ * /I and NOT may come in either order). Returns the command to run (an index into line), or -1 when the test fails. */
 static int sh_if_test(char *line, int p)
 {
     char w[DOS_LINE_MAX];
     char w2[DOS_LINE_MAX];
     char up[DOS_LINE_MAX];
-    int negate = 0, ok = 0, k, n;
+    int negate = 0, nocase = 0, ok = 0, k, n;
 
-    sh_rawword(line, &p, w, DOS_LINE_MAX);
-    scopy(up, w);
-    for (k = 0; up[k] != '\0'; k++)
-        up[k] = upch(up[k]);
-    if (streq(up, "NOT")) {
-        negate = 1;
+    for (;;) {
         sh_rawword(line, &p, w, DOS_LINE_MAX);
         scopy(up, w);
         for (k = 0; up[k] != '\0'; k++)
             up[k] = upch(up[k]);
+        if (streq(up, "NOT"))
+            negate = 1;
+        else if (streq(up, "/I"))
+            nocase = 1;
+        else
+            break;
     }
     if (streq(up, "EXIST")) {
         sh_rawword(line, &p, w, DOS_LINE_MAX);
@@ -376,6 +379,12 @@ static int sh_if_test(char *line, int p)
                 scopy(w2, up + 2);
             else
                 sh_rawword(line, &p, w2, DOS_LINE_MAX);
+        }
+        if (nocase) {
+            for (k = 0; w[k] != '\0'; k++)
+                w[k] = upch(w[k]);
+            for (k = 0; w2[k] != '\0'; k++)
+                w2[k] = upch(w2[k]);
         }
         ok = streq(w, w2);
     }
@@ -645,6 +654,31 @@ static int sh_for_wild(char *item, char *names, int max)
     return n;
 }
 
+/* FOR /L %v IN (start,step,end) DO command: the numbers start, start+step, ... up to end (down to it when step is negative),
+ * `command` with %v replaced by each one. A step of 0 is an error; at most SH_FOR_LMAX numbers. */
+#define SH_FOR_LMAX 100000
+
+/* the number at t[*i] (blanks, commas and semicolons before it are skipped), or 0 with *ok cleared */
+static int sh_for_int(char *t, int *i, int end, int *ok)
+{
+    int neg = 0, v = 0, digits = 0;
+
+    while (*i < end && (t[*i] == ' ' || t[*i] == '\t' || t[*i] == ',' || t[*i] == ';'))
+        (*i)++;
+    if (*i < end && (t[*i] == '-' || t[*i] == '+')) {
+        neg = t[*i] == '-';
+        (*i)++;
+    }
+    while (*i < end && t[*i] >= '0' && t[*i] <= '9') {
+        v = v * 10 + (t[*i] - '0');
+        (*i)++;
+        digits++;
+    }
+    if (!digits)
+        *ok = 0;
+    return neg ? -v : v;
+}
+
 /* FOR %v IN (item item ...) DO command   -- in a batch file write %%v. An item with * or ? is the
  * files that match it (in directory order). `body` runs the command once for each item with %v
  * replaced. A GOTO or a stop in the command ends the loop. */
@@ -655,10 +689,16 @@ static void sh_for(char *t, void (*body)(char *))
     char up[8];
     char *names;
     char v;
-    int i = 0, a, b, e, j, k, n, m, wild, ni;
+    int i = 0, a, b, e, j, k, n, m, wild, ni, lmode = 0;
 
     while (t[i] == ' ' || t[i] == '\t')
         i++;
+    if (t[i] == '/' && upch(t[i + 1]) == 'L' && (t[i + 2] == ' ' || t[i + 2] == '\t')) {
+        lmode = 1;
+        i += 2;
+        while (t[i] == ' ' || t[i] == '\t')
+            i++;
+    }
     if (t[i] == '%' && t[i + 1] == '%')
         i++;
     if (t[i] != '%' || t[i + 1] == '\0' || t[i + 1] == ' ') {
@@ -713,6 +753,37 @@ static void sh_for(char *t, void (*body)(char *))
     if (t[i] == '\0') {
         printf("Command missing after DO\n");
         dos_errorlevel = 1;
+        return;
+    }
+    if (lmode) {                        /* FOR /L: start, step and end are numbers; no names */
+        int from, step, to, ok = 1, x, count = 0;
+
+        j = a;
+        from = sh_for_int(t, &j, e, &ok);
+        step = sh_for_int(t, &j, e, &ok);
+        to = sh_for_int(t, &j, e, &ok);
+        if (!ok || step == 0) {
+            printf(ok ? "FOR /L: the step is 0\n" : "Syntax: FOR /L %%v IN (start,step,end) DO command\n");
+            dos_errorlevel = 1;
+            return;
+        }
+        for (x = from; (step > 0 ? x <= to : x >= to) && count < SH_FOR_LMAX && !sh_stop && sh_goto[0] == '\0'; x += step, count++) {
+            sprintf(item, "%d", x);
+            k = 0;
+            for (n = i; t[n] != '\0' && k < DOS_LINE_MAX - 1; n++) {
+                if (t[n] == '%' && t[n + 1] == v) {
+                    for (b = 0; item[b] != '\0' && k < DOS_LINE_MAX - 1; b++)
+                        cmd[k++] = item[b];
+                    n++;
+                } else {
+                    cmd[k++] = t[n];
+                }
+            }
+            cmd[k] = '\0';
+            body(cmd);
+            if (dos_break)
+                break;
+        }
         return;
     }
     names = (char *)malloc(SH_FOR_MAX * SH_FOR_NAME);

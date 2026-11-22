@@ -5,7 +5,7 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -18,7 +18,7 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -31,7 +31,7 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -48,7 +48,7 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -67,7 +67,7 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -90,7 +90,7 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -113,7 +113,7 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -136,7 +136,7 @@ N instead of a size: a v32nix volume (V32DOS leaves it alone).
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -159,7 +159,7 @@ N instead of a size: a v32nix volume (V32DOS leaves it alone).
   MEM4: ?
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -182,7 +182,7 @@ N instead of a size: a v32nix volume (V32DOS leaves it alone).
   MEM4: ?
   MEM5: ?
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -205,7 +205,7 @@ N instead of a size: a v32nix volume (V32DOS leaves it alone).
   MEM4: ?
   MEM5: ?
   MEM6: ?
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -295,7 +295,7 @@ MEM6:    memory card partition, N words free
 MEM7:    memory card partition, N words free
 MEM8:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -319,7 +319,7 @@ MEM6:    memory card partition, N words free
 MEM7:    memory card partition, N words free
 MEM8:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -342,7 +342,7 @@ MEM6:    memory card partition, N words free
 MEM7:    memory card partition, N words free
 MEM8:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -364,14 +364,14 @@ MEM6:    memory card partition, N words free
 MEM7:    memory card partition, N words free
 MEM8:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)?
 MEM:\>copy c:\dos\hello.com mem8:
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>
   9  v32dev    -       -              245,760   16,384  (v32dev's, left alone)
 
@@ -386,28 +386,28 @@ MEM6:    memory card partition, N words free
 MEM7:    memory card partition, N words free
 MEM8:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)?
 MEM:\>copy c:\dos\hello.com mem8:
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>copy c:\dos\echo.com mem5:\
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)?
 MEM:\>copy c:\dos\hello.com mem8:
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>copy c:\dos\echo.com mem5:\
-    N byte(s) copied
+ N byte(s) copied
 MEM:\>dir mem8:
 
  Volume in MEM8: is V32DOS DISK V1
@@ -415,11 +415,11 @@ MEM:\>dir mem8:
 
 .                   <DIR>
 ..                  <DIR>
-HELLO.COM               N words
+HELLO.COM N words
 
      1 file(s) N words
      2 dir(s)
-     N words free
+ N words free
 MEM:\>
 
  Volume in MEM8: is V32DOS DISK V1
@@ -427,11 +427,11 @@ MEM:\>
 
 .                   <DIR>
 ..                  <DIR>
-HELLO.COM               N words
+HELLO.COM N words
 
      1 file(s) N words
      2 dir(s)
-     N words free
+ N words free
 MEM:\>dir mem5:
 
  Volume in MEM5: is V32DOS DISK V1
@@ -439,22 +439,22 @@ MEM:\>dir mem5:
 
 .                   <DIR>
 ..                  <DIR>
-ECHO.COM                  N words
+ECHO.COM N words
 
      1 file(s) N words
      2 dir(s)
-     N words free
+ N words free
 MEM:\>
  Volume in MEM8: is V32DOS DISK V1
  Directory of MEM8:\
 
 .                   <DIR>
 ..                  <DIR>
-HELLO.COM               N words
+HELLO.COM N words
 
      1 file(s) N words
      2 dir(s)
-     N words free
+ N words free
 MEM:\>dir mem5:
 
  Volume in MEM5: is V32DOS DISK V1
@@ -462,21 +462,21 @@ MEM:\>dir mem5:
 
 .                   <DIR>
 ..                  <DIR>
-ECHO.COM                  N words
+ECHO.COM N words
 
      1 file(s) N words
      2 dir(s)
-     N words free
+ N words free
 MEM:\>mem5:
 MEM5:\>
 
 .                   <DIR>
 ..                  <DIR>
-HELLO.COM               N words
+HELLO.COM N words
 
      1 file(s) N words
      2 dir(s)
-     N words free
+ N words free
 MEM:\>dir mem5:
 
  Volume in MEM5: is V32DOS DISK V1
@@ -484,22 +484,22 @@ MEM:\>dir mem5:
 
 .                   <DIR>
 ..                  <DIR>
-ECHO.COM                  N words
+ECHO.COM N words
 
      1 file(s) N words
      2 dir(s)
-     N words free
+ N words free
 MEM:\>mem5:
 MEM5:\>echo from the fifth volume
 from the fifth volume
 MEM5:\>
 .                   <DIR>
 ..                  <DIR>
-HELLO.COM               N words
+HELLO.COM N words
 
      1 file(s) N words
      2 dir(s)
-     N words free
+ N words free
 MEM:\>dir mem5:
 
  Volume in MEM5: is V32DOS DISK V1
@@ -507,11 +507,11 @@ MEM:\>dir mem5:
 
 .                   <DIR>
 ..                  <DIR>
-ECHO.COM                  N words
+ECHO.COM N words
 
      1 file(s) N words
      2 dir(s)
-     N words free
+ N words free
 MEM:\>mem5:
 MEM5:\>echo from the fifth volume
 from the fifth volume
@@ -519,7 +519,7 @@ MEM5:\>mem8:
 MEM8:\>
      1 file(s) N words
      2 dir(s)
-     N words free
+ N words free
 MEM:\>dir mem5:
 
  Volume in MEM5: is V32DOS DISK V1
@@ -527,23 +527,23 @@ MEM:\>dir mem5:
 
 .                   <DIR>
 ..                  <DIR>
-ECHO.COM                  N words
+ECHO.COM N words
 
      1 file(s) N words
      2 dir(s)
-     N words free
+ N words free
 MEM:\>mem5:
 MEM5:\>echo from the fifth volume
 from the fifth volume
 MEM5:\>mem8:
 MEM8:\>free
-    N words free on MEM8:
+ N words free on MEM8:
     of N words usable
-    N words in 1 file(s)
+ N words in 1 file(s)
 MEM8:\>
-    N words free on MEM8:
+ N words free on MEM8:
     of N words usable
-    N words in 1 file(s)
+ N words in 1 file(s)
 MEM8:\>fdisk
 
 V32DOS device setup
@@ -559,7 +559,7 @@ MEM6:    memory card partition, N words free
 MEM7:    memory card partition, N words free
 MEM8:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
@@ -583,7 +583,7 @@ MEM6:    memory card partition, N words free
 MEM7:    memory card partition, N words free
 MEM8:    memory card partition, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 61 file(s)
+CART:    cartridge, read-only, 76 file(s)
 BIOS:    BIOS ROM, read-only, 58 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table

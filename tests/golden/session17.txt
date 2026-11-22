@@ -1,0 +1,816 @@
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo hello world > a.txt
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo hello world > a.txt
+MEM:\>echo second line hello >> a.txt
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo hello world > a.txt
+MEM:\>echo second line hello >> a.txt
+MEM:\>echo nothing here > b.txt
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo hello world > a.txt
+MEM:\>echo second line hello >> a.txt
+MEM:\>echo nothing here > b.txt
+MEM:\>find "hello" a.txt b.txt
+
+---------- A.TXT
+hello world
+second line hello
+
+---------- B.TXT
+MEM:\>
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo hello world > a.txt
+MEM:\>echo second line hello >> a.txt
+MEM:\>echo nothing here > b.txt
+MEM:\>find "hello" a.txt b.txt
+
+---------- A.TXT
+hello world
+second line hello
+
+---------- B.TXT
+MEM:\>find /c "hello" a.txt b.txt
+
+---------- A.TXT: 2
+
+---------- B.TXT: 0
+MEM:\>
+BIOS:    not present (no V32BIOS)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo hello world > a.txt
+MEM:\>echo second line hello >> a.txt
+MEM:\>echo nothing here > b.txt
+MEM:\>find "hello" a.txt b.txt
+
+---------- A.TXT
+hello world
+second line hello
+
+---------- B.TXT
+MEM:\>find /c "hello" a.txt b.txt
+
+---------- A.TXT: 2
+
+---------- B.TXT: 0
+MEM:\>find /i "HELLO" a.txt
+hello world
+second line hello
+MEM:\>
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo hello world > a.txt
+MEM:\>echo second line hello >> a.txt
+MEM:\>echo nothing here > b.txt
+MEM:\>find "hello" a.txt b.txt
+
+---------- A.TXT
+hello world
+second line hello
+
+---------- B.TXT
+MEM:\>find /c "hello" a.txt b.txt
+
+---------- A.TXT: 2
+
+---------- B.TXT: 0
+MEM:\>find /i "HELLO" a.txt
+hello world
+second line hello
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>
+MEM:\>echo nothing here > b.txt
+MEM:\>find "hello" a.txt b.txt
+
+---------- A.TXT
+hello world
+second line hello
+
+---------- B.TXT
+MEM:\>find /c "hello" a.txt b.txt
+
+---------- A.TXT: 2
+
+---------- B.TXT: 0
+MEM:\>find /i "HELLO" a.txt
+hello world
+second line hello
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>find "zzz" a.txt b.txt
+
+---------- A.TXT
+
+---------- B.TXT
+MEM:\>
+
+---------- A.TXT
+hello world
+second line hello
+
+---------- B.TXT
+MEM:\>find /c "hello" a.txt b.txt
+
+---------- A.TXT: 2
+
+---------- B.TXT: 0
+MEM:\>find /i "HELLO" a.txt
+hello world
+second line hello
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>find "zzz" a.txt b.txt
+
+---------- A.TXT
+
+---------- B.TXT
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>
+hello world
+second line hello
+
+---------- B.TXT
+MEM:\>find /c "hello" a.txt b.txt
+
+---------- A.TXT: 2
+
+---------- B.TXT: 0
+MEM:\>find /i "HELLO" a.txt
+hello world
+second line hello
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>find "zzz" a.txt b.txt
+
+---------- A.TXT
+
+---------- B.TXT
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>find "x" nosuch.txt
+File not found
+MEM:\>
+
+---------- B.TXT
+MEM:\>find /c "hello" a.txt b.txt
+
+---------- A.TXT: 2
+
+---------- B.TXT: 0
+MEM:\>find /i "HELLO" a.txt
+hello world
+second line hello
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>find "zzz" a.txt b.txt
+
+---------- A.TXT
+
+---------- B.TXT
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>find "x" nosuch.txt
+File not found
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>
+
+---------- A.TXT: 2
+
+---------- B.TXT: 0
+MEM:\>find /i "HELLO" a.txt
+hello world
+second line hello
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>find "zzz" a.txt b.txt
+
+---------- A.TXT
+
+---------- B.TXT
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>find "x" nosuch.txt
+File not found
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>for %f in (*.txt) do find /c "hello" %f
+2
+0
+MEM:\>
+---------- A.TXT: 2
+
+---------- B.TXT: 0
+MEM:\>find /i "HELLO" a.txt
+hello world
+second line hello
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>find "zzz" a.txt b.txt
+
+---------- A.TXT
+
+---------- B.TXT
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>find "x" nosuch.txt
+File not found
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>for %f in (*.txt) do find /c "hello" %f
+2
+0
+MEM:\>echo if /i "ABC"=="abc" echo same > ift.bat
+MEM:\>
+
+---------- B.TXT: 0
+MEM:\>find /i "HELLO" a.txt
+hello world
+second line hello
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>find "zzz" a.txt b.txt
+
+---------- A.TXT
+
+---------- B.TXT
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>find "x" nosuch.txt
+File not found
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>for %f in (*.txt) do find /c "hello" %f
+2
+0
+MEM:\>echo if /i "ABC"=="abc" echo same > ift.bat
+MEM:\>echo if not /i "ABC"=="abd" echo differ >> ift.bat
+MEM:\>
+---------- B.TXT: 0
+MEM:\>find /i "HELLO" a.txt
+hello world
+second line hello
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>find "zzz" a.txt b.txt
+
+---------- A.TXT
+
+---------- B.TXT
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>find "x" nosuch.txt
+File not found
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>for %f in (*.txt) do find /c "hello" %f
+2
+0
+MEM:\>echo if /i "ABC"=="abc" echo same > ift.bat
+MEM:\>echo if not /i "ABC"=="abd" echo differ >> ift.bat
+MEM:\>echo if /i not abc==ABC echo bad >> ift.bat
+MEM:\>
+MEM:\>find /i "HELLO" a.txt
+hello world
+second line hello
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>find "zzz" a.txt b.txt
+
+---------- A.TXT
+
+---------- B.TXT
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>find "x" nosuch.txt
+File not found
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>for %f in (*.txt) do find /c "hello" %f
+2
+0
+MEM:\>echo if /i "ABC"=="abc" echo same > ift.bat
+MEM:\>echo if not /i "ABC"=="abd" echo differ >> ift.bat
+MEM:\>echo if /i not abc==ABC echo bad >> ift.bat
+MEM:\>echo if "ABC"=="abc" echo exact >> ift.bat
+MEM:\>
+hello world
+second line hello
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>find "zzz" a.txt b.txt
+
+---------- A.TXT
+
+---------- B.TXT
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>find "x" nosuch.txt
+File not found
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>for %f in (*.txt) do find /c "hello" %f
+2
+0
+MEM:\>echo if /i "ABC"=="abc" echo same > ift.bat
+MEM:\>echo if not /i "ABC"=="abd" echo differ >> ift.bat
+MEM:\>echo if /i not abc==ABC echo bad >> ift.bat
+MEM:\>echo if "ABC"=="abc" echo exact >> ift.bat
+MEM:\>echo if not "ABC"=="abc" echo not-exact >> ift.bat
+MEM:\>
+second line hello
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>find "zzz" a.txt b.txt
+
+---------- A.TXT
+
+---------- B.TXT
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>find "x" nosuch.txt
+File not found
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>for %f in (*.txt) do find /c "hello" %f
+2
+0
+MEM:\>echo if /i "ABC"=="abc" echo same > ift.bat
+MEM:\>echo if not /i "ABC"=="abd" echo differ >> ift.bat
+MEM:\>echo if /i not abc==ABC echo bad >> ift.bat
+MEM:\>echo if "ABC"=="abc" echo exact >> ift.bat
+MEM:\>echo if not "ABC"=="abc" echo not-exact >> ift.bat
+MEM:\>echo if /i "%%1"=="YES" echo asked %%1 >> ift.bat
+MEM:\>
+MEM:\>find "x" nosuch.txt
+File not found
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>for %f in (*.txt) do find /c "hello" %f
+2
+0
+MEM:\>echo if /i "ABC"=="abc" echo same > ift.bat
+MEM:\>echo if not /i "ABC"=="abd" echo differ >> ift.bat
+MEM:\>echo if /i not abc==ABC echo bad >> ift.bat
+MEM:\>echo if "ABC"=="abc" echo exact >> ift.bat
+MEM:\>echo if not "ABC"=="abc" echo not-exact >> ift.bat
+MEM:\>echo if /i "%%1"=="YES" echo asked %%1 >> ift.bat
+MEM:\>ift
+if /i "ABC"=="abc" echo same
+same
+if not /i "ABC"=="abd" echo differ
+differ
+if /i not abc==ABC echo bad
+if "ABC"=="abc" echo exact
+if not "ABC"=="abc" echo not-exact
+not-exact
+if /i ""=="YES" echo asked
+MEM:\>
+MEM:\>echo if not "ABC"=="abc" echo not-exact >> ift.bat
+MEM:\>echo if /i "%%1"=="YES" echo asked %%1 >> ift.bat
+MEM:\>ift
+if /i "ABC"=="abc" echo same
+same
+if not /i "ABC"=="abd" echo differ
+differ
+if /i not abc==ABC echo bad
+if "ABC"=="abc" echo exact
+if not "ABC"=="abc" echo not-exact
+not-exact
+if /i ""=="YES" echo asked
+MEM:\>ift Yes
+if /i "ABC"=="abc" echo same
+same
+if not /i "ABC"=="abd" echo differ
+differ
+if /i not abc==ABC echo bad
+if "ABC"=="abc" echo exact
+if not "ABC"=="abc" echo not-exact
+not-exact
+if /i "Yes"=="YES" echo asked Yes
+asked Yes
+MEM:\>
+MEM:\>ift
+if /i "ABC"=="abc" echo same
+same
+if not /i "ABC"=="abd" echo differ
+differ
+if /i not abc==ABC echo bad
+if "ABC"=="abc" echo exact
+if not "ABC"=="abc" echo not-exact
+not-exact
+if /i ""=="YES" echo asked
+MEM:\>ift Yes
+if /i "ABC"=="abc" echo same
+same
+if not /i "ABC"=="abd" echo differ
+differ
+if /i not abc==ABC echo bad
+if "ABC"=="abc" echo exact
+if not "ABC"=="abc" echo not-exact
+not-exact
+if /i "Yes"=="YES" echo asked Yes
+asked Yes
+MEM:\>echo %CD%
+MEM:\
+MEM:\>
+if /i "ABC"=="abc" echo same
+same
+if not /i "ABC"=="abd" echo differ
+differ
+if /i not abc==ABC echo bad
+if "ABC"=="abc" echo exact
+if not "ABC"=="abc" echo not-exact
+not-exact
+if /i ""=="YES" echo asked
+MEM:\>ift Yes
+if /i "ABC"=="abc" echo same
+same
+if not /i "ABC"=="abd" echo differ
+differ
+if /i not abc==ABC echo bad
+if "ABC"=="abc" echo exact
+if not "ABC"=="abc" echo not-exact
+not-exact
+if /i "Yes"=="YES" echo asked Yes
+asked Yes
+MEM:\>echo %CD%
+MEM:\
+MEM:\>md sub
+MEM:\>
+same
+if not /i "ABC"=="abd" echo differ
+differ
+if /i not abc==ABC echo bad
+if "ABC"=="abc" echo exact
+if not "ABC"=="abc" echo not-exact
+not-exact
+if /i ""=="YES" echo asked
+MEM:\>ift Yes
+if /i "ABC"=="abc" echo same
+same
+if not /i "ABC"=="abd" echo differ
+differ
+if /i not abc==ABC echo bad
+if "ABC"=="abc" echo exact
+if not "ABC"=="abc" echo not-exact
+not-exact
+if /i "Yes"=="YES" echo asked Yes
+asked Yes
+MEM:\>echo %CD%
+MEM:\
+MEM:\>md sub
+MEM:\>cd sub
+MEM:\SUB>
+differ
+if /i not abc==ABC echo bad
+if "ABC"=="abc" echo exact
+if not "ABC"=="abc" echo not-exact
+not-exact
+if /i ""=="YES" echo asked
+MEM:\>ift Yes
+if /i "ABC"=="abc" echo same
+same
+if not /i "ABC"=="abd" echo differ
+differ
+if /i not abc==ABC echo bad
+if "ABC"=="abc" echo exact
+if not "ABC"=="abc" echo not-exact
+not-exact
+if /i "Yes"=="YES" echo asked Yes
+asked Yes
+MEM:\>echo %CD%
+MEM:\
+MEM:\>md sub
+MEM:\>cd sub
+MEM:\SUB>echo %CD%
+MEM:\SUB
+MEM:\SUB>
+if /i not abc==ABC echo bad
+if "ABC"=="abc" echo exact
+if not "ABC"=="abc" echo not-exact
+not-exact
+if /i ""=="YES" echo asked
+MEM:\>ift Yes
+if /i "ABC"=="abc" echo same
+same
+if not /i "ABC"=="abd" echo differ
+differ
+if /i not abc==ABC echo bad
+if "ABC"=="abc" echo exact
+if not "ABC"=="abc" echo not-exact
+not-exact
+if /i "Yes"=="YES" echo asked Yes
+asked Yes
+MEM:\>echo %CD%
+MEM:\
+MEM:\>md sub
+MEM:\>cd sub
+MEM:\SUB>echo %CD%
+MEM:\SUB
+MEM:\SUB>cd ..
+MEM:\>
+if /i "ABC"=="abc" echo same
+same
+if not /i "ABC"=="abd" echo differ
+differ
+if /i not abc==ABC echo bad
+if "ABC"=="abc" echo exact
+if not "ABC"=="abc" echo not-exact
+not-exact
+if /i "Yes"=="YES" echo asked Yes
+asked Yes
+MEM:\>echo %CD%
+MEM:\
+MEM:\>md sub
+MEM:\>cd sub
+MEM:\SUB>echo %CD%
+MEM:\SUB
+MEM:\SUB>cd ..
+MEM:\>for /l %i in (1,1,5) do echo n=%i
+n=1
+n=2
+n=3
+n=4
+n=5
+MEM:\>
+if "ABC"=="abc" echo exact
+if not "ABC"=="abc" echo not-exact
+not-exact
+if /i "Yes"=="YES" echo asked Yes
+asked Yes
+MEM:\>echo %CD%
+MEM:\
+MEM:\>md sub
+MEM:\>cd sub
+MEM:\SUB>echo %CD%
+MEM:\SUB
+MEM:\SUB>cd ..
+MEM:\>for /l %i in (1,1,5) do echo n=%i
+n=1
+n=2
+n=3
+n=4
+n=5
+MEM:\>for /l %i in (10,-3,0) do echo down %i
+down 10
+down 7
+down 4
+down 1
+MEM:\>
+not-exact
+if /i "Yes"=="YES" echo asked Yes
+asked Yes
+MEM:\>echo %CD%
+MEM:\
+MEM:\>md sub
+MEM:\>cd sub
+MEM:\SUB>echo %CD%
+MEM:\SUB
+MEM:\SUB>cd ..
+MEM:\>for /l %i in (1,1,5) do echo n=%i
+n=1
+n=2
+n=3
+n=4
+n=5
+MEM:\>for /l %i in (10,-3,0) do echo down %i
+down 10
+down 7
+down 4
+down 1
+MEM:\>for /l %i in (1,0,5) do echo x
+FOR /L: the step is 0
+MEM:\>
+if /i "Yes"=="YES" echo asked Yes
+asked Yes
+MEM:\>echo %CD%
+MEM:\
+MEM:\>md sub
+MEM:\>cd sub
+MEM:\SUB>echo %CD%
+MEM:\SUB
+MEM:\SUB>cd ..
+MEM:\>for /l %i in (1,1,5) do echo n=%i
+n=1
+n=2
+n=3
+n=4
+n=5
+MEM:\>for /l %i in (10,-3,0) do echo down %i
+down 10
+down 7
+down 4
+down 1
+MEM:\>for /l %i in (1,0,5) do echo x
+FOR /L: the step is 0
+MEM:\>for /l %i in (3,1,1) do echo never
+MEM:\>
+MEM:\>echo %CD%
+MEM:\
+MEM:\>md sub
+MEM:\>cd sub
+MEM:\SUB>echo %CD%
+MEM:\SUB
+MEM:\SUB>cd ..
+MEM:\>for /l %i in (1,1,5) do echo n=%i
+n=1
+n=2
+n=3
+n=4
+n=5
+MEM:\>for /l %i in (10,-3,0) do echo down %i
+down 10
+down 7
+down 4
+down 1
+MEM:\>for /l %i in (1,0,5) do echo x
+FOR /L: the step is 0
+MEM:\>for /l %i in (3,1,1) do echo never
+MEM:\>for /l %i in (1,1) do echo bad
+Syntax: FOR /L %v IN (start,step,end) DO command
+MEM:\>
+MEM:\
+MEM:\>md sub
+MEM:\>cd sub
+MEM:\SUB>echo %CD%
+MEM:\SUB
+MEM:\SUB>cd ..
+MEM:\>for /l %i in (1,1,5) do echo n=%i
+n=1
+n=2
+n=3
+n=4
+n=5
+MEM:\>for /l %i in (10,-3,0) do echo down %i
+down 10
+down 7
+down 4
+down 1
+MEM:\>for /l %i in (1,0,5) do echo x
+FOR /L: the step is 0
+MEM:\>for /l %i in (3,1,1) do echo never
+MEM:\>for /l %i in (1,1) do echo bad
+Syntax: FOR /L %v IN (start,step,end) DO command
+MEM:\>echo for /l %%%%i in (1,2,7) do echo b%%%%i > t.bat
+MEM:\>
+MEM:\>md sub
+MEM:\>cd sub
+MEM:\SUB>echo %CD%
+MEM:\SUB
+MEM:\SUB>cd ..
+MEM:\>for /l %i in (1,1,5) do echo n=%i
+n=1
+n=2
+n=3
+n=4
+n=5
+MEM:\>for /l %i in (10,-3,0) do echo down %i
+down 10
+down 7
+down 4
+down 1
+MEM:\>for /l %i in (1,0,5) do echo x
+FOR /L: the step is 0
+MEM:\>for /l %i in (3,1,1) do echo never
+MEM:\>for /l %i in (1,1) do echo bad
+Syntax: FOR /L %v IN (start,step,end) DO command
+MEM:\>echo for /l %%%%i in (1,2,7) do echo b%%%%i > t.bat
+MEM:\>echo if /i "%%1"=="GO" echo going %%CD%% >> t.bat
+MEM:\>
+n=2
+n=3
+n=4
+n=5
+MEM:\>for /l %i in (10,-3,0) do echo down %i
+down 10
+down 7
+down 4
+down 1
+MEM:\>for /l %i in (1,0,5) do echo x
+FOR /L: the step is 0
+MEM:\>for /l %i in (3,1,1) do echo never
+MEM:\>for /l %i in (1,1) do echo bad
+Syntax: FOR /L %v IN (start,step,end) DO command
+MEM:\>echo for /l %%%%i in (1,2,7) do echo b%%%%i > t.bat
+MEM:\>echo if /i "%%1"=="GO" echo going %%CD%% >> t.bat
+MEM:\>t.bat
+for /l %i in (1,2,7) do echo b%i
+b1
+b3
+b5
+b7
+if /i ""=="GO" echo going MEM:\
+MEM:\>
+down 1
+MEM:\>for /l %i in (1,0,5) do echo x
+FOR /L: the step is 0
+MEM:\>for /l %i in (3,1,1) do echo never
+MEM:\>for /l %i in (1,1) do echo bad
+Syntax: FOR /L %v IN (start,step,end) DO command
+MEM:\>echo for /l %%%%i in (1,2,7) do echo b%%%%i > t.bat
+MEM:\>echo if /i "%%1"=="GO" echo going %%CD%% >> t.bat
+MEM:\>t.bat
+for /l %i in (1,2,7) do echo b%i
+b1
+b3
+b5
+b7
+if /i ""=="GO" echo going MEM:\
+MEM:\>t.bat go
+for /l %i in (1,2,7) do echo b%i
+b1
+b3
+b5
+b7
+if /i "go"=="GO" echo going MEM:\
+going MEM:\
+MEM:\>
+MEM:\>t.bat
+for /l %i in (1,2,7) do echo b%i
+b1
+b3
+b5
+b7
+if /i ""=="GO" echo going MEM:\
+MEM:\>t.bat go
+for /l %i in (1,2,7) do echo b%i
+b1
+b3
+b5
+b7
+if /i "go"=="GO" echo going MEM:\
+going MEM:\
+MEM:\>t.bat Go
+for /l %i in (1,2,7) do echo b%i
+b1
+b3
+b5
+b7
+if /i "Go"=="GO" echo going MEM:\
+going MEM:\
+MEM:\>

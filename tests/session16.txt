@@ -1,0 +1,50 @@
+# BASIC beyond the token-cache programs: arrays, string and number functions, SELECT CASE forms, DO/WHILE/EXIT, GOSUB, INPUT from the keyboard and the error texts
+echo DIM A(5) > t1.bas
+echo FOR I = 1 TO 5 : A(I) = I * I : NEXT I >> t1.bas
+echo S = 0 : FOR I = 1 TO 5 : S = S + A(I) : NEXT I >> t1.bas
+echo PRINT "sum"; S >> t1.bas
+echo PRINT UCASE$("abc"); LCASE$("DEF"); LEFT$("hello", 2); RIGHT$("world", 3) >> t1.bas
+echo PRINT MID$("abcdef", 2, 3); INSTR("hello", "ll"); LEN("four") >> t1.bas
+echo PRINT INT(7 / 2); 7 MOD 3; ABS(-4); SGN(-9); INT(-3.5); FIX(-3.5) >> t1.bas
+echo PRINT STR$(42); VAL("17") + 1; CHR$(65); ASC("a") >> t1.bas
+echo PRINT SPACE$(3) + "|" + STRING$(4, "*") >> t1.bas
+echo PRINT SQR(144); 2 ^ 10; 10 / 4; 7 \ 2 >> t1.bas
+basic t1.bas
+echo FOR N = 1 TO 12 STEP 3 > t2.bas
+echo SELECT CASE N >> t2.bas
+echo CASE 1, 4 >> t2.bas
+echo PRINT N; "one or four" >> t2.bas
+echo CASE 5 TO 8 >> t2.bas
+echo PRINT N; "five to eight" >> t2.bas
+echo CASE 10 TO 99 >> t2.bas
+echo PRINT N; "big" >> t2.bas
+echo CASE ELSE >> t2.bas
+echo PRINT N; "other" >> t2.bas
+echo END SELECT >> t2.bas
+echo NEXT N >> t2.bas
+basic t2.bas
+echo 10 I = 0 > t3.bas
+echo 20 DO UNTIL I = 12 >> t3.bas
+echo 30 I = I + 3 >> t3.bas
+echo 40 IF I = 9 THEN EXIT DO >> t3.bas
+echo 50 LOOP >> t3.bas
+echo 60 PRINT "i ="; I >> t3.bas
+echo 70 GOSUB 100 >> t3.bas
+echo 80 PRINT "back" >> t3.bas
+echo 90 END >> t3.bas
+echo 100 PRINT "in the subroutine" : RETURN >> t3.bas
+basic t3.bas
+echo 10 INPUT "name"; N$ > t4.bas
+echo 20 INPUT "two numbers: ", A, B >> t4.bas
+echo 30 PRINT "hello " + N$ + ", "; A + B >> t4.bas
+{name?}basic t4.bas
+{two numbers:}world
+3, 4
+echo 10 PRINT "start" > t5.bas
+echo 20 GOTO 99 >> t5.bas
+basic t5.bas
+echo 10 PRINT 1 / 0 > t6.bas
+basic t6.bas
+echo 10 PRINT UNKNOWNFN(3) > t7.bas
+basic t7.bas
+basic nosuch.bas

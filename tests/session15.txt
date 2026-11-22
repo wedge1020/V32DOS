@@ -1,0 +1,31 @@
+# CC with the C library headers (C:\INC\STDIO.H, STRING.H, CTYPE.H, STDLIB.H), separate compilation (CC -c, .V32O objects) and V32AS,
+# the host assembler on the console (C:\CC\V32AS.COM, started by C:\DOS\V32AS.BAT)
+dir c:\inc
+copy c:\cc\libtest.c libtest.c
+cc libtest.c
+libtest alpha beta
+echo %ERRORLEVEL%
+copy c:\cc\objmain.c objmain.c
+copy c:\cc\objutil.c objutil.c
+cc -c objutil.c
+dir *.v32o
+cc objmain.c objutil.v32o
+objmain
+cc -c objmain.c
+cc objmain.v32o objutil.v32o
+dir objmain.com
+# a failing -c leaves nothing behind
+echo int broken( > bad.c
+cc -c bad.c
+echo %ERRORLEVEL%
+dir bad.v32o
+# V32AS: the host's assembler, the same options
+cc -S -o hello.com c:\cc\hello.c
+v32as -o hello.vbn hello.asm
+echo %ERRORLEVEL%
+dir hello.vbn
+v32as -g --symbols hello.sym --symbols-all -r hello.rel -o hello2.vbn hello.asm
+dir hello.*
+v32as nosuch.asm
+echo %ERRORLEVEL%
+v32as

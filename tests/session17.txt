@@ -1,0 +1,37 @@
+# the batch language and FIND, round 11: IF /I, %CD%, FOR /L, FIND over several files
+echo hello world > a.txt
+echo second line hello >> a.txt
+echo nothing here > b.txt
+find "hello" a.txt b.txt
+find /c "hello" a.txt b.txt
+find /i "HELLO" a.txt
+echo %ERRORLEVEL%
+find "zzz" a.txt b.txt
+echo %ERRORLEVEL%
+find "x" nosuch.txt
+echo %ERRORLEVEL%
+for %f in (*.txt) do find /c "hello" %f
+# IF is a batch command: the tests are in a file
+echo if /i "ABC"=="abc" echo same > ift.bat
+echo if not /i "ABC"=="abd" echo differ >> ift.bat
+echo if /i not abc==ABC echo bad >> ift.bat
+echo if "ABC"=="abc" echo exact >> ift.bat
+echo if not "ABC"=="abc" echo not-exact >> ift.bat
+echo if /i "%%1"=="YES" echo asked %%1 >> ift.bat
+ift
+ift Yes
+echo %CD%
+md sub
+cd sub
+echo %CD%
+cd ..
+for /l %i in (1,1,5) do echo n=%i
+for /l %i in (10,-3,0) do echo down %i
+for /l %i in (1,0,5) do echo x
+for /l %i in (3,1,1) do echo never
+for /l %i in (1,1) do echo bad
+echo for /l %%%%i in (1,2,7) do echo b%%%%i > t.bat
+echo if /i "%%1"=="GO" echo going %%CD%% >> t.bat
+t.bat
+t.bat go
+t.bat Go

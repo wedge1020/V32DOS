@@ -54,8 +54,12 @@ CART       := bin/$(PROJECT).v32
 V32CC      ?= v32cc
 V32AS      ?= v32as
 # V32DOS is written with 0 as the null pointer (v32cc's default, like the stock compiler's, is -1)
-# v32cc 20261025 and later: --rom-xml-ext keeps the source directory in the ROM definition (tools/mkrom.sh needs it)
+# the ROM definitions of the cartridges come from v32as (--rom-xml, 20261109 and later) and assets/resources.inc (%title, %version, %sound);
+# v32cc is told not to write build scripts. ROMXML is what the older way (bootsim: v32cc --rom-xml, tools/mkrom.sh without a resource list) needs.
 ROMXML   := $(shell $(V32CC) --help 2>&1 | grep -q -e --rom-xml-ext && echo --rom-xml-ext) $(shell $(V32CC) --help 2>&1 | grep -q -e --no-build-scripts && echo --no-build-scripts)
+NOBS     := $(shell $(V32CC) --help 2>&1 | grep -q -e --no-build-scripts && echo --no-build-scripts)
+RESINC   := assets/resources.inc
+HAVEROMXML := $(shell $(V32AS) --help 2>&1 | grep -q -e --rom-xml && echo yes)
 # --hosted: the terminal, printf, malloc and the on-screen keyboard come from v32cc's own libc (<v32term.h>)
 CCFLAGS    := --null 0 --hosted -I .
 
@@ -185,18 +189,18 @@ obj/rom/V32DOSO.asm: $(SOURCES) obj/modO/SETUP.COM
 # finds them), plus dos_print_prompt, which tests/run.sh waits for
 opt: $(OPTCART)
 
-$(OPTCART): $(SOURCES) obj/modO/SETUP.COM
+$(OPTCART): $(SOURCES) $(RESINC) obj/modO/SETUP.COM
 	@command -v $(V32OPT) >/dev/null || { echo "$(V32OPT) not found (it is part of the bootstrap)"; exit 1; }
+	@test -n "$(HAVEROMXML)" || { echo "$(V32AS) has no --rom-xml (v32as 20261109 or later is needed for the ROM definition)"; exit 1; }
 	@mkdir -p obj/optraw bin
-	$(V32CC) $(CCFLAGS) $(CCOPT) -g -DV32DOS_OPTMODS $(ROMXML) --rom-xml obj/$(PROJECT)Opt.xml -o obj/optraw/$(PROJECT)Opt.asm $(PROJECT).c
-	@sed -e 's|obj/optraw/||' obj/$(PROJECT)Opt.xml > obj/$(PROJECT)Opt.xml.t && mv obj/$(PROJECT)Opt.xml.t obj/$(PROJECT)Opt.xml
+	$(V32CC) $(CCFLAGS) $(CCOPT) -g -DV32DOS_OPTMODS $(NOBS) -o obj/optraw/$(PROJECT)Opt.asm $(PROJECT).c
 	@cp obj/optraw/$(PROJECT)Opt.asm.sym obj/$(PROJECT)Opt.asm.sym
 	$(V32OPT) $(OPT) obj/optraw/$(PROJECT)Opt.asm -o obj/$(PROJECT)Opt.asm
-	cd obj && $(V32AS) -g -o $(PROJECT)Opt.vbin $(PROJECT)Opt.asm
+	cd obj && $(V32AS) -g --rom-xml $(PROJECT)Opt.xml -o $(PROJECT)Opt.vbin $(PROJECT)Opt.asm ../$(RESINC)
 	@sed -n 's/^\(0x[0-9A-Fa-f]*\),[^,]*,[0-9]*,__function_dos_print_prompt_s0$$/\1,V32DOS.c,0,dos_print_prompt/p' obj/$(PROJECT)Opt.vbin.debug >> obj/$(PROJECT)Opt.vbin.debug
 	@# v32as 20261029 and later (V32DBG markers): the function column of the .debug file is the C name with its _s0 suffix on every entry
 	@sed -n 's/^\(0x[0-9A-Fa-f]*\),[^,]*,[0-9]*,dos_print_prompt_s0$$/\1,V32DOS.c,0,dos_print_prompt/p' obj/$(PROJECT)Opt.vbin.debug | head -1 >> obj/$(PROJECT)Opt.vbin.debug
-	sh tools/mkrom.sh obj/$(PROJECT)Opt.xml $@
+	sh tools/mkrom.sh obj/$(PROJECT)Opt.xml $@ $(RESINC)
 
 # examples/bootsim.c: the BIOS's side of the boot sector (docs/BOOT.md), a
 # cartridge to try against a card image:  V32SHOT_CARD=card.memc v32shot ...
@@ -211,11 +215,12 @@ bin/bootsim.v32: examples/bootsim.c
 # The console build: v32cc -> v32as -> packrom. The debug files (-g) are the C-line map that
 # v32sim reads (v32sim -L C --source --cart-c-debug=obj/V32DOS.vbin.debug bin/V32DOS.v32); v32as is
 # run in obj/ so that the map's assembly file name (v32cc writes it without a directory) matches.
-$(CART): $(SOURCES)
+$(CART): $(SOURCES) $(RESINC)
 	@mkdir -p obj bin
-	$(V32CC) $(CCFLAGS) -g $(ROMXML) --rom-xml obj/$(PROJECT).xml -o obj/$(PROJECT).asm $(PROJECT).c
-	cd obj && $(V32AS) -g --map $(PROJECT).asm.debug -o $(PROJECT).vbin $(PROJECT).asm
-	sh tools/mkrom.sh obj/$(PROJECT).xml $(CART)
+	@test -n "$(HAVEROMXML)" || { echo "$(V32AS) has no --rom-xml (v32as 20261109 or later is needed for the ROM definition)"; exit 1; }
+	$(V32CC) $(CCFLAGS) -g $(NOBS) -o obj/$(PROJECT).asm $(PROJECT).c
+	cd obj && $(V32AS) -g --map $(PROJECT).asm.debug --rom-xml $(PROJECT).xml -o $(PROJECT).vbin $(PROJECT).asm ../$(RESINC)
+	sh tools/mkrom.sh obj/$(PROJECT).xml $(CART) $(RESINC)
 
 # the toolchain: v32nix-style bootstrap archive -> toolchain/ (tools/bootstrap.sh); then
 #   . tools/env.sh
