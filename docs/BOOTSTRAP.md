@@ -38,7 +38,7 @@ Projects missing from DIR are carried over from `--from` (a v32nix bootstrap wor
 `/opt/flex`; `tools/env.sh` adds it to PATH when present). With the flex-2.6.4 tarball:
 `tar xzf flex-2.6.4.tar.gz && cd flex-2.6.4 && ./configure --prefix=$HOME/flex && make && make install`, then put `$HOME/flex/bin` on PATH (needs `m4`).
 `tools/make-bootstrap.sh` hashes with `sha256sum` or, where that is missing (macOS), `shasum -a 256`; it uses only POSIX `sh`, `tar`, `grep`, `sed`, `awk` and `mktemp -d`.
-`tools/make-bootstrap.sh` reuses a project's `gen/` when its grammar files are unchanged, so flex is only needed when a `.l`/`.y` changed (v32sim's did in 20261109).
+`tools/make-bootstrap.sh` reuses a project's `gen/` when its grammar files are unchanged, so flex is only needed when a `.l`/`.y` changed (v32sim's did in 20261109, v32as's `lexer.l` in 20261121, so its gen/ was regenerated with flex 2.6.4).
 
 ## Toolchain layout (toolchain/)
 `bin/` holds the tools; `inc` (or `include`, in older v32cc) and `lib` are symlinks into `src/v32cc` (v32cc finds its headers and libc next to itself).

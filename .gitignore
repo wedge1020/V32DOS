@@ -60,7 +60,11 @@ bootstrap/
 games/*.Z3
 games/*.SHA256
 bios/romvol-extra/GAMES/
+
+# build byproducts
 bin/
 obj/
+
+# archive and patches
 *.zip
 *.patch

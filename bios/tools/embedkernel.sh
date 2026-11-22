@@ -40,4 +40,4 @@ if [ -n "$used" ] && [ $((used * 10)) -gt $((WINDOW * 9)) ]; then
     exit 1
 fi
 cp obj/V32BIOS.linked.vbin obj/V32BIOS.vbin
-packrom obj/V32BIOS.pack.xml -o bin/V32BIOS.v32
+packrom obj/V32BIOS.xml -o bin/V32BIOS.v32

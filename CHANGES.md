@@ -1,5 +1,10 @@
 # V32DOS changes
 
+## 20261122-dev
+
+- **Version** `20261122-dev` (DOS_VERSION; `make version V=20261122-dev` also set V32BIOS's BIOS_DATE to 2026.11.22).
+- Fix: `bios/tools/embedkernel.sh` packed `obj/V32BIOS.pack.xml`, left over from before `--rom-xml`; a clean tree could not build V32BIOS. It packs `obj/V32BIOS.xml` (written by v32as) now.
+
 ## 20261121b (round 11)
 
 - **Bootstrap `V32DOS-bootstrap-20261121b`**: 20261121 plus the new v32opt. `tools/make-bootstrap.sh` now keeps the sha256 of carried-over projects (portable `sha256()`: `sha256sum` or `shasum -a 256`).
