@@ -65,6 +65,7 @@ bios/romvol-extra/GAMES/
 # build byproducts
 bin/
 obj/
+toolchain/
 
 # archive and patches
 *.zip

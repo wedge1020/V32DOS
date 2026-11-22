@@ -2,6 +2,7 @@
 
 ## 20261122-dev
 
+- `mod/build.sh` writes the header to `.tmp` and puts it in place only when every module built (no v32cc in the PATH, a compile error: the old header stays). Before, such a run left an empty `mod/modfiles.h` (patch v32frag-7 shipped one; -9 restores it).
 - `tools/bootstrap.sh`: no `tar --wildcards` (BSD tar on macOS has none): the archive's top directory is read and the members named exactly.
 - **V32BIOS SETUP's Save keeps settings it does not know** (v32nix asked: its 32..34 would have been wiped): with a sound block on the
   card, `n` stays the larger of the old one and 18 and the unknown words are kept; numbers 0–17 V32BIOS, 18–31 reserved for it,
