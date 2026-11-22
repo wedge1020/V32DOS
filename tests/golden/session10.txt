@@ -242,8 +242,8 @@ Checking RAM1:  (V32DOS RAM DISK, word addressed)
   DEFRAG RAM1: gathers the files and joins the free space
   No problems found.
 MEM:\>
- V32DOS DEFRAG  RAM1:  V32DOS RAM DISK N words
- █ full  ▓▒░ partly used  blank = free  █ reading  █ writing  1 block = N words
+ V32DOS DEFRAG  RAM1:  V32DOS RAM DISK N words           1 block = N words
+ █ full  ▓▒░ partly used  blank = free  █ reading  █ writing
 
                                                              ▒█████████████████
  ██████████████████████████████████████████████████████████████████████████████
@@ -266,8 +266,8 @@ MEM:\>
  Files 3   Gaps 4   Free 5,338   Largest gap 4,026   Scattered 25%
  Free space is in several gaps.
   ENTER Defragment   A Analyze again   ESC Quit
- V32DOS DEFRAG  RAM1:  V32DOS RAM DISK N words
- █ full  ▓▒░ partly used  blank = free  █ reading  █ writing  1 block = N words
+ V32DOS DEFRAG  RAM1:  V32DOS RAM DISK N words           1 block = N words
+ █ full  ▓▒░ partly used  blank = free  █ reading  █ writing
 
  ██████████████████████████████████████████████████████████████████████████████
  ██████████████████████████████████████████████████████████████████████████████

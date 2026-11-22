@@ -6,7 +6,9 @@
 #
 # Card 1: plain, word-addressed: tests/files/* and some sources, a third of them deleted, then scattered (seed 3).
 # Card 2: partitioned, MEM: 64K words, MEM2: the rest byte-addressed; both scattered. BYTEADDR ON first, then DEFRAG on both.
-# The screens are left in $W (WORKDIR, default a temp directory) for a look: card1.out, card2.out.
+# Card 3: compressed MEM2: (words inside) and MEM3: (bytes inside), scattered, one file deleted: DEFRAG gathers them and clears
+#         the free space (a C compiler builds the helper tests/mkss.c).
+# The screens are left in $W (WORKDIR, default a temp directory) for a look: card1.out, card2.out, card3.out.
 cd "$(dirname "$0")/.." || exit 2
 CART=${1:-bin/V32DOS.v32}
 BIOS=${2:-$(sh tools/findbios.sh)}    # the stock BIOS: see tools/findbios.sh
@@ -95,6 +97,40 @@ if run card2; then
         { bad "card 2: files changed"; cat "$W/card2.cmp"; }
 else
     bad "card 2: the session failed"; cat "$W/card2.err"; tail -20 "$W/card2.out"
+fi
+
+# ---- card 3: compressed volumes (SPACESAVE): MEM2: word-addressed inside, MEM3: byte-addressed inside ----
+${CC:-cc} -O2 -o "$W/mkss" tests/mkss.c || exit 2
+bin/v32mem format "$W/card3.memc" >/dev/null
+bin/v32mem partition "$W/card3.memc" 32K,96K,* >/dev/null
+"$W/mkss" "$W/card3.memc" 2 >/dev/null && "$W/mkss" "$W/card3.memc" 3 --byteaddr >/dev/null
+fill "$W/card3.memc" 2 tests/files/* docs/*.md
+fill "$W/card3.memc" 3 tests/files/* docs/*.md src/*.c
+bin/v32frag -p all --seed 9 --no-backup "$W/card3.memc" >"$W/card3.frag" || { bad "v32frag card 3"; cat "$W/card3.frag"; }
+bin/v32mem delete "$W/card3.memc" -p 3 '\F2.DAT' >/dev/null 2>&1     # its data stays in the free space: DEFRAG clears it
+cp "$W/card3.memc" "$W/card3.before"
+cat >"$W/card3.txt" <<'EOF'
+spacesave on
+byteaddr on
+spacesave
+defrag mem2: /q
+defrag mem3: /q
+spacesave
+chkdsk mem2:
+chkdsk mem3:
+{Any key: leave}defrag mem3: /a
+~x
+EOF
+if run card3; then
+    c=$(grep "moved .*scattered [1-9][0-9]*% -> 0%" "$W/card3.out" | sed 's/ *$//' | sort -u | wc -l | tr -d ' ')
+    [ "$c" -eq 2 ] && ok "card 3: DEFRAG /Q gathered the compressed MEM2: and MEM3:" || bad "card 3: $c of 2 compressed volumes ended at 0%"
+    grep -Eq "^ *[1-9][0-9,]* bytes of old data cleared" "$W/card3.out" && ok "card 3: the deleted file's data was cleared from MEM3:" ||
+        bad "card 3: no old data cleared on MEM3:"
+    [ "$(grep -c "No problems found" "$W/card3.out")" -ge 2 ] || bad "card 3: CHKDSK found problems"
+    bin/v32frag --compare "$W/card3.before" "$W/card3.memc" >"$W/card3.cmp" && ok "card 3: $(cat "$W/card3.cmp")" ||
+        { bad "card 3: files changed"; cat "$W/card3.cmp"; }
+else
+    bad "card 3: the session failed"; cat "$W/card3.err"; tail -20 "$W/card3.out"
 fi
 
 [ $fail -eq 0 ] && echo "fragsim.sh: all passed (screens in $W)" || echo "fragsim.sh: failures (screens in $W)"

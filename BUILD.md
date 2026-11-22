@@ -421,7 +421,7 @@ algorithm on the directory and only keeps one DEFRAG can finish.
     bin/v32frag --compare card.memc.bak card.memc    # the same files? (after DEFRAG on the console, too)
 
 `--order reverse|keep`, `--gaps N`, `-m` (a small map before and after), `-v` (every file, old and new place). A raw 1 MiB file is
-taken as a card; `--disk` says it is a host disk. DEFRAG leaves compressed volumes alone, so on those v32frag only shows the gaps.
+taken as a card; `--disk` says it is a host disk. On a compressed volume DEFRAG gathers the files too, and clears the free space.
 `sh tests/frag.sh` checks it on the host (no emulator).
 
 ---

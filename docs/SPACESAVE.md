@@ -40,6 +40,9 @@ when the data compresses n:1. Text and program files (one byte per word in a wor
   and before every prompt (`layer_sync`, `poll`), so a block is compressed once however many small writes reach it,
   and writing a block the way it already is costs a decode, not a compression. A program that writes the volume and
   is stopped by a power cut before its file is closed loses that file, as on any volume.
+* **Deleting a file does not give its room on the card back** at once: its units keep their data (compressed) until they are
+  written again. `DEFRAG` on the volume clears the free space (a block of zeros takes no room) and gathers the files, whose
+  free space scatters inside the compressed volume as on any other (`docs/COMMAND.md`, CHKDSK and DEFRAG).
 * The v32dev mailbox and boot sector are not part of any volume and are never touched.
 
 ## From the host

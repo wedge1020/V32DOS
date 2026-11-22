@@ -190,23 +190,41 @@ static int api_unit_read(int device, int *dst, int off, int n)
         return 0;
     if (off < 0 || n < 0 || off + n > dfs_total(device))
         return 0;
+    dfs_io_error = 0;
     dfs_read(device, (char *)dst, off, n);
+    if (dfs_io_error) {                 /* a host disk that did not answer: zeros were read */
+        dfs_io_error = 0;
+        return 0;
+    }
     return 1;
 }
 
+/* 0 also when a compressed volume could not take the data (the card is full) */
 static int api_unit_write(int device, int *src, int off, int n)
 {
     if (!dfs_is_card(device) && !dfs_is_disk(device) && !dfs_is_ram(device))
         return 0;
     if (off < 0 || n < 0 || off + n > dfs_total(device))
         return 0;
+    dfs_io_error = 0;
     dfs_write(device, (char *)src, off, n);
+    if (dfs_io_error) {
+        dfs_io_error = 0;
+        return 0;
+    }
     return 1;
 }
 
-static void api_volume_sync(int device)
+/* 1 stored, 0 not (a compressed volume whose card is full or not there) */
+static int api_volume_sync(int device)
 {
+    dfs_io_error = 0;
     dfs_sync(device);
+    if (dfs_io_error) {
+        dfs_io_error = 0;
+        return 0;
+    }
+    return 1;
 }
 
 static int api_hdd_sound(int on)

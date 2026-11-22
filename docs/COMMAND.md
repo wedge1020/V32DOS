@@ -115,8 +115,15 @@ It is safe against ESC, Ctrl-C and a power cut: a file is first **copied** into 
 does its directory entry point there; until that one write the old copy is the file. The usual move is down into the gap
 below the file; when the file is too big for it, a smaller file from above takes the gap; when none does, the file steps aside
 into another gap and comes back once its old place and the gap are one. If no gap anywhere is as big as the file DEFRAG says so
-and stops. Compressed volumes (`SPACESAVE`) are not touched (they compact themselves) and the read-only disks have nothing to
-do. Do not run it while a program has files open on the volume. Run CHKDSK first if it says an entry is damaged.
+and stops. The read-only disks have nothing to do.
+
+**Compressed volumes** (`SPACESAVE`). SPACESAVE packs its own storage on the card, but the V32DFS volume inside it is laid out
+first fit like any other, so its free space scatters the same way and DEFRAG gathers it. Two things differ. A copy counts as made
+only once SPACESAVE has stored it: if the card has no room for a second copy of the next file, the move fails and the old copy stays
+the file. And a deleted file's data goes on taking room on the card until its units are written again (a block of zeros takes
+none), so DEFRAG writes zeros over every unit a file leaves and, when it is done, over the whole free space: `/Q` says how many units
+of old data it cleared, and `SPACESAVE` shows the ratio rise. A file's place in the volume is not where it is on the card, so a
+gathered compressed volume does not read faster; what it gains is one free run (a big file fits again) and the room back. Do not run it while a program has files open on the volume. Run CHKDSK first if it says an entry is damaged.
 
 To show it off, scatter a card's files on the host first: `bin/v32frag card.memc` (BUILD.md section 7) moves the files apart without
 changing them, and `bin/v32frag --compare card.memc.bak card.memc` afterwards (also after DEFRAG ran) says whether every file is

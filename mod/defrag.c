@@ -28,8 +28,14 @@
  *    - when none does, the file steps aside into another gap that fits it and comes back down once
  *      its old place and the gap are one.
  *  If even that is impossible (no gap anywhere is as big as the file) DEFRAG says so and stops.
- *  Compressed volumes (SPACESAVE) are not touched: they compact themselves. The read-only disks
- *  (C:, B:) have nothing to do. Do not run it while a program has files open on the volume.
+ *  Compressed volumes (SPACESAVE): SPACESAVE packs its own storage on the card, but the V32DFS volume
+ *  inside it is laid out first fit like any other and scatters the same way, so DEFRAG gathers it too.
+ *  Two things are different there: a copy only counts as made once the volume has stored it
+ *  (volume_sync says so; a full card fails the move and the old copy stays the file), and the units a
+ *  file leaves are written with zeros afterwards, because deleted data goes on taking room on the card
+ *  until it is overwritten and a block of zeros takes none. At the end the whole free space is cleared
+ *  the same way, which gives back the room of files deleted earlier. The read-only disks (C:, B:) have
+ *  nothing to do. Do not run it while a program has files open on the volume.
  * ****************************************************************************/
 
 #include "dosmod.h"
@@ -63,6 +69,8 @@ static int mark[BLOCKS];                /* 0, 1 being read, 2 being written */
 static int *buf, *chk;
 static int chunk;
 static int moved_files, moved_units, steps;
+static int compressed;                  /* a SPACESAVE volume: free units are cleared (zeros take no room) */
+static int cleared_units;               /* ...units of old data cleared */
 static char line[100];
 
 /* ---- the picture ------------------------------------------------------------------------------ */
@@ -156,11 +164,17 @@ static void bar_text(int row, char *s, int attr)
 static void draw_frame(void)
 {
     char num[24];
+    int title;
 
     os->cls();
     os->comma_num(span, num);
     sprintf(line, "V32DOS DEFRAG  %s  %s  %s %ss", dfs_devname(dev), os->volume(dev), num, dfs_unit(dev));
     bar_text(0, line, DOS_ATTR_REVERSE);
+    title = slen(line);
+    /* the block size at the right of the title bar (the legend below has no room for it), if the title leaves room */
+    sprintf(line, "1 block = %d %ss", upb, dfs_unit(dev));
+    if (title + 3 + slen(line) <= DOS_COLS - 1)
+        os->term_text(0, DOS_COLS - 1 - slen(line), line, DOS_ATTR_REVERSE);
     /* the legend */
     os->term_set(1, 1, SHADE_FULL | INK_USED);
     os->term_text(1, 3, "full", 0);
@@ -173,8 +187,6 @@ static void draw_frame(void)
     os->term_text(1, 42, "reading", 0);
     os->term_set(1, 51, SHADE_FULL | INK_WRITE);
     os->term_text(1, 53, "writing", 0);
-    sprintf(line, "1 block = %d %ss", upb, dfs_unit(dev));
-    os->term_text(1, 79 - slen(line), line, INK_DIM);
 }
 
 static void draw_stats(void)
@@ -255,6 +267,48 @@ static void mark_range(int lo, int hi, int m)
         mark[b] = m;
 }
 
+/* A compressed volume: write zeros over the free units from .. to-1 where they still hold old data, so that it stops
+ * taking room on the card. 1 done, 0 a failure or Ctrl-C (nothing is lost: the units are free either way). */
+static int clear_units(int from, int to)
+{
+    int n, i, nz;
+
+    while (from < to) {
+        n = to - from < chunk ? to - from : chunk;
+        if (!os->unit_read(dev, chk, from, n))
+            return 0;
+        nz = 0;
+        for (i = 0; i < n; i++)
+            if (chk[i] != 0)
+                nz++;
+        if (nz > 0) {
+            for (i = 0; i < n; i++)
+                buf[i] = 0;
+            if (!os->unit_write(dev, buf, from, n))
+                return 0;
+            cleared_units += nz;
+        }
+        from += n;
+        if (os->breakhit())
+            return 0;
+    }
+    return 1;
+}
+
+/* the whole free space of a compressed volume, cleared (files deleted before DEFRAG ran still take room) */
+static int clear_free(void)
+{
+    int h, ok = 1;
+
+    scan_files();
+    scan_holes();
+    if (!quiet)
+        say("Clearing the free space: deleted data still takes room on the card...", 0);
+    for (h = 0; h < sc_holes && ok; h++)
+        ok = clear_units(sc_hole_at[h], sc_hole_at[h] + sc_hole_len[h]);
+    return os->volume_sync(dev) && ok;
+}
+
 /* Copy the file of entry e to `dst`, then point the entry there. 1 done, 0 stopped by the user, -1 a failure
  * (the old copy is still the file). dst .. dst+size must be free (or the file's own old units below
  * dst, which a caller only passes when they do not overlap: dst + size <= start, or dst >= start + size). */
@@ -295,11 +349,15 @@ static int move_file(int e, int dst)
         if (os->breakhit())
             return 0;
     }
-    os->volume_sync(dev);
+    if (!os->volume_sync(dev))
+        return -1;                      /* a compressed volume could not store the copy (the card is full) */
     en->start = dst;                    /* the one write that makes the new copy the file */
     os->write_dir(dev);
-    os->volume_sync(dev);
+    if (!os->volume_sync(dev))
+        return -1;                      /* not stored: the directory still says what it said */
     moved_files++;
+    if (compressed)
+        clear_units(src, src + size);   /* the old copy is free space now: give its room on the card back */
     return 1;
 }
 
@@ -450,10 +508,8 @@ void main(void)
         os->set_errorlevel(2);
         return;
     }
-    if (os->driver_serving(dev, 2)) {
-        printf("%s is a compressed volume: SPACESAVE compacts it itself.\n", dfs_devname(dev));
-        return;
-    }
+    compressed = os->driver_serving(dev, 2);
+    cleared_units = 0;
     scan_open(dev);
     map_geometry();
     if (!sound_volume()) {
@@ -489,15 +545,23 @@ void main(void)
                    before_frag);
         } else {
             r = compact();
+            if (compressed && (r == 1 || r == -2) && !clear_free() && r == 1)
+                r = -1;
             scan_files();
             scan_holes();
             os->comma_num(moved_units, a);
             printf("%s moved %d file(s), %s %ss; gaps %d -> %d, scattered %d%% -> %d%%\n", dfs_devname(dev),
                    moved_files, a, dfs_unit(dev), before_gaps, sc_holes, before_frag, scan_fragmentation());
+            if (compressed) {
+                os->comma_num(cleared_units, a);
+                printf("%s %ss of old data cleared from the free space (it took room on the card)\n", a, dfs_unit(dev));
+            }
             if (r == 0)
                 printf("Stopped before it was done; nothing is lost.\n");
             else if (r == -1)
-                printf("A move failed (the volume could not be read or written); the files are where they were.\n");
+                printf(compressed ? "A move failed (the card has no room for another copy, or it could not be written); "
+                       "the files are where they were.\n" :
+                       "A move failed (the volume could not be read or written); the files are where they were.\n");
             else if (r == -2)
                 printf("No gap is big enough to move the next file safely: free some space and run it again.\n");
             if (r != 1)
@@ -530,10 +594,18 @@ void main(void)
         before_gaps = sc_holes;
         before_frag = scan_fragmentation();
         r = compact();
+        if (compressed && (r == 1 || r == -2) && !clear_free() && r == 1)
+            r = -1;
         clear_marks();
         analyse();
         os->comma_num(moved_units, a);
-        if (r == 1)
+        if (r == 1 && compressed) {
+            char c[24];
+
+            os->comma_num(cleared_units, c);
+            sprintf(line, "Done: %d file(s) moved, %s %ss copied, %s cleared. Gaps %d -> %d.", moved_files, a,
+                    dfs_unit(dev), c, before_gaps, sc_holes);
+        } else if (r == 1)
             sprintf(line, "Done: %d file(s) moved, %s %ss copied. Gaps %d -> %d.", moved_files, a, dfs_unit(dev),
                     before_gaps, sc_holes);
         else if (r == 0)

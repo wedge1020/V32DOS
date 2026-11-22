@@ -30,7 +30,8 @@
  *  Before it keeps a layout, v32frag runs DEFRAG's own algorithm
  *  (mod/defrag.c, step()) on the directory and makes sure DEFRAG can finish
  *  it; a layout it would get stuck on is thrown away and another seed tried.
- *  The report says what DEFRAG should do: moves, "step aside" moves, units.
+ *  The report says what DEFRAG should do: moves, "step aside" moves, units. (On a compressed volume DEFRAG then
+ *  also clears the free space; v32frag leaves it cleared already.)
  *
  *  Build:   cc -O2 -o v32frag v32frag.c        (make tools: bin/v32frag)
  *
@@ -808,17 +809,14 @@ static void report_layout(const struct ovol *o, const long *st, const long *sz, 
            o->bmode ? "byte" : "word", nh, b, scattered(fr, lg));
     simulate(st, sz, n, o->D, o->T, &s);
     comma(s.units, a);
-    if (o->ss)
-        printf("          (DEFRAG leaves compressed volumes alone; on an uncompressed one it would ");
-    else
-        printf("          DEFRAG would ");
+    printf("          DEFRAG would ");
     if (s.result == 1 && s.moves == 0)
         printf("have nothing to do");
     else if (s.result == 1)
         printf("move %d file(s) (%d stepping aside), %s %ss", s.moves, s.asides, a, o->bmode ? "byte" : "word");
     else
         printf("get stuck after %d move(s): no gap holds the next file", s.moves);
-    printf(o->ss ? ")\n" : "\n");
+    printf("\n");
     if (opt_map)
         draw_map(o, st, sz, n);
 }

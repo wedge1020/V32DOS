@@ -139,5 +139,11 @@ What is left is the LZ search itself on 32-bit code words (1024 bytes a block, a
   `.gitignore` ignored `tests/scripts/*.cmd` (the `*.cmd` rule): excepted now.
 - Checked on the fresh 20261122 bootstrap: `tests/run.sh` 17/17 on plain and opt carts with the stock BIOS and V32BIOS (opt with V32BIOSOpt), `scripted.sh`
   2/2 on both BIOSes, `asmdiff` 39/39, `ccdiff` 9/9, `vasdiff` 8/8, `frag.sh`, `fragsim.sh`. macOS (user): `frag.sh`, `fragsim.sh` with V32BIOS, `run.sh` on both BIOSes and the opt cart.
-- DEFRAG findings, not changed: it refuses SPACESAVE volumes; it can get stuck on layouts left by ordinary use when no gap holds the next file; its top line runs
-  "1 block = N units" into the legend.
+- **DEFRAG on compressed volumes** (it refused them; the V32DFS volume inside SPACESAVE scatters like any other): a copy counts once SPACESAVE has stored it,
+  and the units a file leaves, then the whole free space, are written with zeros, which gives back the room deleted files still took on the card (SPACESAVE's
+  ratio rises). Kernel API: `volume_sync` returns stored/not, `unit_write`/`unit_read` report a full compressed volume or a silent host disk. DEFRAG's
+  "1 block = N units" moved to the title bar (it ran into the legend). `tests/fragsim.sh` card 3; session10 goldens (that line only).
+- Checked after the DEFRAG change: `tests/run.sh` 17/17 on plain and opt carts with the stock BIOS and V32BIOS, `scripted.sh` 2/2 both BIOSes, `asmdiff` 39/39,
+  `ccdiff` 9/9, `vasdiff` 8/8, `frag.sh` 18/18, `fragsim.sh` 8/8 on both BIOSes.
+- Still a DEFRAG limit: it can get stuck on layouts left by ordinary use, when no gap holds the next file (moving a file over its own old place is not safe
+  against a cut without a journal); v32frag avoids such layouts.

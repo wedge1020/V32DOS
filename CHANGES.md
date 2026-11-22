@@ -2,6 +2,13 @@
 
 ## 20261122-dev
 
+- **DEFRAG on compressed volumes** (it refused them): the V32DFS volume inside SPACESAVE scatters like any other. A copy counts once
+  SPACESAVE has stored it (a full card fails the move; the old copy stays the file); the units a file leaves, and at the end the whole
+  free space, are written with zeros, which gives back the room of deleted files on the card (`/Q`: "N units of old data cleared").
+- Kernel API: `volume_sync` returns 1 stored / 0 not (it returned nothing), and `unit_write`/`unit_read` return 0 when a compressed volume
+  could not take the data or a host disk did not answer (they said 1). Modules that ignore the result are unaffected.
+- DEFRAG: "1 block = N units" moved from the legend line (where it ran into "writing") to the right of the title bar.
+- `tests/fragsim.sh` card 3: DEFRAG on two scattered compressed volumes (words and bytes inside) with a deleted file's data.
 - **Bootstrap `V32DOS-bootstrap-20261122`**: 20261121b with v32sim 20261122-dev (faster; tools installed under `Vircon32/v32tools/v32sim/tools`, docs/V32SIM-INSTALL-REQUEST.md, done). No flex needed (its grammar is unchanged).
 - **`tools/findbios.sh`** finds the stock BIOS for every test script and `tools/profile.py`, `tests/dev.py`: `$V32DOS_BIOS`, the PATH, `toolchain/bin`, then the emulator's `/usr/local/Vircon32/Emulator/Bios` (`V32DOS_EMU`). `tools/env.sh` sets `V32DOS_BIOS` only when the toolchain has one (it used to name a missing file on a machine without the bootstrap, which made `ccdiff.sh` fail). `ccdiff.sh` and `vasdiff.sh` say so when there is no BIOS.
 - `tests/vasdiff.sh` no longer needs a v32as checkout: its macro test input is kept as `tests/vas/MACRO.ASM`.
