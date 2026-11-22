@@ -3,6 +3,11 @@
 ## 20261122-dev
 
 - **Version** `20261122-dev` (DOS_VERSION; `make version V=20261122-dev` also set V32BIOS's BIOS_DATE to 2026.11.22).
+- **`tools/v32frag.c`** (`bin/v32frag`): scatters the files of a card or v32dev host disk image (plain or partitioned; word, byte or
+  compressed volumes) for demonstrating DEFRAG, changing nothing but the files' places; checks the written file before it replaces the
+  image, keeps `IMAGE.bak`, and only keeps layouts DEFRAG's own algorithm (run on the host) can finish. `-n` only looks, `--compare A B`
+  checks that two images hold the same files. `tests/frag.sh` (host only) and its helper `tests/mkss.c` (makes a blank SPACESAVE volume).
+- `tools/v32mem.c`: a compressed volume of more than 1,048,576 logical words is refused instead of overrunning the window (crashed).
 - Fix: `bios/tools/embedkernel.sh` packed `obj/V32BIOS.pack.xml`, left over from before `--rom-xml`; a clean tree could not build V32BIOS. It packs `obj/V32BIOS.xml` (written by v32as) now.
 
 ## 20261121b (round 11)

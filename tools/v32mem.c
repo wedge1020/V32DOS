@@ -496,6 +496,8 @@ static void select_window(void)
         ssbase = &full[base];
         if (!ss_open(&v, (int)len))
             die("the compressed volume is damaged%s", "");
+        if ((long)v.nblk * SS_B > WIN_WORDS)
+            die_num("the compressed volume holds %ld logical words: more than v32mem can work on", (long)v.nblk * SS_B);
         for (b = 0; b < v.nblk; b++)
             ss_read(&v, (int *)&card[b * SS_B], (int)(b * SS_B), SS_B);
         win_ss = 1;

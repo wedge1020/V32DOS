@@ -1,0 +1,91 @@
+#!/bin/sh
+# tests/fragsim.sh -- DEFRAG on cards scattered by bin/v32frag, end to end in v32sim (no goldens: it checks what DEFRAG says and
+# that every file is still the same afterwards, with v32frag --compare).
+#
+#   sh tests/fragsim.sh [CART [BIOS]]        (after `. tools/env.sh` and `make full`; BIOS as in tests/run.sh)
+#
+# Card 1: plain, word-addressed: tests/files/* and some sources, a third of them deleted, then scattered (seed 3).
+# Card 2: partitioned, MEM: 64K words, MEM2: the rest byte-addressed; both scattered. BYTEADDR ON first, then DEFRAG on both.
+# The screens are left in $W (WORKDIR, default a temp directory) for a look: card1.out, card2.out.
+cd "$(dirname "$0")/.." || exit 2
+CART=${1:-bin/V32DOS.v32}
+BIOS=${2:-${V32DOS_BIOS:-$(command -v StandardBios.v32)}}
+SIM=${V32SIM:-$(command -v v32sim)}
+HERE=${V32SIM_HOME:-toolchain/src/v32sim}/tools
+W=${WORKDIR:-${TMPDIR:-/tmp}/v32dos-fragsim.$$}
+SYM=${CART%.v32}.asm.sym; [ -f "$SYM" ] || SYM=obj/$(basename "${CART%.v32}").asm.sym
+[ -f "$CART" ] && [ -f "$BIOS" ] && [ -x "$SIM" ] && [ -f "$HERE/v32sim-session.py" ] && [ -f "$SYM" ] ||
+    { echo "fragsim: need the cart (make full), a BIOS, v32sim and its tools (. tools/env.sh)"; exit 2; }
+[ -x bin/v32frag ] && [ -x bin/v32mem ] || make tools >/dev/null || exit 2
+mkdir -p "$W" || exit 2
+TMO=; command -v timeout >/dev/null 2>&1 && TMO="timeout 900"
+fail=0
+ok()  { echo "ok:   $*"; }
+bad() { echo "FAIL: $*"; fail=1; }
+
+fill() {    # fill IMAGE PART FILES...: insert, then delete every third
+    img=$1 p=$2; shift 2
+    n=0
+    for f in "$@"; do n=$((n + 1)); bin/v32mem insert "$img" -p "$p" -b "$f" "\\F$n.DAT" >/dev/null 2>&1 || break; done
+    k=3; while [ $k -le $n ]; do bin/v32mem delete "$img" -p "$p" "\\F$k.DAT" >/dev/null 2>&1; k=$((k + 3)); done
+}
+
+run() {     # run NAME: type $W/NAME.txt with the card $W/NAME.memc
+    python3 -I "$HERE/v32sim-session.py" --prompt-symbol dos_print_prompt --file "$W/$1.cmd" "$W/$1.txt" || return 1
+    $TMO "$SIM" -q --batch -x --max-frames=400000 -B "$BIOS" --fast -M "$W/$1.memc" --symbol-file="$SYM" \
+        "$CART" <"$W/$1.cmd" >"$W/$1.out" 2>"$W/$1.err"
+}
+
+# ---- card 1 ----
+bin/v32mem format "$W/card1.memc" >/dev/null
+fill "$W/card1.memc" 1 tests/files/* docs/*.md
+bin/v32frag --seed 3 --no-backup "$W/card1.memc" >"$W/card1.frag" || { bad "v32frag card 1"; cat "$W/card1.frag"; }
+cp "$W/card1.memc" "$W/card1.before"
+cat >"$W/card1.txt" <<'EOF'
+defrag /a /q
+chkdsk
+{Any key: leave}defrag /a
+~x
+defrag /q
+defrag /a /q
+chkdsk
+EOF
+if run card1; then
+    grep -q "scattered [1-9][0-9]*% -> 0%" "$W/card1.out" && ok "card 1: DEFRAG /Q gathered the files (scattered N% -> 0%)" ||
+        bad "card 1: DEFRAG /Q did not end at 0%"
+    grep -Eq "Stopped|failed|No gap is big enough" "$W/card1.out" && bad "card 1: DEFRAG reported a problem"
+    bin/v32frag --compare "$W/card1.before" "$W/card1.memc" >"$W/card1.cmp" && ok "card 1: $(cat "$W/card1.cmp")" ||
+        { bad "card 1: files changed"; cat "$W/card1.cmp"; }
+    bin/v32frag -n "$W/card1.memc" | grep -q "1 gap(s).*scattered 0%" && ok "card 1: v32frag agrees: one gap" ||
+        bad "card 1: v32frag sees gaps after DEFRAG"
+else
+    bad "card 1: the session failed"; cat "$W/card1.err"; tail -20 "$W/card1.out"
+fi
+
+# ---- card 2 ----
+bin/v32mem format "$W/card2.memc" >/dev/null
+bin/v32mem partition "$W/card2.memc" 64K,*B >/dev/null
+fill "$W/card2.memc" 1 tests/files/* docs/B*.md docs/C*.md
+fill "$W/card2.memc" 2 tests/files/* docs/*.md src/*.c
+bin/v32frag -p all --seed 5 --no-backup "$W/card2.memc" >"$W/card2.frag" || { bad "v32frag card 2"; cat "$W/card2.frag"; }
+cp "$W/card2.memc" "$W/card2.before"
+cat >"$W/card2.txt" <<'EOF'
+byteaddr on
+defrag mem2: /a /q
+defrag mem2: /q
+defrag mem: /q
+chkdsk mem2:
+defrag mem: /a /q
+defrag mem2: /a /q
+EOF
+if run card2; then
+    c=$(grep "moved .*scattered [1-9][0-9]*% -> 0%" "$W/card2.out" | sed 's/ *$//' | sort -u | wc -l | tr -d ' ')
+    [ "$c" -eq 2 ] && ok "card 2: DEFRAG /Q gathered MEM: and MEM2:" || bad "card 2: $c of 2 volumes ended at 0%"
+    bin/v32frag --compare "$W/card2.before" "$W/card2.memc" >"$W/card2.cmp" && ok "card 2: $(cat "$W/card2.cmp")" ||
+        { bad "card 2: files changed"; cat "$W/card2.cmp"; }
+else
+    bad "card 2: the session failed"; cat "$W/card2.err"; tail -20 "$W/card2.out"
+fi
+
+[ $fail -eq 0 ] && echo "fragsim.sh: all passed (screens in $W)" || echo "fragsim.sh: failures (screens in $W)"
+exit $fail

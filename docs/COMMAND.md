@@ -118,6 +118,10 @@ into another gap and comes back once its old place and the gap are one. If no ga
 and stops. Compressed volumes (`SPACESAVE`) are not touched (they compact themselves) and the read-only disks have nothing to
 do. Do not run it while a program has files open on the volume. Run CHKDSK first if it says an entry is damaged.
 
+To show it off, scatter a card's files on the host first: `bin/v32frag card.memc` (BUILD.md section 7) moves the files apart without
+changing them, and `bin/v32frag --compare card.memc.bak card.memc` afterwards (also after DEFRAG ran) says whether every file is
+still the same.
+
 ## Hard drive sounds
 
 V32DOS plays a hard drive: a spin-up at power on and a rattle of the heads whenever a volume on the memory card or on a host

@@ -48,7 +48,7 @@ Every program here, V32DOS, V32BIOS and each module, goes through the same three
 
     tool chain (toolchain/)  ◀── make bootstrap          v32cc, v32as, v32ld, packrom, v32sim, ...
           │
-          ├─ host tools (bin/)                            v32mem, v32mod, v32pack, v32rom, v32link   (ordinary Linux programs)
+          ├─ host tools (bin/)                            v32mem, v32frag, v32mod, v32pack, v32rom, v32link (ordinary host programs)
           ├─ modules (obj/mod/*.COM, *.SYS)  ──┐          one C file each: DIR, COPY, BASIC, ASM, ...
           │                                    ▼
           │               mod/modfiles.h  (all modules as text, for the cartridge to include)
@@ -138,7 +138,7 @@ builds everything in about five seconds. The targets, from smallest to largest:
 
 | command | builds | products |
 |---------|--------|----------|
-| `make tools` | the host programs `tools/*.c` | `bin/v32mem`, `bin/v32mod`, `bin/v32pack`, `bin/v32rom`, `bin/v32link` |
+| `make tools` | the host programs `tools/*.c` | `bin/v32mem`, `bin/v32frag`, `bin/v32mod`, `bin/v32pack`, `bin/v32rom`, `bin/v32link` |
 | `make mods` | the modules | `obj/mod/*.COM`, `*.SYS`, and **`mod/modfiles.h`** |
 | `make cart` | the cartridge (needs the modules) | `bin/V32DOS.v32` |
 | `make` / `make all` | `cart` and `tools` | |
@@ -407,6 +407,23 @@ the test sessions prepare their cards, and a quick way to put a story file or a 
 Text files are stored with LF line ends (`-b` keeps raw bytes). Never touch a card file while an emulator has it inserted.
 `CARD` can also be a short name looked up in `$V32MEM_CARDS` (default `/usr/local/Vircon32/Emulator/cards`).
 
+**Scattering files for a DEFRAG demonstration: `bin/v32frag`.** It moves the files of a volume apart (a new order, part of the
+free space as gaps between them) and changes nothing else: every path, size and byte of every file, the directory, the boot sector,
+the BIOS settings, the other partitions and the v32dev mailbox stay as they were. It takes memory cards and v32dev host disk images
+(raw words, any size), plain or partitioned, word- or byte-addressed or compressed. The result is written to `IMAGE.tmp`, read back and
+checked file by file before it replaces the image; the original is kept as `IMAGE.bak`. Before it keeps a layout it runs DEFRAG's own
+algorithm on the directory and only keeps one DEFRAG can finish.
+
+    bin/v32frag -n -p all card.memc                  # only look: gaps, "scattered %" (as DEFRAG /A), what DEFRAG would do
+    bin/v32frag card.memc                            # scatter MEM: (card.memc.bak is the original)
+    bin/v32frag -p all --seed 7 --scatter 60 card.memc
+    bin/v32frag --disk -p 2 -o frag.img disk.img     # DISK2: of a host disk, into a new file
+    bin/v32frag --compare card.memc.bak card.memc    # the same files? (after DEFRAG on the console, too)
+
+`--order reverse|keep`, `--gaps N`, `-m` (a small map before and after), `-v` (every file, old and new place). A raw 1 MiB file is
+taken as a card; `--disk` says it is a host disk. DEFRAG leaves compressed volumes alone, so on those v32frag only shows the gaps.
+`sh tests/frag.sh` checks it on the host (no emulator).
+
 ---
 
 ## 8. Tests
@@ -429,7 +446,7 @@ version no longer changes the expected screens. (Until 20261105 it did, and ever
 from `tests/mkcard.sh`; the masks are `tests/mask.sed`). It needs a v32sim checkout: `V32SIM_HOME` (`. tools/env.sh` sets it to
 `toolchain/src/v32sim`).
 
-`sh tests/nixpart.sh` checks `v32mem`'s v32nix partitions (type 4) without the emulator; `sh bios/tests/trapvec.sh` checks V32BIOS's fault vector
+`sh tests/frag.sh` checks `v32frag` (and `v32mem` on the images it scatters) without the emulator. `sh tests/nixpart.sh` checks `v32mem`'s v32nix partitions (type 4) without the emulator; `sh bios/tests/trapvec.sh` checks V32BIOS's fault vector
 (headless, with `v32peek`; both exit 0 when everything passes). The V32BIOS goldens (`tests/golden-v32bios/`) need the BIOS with the kernel built in:
 `make full && sh tests/run.sh -u bin/V32DOS.v32 bin/V32BIOS.v32` rewrites them.
 
