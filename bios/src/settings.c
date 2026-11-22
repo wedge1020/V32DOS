@@ -342,7 +342,7 @@ void settings_copy_from (Settings *self, Settings *other)
 //
 // load_card() takes what is there if the block is whole (magic, version, count, checksum)
 // and each value is a choice that exists; a value that is not one keeps its default.
-// save_card() writes the whole block. Neither touches a card that is not a partitioned
+// save_card() writes the whole block, keeping the settings above NUM_SETTINGS that a sound block on the card holds. Neither touches a card that is not a partitioned
 // V32DOS card: Hardware::detect_card() has to have said so.
 //
 int settings_load_card (Settings *self)
@@ -391,6 +391,7 @@ int settings_save_card (Settings *self)
     int  *block     = card + CARD_SETTINGS_AT;
     int   sum       = 0;
     int   index     = 0;
+    int   count     = NUM_SETTINGS;
 
     if (read_port (PORT_MEM_CONNECTED) == 0)
     {
@@ -401,14 +402,31 @@ int settings_save_card (Settings *self)
     {
         return FALSE;
     }
+
+    // Settings this BIOS does not know (another firmware's, or a newer BIOS's: docs/BOOT.md gives the ranges) are
+    // kept: when the block on the card is sound, its words from NUM_SETTINGS up to its own count stay as they are.
+    if ((block[0] == CARD_SETTINGS_MAGIC) && (block[1] == 1))
+    {
+        for (index = 1; index < (CARD_SETTINGS_WORDS - 1); index = index + 1)
+        {
+            sum     = sum + block[index];
+        }
+        if ((sum == block[CARD_SETTINGS_WORDS - 1]) && (block[2] > NUM_SETTINGS) &&
+            (block[2] <= CARD_SETTINGS_MAX))
+        {
+            count   = block[2];
+        }
+        sum         = 0;
+    }
+
     block[0]        = CARD_SETTINGS_MAGIC;
     block[1]        = 1;
-    block[2]        = NUM_SETTINGS;
+    block[2]        = count;
     for (index = 0; index < NUM_SETTINGS; index = index + 1)
     {
         block[3 + index] = self->v[index];
     }
-    for (index = NUM_SETTINGS; index < (CARD_SETTINGS_WORDS - 4); index = index + 1)
+    for (index = count; index < (CARD_SETTINGS_WORDS - 4); index = index + 1)
     {
         block[3 + index] = 0;
     }

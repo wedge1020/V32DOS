@@ -2,6 +2,12 @@
 
 ## 20261122-dev
 
+- **V32BIOS SETUP's Save keeps settings it does not know** (v32nix asked: its 32..34 would have been wiped): with a sound block on the
+  card, `n` stays the larger of the old one and 18 and the unknown words are kept; numbers 0–17 V32BIOS, 18–31 reserved for it,
+  32–55 v32nix / V32Firmware (docs/BOOT.md). `bios/tests/settings.sh` (headless: two SETUP Saves).
+- **BOOTINFO word 1** (0x003FFFC1): the boot device (1 CART, 2 MEM, 3 BIOS, 4 DISK); word 0 is `0x4E495807` (bit 2: word 1 is there).
+  Requested by v32nix. `bios/tests/trapvec.sh` checks both.
+- docs/BOOT.md and CHANGES.md no longer link to PROPOSAL-V32NIX.md (not in this tree): VN-1 and VN-2 are described where they are named.
 - **DEFRAG on compressed volumes** (it refused them): the V32DFS volume inside SPACESAVE scatters like any other. A copy counts once
   SPACESAVE has stored it (a full card fails the move; the old copy stays the file); the units a file leaves, and at the end the whole
   free space, are written with zeros, which gives back the room of deleted files on the card (`/Q`: "N units of old data cleared").
@@ -9,7 +15,7 @@
   could not take the data or a host disk did not answer (they said 1). Modules that ignore the result are unaffected.
 - DEFRAG: "1 block = N units" moved from the legend line (where it ran into "writing") to the right of the title bar.
 - `tests/fragsim.sh` card 3: DEFRAG on two scattered compressed volumes (words and bytes inside) with a deleted file's data.
-- **Bootstrap `V32DOS-bootstrap-20261122`**: 20261121b with v32sim 20261122-dev (faster; tools installed under `Vircon32/v32tools/v32sim/tools`, docs/V32SIM-INSTALL-REQUEST.md, done). No flex needed (its grammar is unchanged).
+- **Bootstrap `V32DOS-bootstrap-20261122b`** (20261122 is superseded): v32cc 20261122-dev (v32nix VH-1, VH-2 `__v32_data_end`, VH-5 `exit` through `SYS_exit` under a kernel) and the second v32sim 20261122-dev upload; before that, `20261122`: 20261121b with v32sim 20261122-dev (faster; tools installed under `Vircon32/v32tools/v32sim/tools`, docs/V32SIM-INSTALL-REQUEST.md, done). No flex needed (its grammar is unchanged).
 - **`tools/findbios.sh`** finds the stock BIOS for every test script and `tools/profile.py`, `tests/dev.py`: `$V32DOS_BIOS`, the PATH, `toolchain/bin`, then the emulator's `/usr/local/Vircon32/Emulator/Bios` (`V32DOS_EMU`). `tools/env.sh` sets `V32DOS_BIOS` only when the toolchain has one (it used to name a missing file on a machine without the bootstrap, which made `ccdiff.sh` fail). `ccdiff.sh` and `vasdiff.sh` say so when there is no BIOS.
 - `tests/vasdiff.sh` no longer needs a v32as checkout: its macro test input is kept as `tests/vas/MACRO.ASM`.
 - **Version** `20261122-dev` (DOS_VERSION; `make version V=20261122-dev` also set V32BIOS's BIOS_DATE to 2026.11.22).
@@ -77,13 +83,13 @@
 ## 20261107
 - **V32BIOS fault vector** (`bios/src/error.c`, `boot.c`; docs/BOOT.md "The fault vector"; test cart `bios/tests/carts/trapvec.c`): a program that sets `TRAP_VECTOR` /
   `TRAP_STACK` gets hardware errors handed to it; without them nothing changes. `boot_handoff` writes the capability word `0x4E495801` at 0x003FFFC0.
-- **Partition type 4 = v32nix volume** (docs/PROPOSAL-V32NIX.md VN-1; docs/BOOT.md): `PART_NIX`; FDISK P/D offer `N` (a v32nix volume), T shows it;
+- **Partition type 4 = v32nix volume** (requested by v32nix as VN-1, 2026-11-07; docs/BOOT.md): `PART_NIX`; FDISK P/D offer `N` (a v32nix volume), T shows it;
   `v32mem partition card 64K,%32K,*`; the kernel's `partition` / `disk_partition` take `mode[i]` 3 (cleared, not formatted, no drive letter);
   V32DFS volumes overlapping one are not mounted. Test: `tests/session12.txt`; goldens of sessions 3 and 4 regenerated (one new help line).
 - **v32nix patch, integration (v32dos-v32nix2)**: `tests/session13.txt` (a card with a v32nix volume alone: no `MEM:`), `tests/nixpart.sh` (`v32mem` `%SIZE`, no emulator),
   `bios/tests/trapvec.sh` (the fault vector, self-checking), the V32BIOS goldens (`tests/golden-v32bios/`: sessions 3, 4 changed, 12, 13 new); docs/BOOT.md (types 5 and up free,
   overlap rule for types 2..4, BOOTINFO word 0 wherever RAM is said to be zeroed, the trap cells and the stack), `bios/docs/BOOT.md`, `bios/README.md`, MODULES.md (`mode[i]` 3), COMMAND.md (FDISK `N`),
-  BUILD.md; `CARD_PART_NIX` in `bios/inc/defines.h`; the stale "make asmapi" in `tools/mkasmapi.sh`. Open: the trap cells and a deep stack (docs/PROPOSAL-V32NIX.md VN-2).
+  BUILD.md; `CARD_PART_NIX` in `bios/inc/defines.h`; the stale "make asmapi" in `tools/mkasmapi.sh`. Open: the trap cells and a deep stack (v32nix's VN-2, the fault vector: since delivered, docs/BOOT.md "The fault vector").
 - **v32nix patch 3 (v32dos-v32nix3): the fault vector needs a key.** The trap cells share the top of RAM with every program's stack; a program that never arms the
   vector but has a deep stack left junk in `TRAP_VECTOR`, and the BIOS called it instead of showing the error screen. Now the vector counts only with `TRAP_KEY`
   (0x003FFFEC) = `TRAP_VECTOR` XOR 0x4E495846, and BOOTINFO word 0 is `0x4E495803` (bit 1: key required). `bios/tests/carts/trapdeep.c`, `trapvec.sh` (10 checks).

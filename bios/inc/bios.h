@@ -54,6 +54,7 @@ typedef struct Bios
         int        p_spin_active;  // the device spinning up now (same numbers), or -1
         int        p_spin_until;   // the frame its spin-up ends
         int        p_spin_waited;  // the host was given a moment to bring its disks up (device 5 is that wait)
+        int        b_device;       // the DEV_* being booted: BOOTINFO word 1 (boot.c, docs/BOOT.md)
         int        b_result[NUM_DEVICES];   // BOOT_* of each device tried in the latest boot attempt
 
         // post.c

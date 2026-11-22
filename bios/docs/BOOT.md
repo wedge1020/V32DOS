@@ -1,6 +1,6 @@
 # Boot devices and the memory card boot layout
 
-V32BIOS boots **CART:** (program ROM at 0x20000000, RAM zeroed but for BOOTINFO word 0, SP = BP = 0x003FFFFF) and **MEM:**: the boot
+V32BIOS boots **CART:** (program ROM at 0x20000000, RAM zeroed but for BOOTINFO words 0 and 1, SP = BP = 0x003FFFFF) and **MEM:**: the boot
 image of a partitioned card, started the same way. This is the layout, as **v32DOS makes it** and V32BIOS implements it
 (card layout v4; v32DOS's `docs/BOOT.md` has the full details, `examples/bootsim.c` is a reference for the boot image
 part). It is compatible with the v32DOS disk (DFS) layout, which uses words 0-19 (signature `V32DOS DISK V1`) and 20-21 (magic
@@ -16,7 +16,8 @@ part). It is compatible with the v32DOS disk (DFS) layout, which uses words 0-19
 ## Settings block (words 24-87)
 
 BIOS-owned, 64 words. This makes SETUP persistent when a partitioned card is present: read at boot, written on "Save"
-(rewrite the whole block; nothing else on the card is touched).
+(rewrite the whole block, keeping the settings this BIOS does not know; nothing else on the card is touched). Numbers 0–17 are
+V32BIOS's, 18–31 reserved for it, 32–55 for v32nix / V32Firmware (V32DOS `docs/BOOT.md`, "The settings block").
 
 | word | meaning |
 |-----:|---------|

@@ -29,6 +29,7 @@ static int *device_name (int device)
 void bios_boot_handoff (Bios *self, int entry, int hint)
 {
     int   volume   = romvol_address () | hint;     // hint: BOOT_HINT_DISK, or 0 (docs/BOOT.md)
+    int   bootdev  = self->b_device;               // BOOTINFO word 1
 
     if (settings_get (&self->settings, S_HDD) == 0)
     {
@@ -60,20 +61,23 @@ void bios_boot_handoff (Bios *self, int entry, int hint)
         memset ((int *) HD_SCRATCH, 0, HD_SCRATCH_WORDS);       // the host disk's boot sector was read here
     }
 
-    // BOOTINFO word 0 (0x003FFFC0) is written last, after the clearing: 0x4E495803 = "NIX", bit 0: this BIOS honours the fault
-    // vector, bit 1: it needs the key (error.c, docs/BOOT.md). It is the only RAM word besides the last that the cartridge
+    // BOOTINFO words 0 and 1 (0x003FFFC0, C1) are written last, after the clearing. Word 0: 0x4E495807 = "NIX", bit 0: this
+    // BIOS honours the fault vector, bit 1: it needs the key (error.c), bit 2: word 1 says the boot device. Word 1: the DEV_*
+    // booted (1 CART, 2 MEM, 3 BIOS, 4 DISK; docs/BOOT.md). They are the only RAM words besides the last that the cartridge
     // does not find zero.
     asm
     {
         "MOV  R10, {entry}"
         "MOV  R9,  {volume}"
+        "MOV  R7,  {bootdev}"
         "MOV  R13, 0x003FF000"
         "MOV  R12, 0"
         "MOV  R11, 0x1000"
         "SETS"
         "MOV  [0x003FFFFF], R9"
-        "MOV  R8,  0x4E495803"
+        "MOV  R8,  0x4E495807"
         "MOV  [0x003FFFC0], R8"
+        "MOV  [0x003FFFC1], R7"
         "MOV  R14, 0x003FFFFF"
         "MOV  R15, 0x003FFFFF"
         "JMP  R10"
@@ -348,6 +352,7 @@ int bios_boot_host (Bios *self)
 int bios_boot_try (Bios *self, int device)
 {
     hardware_detect (&self->hardware);
+    self->b_device  = device;           // what BOOTINFO word 1 will say, whichever way this device boots
 
     if (device == DEV_CART)
     {

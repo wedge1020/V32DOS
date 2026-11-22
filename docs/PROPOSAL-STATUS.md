@@ -147,3 +147,9 @@ What is left is the LZ search itself on 32-bit code words (1024 bytes a block, a
   `ccdiff` 9/9, `vasdiff` 8/8, `frag.sh` 18/18, `fragsim.sh` 8/8 on both BIOSes.
 - Still a DEFRAG limit: it can get stuck on layouts left by ordinary use, when no gap holds the next file (moving a file over its own old place is not safe
   against a cut without a journal); v32frag avoids such layouts.
+- **For v32nix** (its note of 2026-11-22): SETUP's Save keeps settings it does not know (ranges 0–17 V32BIOS, 18–31 reserved for it, 32–55 v32nix /
+  V32Firmware, in docs/BOOT.md; `bios/tests/settings.sh`); BOOTINFO word 1 = the boot device (word 0 `0x4E495807`, bit 2); the dangling
+  PROPOSAL-V32NIX.md links replaced by a sentence.
+- **Bootstrap `V32DOS-bootstrap-20261122b`**: v32cc 20261122-dev and v32sim 20261122-dev (second upload). Checked on it: `tests/run.sh` 17/17 on plain and opt
+  carts with both BIOSes, `scripted.sh` 2/2 both BIOSes, `asmdiff` 39/39, `ccdiff` 9/9, `vasdiff` 8/8, `frag.sh` 18/18, `fragsim.sh` 8/8 both BIOSes,
+  `bios/tests/trapvec.sh` 11/11, `bios/tests/settings.sh`. No golden changed.

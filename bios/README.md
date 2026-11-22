@@ -41,7 +41,7 @@ opens  a list,  `LEFT`/`RIGHT` or  `+`/`-`  change it,  `ESC` or `BACKSPACE` (or
 | Input Device Test | the latest keyboard event and every control of the four gamepads |
 
 **Boot** (`src/boot.c`): the boot menu  lists CART: and MEM: (grey when
-empty) and "Enter  SETUP". The cartridge is started with  RAM zeroed (but for BOOTINFO word 0, the fault vector's capability word, V32DOS `docs/BOOT.md`), the
+empty) and "Enter  SETUP". The cartridge is started with  RAM zeroed (but for BOOTINFO words 0 and 1: capabilities and the boot device, V32DOS `docs/BOOT.md`), the
 sound channels and drawing  state reset, and SP/BP at the  top of RAM. If
 nothing boots, a "No bootable device" screen waits for a cartridge, which
 then starts by itself. **MEM: boots the boot image of a partitioned V32DOS card**

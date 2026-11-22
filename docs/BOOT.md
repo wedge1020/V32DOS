@@ -51,6 +51,19 @@ once the BIOS reads it at boot and writes it on "Save".
 Settings above `n` keep their defaults, so a newer BIOS can add settings without
 a new version.
 
+Setting numbers (the index after word 3) are shared out so that firmware which shares the card keeps out of each other's way:
+
+| numbers | owner |
+|--------:|-------|
+| 0–17 | V32BIOS (`S_TIMEFMT` … `S_CHIME`, `NUM_SETTINGS` = 18) |
+| 18–31 | reserved for V32BIOS |
+| 32–55 | reserved for v32nix / V32Firmware (v32nix `docs/FIRMWARE.md`: 32 `S_NIX_ROOT`, 33 `S_NIX_HOME`, 34 `S_NIX_FAULT`) |
+
+**Unknown numbers are kept.** Loading reads only the numbers a BIOS knows. Saving writes its own and keeps the rest: when the block
+on the card is sound (magic, version 1, checksum, `n` ≤ 56), `n` stays the larger of its old value and the BIOS's own count, and the
+words of the settings it does not know stay as they were; the checksum is written last. (V32BIOS before 20261122 wrote `n` = 18 and
+zeroed the rest: `bios/tests/settings.sh` checks it.)
+
 ## The boot sector
 
 8 header words, the partition table (16 entries of 8 words), then the payload:
@@ -75,7 +88,7 @@ A table entry is `type, first word, length in words, flags, 4 reserved`. Types:
 | 1 | a V32DFS volume |
 | 2 | **v32dev's mailbox** (the card's last 16384 words; FDISK and `v32mem` enter it, so that any tool can see what is taken) |
 | 3 | a **boot image area**: room for a boot image too large for the boot sector (below) |
-| 4 | a **v32nix volume** (the v32nix operating system's file system; it is not a V32DFS volume: V32DOS neither reads, mounts, formats, checks nor defragments it; [PROPOSAL-V32NIX.md](PROPOSAL-V32NIX.md) VN-1) |
+| 4 | a **v32nix volume** (the v32nix operating system's file system; it is not a V32DFS volume: V32DOS neither reads, mounts, formats, checks nor defragments it; requested by v32nix as VN-1, 2026-11-07) |
 
 V32DOS makes the volumes `MEM:`, `MEM2:` ... `MEM8:` out of the first eight
 **mountable** type-1 entries, **in table order** (so an unused first entry does not leave `MEM:` empty); further
@@ -284,17 +297,18 @@ runs `SETUP /P`.
 
 ## The fault vector
 
-A program can ask V32BIOS to hand hardware errors to it instead of showing the error screen (see [PROPOSAL-V32NIX.md](PROPOSAL-V32NIX.md) VN-2). The cells, at the top of RAM:
+A program can ask V32BIOS to hand hardware errors to it instead of showing the error screen (requested by v32nix as VN-2, 2026-11-07, for its kernel's fault handling). The cells, at the top of RAM:
 
 | address | |
 |--------|-|
-| 0x003FFFC0 | BOOTINFO word 0, written by the BIOS when it starts the program: `0x4E495803`. Top three bytes `4E 49 58` ("NIX"), low byte = capability bits: bit 0 = the BIOS honours the vector, bit 1 = it needs `TRAP_KEY`. Test the bits, not the whole word; bit 0 clear or the top bytes not `NIX`: no vector |
+| 0x003FFFC0 | BOOTINFO word 0, written by the BIOS when it starts the program: `0x4E495807`. Top three bytes `4E 49 58` ("NIX"), low byte = capability bits: bit 0 = the BIOS honours the vector, bit 1 = it needs `TRAP_KEY`, bit 2 = word 1 holds the boot device. Test the bits, not the whole word; bit 0 clear or the top bytes not `NIX`: no vector |
+| 0x003FFFC1 | BOOTINFO word 1 (when bit 2 is set): the device the BIOS booted, as in `S_BOOT1..4`: 1 CART, 2 MEM (the card's boot image, or the BIOS's kernel for the card's volumes), 3 BIOS (the kernel in the BIOS ROM), 4 DISK (a v32dev host disk). An older BIOS leaves it 0. Requested by v32nix, 2026-11-22, so a started program knows where it came from |
 | 0x003FFFEC | `TRAP_KEY`: `TRAP_VECTOR` XOR `0x4E495846` ("NIXF"). The vector counts only with a matching key. Write it whenever you arm the vector (a BIOS without bit 1 ignores it) |
 | 0x003FFFED | `TRAP_STACK`: the top of the stack the handler runs on; 0 = the BIOS's scratch stack (0x003FFF8F) |
 | 0x003FFFEE | `TRAP_VECTOR`: the address of `int handler (void)`; 0 = none (the error screen, as always) |
 | 0x003FFFEF | the BIOS's own cell; do not use |
 | 0x003FFFF0..3 | R0..R3 as the CPU left them: error code, address after the instruction, the instruction, its immediate |
 
-On an error with `TRAP_VECTOR` set and `TRAP_KEY` matching, the BIOS clears both, switches SP/BP to `TRAP_STACK`, calls the handler and jumps to the address it returns (0: the error screen). The program arms the vector again when it wants it again. R4..R13 are as the program left them (the CPU resets only SP and BP). The machine as the cartridge finds it is unchanged but for BOOTINFO word 0. Test cart: `bios/tests/carts/trapvec.c` (self-checking: `sh bios/tests/trapvec.sh`).
+On an error with `TRAP_VECTOR` set and `TRAP_KEY` matching, the BIOS clears both, switches SP/BP to `TRAP_STACK`, calls the handler and jumps to the address it returns (0: the error screen). The program arms the vector again when it wants it again. R4..R13 are as the program left them (the CPU resets only SP and BP). The machine as the cartridge finds it is unchanged but for BOOTINFO words 0 and 1. Test cart: `bios/tests/carts/trapvec.c` (self-checking: `sh bios/tests/trapvec.sh`).
 
 **Why the key.** The cells lie in the top 64 words of RAM, where the boot stack starts (SP = BP = 0x003FFFFF), and all of RAM belongs to the program. A program that never heard of the vector but uses more than 17 words of stack leaves junk in `TRAP_VECTOR`; without the key the BIOS would call that junk instead of showing the error screen (`bios/tests/carts/trapdeep.c`). With it, junk is taken for a vector with probability 2⁻³². A program that does arm the vector must still keep its stack below 0x003FFFC0 from then on (v32nix does): a frame that reaches the cells overwrites them, and the error screen shows. Read BOOTINFO word 0 before the stack gets deep.

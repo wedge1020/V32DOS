@@ -1,6 +1,6 @@
 // trapvec.c -- the fault vector (docs/BOOT.md): the cartridge arms TRAP_VECTOR (and TRAP_KEY), divides by zero, and the BIOS calls the handler
 // instead of showing the error screen. The handler's result is where the program goes on. Check with bios/tests/trapvec.sh: hit = 1,
-// code = 6, cap = 0x4E495803, after = 1.
+// code = 6, cap = 0x4E495807, after = 1.
 #include "video.h"
 #include "time.h"
 
