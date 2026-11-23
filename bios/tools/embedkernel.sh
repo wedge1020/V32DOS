@@ -32,7 +32,12 @@ fi
     cat "$ASM"
 } > obj/kernel.asm
 v32as -b -o obj/kernel.vbin obj/kernel.asm
-obj/romvol-link obj/V32BIOS.base.vbin obj/kernel.vbin "$WINDOW" obj/V32BIOS.linked.vbin | tee obj/link.log
+# (not `| tee`: a pipe would hide v32link's exit status). The status line is the tool's own, cut down to fit 80 columns unless V32DOS_VERBOSE.
+obj/romvol-link obj/V32BIOS.base.vbin obj/kernel.vbin "$WINDOW" obj/V32BIOS.linked.vbin > obj/link.log || { cat obj/link.log; exit 1; }
+if [ -n "${V32DOS_VERBOSE:-}" ]; then cat obj/link.log
+else
+    sed -E 's/ words in a window of ([0-9]+), kernel at (0x[0-9A-Fa-f]+), ([0-9]+) words in all \(([0-9]+)% of the BIOS ROM\)/ words, window \1, kernel \2, all \3 (\4%)/' obj/link.log
+fi
 # the BIOS code and the ROM volume (B:, with EXAMPLES\ and romvol-extra/) share the window: leave 10% of it
 used=$(sed -n 's/^v32link: BIOS \([0-9]*\) words.*/\1/p' obj/link.log)
 if [ -n "$used" ] && [ $((used * 10)) -gt $((WINDOW * 9)) ]; then

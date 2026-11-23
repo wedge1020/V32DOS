@@ -18,6 +18,7 @@
 # the converted names (the binary, ROM.vbin, is already beside the definition), and runs packrom.
 # (sed -E, not \| in a basic regular expression: the BSD sed of macOS does not know \|, and the loop below would see no resource at all)
 set -e
+. "$(dirname "$0")/cols.sh"
 XML=${1:?usage: mkrom.sh ROM.xml OUT.v32}
 OUT=${2:?usage: mkrom.sh ROM.xml OUT.v32 [RESOURCES.inc]}
 DIR=$(dirname "$XML")
@@ -41,7 +42,7 @@ if [ -n "$RES" ]; then
         $conv "$RDIR/$f" -o "$DIR/$stem.$ext" >/dev/null || exit 1
     done
     packrom "$XML" -o "$OUT" >/dev/null
-    echo "$OUT written ($(wc -c < "$OUT") bytes)"
+    fit "  PACK    $OUT ($(wc -c < "$OUT" | tr -d ' ') bytes)"
     exit 0
 fi
 PACK="${XML%.xml}.pack.xml"
@@ -64,4 +65,4 @@ for f in $(sed -n -E 's/.*<(sound|texture) path="([^"]*)".*/\2/p' "$XML"); do
 done
 sed -f "$sed_script" "$XML" > "$PACK"
 packrom "$PACK" -o "$OUT" >/dev/null
-echo "$OUT written ($(wc -c < "$OUT") bytes)"
+fit "  PACK    $OUT ($(wc -c < "$OUT" | tr -d ' ') bytes)"

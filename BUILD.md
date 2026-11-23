@@ -151,6 +151,22 @@ builds everything in about five seconds. The targets, from smallest to largest:
 
 `Make.sh` and `Make.bat` do the cartridge without `make` (`Make.bat` is untested).
 
+**What the build prints.** One short line per step, none longer than 80 columns (or than the terminal, when that is narrower:
+`tools/cols.sh`), so the status is readable at a glance:
+
+      HOSTCC  bin/v32mod
+      MODS    mod/*.c -> mod/modfiles.h
+      SPACESAVE.SYS drv     6033+6773 w    362+166 rel   26280 B
+      BASIC.COM     prg   31280+28347 w  3393+1218 rel  143600 B
+      CC      V32DOS.c -> obj/V32DOS.asm
+      AS      obj/V32DOS.asm
+      PACK    bin/V32DOS.v32 (10764404 bytes)
+
+A module row is: file, kind (`drv` driver, `prg` program, `boot` boot image), image words + data words, code + data relocations,
+file size. `make V=1` (or `V32DOS_VERBOSE=1` in the environment) prints the full commands and the tools' own messages as before,
+here, in `bios/` and in the scripts they run (`make version V=...` is the version target's own `V`). Compiler errors and warnings are
+always shown in full, and a failing step still ends the build with its exit status.
+
 ### 4.1 What `make full` really does
 
 **Step A. The host tools.** `tools/*.c` are compiled with the *host* compiler (`cc`, not `v32cc`), because they run on your
@@ -171,7 +187,7 @@ computer, not on the console.
 `modfiles.h` is kept in the source tree on purpose: it lets you build the cartridge on a machine with no `v32cc`-for-modules step.
 The consequence: *if you change a module, rebuild it* (`make mods`; `make` does when `mod/*.c` is newer than the header).
 
-**Step C. The cartridge.** In `Makefile`:
+**Step C. The cartridge.** In `Makefile` (what `make V=1` shows; a plain `make` prints `CC`, `AS` and `PACK` lines instead):
 
     v32cc --null 0 --hosted -I . -g --no-build-scripts -o obj/V32DOS.asm V32DOS.c
     cd obj && v32as -g --map V32DOS.asm.debug --rom-xml V32DOS.xml -o V32DOS.vbin V32DOS.asm ../assets/resources.inc
@@ -204,7 +220,8 @@ because in the BIOS they are files on `B:\DOS`. It is only compiled to assembly 
 3. **`embed`**: `tools/embedkernel.sh` assembles `obj/rom/V32DOS.asm` *after* a block of padding words, the **window**
    (393,216 words), puts the BIOS code into the padding using `bin/v32link`, and packs again. The window holds the BIOS code *and* the ROM
    volume; the kernel starts right behind it. The script stops with an error if they use more than 90 % of the window, and prints
-   the figures, for example `v32link: BIOS 186761 words in a window of 393216, kernel at 0x10060000, 457724 words in all (43% of the BIOS ROM)`.
+   the figures, for example (`make V=1`) `v32link: BIOS 186761 words in a window of 393216, kernel at 0x10060000, 457724 words in all (43% of the BIOS ROM)`;
+   a plain `make` shows it as `v32link: BIOS 186761 words, window 393216, kernel 0x10060000, all 457724 (43%)`.
 
 The BIOS then has everything it needs to start V32DOS by itself: the kernel to run, and `B:` to run it from.
 
@@ -431,12 +448,14 @@ taken as a card; `--disk` says it is a host disk. On a compressed volume DEFRAG 
     sh tests/run.sh                                       # against the stock BIOS
     sh tests/run.sh bin/V32DOS.v32 bin/V32BIOS.v32        # with V32BIOS (compares with tests/golden-v32bios)
     sh tests/run.sh -u                                    # rewrite the expected screens
+    sh tests/run.sh 4 session08                           # only those sessions (also SESSIONS="4 8"; 4, 04, session04 are the same)
 
-`run.sh` makes a blank card, copies `tests/files/*` onto it, and for each of `tests/session1.txt` .. `session13.txt` starts the cartridge in
+`run.sh` makes a blank card, copies `tests/files/*` onto it, and for each of `tests/session01.txt` .. `session17.txt` starts the cartridge in
 `v32sim --batch`, **types the session** on a simulated `v32kbd`, dumps the screen after every command and compares it with
-`tests/golden/sessionN.txt`. The session waits for the prompt (not for a number of frames), so a slower build still passes. A line
+`tests/golden/sessionNN.txt`. The session waits for the prompt (not for a number of frames), so a slower build still passes. A line
 `=TEXT` in a session fails the run unless TEXT is on the screen. Sizes, clock and memory figures are masked in the dump; nothing else is.
-It prints `pass sessionN` or `FAIL sessionN` and a diff.
+It prints `pass sessionNN` or `FAIL sessionNN` and a diff. The other test scripts (`asmdiff.sh`, `ccdiff.sh`, `vasdiff.sh`, `frag.sh`,
+`fragsim.sh`, `scripted.sh`, `bios/tests/*.sh`) keep their status lines within the same 80 columns; failure details (diffs, logs) are printed in full.
 
 **After `make version`:** nothing to do. `ver` prints the version, but `tests/mask.sed` masks that line (`V32DOS Version VER`), so a new
 version no longer changes the expected screens. (Until 20261105 it did, and every session failed on that one line after each

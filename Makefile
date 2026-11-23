@@ -41,6 +41,10 @@
 # *    put       a put/ bundle for reloading the context library:
 # *              Makefile as Makefile.txt, every .md file, all of tools/
 # *
+# *  Output: each build step is one short line ("  CC      mod/defrag.c", "  AS      obj/V32DOS.asm"), cut to the terminal
+# *  width (80 at most; tools/cols.sh). `make V=1` (or V32DOS_VERBOSE=1) shows the full commands as before, here and in bios/ and the
+# *  scripts it runs. (`make version V=...` is the version target's own V.)
+# *
 # *  The host compiler for tools is $(CC) (default: cc) with $(CFLAGS);
 # *  override with e.g.  make CC=clang CFLAGS=-O2
 # *  The emulator is $(EMU) (default /usr/local/Vircon32/Emulator);
@@ -84,11 +88,26 @@ EMU        ?= /usr/local/Vircon32/Emulator
 # the V32DOS version: V32DOS.c's DOS_VERSION is the single source (see `version`)
 VERSION    := $(shell sed -n 's/^\#define[[:space:]]*DOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' V32DOS.c)
 
-MOD_SRC  := $(wildcard mod/*.c) $(wildcard mod/*.h) mod/build.sh
+# (not the headers mod/build.sh and mod/buildcc.sh write: modnone.h, always newer than modfiles.h, rebuilt the modules twice)
+MOD_GEN  := mod/modfiles.h mod/modnone.h mod/ccfiles.h
+MOD_SRC  := $(wildcard mod/*.c) $(filter-out $(MOD_GEN),$(wildcard mod/*.h)) mod/build.sh
 SOURCES := V32DOS.c $(wildcard src/*.c) $(wildcard *.wav) \
            $(wildcard mod/*.h) mod/ccfiles.h
 TOOL_SRC := $(wildcard tools/*.c)
 TOOLS    := $(TOOL_SRC:tools/%.c=bin/%)
+
+# quiet or verbose: $(Q) in front of a command hides its echo, $(call say,LABEL,text) prints the short line (tools/say.sh, which
+# prints nothing when V32DOS_VERBOSE is set: then make shows the commands). The variable goes down to bios/ and to the scripts.
+ifneq ($(or $(filter 1,$(V)),$(V32DOS_VERBOSE)),)
+Q    :=
+NOPD :=
+export V32DOS_VERBOSE := 1
+else
+Q    := @
+NOPD := --no-print-directory
+endif
+say   = @sh tools/say.sh $(1) '$(2)'
+SUBMAKE = $(strip $(MAKE) $(NOPD))
 
 .DEFAULT_GOAL := all
 .PHONY: cc games games-clean all full cart mods tools clean archive put bootsim version bootstrap \
@@ -101,30 +120,33 @@ full: all bios
 
 # V32BIOS: its own Makefile does the chain (and calls back here for the modules and the cart)
 bios V32BIOS:
-	$(MAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU)
+	$(call say,MAKE,bios/)
+	$(Q)$(SUBMAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU)
 	@mkdir -p bin
-	cp -f $(BIOS_DIR)/bin/V32BIOS.v32 bin/V32BIOS.v32
+	$(Q)cp -f $(BIOS_DIR)/bin/V32BIOS.v32 bin/V32BIOS.v32
 	@echo "bin/V32BIOS.v32 written (V32DOS $(VERSION) linked in)"
 
 bios-plain:
-	$(MAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU) plain
+	$(call say,MAKE,bios/ plain)
+	$(Q)$(SUBMAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU) plain
 
 # the optimized V32BIOS (bin/V32BIOSOpt.v32): the same, with the kernel and the modules run through v32opt
 bios-opt: mods-opt obj/rom/V32DOSO.asm
-	$(MAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU) KASM=$(CURDIR)/obj/rom/V32DOSO.asm MODDIR=$(CURDIR)/obj/modO bios-with-kernel
+	$(call say,MAKE,bios/ bios-with-kernel)
+	$(Q)$(SUBMAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU) KASM=$(CURDIR)/obj/rom/V32DOSO.asm MODDIR=$(CURDIR)/obj/modO bios-with-kernel
 	@mkdir -p bin
-	cp -f $(BIOS_DIR)/bin/V32BIOS.v32 bin/V32BIOSOpt.v32
+	$(Q)cp -f $(BIOS_DIR)/bin/V32BIOS.v32 bin/V32BIOSOpt.v32
 	@echo "bin/V32BIOSOpt.v32 written (V32DOS $(VERSION) linked in, optimized $(OPT))"
-	@echo "(bios/bin/V32BIOS.v32 now holds the optimized one too: run make bios again for the plain one)"
+	@echo "(bios/bin/V32BIOS.v32 is the optimized one now: make bios for the plain one)"
 
 bios-install: bios
-	$(MAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU) install
+	$(Q)$(SUBMAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU) install
 
 bios-installOpt:
-	$(MAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU) installOpt
+	$(Q)$(SUBMAKE) -C $(BIOS_DIR) DOS=$(CURDIR) EMU=$(EMU) installOpt
 
 bios-clean:
-	$(MAKE) -C $(BIOS_DIR) clean
+	$(Q)$(SUBMAKE) -C $(BIOS_DIR) clean
 
 cart: $(CART)
 
@@ -134,8 +156,10 @@ mods: mod/modfiles.h obj/mod/SETUP.COM
 
 mod/modfiles.h: $(MOD_SRC) tools/v32mod.c
 	@mkdir -p bin
-	$(CC) $(CFLAGS) -o bin/v32mod tools/v32mod.c
-	sh mod/build.sh bin/v32mod
+	$(call say,HOSTCC,bin/v32mod)
+	$(Q)$(CC) $(CFLAGS) -o bin/v32mod tools/v32mod.c
+	$(call say,MODS,mod/*.c -> mod/modfiles.h)
+	$(Q)sh mod/build.sh bin/v32mod
 
 # the C compiler (docs/CC.md): CC.COM is v32cc itself (toolchain/src/v32cc, unmodified) with its libc and mod/cc.c, built
 # as a module by mod/buildcc.sh and baked, with the two headers of C:\INC, into mod/ccfiles.h, which the cart includes.
@@ -145,7 +169,7 @@ cc: mod/ccfiles.h
 
 mod/ccfiles.h: mod/cc.c mod/buildcc.sh mod/dosapi.h mod/dosmod.h tools/v32mod.c tools/v32pack.c mod/hello.c mod/ver.c mod/cls.c tests/reloc.c examples/api.c
 	@test -d $(V32CC_SRC)/src || { echo "$(V32CC_SRC)/src is missing (make bootstrap): keeping mod/ccfiles.h as it is"; test -f $@ && touch $@; }
-	@if test -d $(V32CC_SRC)/src; then sh mod/buildcc.sh; fi
+	@if test -d $(V32CC_SRC)/src; then sh tools/say.sh MODS "CC.COM, V32AS.COM -> mod/ccfiles.h"; sh tools/modrun.sh sh mod/buildcc.sh; fi
 
 # story files (not distributed: tools/getzork.sh fetches them into games/): packed into mod/gamefiles.h, which the
 # cart includes. Without games/ZORK1.Z3 the header is the empty one that ships. `make games-clean` empties it again.
@@ -163,26 +187,31 @@ mods-opt: obj/modO/SETUP.COM
 obj/modO/SETUP.COM: $(MOD_SRC) tools/v32mod.c
 	@command -v $(V32OPT) >/dev/null || { echo "$(V32OPT) not found (it is part of the bootstrap: make bootstrap, . tools/env.sh)"; exit 1; }
 	@mkdir -p bin
-	$(CC) $(CFLAGS) -o bin/v32mod tools/v32mod.c
-	MODOPT=$(OPT) MODDIR=obj/modO MODHDR=obj/modO/modfiles.h sh mod/build.sh bin/v32mod
+	$(call say,HOSTCC,bin/v32mod)
+	$(Q)$(CC) $(CFLAGS) -o bin/v32mod tools/v32mod.c
+	$(call say,MODS,mod/*.c -> obj/modO/ (v32opt $(OPT)))
+	$(Q)MODOPT=$(OPT) MODDIR=obj/modO MODHDR=obj/modO/modfiles.h sh mod/build.sh bin/v32mod
 
 # mod/modfiles.h comes with the sources (and with patches), so it can be newer than the module
 # files in obj/mod/ that V32BIOS's ROM volume is made from; when those are missing (after a
 # clean, or in a fresh tree), build the modules again
 obj/mod/SETUP.COM:
 	@rm -f mod/modfiles.h
-	$(MAKE) mod/modfiles.h
+	$(Q)$(SUBMAKE) mod/modfiles.h
 
 # the kernel for V32BIOS: the same sources built with -DV32DOS_ROMHOST (no modules baked in:
 # B:\\DOS, the ROM volume, has them), assembled only (bios/tools/embedkernel.sh links it)
 obj/rom/V32DOS.asm: $(SOURCES)
 	@mkdir -p obj/rom
-	$(V32CC) $(CCFLAGS) -DV32DOS_ROMHOST -o $@ V32DOS.c
+	$(call say,CC,V32DOS.c -> $@ (ROMHOST))
+	$(Q)$(V32CC) $(CCFLAGS) -DV32DOS_ROMHOST -o $@ V32DOS.c
 
 obj/rom/V32DOSO.asm: $(SOURCES) obj/modO/SETUP.COM
 	@mkdir -p obj/rom
-	$(V32CC) $(CCFLAGS) $(CCOPT) -DV32DOS_ROMHOST -o obj/rom/V32DOSR.asm V32DOS.c
-	$(V32OPT) $(OPT) obj/rom/V32DOSR.asm -o $@
+	$(call say,CC,V32DOS.c -> obj/rom/V32DOSR.asm (ROMHOST))
+	$(Q)$(V32CC) $(CCFLAGS) $(CCOPT) -DV32DOS_ROMHOST -o obj/rom/V32DOSR.asm V32DOS.c
+	$(call say,OPT,$@)
+	$(Q)$(V32OPT) $(OPT) obj/rom/V32DOSR.asm -o $@
 
 # the optimized cartridge: the same source, the optimized modules, v32opt on the assembly. v32cc's
 # line map does not fit the optimized code, so obj/V32DOSOpt.vbin.debug keeps only the labels (v32as -g
@@ -193,14 +222,17 @@ $(OPTCART): $(SOURCES) $(RESINC) obj/modO/SETUP.COM
 	@command -v $(V32OPT) >/dev/null || { echo "$(V32OPT) not found (it is part of the bootstrap)"; exit 1; }
 	@test -n "$(HAVEROMXML)" || { echo "$(V32AS) has no --rom-xml (v32as 20261109 or later is needed for the ROM definition)"; exit 1; }
 	@mkdir -p obj/optraw bin
-	$(V32CC) $(CCFLAGS) $(CCOPT) -g -DV32DOS_OPTMODS $(NOBS) -o obj/optraw/$(PROJECT)Opt.asm $(PROJECT).c
+	$(call say,CC,$(PROJECT).c -> obj/optraw/$(PROJECT)Opt.asm)
+	$(Q)$(V32CC) $(CCFLAGS) $(CCOPT) -g -DV32DOS_OPTMODS $(NOBS) -o obj/optraw/$(PROJECT)Opt.asm $(PROJECT).c
 	@cp obj/optraw/$(PROJECT)Opt.asm.sym obj/$(PROJECT)Opt.asm.sym
-	$(V32OPT) $(OPT) obj/optraw/$(PROJECT)Opt.asm -o obj/$(PROJECT)Opt.asm
-	cd obj && $(V32AS) -g --rom-xml $(PROJECT)Opt.xml -o $(PROJECT)Opt.vbin $(PROJECT)Opt.asm ../$(RESINC)
+	$(call say,OPT,obj/$(PROJECT)Opt.asm)
+	$(Q)$(V32OPT) $(OPT) obj/optraw/$(PROJECT)Opt.asm -o obj/$(PROJECT)Opt.asm
+	$(call say,AS,obj/$(PROJECT)Opt.asm)
+	$(Q)cd obj && $(V32AS) -g --rom-xml $(PROJECT)Opt.xml -o $(PROJECT)Opt.vbin $(PROJECT)Opt.asm ../$(RESINC)
 	@sed -n 's/^\(0x[0-9A-Fa-f]*\),[^,]*,[0-9]*,__function_dos_print_prompt_s0$$/\1,V32DOS.c,0,dos_print_prompt/p' obj/$(PROJECT)Opt.vbin.debug >> obj/$(PROJECT)Opt.vbin.debug
 	@# v32as 20261029 and later (V32DBG markers): the function column of the .debug file is the C name with its _s0 suffix on every entry
 	@sed -n 's/^\(0x[0-9A-Fa-f]*\),[^,]*,[0-9]*,dos_print_prompt_s0$$/\1,V32DOS.c,0,dos_print_prompt/p' obj/$(PROJECT)Opt.vbin.debug | head -1 >> obj/$(PROJECT)Opt.vbin.debug
-	sh tools/mkrom.sh obj/$(PROJECT)Opt.xml $@ $(RESINC)
+	$(Q)sh tools/mkrom.sh obj/$(PROJECT)Opt.xml $@ $(RESINC)
 
 # examples/bootsim.c: the BIOS's side of the boot sector (docs/BOOT.md), a
 # cartridge to try against a card image:  V32SHOT_CARD=card.memc v32shot ...
@@ -208,9 +240,11 @@ bootsim: bin/bootsim.v32
 
 bin/bootsim.v32: examples/bootsim.c
 	@mkdir -p obj/bootsim bin
-	$(V32CC) $(CCFLAGS) $(ROMXML) --rom-xml obj/bootsim/bootsim.xml -o obj/bootsim/bootsim.asm examples/bootsim.c
-	$(V32AS) -o obj/bootsim/bootsim.vbin obj/bootsim/bootsim.asm
-	sh tools/mkrom.sh obj/bootsim/bootsim.xml $@
+	$(call say,CC,examples/bootsim.c)
+	$(Q)$(V32CC) $(CCFLAGS) $(ROMXML) --rom-xml obj/bootsim/bootsim.xml -o obj/bootsim/bootsim.asm examples/bootsim.c
+	$(call say,AS,obj/bootsim/bootsim.asm)
+	$(Q)$(V32AS) -o obj/bootsim/bootsim.vbin obj/bootsim/bootsim.asm
+	$(Q)sh tools/mkrom.sh obj/bootsim/bootsim.xml $@
 
 # The console build: v32cc -> v32as -> packrom. The debug files (-g) are the C-line map that
 # v32sim reads (v32sim -L C --source --cart-c-debug=obj/V32DOS.vbin.debug bin/V32DOS.v32); v32as is
@@ -218,9 +252,11 @@ bin/bootsim.v32: examples/bootsim.c
 $(CART): $(SOURCES) $(RESINC)
 	@mkdir -p obj bin
 	@test -n "$(HAVEROMXML)" || { echo "$(V32AS) has no --rom-xml (v32as 20261109 or later is needed for the ROM definition)"; exit 1; }
-	$(V32CC) $(CCFLAGS) -g $(NOBS) -o obj/$(PROJECT).asm $(PROJECT).c
-	cd obj && $(V32AS) -g --map $(PROJECT).asm.debug --rom-xml $(PROJECT).xml -o $(PROJECT).vbin $(PROJECT).asm ../$(RESINC)
-	sh tools/mkrom.sh obj/$(PROJECT).xml $(CART) $(RESINC)
+	$(call say,CC,$(PROJECT).c -> obj/$(PROJECT).asm)
+	$(Q)$(V32CC) $(CCFLAGS) -g $(NOBS) -o obj/$(PROJECT).asm $(PROJECT).c
+	$(call say,AS,obj/$(PROJECT).asm)
+	$(Q)cd obj && $(V32AS) -g --map $(PROJECT).asm.debug --rom-xml $(PROJECT).xml -o $(PROJECT).vbin $(PROJECT).asm ../$(RESINC)
+	$(Q)sh tools/mkrom.sh obj/$(PROJECT).xml $(CART) $(RESINC)
 
 # the toolchain: v32nix-style bootstrap archive -> toolchain/ (tools/bootstrap.sh); then
 #   . tools/env.sh
@@ -233,7 +269,8 @@ tools: $(TOOLS)
 
 bin/%: tools/%.c
 	@mkdir -p bin
-	$(CC) $(CFLAGS) -o $@ $<
+	$(call say,HOSTCC,$@)
+	$(Q)$(CC) $(CFLAGS) -o $@ $<
 
 # install: the host tools (v32link, v32mem, v32mod, v32pack, v32rom) to ~/bin/bin.$(ARCH) or ~/bin, and the cartridge (and
 # V32BIOS.v32 / the optimized ones, when built) to ~/share/V32DOS/.  sysinstall: the same under $(PREFIX) (default /usr/local;
@@ -264,13 +301,15 @@ sysuninstall:
 # remove everything the build and the put target made; the generated
 # Make.sh / Make.bat stay (they are hand-written)
 clean:
-	rm -rf bin obj put toolchain Make.sh Make.bat *.zip *.patch ../$(ARCHIVE)
+	$(call say,CLEAN,bin obj put toolchain ...)
+	$(Q)rm -rf bin obj put toolchain Make.sh Make.bat *.zip *.patch ../$(ARCHIVE)
 
 # a source archive: obj/, bin/, put/ and other zips stay out, and the
 # entries are relative, so it unpacks directly into the project base
 archive: clean bios-clean
-	rm -f ../$(ARCHIVE)
-	zip -r ../$(ARCHIVE) . -x 'obj/*' 'bin/*' 'put/*' 'bios/obj/*' 'bios/bin/*' 'bios/put/*' '.git/*' '*.zip'
+	$(Q)rm -f ../$(ARCHIVE)
+	$(call say,ZIP,../$(ARCHIVE))
+	$(Q)zip -r ../$(ARCHIVE) . -x 'obj/*' 'bin/*' 'put/*' 'bios/obj/*' 'bios/bin/*' 'bios/put/*' '.git/*' '*.zip'
 	@echo "../$(ARCHIVE) written"
 
 # the context-library reload bundle: Makefile as text, every .md file

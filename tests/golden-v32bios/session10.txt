@@ -265,7 +265,7 @@ MEM:\>
 
  Files 3   Gaps 4   Free 5,338   Largest gap 4,026   Scattered 25%
  Free space is in several gaps.
-  ENTER Defragment   A Analyze again   ESC Quit
+  ENTER Defragment   A Analyze again   ESC/Q Quit
  V32DOS DEFRAG  RAM1:  V32DOS RAM DISK N words           1 block = N words
  █ full  ▓▒░ partly used  blank = free  █ reading  █ writing
 
@@ -289,7 +289,7 @@ MEM:\>
 
  Files 3   Gaps 1   Free 5,338   Largest gap 5,338   Scattered 0%
  Done: 4 file(s) moved, N words copied. Gaps 4 -> 1.
-  ESC Quit   A Analyze again   ENTER Defragment
+  ESC/Q Quit   A Analyze again   ENTER Defragment
 MEM:\>
 MEM:\>chkdsk r1:
 Checking RAM1:  (V32DOS RAM DISK, word addressed)

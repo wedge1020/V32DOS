@@ -33,6 +33,9 @@
 # *    version     show the V32BIOS version (inc/config.h BIOS_VERSION is the source) and
 # *                stamp it into V32BIOS.c's #version; `make version V=1.01` sets it first
 # *
+# *  Output: one short line per step ("  CC      V32BIOS.c"), cut to the terminal width; `make V=1` (or V32DOS_VERBOSE=1, which
+# *  the V32DOS Makefile sets for its `make V=1`) shows the full commands as before.
+# *
 # *  The emulator is $(EMU) (default /usr/local/Vircon32/Emulator); the V32DOS project is $(DOS).
 # *
 # *  Override the tools with e.g.  make V32CC=/opt/v32/v32cc
@@ -57,6 +60,19 @@ SOURCES      := $(PROJECT).c $(wildcard src/*.c)
 HEADERS      := $(wildcard inc/*.h inc/*.inc)
 ASSETS       := $(wildcard assets/*)
 
+# quiet or verbose (see the V32DOS Makefile): $(Q) hides a command's echo, $(call say,LABEL,text) prints the short line
+ifneq ($(or $(filter 1,$(V)),$(V32DOS_VERBOSE)),)
+Q    :=
+NOPD :=
+export V32DOS_VERBOSE := 1
+else
+Q    := @
+NOPD := --no-print-directory
+endif
+SAYSH := $(wildcard $(DOS)/tools/say.sh)
+say    = $(if $(SAYSH),@sh $(SAYSH) $(1) '$(2)',@$(if $(V32DOS_VERBOSE),:,printf '  %-7s %s\n' $(1) '$(2)'))
+SUBMAKE = $(strip $(MAKE) $(NOPD))
+
 .DEFAULT_GOAL := all
 .PHONY: all bios bios-with-kernel plain dos romvol clean archive put install installOpt version
 
@@ -64,32 +80,36 @@ all: bios
 
 # the steps in order (a recipe, not prerequisites, so that make -j cannot reorder them)
 bios:
-	$(MAKE) dos
-	$(MAKE) romvol
-	$(MAKE) embed
+	$(Q)$(SUBMAKE) dos
+	$(Q)$(SUBMAKE) romvol
+	$(Q)$(SUBMAKE) embed
 
 # the same, with a kernel and modules already made (the root Makefile's bios-opt gives KASM and MODDIR)
 bios-with-kernel:
-	$(MAKE) romvol
-	$(MAKE) embed
+	$(Q)$(SUBMAKE) romvol
+	$(Q)$(SUBMAKE) embed
 
 # V32DOS: its modules (baked into mod/modfiles.h) and the cartridge; its Makefile
 # decides what is out of date
 dos:
-	$(MAKE) -C $(DOS) mods cart obj/rom/V32DOS.asm
+	$(call say,MAKE,V32DOS: mods cart kernel)
+	$(Q)$(SUBMAKE) -C $(DOS) mods cart obj/rom/V32DOS.asm
 
 # the ROM volume: romvol/ is filled with the install set from the V32DOS build, and
 # packed into inc/romvol.inc (CONFIG.SYS and AUTOEXEC.BAT in romvol/ are hand-written)
 romvol: inc/sounds.h
-	V32DOS_MODDIR=$(MODDIR) python3 tools/stageromvol.py $(DOS)
-	V32DOS_TOOLS=$(DOS)/tools sh tools/mkromvol.sh
+	$(call say,ROMVOL,stage romvol/)
+	$(Q)V32DOS_MODDIR=$(MODDIR) python3 tools/stageromvol.py $(DOS)
+	$(call say,ROMVOL,pack inc/romvol.inc)
+	$(Q)V32DOS_TOOLS=$(DOS)/tools sh tools/mkromvol.sh
 
 # the BIOS alone
 plain: $(BIOS)
 
 # ...and V32DOS linked into it: the BIOS: boot device
 embed: $(BIOS)
-	V32DOS_TOOLS=$(DOS)/tools sh tools/embedkernel.sh $(KASM) $(WINDOW)
+	$(call say,LINK,kernel into $(BIOS))
+	$(Q)V32DOS_TOOLS=$(DOS)/tools sh tools/embedkernel.sh $(KASM) $(WINDOW)
 
 # The BIOS build: v32cc -b -> v32as -b -> packrom. V32BIOS is plain C (it used to be C++ and went through v32c++). Signed >> is
 # arithmetic, as C says. The ROM definition (obj/V32BIOS.xml) is written by v32as --rom-xml from assets/resources.inc (v32as 20261109
@@ -97,11 +117,14 @@ embed: $(BIOS)
 # file's name matches.
 $(BIOS): $(SOURCES) $(HEADERS) $(ASSETS) assets/resources.inc
 	@mkdir -p obj bin
-	$(V32CC) -b --null 0 -g -I . $(NOBS) -o obj/$(PROJECT).asm $(PROJECT).c
-	cd obj && $(V32AS) -b -g --map $(PROJECT).asm.debug --rom-xml $(PROJECT).xml -o $(PROJECT).vbin $(PROJECT).asm ../assets/resources.inc
-	png2vircon assets/BiosTexture.png -o obj/BiosTexture.vtex
-	wav2vircon assets/BiosSound.wav -o obj/BiosSound.vsnd
-	packrom obj/$(PROJECT).xml -o $@
+	$(call say,CC,$(PROJECT).c -> obj/$(PROJECT).asm)
+	$(Q)$(V32CC) -b --null 0 -g -I . $(NOBS) -o obj/$(PROJECT).asm $(PROJECT).c
+	$(call say,AS,obj/$(PROJECT).asm)
+	$(Q)cd obj && $(V32AS) -b -g --map $(PROJECT).asm.debug --rom-xml $(PROJECT).xml -o $(PROJECT).vbin $(PROJECT).asm ../assets/resources.inc
+	$(call say,PACK,$@)
+	$(Q)png2vircon assets/BiosTexture.png -o obj/BiosTexture.vtex
+	$(Q)wav2vircon assets/BiosSound.wav -o obj/BiosSound.vsnd
+	$(Q)packrom obj/$(PROJECT).xml -o $@
 
 # the BIOS sound (the stock chime and the cells appended to it) and the header with their
 # positions are generated, deterministically
@@ -110,8 +133,9 @@ assets/BiosSound.wav inc/sounds.h: tools/mksound.py ../tools/mkhdd.py assets/Bio
 
 # remove everything the build and the put target made; Make.sh / Make.bat stay
 clean:
-	rm -rf bin obj put Make.sh Make.bat *.zip ../$(ARCHIVE)
-	rm -rf romvol/DOS romvol/SETUP.COM romvol/BYTEADDR.SYS romvol/SPACESAVE.SYS inc/romvol.inc
+	$(call say,CLEAN,bin obj put romvol/DOS inc/romvol.inc ...)
+	$(Q)rm -rf bin obj put Make.sh Make.bat *.zip ../$(ARCHIVE)
+	$(Q)rm -rf romvol/DOS romvol/SETUP.COM romvol/BYTEADDR.SYS romvol/SPACESAVE.SYS inc/romvol.inc
 
 # a source archive: obj/, bin/, put/ and other zips stay out, and the
 # entries are relative, so it unpacks directly into the project base

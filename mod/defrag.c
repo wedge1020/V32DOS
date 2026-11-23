@@ -256,6 +256,25 @@ static int sound_volume(void)
     return bads == 0;
 }
 
+/* ESC (full screen only) or Ctrl-C asks DEFRAG to stop: checked wherever it works for long, remembered in user_stop so
+ * that every caller up the stack ends as "stopped" (not "a move failed"), and the key is taken off the queue. */
+static int user_stop;
+
+static int stop_asked(void)
+{
+    if (!quiet && os->keyhit() == DOS_KEY_ESC)
+        user_stop = 1;
+    if (os->breakhit())
+        user_stop = 1;
+    return user_stop;
+}
+
+/* a key that leaves the menu: ESC, Q, or Ctrl-C (getkey gives 3 for it) */
+static int quit_key(int key)
+{
+    return key == DOS_KEY_ESC || key == 'q' || key == 'Q' || key == 3 || os->breakhit();
+}
+
 /* mark the blocks of units [lo, hi) (volume units) with m */
 static void mark_range(int lo, int hi, int m)
 {
@@ -289,7 +308,7 @@ static int clear_units(int from, int to)
             cleared_units += nz;
         }
         from += n;
-        if (os->breakhit())
+        if (stop_asked())
             return 0;
     }
     return 1;
@@ -344,9 +363,7 @@ static int move_file(int e, int dst)
             progress(done, size);
             os->frame();
         }
-        if (!quiet && os->keyhit() == DOS_KEY_ESC)
-            return 0;
-        if (os->breakhit())
+        if (stop_asked())
             return 0;
     }
     if (!os->volume_sync(dev))
@@ -420,6 +437,14 @@ static int step(void)
     return r == 1 ? 1 : -1;
 }
 
+/* compact(), then on a compressed volume the free space cleared; the result as compact()'s */
+static int finish(int r)
+{
+    if (compressed && (r == 1 || r == -2) && !clear_free() && r == 1)
+        r = user_stop ? 0 : -1;
+    return r;
+}
+
 /* Run it: 1 finished, 0 stopped, -1 a failure, -2 stuck. */
 static int compact(void)
 {
@@ -428,8 +453,11 @@ static int compact(void)
     moved_files = 0;
     moved_units = 0;
     steps = 0;
+    user_stop = 0;
     for (;;) {
         r = step();
+        if (user_stop)
+            return 0;                   /* ESC or Ctrl-C, during a move or while the old copy was cleared */
         if (r != 1) {
             if (r == 0)
                 return 1;
@@ -544,9 +572,7 @@ void main(void)
             printf("%s %d file(s), %s free in %d gap(s), scattered %d%%\n", dfs_devname(dev), sc_n, a, sc_holes,
                    before_frag);
         } else {
-            r = compact();
-            if (compressed && (r == 1 || r == -2) && !clear_free() && r == 1)
-                r = -1;
+            r = finish(compact());
             scan_files();
             scan_holes();
             os->comma_num(moved_units, a);
@@ -579,10 +605,10 @@ void main(void)
         if (analyse_only)
             keys(" Any key: leave");
         else
-            keys(" ENTER Defragment   A Analyze again   ESC Quit");
+            keys(" ENTER Defragment   A Analyze again   ESC/Q Quit");
         say(sc_holes > 1 && sc_n > 0 ? "Free space is in several gaps." : "The free space is one run: nothing to do.", 0);
         key = os->getkey();
-        if (analyse_only || key == DOS_KEY_ESC || key == 'q' || key == 'Q')
+        if (analyse_only || quit_key(key))
             break;
         if (key == 'a' || key == 'A') {
             analyse();
@@ -593,9 +619,7 @@ void main(void)
         keys(" Working...   ESC Stop (the files stay safe)");
         before_gaps = sc_holes;
         before_frag = scan_fragmentation();
-        r = compact();
-        if (compressed && (r == 1 || r == -2) && !clear_free() && r == 1)
-            r = -1;
+        r = finish(compact());
         clear_marks();
         analyse();
         os->comma_num(moved_units, a);
@@ -615,9 +639,9 @@ void main(void)
         else
             sprintf(line, "A move failed; the files are where they were.");
         say(line, r == 1 ? INK_GOOD : INK_WRITE);
-        keys(" ESC Quit   A Analyze again   ENTER Defragment");
+        keys(" ESC/Q Quit   A Analyze again   ENTER Defragment");
         key = os->getkey();
-        if (key == DOS_KEY_ESC || key == 'q' || key == 'Q')
+        if (quit_key(key))
             break;
         if (key == 'a' || key == 'A')
             analyse();

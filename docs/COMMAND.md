@@ -107,7 +107,7 @@ ROM), `B:` is checked read-only.
 `DEFRAG [device] [/A] [/Q]` gathers the files at the start of the volume so the free space is one run. Without a switch it
 is **full screen**: the volume is a map of 78 x 18 blocks, each standing for the same number of units, drawn with the
 terminal's shade characters 20, 19, 18 and 17 (a full block, then three lighter ones) by how much of the block files cover,
-and blank where it is free. ENTER starts, A looks again, ESC leaves (or, while it works, stops: nothing is lost). While it
+and blank where it is free. ENTER starts, A looks again, ESC, Q or Ctrl-C leaves (or, while it works, stops: nothing is lost). While it
 works the units being read are red and the units being written yellow. `/A` only looks, `/Q` has no screen (it defragments at
 once and prints a summary: for batch files and pipes).
 
@@ -324,7 +324,7 @@ Words in "quotes" are left alone (`ECHO "a>b"`). Everything that is printed foll
 commands, programs (`os->puts`/`putc`), error messages too. A pipe is run in two steps: `cmd1` writes
 `%TEMP%\PIPE0.TMP` (the current directory when `TEMP` is not set -- `SET TEMP=R:\` keeps the card from being written),
 then `cmd2` reads it and the file is deleted; the two never run at the same time. Up to four pipes in a line.
-Key repeat: the v32io keyboard reports only presses and releases (a USB keyboard does not repeat by itself either), so V32DOS makes the repeats: a held key is typed again after 24 frames, then every 3 frames (`DOS_KBD_DELAY`, `DOS_KBD_RATE` in src/io.c); modifiers do not repeat. `tests/session5.txt` holds a key with `@hold KEY FRAMES`.
+Key repeat: the v32io keyboard reports only presses and releases (a USB keyboard does not repeat by itself either), so V32DOS makes the repeats: a held key is typed again after 24 frames, then every 3 frames (`DOS_KBD_DELAY`, `DOS_KBD_RATE` in src/io.c); modifiers do not repeat. `tests/session05.txt` holds a key with `@hold KEY FRAMES`.
 
 The keyboard is what a program reads when nothing is redirected. A program reading redirected input with
 `os->getline` gets -1 at the end of the input (API 12: `os->stdin_redirected()` tells it the input is a file;

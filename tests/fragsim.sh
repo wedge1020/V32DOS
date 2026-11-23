@@ -10,6 +10,7 @@
 #         the free space (a C compiler builds the helper tests/mkss.c).
 # The screens are left in $W (WORKDIR, default a temp directory) for a look: card1.out, card2.out, card3.out.
 cd "$(dirname "$0")/.." || exit 2
+. tools/cols.sh        # fit: status lines are cut to 80 columns (failure details are not)
 CART=${1:-bin/V32DOS.v32}
 BIOS=${2:-$(sh tools/findbios.sh)}    # the stock BIOS: see tools/findbios.sh
 SIM=${V32SIM:-$(command -v v32sim)}
@@ -32,8 +33,8 @@ miss=
 mkdir -p "$W" || exit 2
 TMO=; command -v timeout >/dev/null 2>&1 && TMO="timeout 900"
 fail=0
-ok()  { echo "ok:   $*"; }
-bad() { echo "FAIL: $*"; fail=1; }
+ok()  { fit "ok:   $*"; }
+bad() { fit "FAIL: $*"; fail=1; }
 
 fill() {    # fill IMAGE PART FILES...: insert, then delete every third
     img=$1 p=$2; shift 2
@@ -113,6 +114,13 @@ cat >"$W/card3.txt" <<'EOF'
 spacesave on
 byteaddr on
 spacesave
+{ENTER Defragment}defrag mem2:
+{Working...}~d
+@run 40
+@hold esc 12
+@run 20
+=file(s) moved so far. Nothing is lost.
+~q
 defrag mem2: /q
 defrag mem3: /q
 spacesave
@@ -133,5 +141,6 @@ else
     bad "card 3: the session failed"; cat "$W/card3.err"; tail -20 "$W/card3.out"
 fi
 
-[ $fail -eq 0 ] && echo "fragsim.sh: all passed (screens in $W)" || echo "fragsim.sh: failures (screens in $W)"
+[ $fail -eq 0 ] && fit "fragsim.sh: all passed" || fit "fragsim.sh: failures"
+echo "  the screens are in $W"
 exit $fail

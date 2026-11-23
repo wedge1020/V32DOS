@@ -9,6 +9,7 @@
 # and dir (mod/*.c), tests/reloc.c (pointer tables, function pointers, a switch, string literals, static data),
 # examples/api.c and examples/libtest.c (the C library headers of C:\INC, which are mod/inc/ on the host).
 cd "$(dirname "$0")/.." || exit 2
+. tools/cols.sh        # fit: status lines are cut to 80 columns (failure details are not)
 CART=${1:-bin/V32DOS.v32}
 BIOS=${2:-$(sh tools/findbios.sh)}    # the stock BIOS: see tools/findbios.sh
 SYM=obj/V32DOS.asm.sym
@@ -24,7 +25,7 @@ bin/v32mem format "$W/card.memc" >/dev/null || exit 2
 for p in $PROGS; do
     n=$(basename "$p" .c | tr a-z A-Z)
     bin/v32mem insert "$W/card.memc" "$p" "\\$n.C" >/dev/null || exit 2
-    bin/v32mod -p -I mod -I mod/inc -w "$W/host/$n.work" -o "$W/host/$n.COM" "$p" >/dev/null || { echo "FAIL $n: the host build failed"; exit 1; }
+    bin/v32mod -p -I mod -I mod/inc -w "$W/host/$n.work" -o "$W/host/$n.COM" "$p" >/dev/null || { fit "FAIL $n: the host build failed"; exit 1; }
     echo "cc $n.c" >> "$W/session.txt"
 done
 python3 -I "$TOOLS/v32sim-session.py" --prompt-symbol dos_print_prompt --file "$W/s.cmd" "$W/session.txt" || exit 2
@@ -34,9 +35,9 @@ fail=0
 for p in $PROGS; do
     n=$(basename "$p" .c | tr a-z A-Z)
     if bin/v32mem extract "$W/card.memc" "\\$n.COM" "$W/$n.COM" >/dev/null 2>&1 && cmp -s "$W/$n.COM" "$W/host/$n.COM"; then
-        echo "PASS $n ($(wc -c < "$W/$n.COM" | tr -d ' ') bytes, the same as the host's)"
+        fit "PASS $n ($(wc -c < "$W/$n.COM" | tr -d ' ') bytes, same as the host's)"
     else
-        echo "FAIL $n: CC on the console and the host tools differ (or CC wrote nothing)"; fail=1
+        fit "FAIL $n: CC and the host tools differ (or CC wrote nothing)"; fail=1
     fi
 done
 exit $fail

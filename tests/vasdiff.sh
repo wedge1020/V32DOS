@@ -5,6 +5,7 @@
 #
 #   sh tests/vasdiff.sh [CART [BIOS]]         (after make; needs . tools/env.sh)
 cd "$(dirname "$0")/.." || exit 2
+. tools/cols.sh        # fit: status lines are cut to 80 columns (failure details are not)
 CART=${1:-bin/V32DOS.v32}
 BIOS=${2:-$(sh tools/findbios.sh)}    # the stock BIOS: see tools/findbios.sh
 SYM=obj/V32DOS.asm.sym
@@ -33,7 +34,7 @@ for f in ECHO.ASM DIR.ASM MORE.ASM MACRO.ASM; do bin/v32mem insert "$W/card.memc
 n=0
 while read -r line; do
     n=$((n + 1))
-    ( cd "$W/host" && cp ../*.ASM . && v32as $line >/dev/null 2>&1 ) || { echo "FAIL case $n: the host v32as failed on: $line"; exit 1; }
+    ( cd "$W/host" && cp ../*.ASM . && v32as $line >/dev/null 2>&1 ) || { fit "FAIL case $n: the host v32as failed on: $line"; exit 1; }
     echo "v32as $line" >> "$W/session.txt"
 done < "$W/cases.txt"
 python3 -I "$TOOLS/v32sim-session.py" --prompt-symbol dos_print_prompt --file "$W/s.cmd" "$W/session.txt" || exit 2
@@ -47,6 +48,6 @@ while read -r line; do
         b=$(basename "$h"); cnt=$((cnt + 1))
         bin/v32mem extract "$W/card.memc" "\\$b" "$W/$b" >/dev/null 2>&1 && cmp -s "$W/$b" "$h" || { ok=0; echo "  differs or missing: $b"; }
     done
-    if [ $ok = 1 ] && [ $cnt -gt 0 ]; then echo "PASS v32as $line ($cnt file(s) the same as the host's)"; else echo "FAIL v32as $line"; fail=1; fi
+    if [ $ok = 1 ] && [ $cnt -gt 0 ]; then fit "PASS v32as $line ($cnt file(s))"; else fit "FAIL v32as $line"; fail=1; fi
 done < "$W/cases.txt"
 exit $fail

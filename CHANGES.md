@@ -2,6 +2,23 @@
 
 ## 20261122-dev
 
+- **Fix: ESC stops and leaves DEFRAG again** (on a SPACESAVE volume only Ctrl-C did). The new clearing of old data (`clear_units`, `clear_free`)
+  asked only for Ctrl-C, and a stop during a move was reported as "A move failed", leaving the menu open. ESC or Ctrl-C now stops every long
+  loop ("Stopped: N file(s) moved so far. Nothing is lost."), and the menu also quits on Ctrl-C (key line: `ESC/Q Quit`). `tests/session10.txt`
+  quits with ESC; `tests/fragsim.sh` card 3 stops a full-screen DEFRAG of a compressed volume with ESC.
+- Makefile: the headers the module build writes (`mod/modfiles.h`, `mod/modnone.h`, `mod/ccfiles.h`) are no longer prerequisites of `mod/modfiles.h`:
+  every `make full` built the modules twice, and make warned of a circular dependency.
+- **Build and test output fits 80 columns** (or the terminal, when narrower: `tools/cols.sh`, `tput cols` on a tty). `make` prints one kbuild-style
+  line per step (`  CC      V32DOS.c -> obj/V32DOS.asm`, `  AS`, `  PACK`, `  HOSTCC`, `  OPT`, `  MODS`, `  ROMVOL`, `  LINK`) instead of the full command, and the
+  module summaries of `mod/build.sh` as a table row (`  SPACESAVE.SYS drv     6033+6773 w    362+166 rel   26280 B`: `tools/modrun.sh`, which also
+  runs `mod/buildcc.sh` from the Makefile; the exit status is the command's); `bios/Makefile` the same, `make -C` directory lines are off. `make V=1`
+  (or `V32DOS_VERBOSE=1`) shows the full commands and tool messages as before, in bios/ and the scripts too. Errors and compiler diagnostics are
+  never cut. `tools/mkrom.sh` prints `  PACK    OUT (N bytes)`; `bios/tools/embedkernel.sh` shortens v32link's line (and no longer hides v32link's exit
+  status behind `tee`). The test scripts' pass/fail lines and summaries fit (`fit` of tools/cols.sh; paths moved to indented detail lines; v32frag's
+  `after:` lines compacted); diffs and logs stay complete. Carts are byte-identical to before.
+- **Session tests sort**: `tests/session1.txt` .. `session9.txt` are `session01.txt` .. `session09.txt`, with their goldens (`git mv`; 10..17 unchanged).
+  `tests/run.sh` takes session names (`sh tests/run.sh 4 session08`, or `SESSIONS="4 8"`) and `tests/diag.sh` a number, `4`, `04` or `session04`
+  (`tests/sessname.sh`).
 - `mod/build.sh` writes the header to `.tmp` and puts it in place only when every module built (no v32cc in the PATH, a compile error: the old header stays). Before, such a run left an empty `mod/modfiles.h` (patch v32frag-7 shipped one; -9 restores it).
 - `tools/bootstrap.sh`: no `tar --wildcards` (BSD tar on macOS has none): the archive's top directory is read and the members named exactly.
 - **V32BIOS SETUP's Save keeps settings it does not know** (v32nix asked: its 32..34 would have been wiped): with a sound block on the

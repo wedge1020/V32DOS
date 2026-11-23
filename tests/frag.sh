@@ -3,12 +3,13 @@
 # disk images, plain and partitioned, word- and byte-addressed and compressed, and every file must read back the
 # same, with bin/v32mem and with v32frag --compare. Needs a C compiler. Usage: sh tests/frag.sh [WORKDIR]
 cd "$(dirname "$0")/.." || exit 2
+. tools/cols.sh        # fit: status lines are cut to 80 columns (failure details are not)
 CC=${CC:-cc}
 W=${1:-${TMPDIR:-/tmp}/v32frag-test.$$}
 mkdir -p "$W" || exit 2
 fail=0
-ok()  { echo "ok:   $*"; }
-bad() { echo "FAIL: $*"; fail=1; }
+ok()  { fit "ok:   $*"; }
+bad() { fit "FAIL: $*"; fail=1; }
 
 $CC -O2 -o "$W/v32frag" tools/v32frag.c || exit 2       # built here, so that a CC=... with sanitizers leaves bin/ alone
 $CC -O2 -o "$W/v32mem" tools/v32mem.c || exit 2
@@ -50,7 +51,10 @@ check() {   # check NAME ORIG ARGS...: scatter a copy, compare, look
     else bad "$name: files differ"; sed 's/^/      /' "$W/$name.cmp"; fi
     awk '/after:/ { a = 1; next } a && /get stuck/ { s = 1 } { a = 0 } END { exit !s }' "$W/$name.log" &&
         bad "$name: DEFRAG would get stuck on the new layout"
-    grep -E "after:|left as it is" "$W/$name.log" | sed 's/^ */      /'
+    # v32frag's own "after:" lines, shortened to fit (the log has them in full)
+    grep -E "after:|left as it is" "$W/$name.log" | sed -e 's/^ */    /' -e 's/after:  */after: /' -e 's/ file(s)/ files/' \
+        -e 's/ gap(s)/ gaps/' -e 's/ words free in / w free, /' -e 's/ bytes free in / B free, /' \
+        -e 's/ on every scattered layout tried (the free space is$/ on every layout tried/' | fitcols
 }
 
 # A: a plain word-addressed card
@@ -132,5 +136,5 @@ if $F --no-backup "$W/bad.memc" 2>&1 | grep -q "damaged entries"; then ok "damag
 fi
 
 [ $fail -eq 0 ] && { echo "frag.sh: all passed"; rm -rf "$W"; exit 0; }
-echo "frag.sh: failures; the files are in $W"
+echo "frag.sh: failures; the files are in:"; echo "  $W"
 exit 1

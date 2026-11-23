@@ -12,7 +12,7 @@ del r1:\f5.bas
 chkdsk r1:
 {Scattered}defrag r1:
 {Done:}~d
-~q
+@key esc
 chkdsk r1:
 =No problems found
 type r1:\f4.bas

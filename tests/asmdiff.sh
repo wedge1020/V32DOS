@@ -12,6 +12,7 @@
 # must give errorlevel 1 and no output file. Exit status: the number of failures (0: all pass).
 # Needs v32cc and v32as in PATH (. tools/env.sh).
 cd "$(dirname "$0")/.."
+. tools/cols.sh        # fit: status lines are cut to 80 columns (failure details are not)
 W=${ASMDIFF_DIR:-/tmp/asmdiff.$$}
 mkdir -p "$W" bin
 ${CC:-cc} -O2 -o bin/v32mod tools/v32mod.c || exit 1
@@ -22,17 +23,17 @@ one() {                         # kind name source
     k=$1; n=$2; s=$3; inc="-I mod"     # (tests/reloc.c finds dosmod.h there; it is not in tests/files/, which tests/mkcard.sh copies to the session card)
     rm -rf "$W/$n.w"
     if ! bin/v32mod $k $inc -w "$W/$n.w" -o "$W/$n.ref" "$s" > "$W/$n.v32mod.log" 2>&1; then
-        echo "FAIL $n (v32mod failed: $W/$n.v32mod.log)"; fail=$((fail+1)); return
+        fit "FAIL $n (v32mod failed)"; echo "      log: $W/$n.v32mod.log"; fail=$((fail+1)); return
     fi
     rm -f "$W/$n.out"
     timeout 60 "$W/asmhost" "$k -o $W/$n.out $W/$n.w/A.asm" > "$W/$n.asm.log" 2>&1
     rc=$?
     if [ $rc -ne 0 ]; then
-        echo "FAIL $n (asmhost exit $rc: $W/$n.asm.log)"; fail=$((fail+1))
+        fit "FAIL $n (asmhost exit $rc)"; echo "      log: $W/$n.asm.log"; fail=$((fail+1))
     elif ! cmp -s "$W/$n.ref" "$W/$n.out"; then
-        echo "FAIL $n (differs: $W/$n.ref $W/$n.out)"; fail=$((fail+1))
+        fit "FAIL $n (the files differ)"; echo "      $W/$n.ref $W/$n.out"; fail=$((fail+1))
     else
-        echo "PASS $n ($(wc -c < "$W/$n.ref") bytes)"; pass=$((pass+1))
+        fit "PASS $n ($(wc -c < "$W/$n.ref" | tr -d ' ') bytes)"; pass=$((pass+1))
     fi
 }
 if [ $# -gt 0 ]; then
@@ -58,13 +59,13 @@ bad() {                         # name text
     timeout 20 "$W/asmhost" "-p -o $W/$1.out $W/$1.asm" > "$W/$1.log" 2>&1
     rc=$?
     if [ $rc -eq 1 ] && [ ! -f "$W/$1.out" ]; then
-        echo "PASS $1.asm (errorlevel 1, no output)"; pass=$((pass+1))
+        fit "PASS $1.asm (errorlevel 1, no output)"; pass=$((pass+1))
     else
-        echo "FAIL $1.asm (exit $rc, output $( [ -f "$W/$1.out" ] && echo written || echo none ))"; fail=$((fail+1))
+        fit "FAIL $1.asm (exit $rc, output $( [ -f "$W/$1.out" ] && echo written || echo none ))"; fail=$((fail+1))
     fi
 }
 bad bad '_main:\n  mov R0, [__data_base+]\n  frobnicate R1\n  ret\n'
 bad badlocal '  datasym __data_base\n_main:\n  mov R0, [__data_base+1]\n  jmp .nowhere\n  ret\n'
-echo "asmdiff: $pass passed, $fail failed"
+fit "asmdiff: $pass passed, $fail failed"
 [ $fail -eq 0 ] && rm -rf "$W"
 exit $fail

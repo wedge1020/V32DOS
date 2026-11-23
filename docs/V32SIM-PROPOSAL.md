@@ -63,7 +63,7 @@ Both are my misuse of a documented behaviour, but a relative `run` cannot be mis
 **What.** `until "A:\>" timeout 600`: run until the text console (the same capture `console` prints) contains the string, or stop
 after the timeout and say which happened (exit code 1 in batch mode). Matching on the last N rows is enough.
 
-**Evidence.** `tests/session1.txt` gives every command a frame budget (default 120, `asm` needs 900, `basic` 600) and the test always waits
+**Evidence.** `tests/session01.txt` gives every command a frame budget (default 120, `asm` needs 900, `basic` 600) and the test always waits
 the full budget. A prompt-wait would make the test 3-5x faster and would not fail on a slow machine or a build that gets slower.
 
 **If declined.** Keep fixed budgets, as now.

@@ -1,7 +1,7 @@
 #!/bin/sh
 # tests/diag.sh -- replay a session and look around afterwards (v32sim: bt, locals, stats, the screen).
 #
-#   sh tests/diag.sh N [CART [BIOS]]         session N of tests/ (sessionN.txt), default cart bin/V32DOS.v32
+#   sh tests/diag.sh N [CART [BIOS]]         session N of tests/ (N, 4 or session04: tests/session04.txt), default cart bin/V32DOS.v32
 #
 # tests/run.sh stops a session at its first failed check and shows the screen; this runs the same typed session in v32sim
 # WITHOUT --batch (a failed `expect` or an `until` that times out is reported and the session goes on), then asks v32sim for the
@@ -12,7 +12,8 @@ cd "$(dirname "$0")/.."
 N=${1:?usage: tests/diag.sh N [CART [BIOS]]}
 CART=${2:-bin/V32DOS.v32}
 BIOS=${3:-$(sh tools/findbios.sh)}    # the stock BIOS: see tools/findbios.sh
-SESS=tests/session$N.txt
+. tests/sessname.sh
+SESS=tests/$(sessname "$N").txt
 [ -f "$SESS" ] && [ -f "$CART" ] && [ -f "$BIOS" ] || { echo "diag: need $SESS, $CART and a BIOS (V32DOS_BIOS)"; exit 2; }
 HOME_=$(sh tools/simtools.sh)/..    # v32sim's tools/: see tools/simtools.sh
 SYM=${CART%.v32}.asm.sym; [ -f "$SYM" ] || SYM=obj/$(basename "${CART%.v32}").asm.sym
