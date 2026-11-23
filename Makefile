@@ -264,7 +264,7 @@ sysuninstall:
 # remove everything the build and the put target made; the generated
 # Make.sh / Make.bat stay (they are hand-written)
 clean:
-	rm -rf bin obj put *.zip *.patch ../$(ARCHIVE)
+	rm -rf bin obj put toolchain Make.sh Make.bat *.zip *.patch ../$(ARCHIVE)
 
 # a source archive: obj/, bin/, put/ and other zips stay out, and the
 # entries are relative, so it unpacks directly into the project base
