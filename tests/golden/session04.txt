@@ -1,0 +1,799 @@
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>mem:
+MEM:\>
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>mem:
+MEM:\>fdisk
+
+V32DOS device setup
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>mem:
+MEM:\>fdisk
+
+V32DOS device setup
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? P
+
+Partition the memory card
+  0      one plain volume, MEM:, no boot area and no settings
+  1 - 8  a settings block, a boot area and that many volumes:
+         MEM:, MEM2:, MEM3:... up to MEM8:
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)?
+MEM:\>fdisk
+
+V32DOS device setup
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? P
+
+Partition the memory card
+  0      one plain volume, MEM:, no boot area and no settings
+  1 - 8  a settings block, a boot area and that many volumes:
+         MEM:, MEM2:, MEM3:... up to MEM8:
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)? 3
+The partitions share N words. Type a size (words, or K for
+N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
+  MEM: ?
+
+V32DOS device setup
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? P
+
+Partition the memory card
+  0      one plain volume, MEM:, no boot area and no settings
+  1 - 8  a settings block, a boot area and that many volumes:
+         MEM:, MEM2:, MEM3:... up to MEM8:
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)? 3
+The partitions share N words. Type a size (words, or K for
+N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
+  MEM: ?
+  MEM2: ?
+V32DOS device setup
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? P
+
+Partition the memory card
+  0      one plain volume, MEM:, no boot area and no settings
+  1 - 8  a settings block, a boot area and that many volumes:
+         MEM:, MEM2:, MEM3:... up to MEM8:
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)? 3
+The partitions share N words. Type a size (words, or K for
+N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
+  MEM: ?
+  MEM2: ?
+  MEM3: ?
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? P
+
+Partition the memory card
+  0      one plain volume, MEM:, no boot area and no settings
+  1 - 8  a settings block, a boot area and that many volumes:
+         MEM:, MEM2:, MEM3:... up to MEM8:
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)? 3
+The partitions share N words. Type a size (words, or K for
+N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
+  MEM: ?
+  MEM2: ?
+  MEM3: ?
+All data on the memory card will be lost! Proceed (Y/N)?
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)? 3
+The partitions share N words. Type a size (words, or K for
+N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
+  MEM: ?
+  MEM2: ?
+  MEM3: ?
+All data on the memory card will be lost! Proceed (Y/N)? Y
+Card prepared: 3 volume(s).
+
+MEM:     memory card partition, N words free
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+MEM2:    memory card partition, N words free
+MEM3:    memory card partition, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+Which (ENTER to leave FDISK)? T
+
+Partitioned card (layout v4): N words usable + a 16384-word v32dev mailbox
+  words 0..87  header, BIOS settings (N words)
+  words 88..223  boot sector (N words used)
+
+  #  type      volume  addressing  first word    words  of the card
+  1  V32DOS    MEM:    word             4,184   80,525  32%
+  2  V32DOS    MEM2:   word            84,709   80,525  32%
+  3  V32DOS    MEM3:   word           165,234   80,525  32%
+  4  v32dev    -       -              245,760   16,384  (v32dev's, left alone)
+
+MEM:     memory card partition, N words free
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+MEM2:    memory card partition, N words free
+MEM3:    memory card partition, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+
+Partitioned card (layout v4): N words usable + a 16384-word v32dev mailbox
+  words 0..87  header, BIOS settings (N words)
+  words 88..223  boot sector (N words used)
+
+  #  type      volume  addressing  first word    words  of the card
+  1  V32DOS    MEM:    word             4,184   80,525  32%
+  2  V32DOS    MEM2:   word            84,709   80,525  32%
+  3  V32DOS    MEM3:   word           165,234   80,525  32%
+  4  v32dev    -       -              245,760   16,384  (v32dev's, left alone)
+
+MEM:     memory card partition, N words free
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+MEM2:    memory card partition, N words free
+MEM3:    memory card partition, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>
+  words 88..223  boot sector (N words used)
+
+  #  type      volume  addressing  first word    words  of the card
+  1  V32DOS    MEM:    word             4,184   80,525  32%
+  2  V32DOS    MEM2:   word            84,709   80,525  32%
+  3  V32DOS    MEM3:   word           165,234   80,525  32%
+  4  v32dev    -       -              245,760   16,384  (v32dev's, left alone)
+
+MEM:     memory card partition, N words free
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+MEM2:    memory card partition, N words free
+MEM3:    memory card partition, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>spacesave on
+SPACESAVE.SYS is loaded for the memory card.
+  no compressed volumes
+MEM:\>
+  1  V32DOS    MEM:    word             4,184   80,525  32%
+  2  V32DOS    MEM2:   word            84,709   80,525  32%
+  3  V32DOS    MEM3:   word           165,234   80,525  32%
+  4  v32dev    -       -              245,760   16,384  (v32dev's, left alone)
+
+MEM:     memory card partition, N words free
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+MEM2:    memory card partition, N words free
+MEM3:    memory card partition, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>spacesave on
+SPACESAVE.SYS is loaded for the memory card.
+  no compressed volumes
+MEM:\>format mem2: /s
+
+All data on MEM2: will be lost!
+Proceed with format (Y/N)?
+  4  v32dev    -       -              245,760   16,384  (v32dev's, left alone)
+
+MEM:     memory card partition, N words free
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+MEM2:    memory card partition, N words free
+MEM3:    memory card partition, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>spacesave on
+SPACESAVE.SYS is loaded for the memory card.
+  no compressed volumes
+MEM:\>format mem2: /s
+
+All data on MEM2: will be lost!
+Proceed with format (Y/N)? .Y
+
+Format complete (word-addressed, compressed).
+MEM:\>
+MEM3:    memory card partition, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>spacesave on
+SPACESAVE.SYS is loaded for the memory card.
+  no compressed volumes
+MEM:\>format mem2: /s
+
+All data on MEM2: will be lost!
+Proceed with format (Y/N)? .Y
+
+Format complete (word-addressed, compressed).
+MEM:\>byteaddr on
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
+  MEM: word-addressed
+  RAM: word-addressed
+  MEM2: word-addressed
+  MEM3: word-addressed
+MEM:\>
+BIOS:    not present (no V32BIOS)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>spacesave on
+SPACESAVE.SYS is loaded for the memory card.
+  no compressed volumes
+MEM:\>format mem2: /s
+
+All data on MEM2: will be lost!
+Proceed with format (Y/N)? .Y
+
+Format complete (word-addressed, compressed).
+MEM:\>byteaddr on
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
+  MEM: word-addressed
+  RAM: word-addressed
+  MEM2: word-addressed
+  MEM3: word-addressed
+MEM:\>format mem3: /s4 /b
+
+All data on MEM3: will be lost!
+Proceed with format (Y/N)?
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>spacesave on
+SPACESAVE.SYS is loaded for the memory card.
+  no compressed volumes
+MEM:\>format mem2: /s
+
+All data on MEM2: will be lost!
+Proceed with format (Y/N)? .Y
+
+Format complete (word-addressed, compressed).
+MEM:\>byteaddr on
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
+  MEM: word-addressed
+  RAM: word-addressed
+  MEM2: word-addressed
+  MEM3: word-addressed
+MEM:\>format mem3: /s4 /b
+
+All data on MEM3: will be lost!
+Proceed with format (Y/N)? Y
+
+Format complete (byte-addressed, compressed).
+MEM:\>
+  no compressed volumes
+MEM:\>format mem2: /s
+
+All data on MEM2: will be lost!
+Proceed with format (Y/N)? .Y
+
+Format complete (word-addressed, compressed).
+MEM:\>byteaddr on
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
+  MEM: word-addressed
+  RAM: word-addressed
+  MEM2: word-addressed
+  MEM3: word-addressed
+MEM:\>format mem3: /s4 /b
+
+All data on MEM3: will be lost!
+Proceed with format (Y/N)? Y
+
+Format complete (byte-addressed, compressed).
+MEM:\>spacesave
+SPACESAVE.SYS is loaded for the memory card.
+  MEM2: 80,525 holds 238,592 (3:1), P% full, now R:1
+  MEM3: 80,525 holds 316,928 (4:1), P% full, now R:1
+MEM:\>
+HELLO.COM
+ECHO.COM
+VER.COM
+CLS.COM
+DATE.COM
+TIME.COM
+TYPE.COM
+MD.COM
+RD.COM
+REN.COM
+FREE.COM
+DIR.COM
+COPY.COM
+DEL.COM
+SYS.COM
+KEYS.COM
+ZM.COM
+ASM.COM
+RAMDISK.COM
+MEM.COM
+SETUP.COM
+Disk full
+26 file(s) copied
+MEM:\>
+ECHO.COM N words
+ERASE.COM N words
+FREE.COM N words
+HELLO.COM N words
+KEYS.COM N words
+MD.COM N words
+MEM.COM N words
+MKDIR.COM N words
+RAMDISK.COM N words
+RD.COM N words
+REN.COM N words
+RMDIR.COM N words
+SPACESAVE.COM N words
+SYS.COM N words
+TIME.COM N words
+TYPE.COM N words
+V32DEV.COM N words
+VER.COM N words
+ZM.COM N words
+
+     26 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>
+FREE.COM N words
+HELLO.COM N words
+KEYS.COM N words
+MD.COM N words
+MEM.COM N words
+MKDIR.COM N words
+RAMDISK.COM N words
+RD.COM N words
+REN.COM N words
+RMDIR.COM N words
+SPACESAVE.COM N words
+SYS.COM N words
+TIME.COM N words
+TYPE.COM N words
+V32DEV.COM N words
+VER.COM N words
+ZM.COM N words
+
+     26 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>copy c:\readme.txt mem2:
+ N byte(s) copied
+MEM:\>
+  4. Edit them to taste:  EDIT MEM:\AUTOEXEC.BAT
+  5. Restart. V32DOS now boots from MEM:.
+BYTE ADDRESSING
+  CONFIG.SYS is read at every boot. With the line
+       DEVICE=BYTEADDR.SYS
+  in it, RAM disks are made four bytes to a word, four times the room,
+  and FORMAT MEM2: /B (or the B answer of FDISK's P) makes such a
+  volume of the card; a volume keeps the addressing it has. Read
+  C:\BYTEADDR.TXT.
+COMPRESSED VOLUMES
+  DEVICE=SPACESAVE.SYS (see the REM in C:\CONFIG.SYS) lets a volume of
+  the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume
+  you boot from cannot be. SPACESAVE shows how they are doing.
+Without a formatted card in the slot V32DOS boots from CART:
+and runs the AUTOEXEC.BAT found here.
+COMMANDS ARE FILES
+  C:\COMMAND.COM is the command interpreter, and each command is a
+  small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
+  and then NAME.BAT in the current directory, then along PATH (see
+  PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
+  in M:\DOS comes before the one here, and CONFIG.SYS can name another
+  interpreter with SHELL=.
+Type HELP for the command list.
+MEM:\>
+BYTE ADDRESSING
+  CONFIG.SYS is read at every boot. With the line
+       DEVICE=BYTEADDR.SYS
+  in it, RAM disks are made four bytes to a word, four times the room,
+  and FORMAT MEM2: /B (or the B answer of FDISK's P) makes such a
+  volume of the card; a volume keeps the addressing it has. Read
+  C:\BYTEADDR.TXT.
+COMPRESSED VOLUMES
+  DEVICE=SPACESAVE.SYS (see the REM in C:\CONFIG.SYS) lets a volume of
+  the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume
+  you boot from cannot be. SPACESAVE shows how they are doing.
+Without a formatted card in the slot V32DOS boots from CART:
+and runs the AUTOEXEC.BAT found here.
+COMMANDS ARE FILES
+  C:\COMMAND.COM is the command interpreter, and each command is a
+  small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
+  and then NAME.BAT in the current directory, then along PATH (see
+  PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
+  in M:\DOS comes before the one here, and CONFIG.SYS can name another
+  interpreter with SHELL=.
+Type HELP for the command list.
+MEM:\>find /c "V32DOS" mem2:\readme.txt
+3
+MEM:\>
+       DEVICE=BYTEADDR.SYS
+  in it, RAM disks are made four bytes to a word, four times the room,
+  and FORMAT MEM2: /B (or the B answer of FDISK's P) makes such a
+  volume of the card; a volume keeps the addressing it has. Read
+  C:\BYTEADDR.TXT.
+COMPRESSED VOLUMES
+  DEVICE=SPACESAVE.SYS (see the REM in C:\CONFIG.SYS) lets a volume of
+  the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume
+  you boot from cannot be. SPACESAVE shows how they are doing.
+Without a formatted card in the slot V32DOS boots from CART:
+and runs the AUTOEXEC.BAT found here.
+COMMANDS ARE FILES
+  C:\COMMAND.COM is the command interpreter, and each command is a
+  small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
+  and then NAME.BAT in the current directory, then along PATH (see
+  PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
+  in M:\DOS comes before the one here, and CONFIG.SYS can name another
+  interpreter with SHELL=.
+Type HELP for the command list.
+MEM:\>find /c "V32DOS" mem2:\readme.txt
+3
+MEM:\>mem2:\echo via the compressed volume
+via the compressed volume
+MEM:\>
+DIR.COM
+COPY.COM
+DEL.COM
+SYS.COM
+KEYS.COM
+ZM.COM
+ASM.COM
+RAMDISK.COM
+MEM.COM
+SETUP.COM
+MOVE.COM
+HELP.COM
+KBD.COM
+FORMAT.COM
+FDISK.COM
+EDIT.COM
+BASIC.COM
+FIND.COM
+SORT.COM
+MORE.COM
+CHKDSK.COM
+DEFRAG.COM
+39 file(s) copied
+MEM:\>
+KEYS.COM N bytes
+MD.COM N bytes
+MEM.COM N bytes
+MKDIR.COM N bytes
+MORE.COM N bytes
+MOVE.COM N bytes
+RAMDISK.COM N bytes
+RD.COM N bytes
+REN.COM N bytes
+RMDIR.COM N bytes
+SETUP.COM N bytes
+SORT.COM N bytes
+SPACESAVE.COM N bytes
+SYS.COM N bytes
+TIME.COM N bytes
+TYPE.COM N bytes
+V32DEV.COM N bytes
+VER.COM N bytes
+ZM.COM N bytes
+
+     39 file(s) N bytes
+     2 dir(s)
+ N bytes free
+MEM:\>
+MEM.COM N bytes
+MKDIR.COM N bytes
+MORE.COM N bytes
+MOVE.COM N bytes
+RAMDISK.COM N bytes
+RD.COM N bytes
+REN.COM N bytes
+RMDIR.COM N bytes
+SETUP.COM N bytes
+SORT.COM N bytes
+SPACESAVE.COM N bytes
+SYS.COM N bytes
+TIME.COM N bytes
+TYPE.COM N bytes
+V32DEV.COM N bytes
+VER.COM N bytes
+ZM.COM N bytes
+
+     39 file(s) N bytes
+     2 dir(s)
+ N bytes free
+MEM:\>copy c:\readme.txt mem3:
+ N byte(s) copied
+MEM:\>
+  4. Edit them to taste:  EDIT MEM:\AUTOEXEC.BAT
+  5. Restart. V32DOS now boots from MEM:.
+BYTE ADDRESSING
+  CONFIG.SYS is read at every boot. With the line
+       DEVICE=BYTEADDR.SYS
+  in it, RAM disks are made four bytes to a word, four times the room,
+  and FORMAT MEM2: /B (or the B answer of FDISK's P) makes such a
+  volume of the card; a volume keeps the addressing it has. Read
+  C:\BYTEADDR.TXT.
+COMPRESSED VOLUMES
+  DEVICE=SPACESAVE.SYS (see the REM in C:\CONFIG.SYS) lets a volume of
+  the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume
+  you boot from cannot be. SPACESAVE shows how they are doing.
+Without a formatted card in the slot V32DOS boots from CART:
+and runs the AUTOEXEC.BAT found here.
+COMMANDS ARE FILES
+  C:\COMMAND.COM is the command interpreter, and each command is a
+  small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
+  and then NAME.BAT in the current directory, then along PATH (see
+  PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
+  in M:\DOS comes before the one here, and CONFIG.SYS can name another
+  interpreter with SHELL=.
+Type HELP for the command list.
+MEM:\>
+BYTE ADDRESSING
+  CONFIG.SYS is read at every boot. With the line
+       DEVICE=BYTEADDR.SYS
+  in it, RAM disks are made four bytes to a word, four times the room,
+  and FORMAT MEM2: /B (or the B answer of FDISK's P) makes such a
+  volume of the card; a volume keeps the addressing it has. Read
+  C:\BYTEADDR.TXT.
+COMPRESSED VOLUMES
+  DEVICE=SPACESAVE.SYS (see the REM in C:\CONFIG.SYS) lets a volume of
+  the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume
+  you boot from cannot be. SPACESAVE shows how they are doing.
+Without a formatted card in the slot V32DOS boots from CART:
+and runs the AUTOEXEC.BAT found here.
+COMMANDS ARE FILES
+  C:\COMMAND.COM is the command interpreter, and each command is a
+  small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
+  and then NAME.BAT in the current directory, then along PATH (see
+  PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
+  in M:\DOS comes before the one here, and CONFIG.SYS can name another
+  interpreter with SHELL=.
+Type HELP for the command list.
+MEM:\>find /c "V32DOS" mem3:\readme.txt
+3
+MEM:\>
+  CONFIG.SYS is read at every boot. With the line
+       DEVICE=BYTEADDR.SYS
+  in it, RAM disks are made four bytes to a word, four times the room,
+  and FORMAT MEM2: /B (or the B answer of FDISK's P) makes such a
+  volume of the card; a volume keeps the addressing it has. Read
+  C:\BYTEADDR.TXT.
+COMPRESSED VOLUMES
+  DEVICE=SPACESAVE.SYS (see the REM in C:\CONFIG.SYS) lets a volume of
+  the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume
+  you boot from cannot be. SPACESAVE shows how they are doing.
+Without a formatted card in the slot V32DOS boots from CART:
+and runs the AUTOEXEC.BAT found here.
+COMMANDS ARE FILES
+  C:\COMMAND.COM is the command interpreter, and each command is a
+  small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
+  and then NAME.BAT in the current directory, then along PATH (see
+  PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
+  in M:\DOS comes before the one here, and CONFIG.SYS can name another
+  interpreter with SHELL=.
+Type HELP for the command list.
+MEM:\>find /c "V32DOS" mem3:\readme.txt
+3
+MEM:\>mem3:
+MEM3:\>
+  in it, RAM disks are made four bytes to a word, four times the room,
+  and FORMAT MEM2: /B (or the B answer of FDISK's P) makes such a
+  volume of the card; a volume keeps the addressing it has. Read
+  C:\BYTEADDR.TXT.
+COMPRESSED VOLUMES
+  DEVICE=SPACESAVE.SYS (see the REM in C:\CONFIG.SYS) lets a volume of
+  the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume
+  you boot from cannot be. SPACESAVE shows how they are doing.
+Without a formatted card in the slot V32DOS boots from CART:
+and runs the AUTOEXEC.BAT found here.
+COMMANDS ARE FILES
+  C:\COMMAND.COM is the command interpreter, and each command is a
+  small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
+  and then NAME.BAT in the current directory, then along PATH (see
+  PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
+  in M:\DOS comes before the one here, and CONFIG.SYS can name another
+  interpreter with SHELL=.
+Type HELP for the command list.
+MEM:\>find /c "V32DOS" mem3:\readme.txt
+3
+MEM:\>mem3:
+MEM3:\>echo from the byte volume
+from the byte volume
+MEM3:\>
+  volume of the card; a volume keeps the addressing it has. Read
+  C:\BYTEADDR.TXT.
+COMPRESSED VOLUMES
+  DEVICE=SPACESAVE.SYS (see the REM in C:\CONFIG.SYS) lets a volume of
+  the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume
+  you boot from cannot be. SPACESAVE shows how they are doing.
+Without a formatted card in the slot V32DOS boots from CART:
+and runs the AUTOEXEC.BAT found here.
+COMMANDS ARE FILES
+  C:\COMMAND.COM is the command interpreter, and each command is a
+  small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
+  and then NAME.BAT in the current directory, then along PATH (see
+  PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
+  in M:\DOS comes before the one here, and CONFIG.SYS can name another
+  interpreter with SHELL=.
+Type HELP for the command list.
+MEM:\>find /c "V32DOS" mem3:\readme.txt
+3
+MEM:\>mem3:
+MEM3:\>echo from the byte volume
+from the byte volume
+MEM3:\>echo.com second words
+second words
+MEM3:\>
+  the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume
+  you boot from cannot be. SPACESAVE shows how they are doing.
+Without a formatted card in the slot V32DOS boots from CART:
+and runs the AUTOEXEC.BAT found here.
+COMMANDS ARE FILES
+  C:\COMMAND.COM is the command interpreter, and each command is a
+  small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
+  and then NAME.BAT in the current directory, then along PATH (see
+  PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
+  in M:\DOS comes before the one here, and CONFIG.SYS can name another
+  interpreter with SHELL=.
+Type HELP for the command list.
+MEM:\>find /c "V32DOS" mem3:\readme.txt
+3
+MEM:\>mem3:
+MEM3:\>echo from the byte volume
+from the byte volume
+MEM3:\>echo.com second words
+second words
+MEM3:\>spacesave
+SPACESAVE.SYS is loaded for the memory card.
+  MEM2: 80,525 holds 238,592 (3:1), P% full, now R:1
+  MEM3: 80,525 holds 316,928 (4:1), P% full, now R:1
+MEM3:\>
+  you boot from cannot be. SPACESAVE shows how they are doing.
+Without a formatted card in the slot V32DOS boots from CART:
+and runs the AUTOEXEC.BAT found here.
+COMMANDS ARE FILES
+  C:\COMMAND.COM is the command interpreter, and each command is a
+  small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
+  and then NAME.BAT in the current directory, then along PATH (see
+  PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
+  in M:\DOS comes before the one here, and CONFIG.SYS can name another
+  interpreter with SHELL=.
+Type HELP for the command list.
+MEM:\>find /c "V32DOS" mem3:\readme.txt
+3
+MEM:\>mem3:
+MEM3:\>echo from the byte volume
+from the byte volume
+MEM3:\>echo.com second words
+second words
+MEM3:\>spacesave
+SPACESAVE.SYS is loaded for the memory card.
+  MEM2: 80,525 holds 238,592 (3:1), P% full, now R:1
+  MEM3: 80,525 holds 316,928 (4:1), P% full, now R:1
+MEM3:\>mem:
+MEM:\>

@@ -1,0 +1,12 @@
+# Ctrl-C stops a running BASIC program (between lines); the shell is usable afterwards
+echo 10 PRINT "going" > brk.bas
+echo 20 N = N + 1 >> brk.bas
+echo 30 GOTO 20 >> brk.bas
+# the row anchors matter: the echoed `PRINT "going"` line already shows the text, and the dump would be taken before BASIC
+# has printed anything (about 60 frames after the command: later in the optimized build, which loads faster)
+{^going$}basic brk.bas
+@key ctrl+c
+=Break in line
+del brk.bas
+echo after
+=^after$

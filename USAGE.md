@@ -240,7 +240,8 @@ v32dev's mailbox and are never written by V32DOS.
 
 ## Host disks (`DISK:`)
 
-With  the v32io-patched  emulator and  the host  tool `v32dev.py  serve`,
+With  the v32io-patched  emulator and  the host  tool `v32dev.py  serve`
+(or in v32sim, `--v32dev-host=0=storage:IMAGE`),
 files  of your  computer  appear as  drives:  put `DEVICE=V32DEV.SYS`  in
 `CONFIG.SYS` (or type `V32DEV`), and `DISK:` .. `DISK8:` can be used like
 any drive, partitioned  with `FDISK` D, and even  booted from (`BOOT=D:`;

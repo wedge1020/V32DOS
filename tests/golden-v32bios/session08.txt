@@ -1,0 +1,133 @@
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo 10 PRINT "going" > brk.bas
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo 10 PRINT "going" > brk.bas
+MEM:\>echo 20 N = N + 1 >> brk.bas
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo 10 PRINT "going" > brk.bas
+MEM:\>echo 20 N = N + 1 >> brk.bas
+MEM:\>echo 30 GOTO 20 >> brk.bas
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo 10 PRINT "going" > brk.bas
+MEM:\>echo 20 N = N + 1 >> brk.bas
+MEM:\>echo 30 GOTO 20 >> brk.bas
+MEM:\>basic brk.bas
+going
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo 10 PRINT "going" > brk.bas
+MEM:\>echo 20 N = N + 1 >> brk.bas
+MEM:\>echo 30 GOTO 20 >> brk.bas
+MEM:\>basic brk.bas
+going
+
+BASIC error: Break in line N
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo 10 PRINT "going" > brk.bas
+MEM:\>echo 20 N = N + 1 >> brk.bas
+MEM:\>echo 30 GOTO 20 >> brk.bas
+MEM:\>basic brk.bas
+going
+
+BASIC error: Break in line N
+MEM:\>del brk.bas
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo 10 PRINT "going" > brk.bas
+MEM:\>echo 20 N = N + 1 >> brk.bas
+MEM:\>echo 30 GOTO 20 >> brk.bas
+MEM:\>basic brk.bas
+going
+
+BASIC error: Break in line N
+MEM:\>del brk.bas
+MEM:\>echo after
+after
+MEM:\>

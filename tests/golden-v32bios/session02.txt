@@ -1,0 +1,319 @@
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>mem:
+MEM:\>
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>mem:
+MEM:\>batch1 x y z
+args: x y z
+shifted: y z all: y z
+item a
+item b
+item c
+file HELLO.ASM
+file T.BAS
+file TOKC1.BAS
+file TOKC2.BAS
+file TOKC3.BAS
+found two
+in sub: one two
+then: two
+back from sub, errorlevel=0
+in sub:
+MEM:\>
+item a
+item b
+item c
+file HELLO.ASM
+file T.BAS
+file TOKC1.BAS
+file TOKC2.BAS
+file TOKC3.BAS
+found two
+in sub: one two
+then: two
+back from sub, errorlevel=0
+in sub:
+MEM:\>batch2
+first
+second
+third
+-- find
+first
+third
+[2]second
+[3]third
+2
+MEM:\>
+first
+third
+[2]second
+[3]third
+2
+MEM:\>batch3
+first
+second
+third
+-- sort
+third
+second
+first
+first
+second
+third
+-- nul and errors
+error=1
+nonzero
+find says 1
+-- chained
+third
+first
+MEM:\>
+third
+[2]second
+[3]third
+2
+MEM:\>batch3
+first
+second
+third
+-- sort
+third
+second
+first
+first
+second
+third
+-- nul and errors
+error=1
+nonzero
+find says 1
+-- chained
+third
+first
+MEM:\>find "zzzz" t.bas
+MEM:\>
+[3]third
+2
+MEM:\>batch3
+first
+second
+third
+-- sort
+third
+second
+first
+first
+second
+third
+-- nul and errors
+error=1
+nonzero
+find says 1
+-- chained
+third
+first
+MEM:\>find "zzzz" t.bas
+MEM:\>echo 3 %errorlevel%
+3 1
+MEM:\>
+first
+second
+third
+-- sort
+third
+second
+first
+first
+second
+third
+-- nul and errors
+error=1
+nonzero
+find says 1
+-- chained
+third
+first
+MEM:\>find "zzzz" t.bas
+MEM:\>echo 3 %errorlevel%
+3 1
+MEM:\>for %i in (a b) do echo [%i]
+[a]
+[b]
+MEM:\>
+second
+third
+-- sort
+third
+second
+first
+first
+second
+third
+-- nul and errors
+error=1
+nonzero
+find says 1
+-- chained
+third
+first
+MEM:\>find "zzzz" t.bas
+MEM:\>echo 3 %errorlevel%
+3 1
+MEM:\>for %i in (a b) do echo [%i]
+[a]
+[b]
+MEM:\>echo hi > ram:\x.txt
+MEM:\>
+-- sort
+third
+second
+first
+first
+second
+third
+-- nul and errors
+error=1
+nonzero
+find says 1
+-- chained
+third
+first
+MEM:\>find "zzzz" t.bas
+MEM:\>echo 3 %errorlevel%
+3 1
+MEM:\>for %i in (a b) do echo [%i]
+[a]
+[b]
+MEM:\>echo hi > ram:\x.txt
+MEM:\>type ram:\x.txt
+hi
+MEM:\>
+third
+second
+first
+first
+second
+third
+-- nul and errors
+error=1
+nonzero
+find says 1
+-- chained
+third
+first
+MEM:\>find "zzzz" t.bas
+MEM:\>echo 3 %errorlevel%
+3 1
+MEM:\>for %i in (a b) do echo [%i]
+[a]
+[b]
+MEM:\>echo hi > ram:\x.txt
+MEM:\>type ram:\x.txt
+hi
+MEM:\>echo again >> ram:\x.txt
+MEM:\>
+first
+second
+third
+-- nul and errors
+error=1
+nonzero
+find says 1
+-- chained
+third
+first
+MEM:\>find "zzzz" t.bas
+MEM:\>echo 3 %errorlevel%
+3 1
+MEM:\>for %i in (a b) do echo [%i]
+[a]
+[b]
+MEM:\>echo hi > ram:\x.txt
+MEM:\>type ram:\x.txt
+hi
+MEM:\>echo again >> ram:\x.txt
+MEM:\>type ram:\x.txt
+hi
+again
+MEM:\>
+third
+-- nul and errors
+error=1
+nonzero
+find says 1
+-- chained
+third
+first
+MEM:\>find "zzzz" t.bas
+MEM:\>echo 3 %errorlevel%
+3 1
+MEM:\>for %i in (a b) do echo [%i]
+[a]
+[b]
+MEM:\>echo hi > ram:\x.txt
+MEM:\>type ram:\x.txt
+hi
+MEM:\>echo again >> ram:\x.txt
+MEM:\>type ram:\x.txt
+hi
+again
+MEM:\>type ram:\x.txt | find /c "a"
+1
+MEM:\>
+-- nul and errors
+error=1
+nonzero
+find says 1
+-- chained
+third
+first
+MEM:\>find "zzzz" t.bas
+MEM:\>echo 3 %errorlevel%
+3 1
+MEM:\>for %i in (a b) do echo [%i]
+[a]
+[b]
+MEM:\>echo hi > ram:\x.txt
+MEM:\>type ram:\x.txt
+hi
+MEM:\>echo again >> ram:\x.txt
+MEM:\>type ram:\x.txt
+hi
+again
+MEM:\>type ram:\x.txt | find /c "a"
+1
+MEM:\>del ram:\x.txt
+MEM:\>

@@ -14,8 +14,8 @@
 //
 #define  BIOS_NAME               "V32BIOS"
 #define  BIOS_VERSION            "1.02"
-#define  BIOS_DATE               "2026.11.22"
-#define  BIOS_ID_STRING          "2026.11.22-V32-BIOS-1.02-0"
+#define  BIOS_DATE               "2026.11.23"
+#define  BIOS_ID_STRING          "2026.11.23-V32-BIOS-1.02-0"
 #define  BIOS_COPYRIGHT          "Copyright (C) 2026 V32BIOS project"
 
 ////////////////////////////////////////////////////////////////////////////////////////

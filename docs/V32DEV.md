@@ -16,7 +16,10 @@ socket channels are not used. **V32DOS has no serial console**: the host termina
 device is the keyboard), and a console would be a second input/output path in the shell for little gain.
 
 The mailbox needs the patched emulator and a running host, and a card prepared beforehand
-(`v32dev.py format game.memc --ch0 storage`; then `v32dev.py serve game.memc --ch0 storage:disk.img`). `v32mem` on a card
+(`v32dev.py format game.memc --ch0 storage`; then `v32dev.py serve game.memc --ch0 storage:disk.img`).
+v32sim needs neither: `v32sim -M game.memc --v32dev-host=0=storage:disk.img ...` serves channel 0 itself (the card must be a v32dev card or have
+its last 64 KiB zero: it is formatted then), and its `dev detach 0`, `dev attach 0 storage:IMG`, `dev swap 0 storage:IMG`, `dev format`, `dev info`
+commands change the host while the program runs. `v32mem` on a card
 that is loaded in a running emulator is as unsafe as ever (the emulator does not notice outside changes; savestates
 do not hold the card).
 
@@ -130,10 +133,11 @@ installing: `PATH D:\DOS;C:\DOS` and `SHELL=D:\COMMAND.COM` in `CONFIG.SYS` (aft
 
 ## Testing notes
 
-`tests/dev.py` runs it all in v32sim (which plays the emulator's part of the mailbox) against the real `v32dev.py serve`:
-`V32DEV_PY=.../v32io/tools/v32dev.py python3 tests/dev.py` -- DISK: appears, FORMAT D:, COPY both ways, a program from D:,
+`tests/dev.py` runs it all in v32sim, which plays both parts of the mailbox: the emulator's and (`--v32dev-host=0=storage:IMAGE`, v32sim 20261123 or later) the host's;
+`python3 tests/dev.py` (no v32io needed; until 20261123 it ran the real `v32dev.py serve` as a second process, paced at 2.5 ms a frame; the host's coming and going are
+the `dev detach 0` / `dev attach 0 storage:IMG` / `dev swap 0 storage:IMG` commands). `bios/tests/hostdisk.py` boots V32BIOS from a host disk the same way. -- DISK: appears, FORMAT D:, COPY both ways, a program from D:,
 the host killed mid-copy (error, shell alive), the host back (mounted again at the prompt), the image swapped (blank
 volume seen), `SETUP /S:D:`. Earlier, tested on a patched headless emulator against the real host tool: boot with `DEVICE=V32DEV.SYS`, `DIR`/`COPY` (a large
 file)/`MD`/`FREE`/`DEL`/`FORMAT D:`/`FDISK`; no host (message, device absent); host killed during a COPY (error, shell
-alive); the BIOS-hosted build with the driver in `B:\DOS`. The host needs the emulator to run slowly enough to answer
-(`V32SHOT_FRAME_US=3000` in the headless runner).
+alive); the BIOS-hosted build with the driver in `B:\DOS`. The real host (`v32dev.py serve`, a separate process) needs the emulator to run slowly enough to answer
+(`V32SHOT_FRAME_US=3000` in the headless runner); v32sim's native host does not.

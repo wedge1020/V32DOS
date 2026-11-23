@@ -74,18 +74,19 @@ A Linux box (or WSL). The packages, and the reason for each:
 
 | needed | why |
 |--------|-----|
-| `cc`/`gcc` and `g++` (C++17) | the tool chain is C and C++ source; `g++` builds the official Vircon32 tools (`packrom`, `png2vircon`, the emulator core `v32run`) |
+| `cc`/`gcc` and `g++` (C++17) | the tool chain is C and C++ source; `g++` builds the official Vircon32 tools (`packrom`, `png2vircon`, and the stock-core runners `v32orun`/`v32peek`/`v32shot`) |
 | `make` | runs the recipes in `Makefile`s |
 | `python3` | the regression tests, `bios/tools/stageromvol.py`, and a stand-in for `wav2vircon` |
 | `libpng-dev` | `png2vircon` reads PNG textures |
 | `libreadline-dev` | `v32sim`, the debugger and test runner, has a command line |
+| a **v32sim checkout** | `V32SIM_HOME` (default `../v32sim` beside the project): the one place for running, testing, profiling and debugging. `make bootstrap` builds v32sim and the stock-core tools with its `tools/build-nogen.sh` and `tools/oracle/build.sh`; the tests use its `tools/` |
 | SDL2 *(optional)* | only the real `wav2vircon` needs it; without it a Python version is installed. Same output |
-| `flex`, `bison` *(not needed)* | `v32as` and `v32sim` are written with them, but the bootstrap archive carries their generated C (`gen/`). You need them only to re-cut the archive from fresh zips |
+| `flex`, `bison` *(not needed)* | `v32as` and `v32sim` are written with them, but the bootstrap archive carries v32as's generated C and v32sim's checkout its own (`gen/`). You need them only to re-cut the archive from fresh zips |
 
 You        also       need        the       **bootstrap        archive**,
-`V32DOS-bootstrap-YYYYMMDD.tar.gz`  (about  5  MB): the  sources  of  the
-tool   chain  (`v32cc`,   `v32as`,  `v32cxx`'s   runners,  the   official
-`ComputerSoftware`,   `v32opt`,   `v32sim`),   with  no   binaries.   The
+`V32DOS-bootstrap-YYYYMMDD.tar.gz`  (about  4  MB): the  sources  of  the
+tool chain  (`v32cc`, `v32as`,  the official
+`ComputerSoftware`, `v32opt`), with  no binaries (v32sim is a checkout of its own; v32c++ is not needed).   The
 sandbox  where  V32DOS is  developed  is  thrown away  between  sessions,
 so  the   tool  chain  is  rebuilt   from  this  one  file   every  time.
 [docs/BOOTSTRAP.md](docs/BOOTSTRAP.md) describes what is in it and how it
@@ -98,23 +99,26 @@ is cut.
 ### 3.1 Unpack and bootstrap
 
 ```
-    unzip V32DOS-project.zip # (or clone the V32DOS repository)
+    unzip V32DOS-project-YYYYMMDD.zip -d V32DOS # (or clone the V32DOS repository)
 	cd V32DOS
+    export V32SIM_HOME=/path/to/v32sim          # default ../v32sim
     make bootstrap BOOT=bootstrap/V32DOS-bootstrap-YYYYMMDD.tar.gz
 ```
 
 This runs `tools/bootstrap.sh`, about a minute and a half. In order, it:
 
-1. **Unpacks the sources** into `toolchain/src/`, and stops if `v32cc`, `v32as`, `v32cxx` or `ComputerSoftware` is missing.
+1. **Unpacks the sources** into `toolchain/src/`, and stops if `v32cc`, `v32as` or `ComputerSoftware` is missing (or there is no v32sim at `V32SIM_HOME`).
+   (`COMPUTERSOFTWARE=/path/to/a/checkout` uses that instead of the archive's.)
 2. **Builds v32cc** (`make` in `toolchain/src/v32cc`). That produces the compiler `bin/v32cc` and the **C library** as archives
    (`bin/lib/libc.v32a` and friends: `string.h`, `stdio.h`, `malloc`, the 80×24 text terminal, curses, ...). The compiler is then copied into
    `toolchain/bin/`, and `toolchain/inc` and `toolchain/lib` are symbolic links back to the source tree, because v32cc finds its
    headers and library *relative to where its executable is*.
 3. **Builds v32opt**, the optional assembly optimizer. If it fails the build goes on without it.
 4. **Builds v32as and v32ld**, the assembler and linker.
-5. **Builds the official tools** (`packrom`, `png2vircon`, the headless runners `v32run`/`v32shot`/`v32peek`, and `StandardBios.v32`,
-   the stock BIOS the tests use). These are C++ and come from Vircon32's own `ComputerSoftware`.
-6. **Installs `wav2vircon`** (the Python stand-in, if SDL2 was not found) and **builds v32sim**.
+5. **Builds v32sim** from `V32SIM_HOME` (its `tools/build-nogen.sh`).
+6. **Builds the official tools** with v32sim's `tools/oracle/build.sh` (`packrom`, `wav2vircon` where SDL2 is, `v32orun` with its `v32peek`/`v32shot`/`v32run`/`v32prof` wrappers, and `StandardBios.v32`,
+   the stock BIOS the tests use) and `png2vircon`. These are C++ and come from Vircon32's own `ComputerSoftware`.
+7. **Installs `wav2vircon`** (the Python stand-in, if SDL2 was not found).
 
 The  result  is `toolchain/bin/`,  with  everything  on the  list  above.
 Nothing is installed outside the project directory.
@@ -133,7 +137,7 @@ nothing.) It sets:
 | `PATH` | `toolchain/bin` in front | every `make` recipe calls `v32cc`, `v32as`, `packrom`, ... by bare name |
 | `V32DOS_ROOT`, `V32DOS_TOOLCHAIN` | the project, and `toolchain/` (override the second to share one tool chain between projects) | scripts |
 | `V32DOS_BIOS` | `toolchain/bin/StandardBios.v32` | `tests/run.sh`, which needs *some* BIOS to start a cartridge |
-| `V32CXX_LIBC` | `toolchain/libc` | the v32cxx runners only; V32DOS no longer uses v32cxx's library |
+| `V32SIM_HOME` | `../v32sim`, when it is there | `tools/simtools.sh`: where v32sim's `tools/` are |
 
 You must  source it again  in every  new shell. Check:  `v32cc --version`
 prints `v32cc 2026....`.
@@ -646,12 +650,12 @@ session failed on that one line after each `make version`.)
 `tests/mkcard.sh`;  the masks  are `tests/mask.sed`).  It needs  v32sim's
 `tools/`,  which   `tools/simtools.sh`  finds   (the  test   scripts  and
 `tools/profile.py`  all ask  it): `$V32SIM_HOME/tools`  (`. tools/env.sh`
-sets  it to  `toolchain/src/v32sim`  when that  is  there), the  checkout
+sets  it to  `../v32sim`  when that  is  there), the  checkout
 the  `v32sim`  binary  (or  the  symlink  to  it)  is  in,  an  installed
 v32sim's `PREFIX/Vircon32/v32tools/v32sim/tools`  (`make sysinstall`; the
 v32tools  tree  v32cc  and  v32cxx  use)  or  `~/.local/lib/v32sim/tools`
 (`make     install`),     the    older     `share/v32sim/tools`,     then
-`toolchain/src/v32sim/tools`.  `sh  tools/simtools.sh`   prints  the  one
+`toolchain/src/v32sim/tools` (older bootstraps).  `sh  tools/simtools.sh`   prints  the  one
 it  finds.  The  stock  BIOS  comes  from  `tools/findbios.sh`  the  same
 way:   `$V32DOS_BIOS`,   the   PATH,  `toolchain/bin`,   the   emulator's
 `/usr/local/Vircon32/Emulator/Bios/StandardBios.v32`.
@@ -664,8 +668,8 @@ bios/tests/trapvec.sh`  checks  V32BIOS's  fault vector  (headless,  with
 (`tests/golden-v32bios/`) need the  BIOS with the kernel  built in: `make
 full && sh tests/run.sh -u bin/V32DOS.v32 bin/V32BIOS.v32` rewrites them.
 
-`tests/dev.py`  tests  host  disks  against  the  real  `v32dev.py`  (see
-[docs/V32DEV.md](docs/V32DEV.md));  `python3 tools/profile.py  basic|asm`
+`tests/dev.py`  tests  host  disks  with v32sim's  native v32dev host  (see
+[docs/V32DEV.md](docs/V32DEV.md); no v32io needed; `bios/tests/hostdisk.py` boots V32BIOS from one);  `python3 tools/profile.py  basic|asm`
 finds where BASIC  and the assembler spend their  instructions (the split
 is v32sim's `tools/v32sim-addrprof.py`).
 
@@ -684,29 +688,30 @@ is v32sim's `tools/v32sim-addrprof.py`).
 | `tools/mkhdd.py` (the hard drive sounds) | `python3 tools/mkhdd.py` (writes `assets/hdd.wav` and `src/hdd_cells.h`), then `make full`; the BIOS regenerates its own copy through `bios/tools/mksound.py` |
 | `bios/*.c`, `bios/src`, `bios/inc`, BIOS assets | `make bios` (or `make bios-plain` / `make plain` in `bios/`) |
 | `examples/*.BAS`, `*.ASM` | `make bios` (they are staged onto `B:`) |
-| the compiler or assembler | `make bootstrap`, then `make clean bios-clean && make full && sh tests/run.sh` |
+| the compiler or assembler | `make clean bios-clean && make bootstrap BOOT=... && make full && sh tests/run.sh` (`make clean` removes `toolchain/`) |
 
 ### Versions
 
 `DOS_VERSION` in `V32DOS.c` is the single source. `make version` shows it
 and re-stamps the places that repeat it (`mod/dosapi.h`'s comment); `make
-version V=today`  (or `V=2026.11.02`) sets  it first. `BV=1.01`  does the
+version VERSION=20261123-dev`  (or `V=today`, `V=2026.11.02`) sets  it first
+(`YYYYMMDD[-dev]` also sets V32BIOS's `BIOS_DATE`). `BV=1.01`  does the
 same for V32BIOS's  `BIOS_VERSION` (`bios/inc/config.h`). Afterwards, run
 the tests  and update  the golden  files (section  8). Write  `V32DOS` in
 capitals in anything you name after it (`bin/V32DOS.v32`, scripts, docs).
 
 ### Cleaning
 
-* `make clean` removes `bin/ obj/ put/`, any `*.zip` **and any `*.patch` file in the project directory.** Keep your patches somewhere else,
+* `make clean` removes `bin/ obj/ put/ toolchain/`, any `*.zip` **and any `*.patch` file in the project directory,** and `../V32DOS-project-*.zip`. Keep your patches somewhere else,
   or commit them first.
 * `make bios-clean` removes the BIOS's `bin/ obj/` and its generated ROM volume files.
-* `toolchain/` is not touched by either: delete it yourself to rebuild the tool chain from scratch.
+* `make clean` removes `toolchain/` too (`make bootstrap` rebuilds it); `make bios-clean` does not touch it.
 
 ### Sharing the project
 
-* `make archive` runs `make clean` first, then writes `../V32DOS-project.zip` (without `obj/ bin/ put/` and other zips, so it unpacks into a project directory).
-  **It does not leave out `toolchain/`, `games/*.Z3` or `bios/romvol-extra/GAMES/`.** `.gitignore` skips the last two for git (and does not list
-  `toolchain/` at all), but `zip` ignores `.gitignore`: move `toolchain/` aside first (or add it to the `-x` list in the `Makefile`), and run
+* `make archive` runs `make clean` first, then writes `../V32DOS-project-YYYYMMDD.zip` (the date of the version; without `obj/ bin/ put/` and other zips, so it unpacks into a project directory).
+  **It does not leave out `games/*.Z3` or `bios/romvol-extra/GAMES/`.** `.gitignore` skips the last two for git (and does not list
+  `toolchain/` at all), but `zip` ignores `.gitignore` (`make clean`, run first, removes `toolchain/`): run
   `make games-clean` before an archive you hand on.
 * `make put` builds a flat `put/` bundle (sources, `.md` files, tools) for reloading the project into a context library.
 

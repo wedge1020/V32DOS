@@ -1,0 +1,518 @@
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    not present (no V32BIOS)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>ver
+
+V32DOS Version VER
+Vircon32 Disk Operating System
+Keyboard through v32io (v32kbd)
+Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
+D: (DISK:-DISK8:) host disks (V32DEV.SYS),
+B: BIOS ROM disk (needs V32BIOS: not present)
+MEM:\>
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>ver
+
+V32DOS Version VER
+Vircon32 Disk Operating System
+Keyboard through v32io (v32kbd)
+Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
+D: (DISK:-DISK8:) host disks (V32DEV.SYS),
+B: BIOS ROM disk (needs V32BIOS: not present)
+MEM:\>dir ram:
+
+ Volume in RAM: is V32DOS RAM DISK
+ Directory of RAM:\
+
+.                   <DIR>
+..                  <DIR>
+
+     0 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>ver
+
+V32DOS Version VER
+Vircon32 Disk Operating System
+Keyboard through v32io (v32kbd)
+Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
+D: (DISK:-DISK8:) host disks (V32DEV.SYS),
+B: BIOS ROM disk (needs V32BIOS: not present)
+MEM:\>dir ram:
+
+ Volume in RAM: is V32DOS RAM DISK
+ Directory of RAM:\
+
+.                   <DIR>
+..                  <DIR>
+
+     0 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>md ram:\work
+MEM:\>
+MEM:\>
+MEM:\>ver
+
+V32DOS Version VER
+Vircon32 Disk Operating System
+Keyboard through v32io (v32kbd)
+Devices: MEM: (MEM2:-MEM8:) memory card, R: RAM disk, C: cartridge,
+D: (DISK:-DISK8:) host disks (V32DEV.SYS),
+B: BIOS ROM disk (needs V32BIOS: not present)
+MEM:\>dir ram:
+
+ Volume in RAM: is V32DOS RAM DISK
+ Directory of RAM:\
+
+.                   <DIR>
+..                  <DIR>
+
+     0 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>md ram:\work
+MEM:\>copy readme.txt ram:\work\r.txt
+File not found
+MEM:\>
+ Volume in RAM: is V32DOS RAM DISK
+ Directory of RAM:\
+
+.                   <DIR>
+..                  <DIR>
+
+     0 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>md ram:\work
+MEM:\>copy readme.txt ram:\work\r.txt
+File not found
+MEM:\>dir ram:\work
+
+ Volume in RAM: is V32DOS RAM DISK
+ Directory of RAM:\WORK
+
+.                   <DIR>
+..                  <DIR>
+
+     0 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>
+
+.                   <DIR>
+..                  <DIR>
+
+     0 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>md ram:\work
+MEM:\>copy readme.txt ram:\work\r.txt
+File not found
+MEM:\>dir ram:\work
+
+ Volume in RAM: is V32DOS RAM DISK
+ Directory of RAM:\WORK
+
+.                   <DIR>
+..                  <DIR>
+
+     0 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>type ram:\work\r.txt
+File not found
+MEM:\>
+..                  <DIR>
+
+     0 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>md ram:\work
+MEM:\>copy readme.txt ram:\work\r.txt
+File not found
+MEM:\>dir ram:\work
+
+ Volume in RAM: is V32DOS RAM DISK
+ Directory of RAM:\WORK
+
+.                   <DIR>
+..                  <DIR>
+
+     0 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>type ram:\work\r.txt
+File not found
+MEM:\>ren ram:\work\r.txt q.txt
+File not found
+MEM:\>
+     0 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>md ram:\work
+MEM:\>copy readme.txt ram:\work\r.txt
+File not found
+MEM:\>dir ram:\work
+
+ Volume in RAM: is V32DOS RAM DISK
+ Directory of RAM:\WORK
+
+.                   <DIR>
+..                  <DIR>
+
+     0 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>type ram:\work\r.txt
+File not found
+MEM:\>ren ram:\work\r.txt q.txt
+File not found
+MEM:\>del ram:\work\q.txt
+File not found
+MEM:\>
+.                   <DIR>
+..                  <DIR>
+
+     0 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>type ram:\work\r.txt
+File not found
+MEM:\>ren ram:\work\r.txt q.txt
+File not found
+MEM:\>del ram:\work\q.txt
+File not found
+MEM:\>dir ram:\work
+
+ Volume in RAM: is V32DOS RAM DISK
+ Directory of RAM:\WORK
+
+.                   <DIR>
+..                  <DIR>
+
+     0 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>
+..                  <DIR>
+
+     0 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>type ram:\work\r.txt
+File not found
+MEM:\>ren ram:\work\r.txt q.txt
+File not found
+MEM:\>del ram:\work\q.txt
+File not found
+MEM:\>dir ram:\work
+
+ Volume in RAM: is V32DOS RAM DISK
+ Directory of RAM:\WORK
+
+.                   <DIR>
+..                  <DIR>
+
+     0 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>rd ram:\work
+MEM:\>
+
+     0 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>type ram:\work\r.txt
+File not found
+MEM:\>ren ram:\work\r.txt q.txt
+File not found
+MEM:\>del ram:\work\q.txt
+File not found
+MEM:\>dir ram:\work
+
+ Volume in RAM: is V32DOS RAM DISK
+ Directory of RAM:\WORK
+
+.                   <DIR>
+..                  <DIR>
+
+     0 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>rd ram:\work
+MEM:\>mem:
+MEM:\>
+     2 dir(s)
+ N words free
+MEM:\>rd ram:\work
+MEM:\>mem:
+MEM:\>dir
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+.                   <DIR>
+..                  <DIR>
+BATCH1.BAT N words
+BATCH2.BAT N words
+BATCH3.BAT N words
+HELLO.ASM N words
+T.BAS N words
+TOKC1.BAS N words
+TOKC2.BAS N words
+TOKC3.BAS N words
+
+     8 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>
+MEM:\>rd ram:\work
+MEM:\>mem:
+MEM:\>dir
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+.                   <DIR>
+..                  <DIR>
+BATCH1.BAT N words
+BATCH2.BAT N words
+BATCH3.BAT N words
+HELLO.ASM N words
+T.BAS N words
+TOKC1.BAS N words
+TOKC2.BAS N words
+TOKC3.BAS N words
+
+     8 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>asm hello.asm
+N words, 7 code and 4 data relocations -> hello.COM
+MEM:\>
+MEM:\>dir
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+.                   <DIR>
+..                  <DIR>
+BATCH1.BAT N words
+BATCH2.BAT N words
+BATCH3.BAT N words
+HELLO.ASM N words
+T.BAS N words
+TOKC1.BAS N words
+TOKC2.BAS N words
+TOKC3.BAS N words
+
+     8 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>asm hello.asm
+N words, 7 code and 4 data relocations -> hello.COM
+MEM:\>hello
+Hello from assembly! Counting down: 5 4 3 2 1
+MEM:\>
+ Directory of MEM:\
+
+.                   <DIR>
+..                  <DIR>
+BATCH1.BAT N words
+BATCH2.BAT N words
+BATCH3.BAT N words
+HELLO.ASM N words
+T.BAS N words
+TOKC1.BAS N words
+TOKC2.BAS N words
+TOKC3.BAS N words
+
+     8 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>asm hello.asm
+N words, 7 code and 4 data relocations -> hello.COM
+MEM:\>hello
+Hello from assembly! Counting down: 5 4 3 2 1
+MEM:\>basic t.bas
+HI  14
+ 1 4 9
+MEM:\>
+..                  <DIR>
+BATCH1.BAT N words
+BATCH2.BAT N words
+BATCH3.BAT N words
+HELLO.ASM N words
+T.BAS N words
+TOKC1.BAS N words
+TOKC2.BAS N words
+TOKC3.BAS N words
+
+     8 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>asm hello.asm
+N words, 7 code and 4 data relocations -> hello.COM
+MEM:\>hello
+Hello from assembly! Counting down: 5 4 3 2 1
+MEM:\>basic t.bas
+HI  14
+ 1 4 9
+MEM:\>format ram:
+
+All data on RAM: will be lost!
+Proceed with format (Y/N)?
+HELLO.ASM N words
+T.BAS N words
+TOKC1.BAS N words
+TOKC2.BAS N words
+TOKC3.BAS N words
+
+     8 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>asm hello.asm
+N words, 7 code and 4 data relocations -> hello.COM
+MEM:\>hello
+Hello from assembly! Counting down: 5 4 3 2 1
+MEM:\>basic t.bas
+HI  14
+ 1 4 9
+MEM:\>format ram:
+
+All data on RAM: will be lost!
+Proceed with format (Y/N)? Y
+
+Format complete (word-addressed).
+MEM:\>
+MEM:\>
+TOKC1.BAS N words
+TOKC2.BAS N words
+TOKC3.BAS N words
+
+     8 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>asm hello.asm
+N words, 7 code and 4 data relocations -> hello.COM
+MEM:\>hello
+Hello from assembly! Counting down: 5 4 3 2 1
+MEM:\>basic t.bas
+HI  14
+ 1 4 9
+MEM:\>format ram:
+
+All data on RAM: will be lost!
+Proceed with format (Y/N)? Y
+
+Format complete (word-addressed).
+MEM:\>
+MEM:\>copy t.bas ram:
+ N byte(s) copied
+MEM:\>
+TOKC2.BAS N words
+TOKC3.BAS N words
+
+     8 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>asm hello.asm
+N words, 7 code and 4 data relocations -> hello.COM
+MEM:\>hello
+Hello from assembly! Counting down: 5 4 3 2 1
+MEM:\>basic t.bas
+HI  14
+ 1 4 9
+MEM:\>format ram:
+
+All data on RAM: will be lost!
+Proceed with format (Y/N)? Y
+
+Format complete (word-addressed).
+MEM:\>
+MEM:\>copy t.bas ram:
+ N byte(s) copied
+MEM:\>ram:
+RAM:\>
+ 1 4 9
+MEM:\>format ram:
+
+All data on RAM: will be lost!
+Proceed with format (Y/N)? Y
+
+Format complete (word-addressed).
+MEM:\>
+MEM:\>copy t.bas ram:
+ N byte(s) copied
+MEM:\>ram:
+RAM:\>dir
+
+ Volume in RAM: is V32DOS RAM DISK
+ Directory of RAM:\
+
+.                   <DIR>
+..                  <DIR>
+T.BAS N words
+
+     1 file(s) N words
+     2 dir(s)
+ N words free
+RAM:\>
+
+All data on RAM: will be lost!
+Proceed with format (Y/N)? Y
+
+Format complete (word-addressed).
+MEM:\>
+MEM:\>copy t.bas ram:
+ N byte(s) copied
+MEM:\>ram:
+RAM:\>dir
+
+ Volume in RAM: is V32DOS RAM DISK
+ Directory of RAM:\
+
+.                   <DIR>
+..                  <DIR>
+T.BAS N words
+
+     1 file(s) N words
+     2 dir(s)
+ N words free
+RAM:\>echo done
+done
+RAM:\>

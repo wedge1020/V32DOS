@@ -1,5 +1,30 @@
 # V32DOS changes
 
+## 20261123-dev
+
+- **v32sim's shared tools, finished** (v32sim's PROPOSAL-V32DOS.md, SD-1..SD-4; part of this was already in the tree and in the 20261105-dev notes below, but
+  the files were still there). **Bootstrap** (SD-3): `tools/bootstrap.sh` takes v32sim from `V32SIM_HOME` (default `../v32sim`; a clear error when it is
+  missing) and builds it with its `tools/build-nogen.sh` and the stock-core tools (`packrom`, `wav2vircon`, `v32orun` with `v32peek`/`v32shot`/`v32run`/`v32prof`,
+  StandardBios) with its `tools/oracle/build.sh`, as v32cxx's `tools/vircon32/build-tools.sh` does; `COMPUTERSOFTWARE=DIR` uses a checkout instead of the archive's.
+  **Removed:** `tools/v32sim/build.sh` (the 20261105-dev entry said it was gone; it was not), v32sim and v32cxx (v32c++, its libc, the runners it carried) from the
+  bootstrap archive and from `tools/make-bootstrap.sh` (`V32DOS-bootstrap-20261123.tar.gz`, 4.0 MB; `20261122b` was 5.9 MB), the `toolchain/libc` link and
+  `V32CXX_LIBC` in `tools/env.sh` (which names `../v32sim` as `V32SIM_HOME` when it is there). V32DOS compiled with `v32cc --hosted` already: v32c++ was kept
+  for nothing else.
+- **Tests** (SD-2): `tests/mkcmd.py` is removed (v32sim's `tools/v32sim-session.py --prompt-symbol dos_print_prompt` writes byte-identical scripts for all 17 sessions: checked,
+  not only 1, 3, 5, 8, 11). **Fix:** `tests/session1..9.txt` and their goldens are `session01..09` now (`tests/sessname.sh` and the notes of 20261122-dev
+  said so, but the files were not renamed: `sh tests/run.sh 4` found no file). `tests/run.sh` (a thin wrapper of `tools/v32sim-golden.sh`) and `tools/profile.py`
+  (`v32sim-addrprof.py`) were that already. 17/17 sessions pass on both BIOSes, as before.
+- **`tests/dev.py` and `bios/tests/hostdisk.py` use v32sim's native v32dev host** (`--v32dev-host=0=storage:IMAGE`, v32sim 20261123) instead of a second process, `v32dev.py serve`:
+  the host going away, coming back and being swapped are `dev detach 0`, `dev attach 0 storage:IMG` and `dev swap 0 storage:IMG` in the running simulator. No `V32DEV_PY`,
+  no v32io checkout, no 2.5 ms-a-frame pacing (`DEV_FRAME_US`; `--fast` now: 11 s instead of several minutes), no skip (status 77 only without v32sim). Every step and check is kept.
+  **Fix:** three checks of `tests/dev.py` expected `DISK::` where `SYS` prints `DISK:` (they failed against `v32dev.py serve` too); 54 checks pass now. The proposal's Question
+  (generalize the `Host` helper into v32sim) was answered no.
+- Status pages (SD-1, SD-4): `docs/PROPOSAL-STATUS.md` has the round; VS-1..VS-8 done in v32sim and `--symbols-all` answered by v32as 20261101 were said already.
+- **Version** `20261123-dev` (DOS_VERSION, mod/dosapi.h's comment, BIOS_DATE 2026.11.23). **Makefile:** `make version` prints, `make version VERSION=x` stamps (`V=x` still works; portable
+  sed), `make archive` writes `../V32DOS-project-YYYYMMDD.zip` (the date of the version) and `make clean` removes `../V32DOS-project-*.zip`; `install` / `sysinstall` were there.
+- Docs: README, BUILD.md, USAGE.md, docs/BOOTSTRAP.md, docs/V32DEV.md, docs/PROPOSAL-STATUS.md, tools/simtools.sh: v32sim is a checkout of its own, no v32c++ for the runners,
+  the native host. (BiosSound.wav, 896 KB, is the only large WAV: left as it is.)
+
 ## 20261122-dev
 
 - **Fix: ESC stops and leaves DEFRAG again** (on a SPACESAVE volume only Ctrl-C did). The new clearing of old data (`clear_units`, `clear_free`)

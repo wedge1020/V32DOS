@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""tests/dev.py -- V32DEV.SYS and DISK: against the real host tool, in v32sim.
+"""tests/dev.py -- V32DEV.SYS and DISK: against v32sim's native v32dev host.
 
-    V32DEV_PY=/path/to/v32io/tools/v32dev.py python3 tests/dev.py [CART [BIOS]]
+    python3 tests/dev.py [CART [BIOS]]
 
-v32sim plays the emulator's part of the v32dev mailbox (it keeps the last 16384 words of the memory card live) and
-`v32dev.py serve` is the host, a separate process that reads and writes the card FILE. The run is paced at 2 ms a frame
-so that the host (it polls every few ms) answers within a few frames. Unlike tests/run.sh this is driven from Python,
-because the test has to act on the host between two commands: stop it, serve another image, start it again.
+v32sim plays both sides of the v32dev mailbox: the emulator's part (it keeps the last 16384 words of the memory card live)
+and the host's (`--v32dev-host=0=storage:IMAGE`, v32sim's README: it works on the card's memory directly, answers at every
+frame boundary, needs no second process and no wall clock). Unlike tests/run.sh this is driven from Python, because the
+test has to act on the host between two commands: the run-time commands `dev detach 0` (the host goes away), `dev attach 0
+storage:IMAGE` (a host comes) and `dev swap 0 storage:IMAGE` (another image: a changed medium). Nothing else is needed:
+no v32io checkout, no `v32dev.py serve`. (Until 20261123 this started and stopped `v32dev.py serve` and paced the run at
+2.5 ms a frame; V32DEV_PY and DEV_FRAME_US are not used any more.)
 
 Later steps (host disk partitions): FDISK D splits the disk into two volumes (one byte-addressed), files go to both and
 come back, FORMAT /S makes one compressed and a file survives it, V32DEV at the next boot shows the partitioned disk, and
@@ -14,19 +17,17 @@ CONFIG.SYS with BOOT=D: carries the boot on to a CONFIG.SYS, AUTOEXEC.BAT of the
 
 Steps: serve an empty host disk, boot, V32DEV (DISK: appears), FORMAT D:, copy files to it and back, SETUP's source
 (/S:D:), swap the host's image for another one and see the prompt mount it again (no V32DEV command), and a host
-that goes away mid-use. Exit status 0: all passed, 1: a check failed, 77: skipped (no v32dev.py).
+that goes away mid-use. Exit status 0: all passed, 1: a check failed, 77: skipped (no v32sim).
 """
 import os, re, shutil, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-V32DEV = os.environ.get("V32DEV_PY", "")
-if not V32DEV or not os.path.exists(V32DEV):
-    print("skip dev: set V32DEV_PY to v32io's tools/v32dev.py")
+if not shutil.which("v32sim"):
+    print("skip dev: no v32sim on the PATH (. tools/env.sh)")
     sys.exit(77)
 CART = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "bin/V32DOS.v32")
 BIOS = sys.argv[2] if len(sys.argv) > 2 else subprocess.run(["sh", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "findbios.sh")], capture_output=True, text=True).stdout.strip()  # tools/findbios.sh
-FRAME_US = os.environ.get("DEV_FRAME_US", "2500")
 W = tempfile.mkdtemp(prefix="V32DOS-dev.")
 card = os.path.join(W, "card.memc")
 fails = []
@@ -36,25 +37,15 @@ def run(*a, **k):
     return subprocess.run(a, check=True, stdout=subprocess.DEVNULL, **k)
 
 
-class Host:
-    def __init__(self, image, extra=""):
-        self.p = subprocess.Popen([sys.executable, V32DEV, "serve", card, "--ch0", "storage:" + image + extra],
-                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-
-    def stop(self):
-        self.p.terminate()
-        self.p.wait()
-
-
 class Sim:
     count = 0
 
-    def __init__(self):
+    def __init__(self, image, extra=""):
         sym = os.path.join(ROOT, "obj", os.path.basename(CART)[:-4] + ".asm.sym")
         dbg = os.path.join(ROOT, "obj", os.path.basename(CART)[:-4] + ".vbin.debug")
         self.err = open(os.path.join(W, "sim.err"), "w")
         self.p = subprocess.Popen(["v32sim", "-q", "--batch", "-x", "--max-frames=2000000", "-B", BIOS,
-                                   "--frame-us=" + FRAME_US, "-M", card, "--symbol-file=" + sym,
+                                   "--fast", "--v32dev-host=0=storage:" + image + extra, "-M", card, "--symbol-file=" + sym,
                                    "--cart-c-debug=" + dbg, CART], stdin=subprocess.PIPE,
                                   stdout=subprocess.DEVNULL, stderr=self.err, text=True)
         Sim.count += 1
@@ -103,6 +94,18 @@ class Sim:
         self.send("run %d" % frames)
         return self.screen()
 
+    def detach(self, frames=8):
+        """the host goes away (the program sees it stop answering)"""
+        self.send("dev detach 0", "run %d" % frames)
+
+    def attach(self, image, frames=8):
+        """a host serves IMAGE (a new session)"""
+        self.send("dev attach 0 storage:" + image, "run %d" % frames)
+
+    def swap(self, image, frames=8):
+        """the host's image is another one: a changed medium"""
+        self.send("dev swap 0 storage:" + image, "run %d" % frames)
+
     def quit(self):
         try:
             self.send("quit")
@@ -134,19 +137,16 @@ def files(v32dev_args=()):
 
 
 def main():
-    # the card: a V32DFS volume with the test files, then the mailbox in its last 64 KiB (channel 0: storage)
+    # the card: a V32DFS volume with the test files; v32sim formats the mailbox in its last 64 KiB (channel 0: storage)
     run(os.path.join(ROOT, "bin/v32mem"), "format", card)
     files()
     big = os.path.join(W, "BIGBOOT.SYS")
     run(os.path.join(ROOT, "bin/v32mod"), "-b", "-w", os.path.join(W, "big.work"), "-o", big,
         os.path.join(ROOT, "examples", "bigboot.c"))
     run(os.path.join(ROOT, "bin/v32mem"), "insert", card, big, "\\BIGBOOT.SYS")
-    run(sys.executable, V32DEV, "format", card, "--ch0", "storage")
     img1 = os.path.join(W, "disk1.img")
     img2 = os.path.join(W, "disk2.img")
-    host = Host(img1, ",create=1024")             # 1024 sectors: 128K words
-    time.sleep(1.0)
-    sim = Sim()
+    sim = Sim(img1, ",create=1024")               # 1024 sectors: 128K words
     try:
         s = sim.cmd("")                              # SETUP /P's question at boot, if any
         s = sim.cmd("v32dev", 120)
@@ -170,33 +170,28 @@ def main():
         s = sim.cmd("d:\\dos\\echo hello from the host disk", 300)
         check("a program runs from DISK:", s, r"^hello from the host disk$")
         # the host goes away mid-use: an error after a while, not a hang, and the shell stays usable
-        host.stop()
+        sim.detach()
         s = sim.cmd("copy mem:\\hello.asm d:", 1500)
         check("a host that is gone gives an error, not a hang", s, r"did not answer")
         s = sim.cmd("mem:", 40)
         check("the shell is alive", s, r"MEM:\\>")
         # ...and comes back (the same image): the prompt mounts DISK: again by itself
-        host = Host(img1)
-        time.sleep(1.5)
+        sim.attach(img1)
         s = sim.idle(300)
         s = sim.cmd("", 300)
         check("the prompt notices the host coming back", s, r"channel 0 is DISK:")
         s = sim.cmd("type d:\\t.bas", 300)
         check("DISK: works again", s, r"PRINT \"HI")
         # swap the host's image: the same size, another content (a blank one)
-        host.stop()
         open(img2, "wb").write(b"\0" * os.path.getsize(img1))
-        host = Host(img2)
-        time.sleep(1.5)
+        sim.swap(img2)
         s = sim.idle(300)
         s = sim.cmd("", 300)
         check("the prompt notices the swapped image", s, r"channel 0 is DISK:")
         s = sim.cmd("dir d:", 80)
         check("...and the new image is blank", s, r"is blank")
         # the old image again, and SETUP installing from it (a device with \\DOS\\*.COM)
-        host.stop()
-        host = Host(img1)
-        time.sleep(1.5)
+        sim.swap(img1)
         s = sim.idle(300)
         s = sim.cmd("", 300)
         check("the first image is back", s, r"channel 0 is DISK:")
@@ -211,9 +206,8 @@ def main():
         check("a byte-addressed DISK: reads back what was written", s, r"PRINT \"HI")
         s = sim.cmd("dir d:", 100)
         check("...and counts bytes", s, r"bytes")
-        host.stop()
-        host = Host(img1)
-        time.sleep(1.5)
+        sim.detach()
+        sim.attach(img1)
         s = sim.idle(300)
         s = sim.cmd("", 300)
         s = sim.cmd("type d:\\t.bas", 300)
@@ -289,7 +283,7 @@ def main():
         s = sim.cmd("sys d:", 200)
         check("SYS D: shows no image and the area", s, r"none[\s\S]*boot image area: partition 2, room for 8184 words")
         s = sim.cmd("sys r:\\bigboot.sys d:", 4000)
-        check("SYS puts a large boot image in the area of DISK:", s, r"installed on DISK:: 6092 words, in the boot image area")
+        check("SYS puts a large boot image in the area of DISK:", s, r"installed on DISK: 6092 words, in the boot image area")
         s = sim.cmd("sys d:", 200)
         check("SYS D: shows it", s, r"6092 words, relocatable, in partition 2")
         tab = disk_words(img1, 88 + 8, 3 * 8)                  # the table: volume, area, volume
@@ -299,13 +293,13 @@ def main():
         check("the host's disk holds a boot image header there", str(hd[0:4]), r"^\[%d, 2, 0, 6092\]$" % 0x42323356)
         check("...whose checksum is that of the payload", str(sum(hd[8:]) & 0xFFFFFFFF == hd[5]), r"^True$")
         s = sim.cmd("sys c:\\dos\\bootdemo.sys d:", 600)
-        check("SYS puts a small boot image in the boot sector", s, r"installed on DISK:: \d+ words\.")
+        check("SYS puts a small boot image in the boot sector", s, r"installed on DISK: \d+ words\.")
         s = sim.cmd("sys d:", 200)
         check("...and says so", s, r"words, relocatable, in the boot sector")
         s = sim.cmd("sys d: /r", 600)
         check("SYS /R removes it", s, r"removed from DISK:")
         s = sim.cmd("sys d:", 200)
-        check("...and the disk has none", s, r"on DISK:: none")
+        check("...and the disk has none", s, r"on DISK: none")
         s = sim.cmd("sys r:\\bigboot.sys", 200)
         check("a large image does not fit the card (it has no area)", s, r"too large|no boot image area|no boot area")
         # the volumes stay: DISK: and DISK2: were formatted again by FDISK
@@ -321,10 +315,7 @@ def main():
         s = sim.cmd("type mem:\\config.sys", 100)
         check("the card's CONFIG.SYS says BOOT=D:", s, r"BOOT=D:")
         sim.quit()
-        host.stop()
-        host = Host(img1)
-        time.sleep(1.5)
-        sim = Sim()
+        sim = Sim(img1)
         s = sim.idle(1500)
         s = sim.cmd("", 400)
         check("BOOT=D: switches the boot device", s, r"Booting from DISK:")
@@ -332,8 +323,6 @@ def main():
         check("...and runs AUTOEXEC.BAT of the partition", s, r"AUTOEXEC of the disk partition")
     finally:
         sim.quit()
-        if host:
-            host.stop()
     for f in fails:
         print("failed:", f)
     if os.environ.get("DEV_KEEP"):

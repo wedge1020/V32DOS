@@ -5,7 +5,11 @@
 #
 # INPUT_DIR holds the project archives (any file name containing the key) or already-extracted project directories:
 #
-#     v32cc  v32as  v32sim  v32cxx  ComputerSoftware  v32opt (optional: without it, no optimized builds)
+#     v32cc  v32as  ComputerSoftware  v32opt (optional: without it, no optimized builds)
+#
+# (v32sim and v32cxx are not in it any more: v32sim is a checkout of its own, V32SIM_HOME, which tools/bootstrap.sh uses to build v32sim
+# and the stock-core tools; V32DOS builds with v32cc --hosted, so v32c++ and its libc are not needed. An older --from archive's
+# src/v32sim and src/v32cxx are left behind.)
 #
 # A key that is NOT in INPUT_DIR is taken from OLD.tar.gz (--from: the last bootstrap, or a v32nix one: it has the same
 # src/<project>/ layout), so a new v32cc zip alone is enough to re-cut. Every project has to come from somewhere.
@@ -14,7 +18,7 @@
 #     tools/             wav2vircon.py (a stand-in for the SDL2 one), kept here so a bare archive is enough
 #     MANIFEST.txt       sha256 of every source archive used, file count of every project
 #     README.md          what is where, and how to build it (tools/bootstrap.sh does)
-# Making one needs flex and bison ONLY when v32as or v32sim is cut from a zip (the generated scanners/parsers are put
+# Making one needs flex and bison ONLY when v32as is cut from a zip (the generated scanners/parsers are put
 # in each project's gen/ so that building from the archive needs a C compiler alone).
 set -e
 FROM=""
@@ -92,22 +96,16 @@ gen() {   # gen DIR -- flex/bison output into gen/, for the projects cut from a 
     mkdir -p "$d/gen"
     case $1 in
         v32as)  ( cd "$d/gen" && bison -d -o parser.tab.c ../src/parser.y && flex -o lexer.c ../src/lexer.l ) ;;
-        v32sim) ( cd "$d/gen" && bison --defines=parser.h -o parser.c ../src/parser.y && flex -o lexer.c ../src/lexer.l &&
-                  bison -p asm --defines=asm_parser.h -o asm_parser.c ../src/asm_parser.y && flex -P asm -o asm_lexer.c ../src/asm_lexer.l ) ;;
     esac
 }
 cutproj v32cc v32cc ./bin ./build ./.git ./obj
 cutproj v32as v32as ./.git ./build ./bin
-cutproj v32sim v32sim ./.git ./obj ./bin ./screenshots ./bios ./cart
-cutproj v32cxx v32cxx ./demos ./man/es ./man/fr './docs/*.es.md' './docs/*.fr.md' ./README.es.md ./README.fr.md \
-    ./out ./bin ./obj ./put ./.git ./tools/vircon32/bin ./tools/vircon32/ComputerSoftware
 cutproj ComputerSoftware ComputerSoftware ./SimplifiedEmulator ./DevelopmentTools/Runtime ./DesktopEmulator/Runtime ./DesktopEmulator/build \
     ./DesktopEmulator/Resources ./DesktopEmulator/ExternalLibraries ./DesktopEmulator/ExternalPrograms ./.git './*.jpg' './*.png'
 if have v32opt || { [ -n "$FROM" ] && [ -d "$OLD/src/v32opt" ]; }; then
     cutproj v32opt v32opt ./.git ./bin ./obj './*.o' './*.d' './src/*.o' './src/*.d' ./README.es.md ./README.fr.md ./man/*.es.1 ./man/*.fr.1 ./doc/es ./doc/fr
 fi
 gen v32as
-gen v32sim
 cp "$HERE/wav2vircon.py" "$B/tools/wav2vircon.py"
 for p in "$B"/src/*; do echo "$(basename "$p")  $(find "$p" -type f | wc -l) files" >> "$B/MANIFEST.txt"; done
 cat > "$B/README.md" <<'EOT'
@@ -116,18 +114,17 @@ cat > "$B/README.md" <<'EOT'
 Prerequisite sources for building and developing V32DOS / V32BIOS, slimmed (no binaries, no translated docs, no demos).
 Attach this together with the latest `V32DOS-project.zip` at the start of a session, then (from the unpacked project):
 
-    make bootstrap BOOT=/path/to/this-archive.tar.gz      # about 80 s: builds the toolchain into toolchain/
-    . tools/env.sh                                         # toolchain/bin on PATH, V32CXX_LIBC, V32DOS_BIOS ...
+    export V32SIM_HOME=/path/to/v32sim                     # a v32sim checkout (default ../v32sim): not in this archive
+    make bootstrap BOOT=/path/to/this-archive.tar.gz      # about 40 s: builds the toolchain into toolchain/
+    . tools/env.sh                                         # toolchain/bin on PATH, V32DOS_BIOS ...
     make full && sh tests/run.sh                           # cart, 28 modules, V32BIOS; headless regression session
 
 | src/ directory    | what it is                                              | used for |
 |-------------------|---------------------------------------------------------|----------|
 | v32cc/            | C compiler (stock Vircon32 C + ISO C), linker, ISO libc | compiles V32DOS, the modules, V32BIOS's C |
 | v32as/            | assembler with preprocessor, `v32ld` linker; gen/ = flex/bison output | assembles everything; `-r` relocation list for v32mod |
-| v32cxx/           | v32c++ transpiler, libc (`v32libc.c`: v32term, printf, malloc, OSK), tools/vircon32 runners | `#include <v32libc.c>` in V32DOS.c |
-| ComputerSoftware/ | official DevelopmentTools + emulator core (ConsoleLogic) | `packrom`, `png2vircon`, headless `v32run/v32shot/v32peek`, StandardBios |
+| ComputerSoftware/ | official DevelopmentTools + emulator core (ConsoleLogic) | `packrom`, `png2vircon`, headless `v32shot/v32peek` (built by v32sim's `tools/oracle/build.sh`), StandardBios |
 | v32opt/           | the assembly optimizer (`-O1/-O2/-O3/-Os`) | `make opt`, `make bios-opt` (optional) |
-| v32sim/           | debugger/simulator with v32kbd, text console; gen/      | `tests/run.sh`, debugging with C-line maps (`-g`) |
 
 `tools/wav2vircon.py` stands in for `wav2vircon` where SDL2 is missing. `MANIFEST.txt` lists the archives this was cut from (sha256).
 Not in here on purpose: built binaries (the toolchain is rebuilt every session), the GUI emulator, demos, v32io, v32nix.

@@ -3,13 +3,13 @@
 # v32sim-addrprof.py ...), which tests/run.sh, tests/fragsim.sh, tests/diag.sh, tests/ccdiff.sh, tests/vasdiff.sh and
 # tools/profile.py use. Exit 1 (and print nothing) when there is none. Looked for, in this order:
 #
-#   $V32SIM_HOME/tools                          a v32sim checkout named by hand (. tools/env.sh names toolchain/src/v32sim)
+#   $V32SIM_HOME/tools                          a v32sim checkout named by hand (. tools/env.sh names ../v32sim when there)
 #   the checkout the v32sim binary is in        bin/v32sim, or a symlink to it (e.g. /usr/local/bin/v32sim -> ~/src/v32sim/bin/v32sim)
 #   PREFIX/Vircon32/v32tools/v32sim/tools       `make sysinstall` (PREFIX: where the binary is, ../; then /usr/local)
 #   ~/.local/lib/v32sim/tools                   `make install`
 #   PREFIX/share/v32sim/tools, ~/share/v32sim/tools   where a v32sim before the v32tools layout installed them
 #   beside v32sim-session.py in the PATH
-#   toolchain/src/v32sim/tools                  `make bootstrap`
+#   (the older bootstrap archives carried v32sim: toolchain/src/v32sim/tools)
 cd "$(dirname "$0")/.." || exit 1
 SIM=${V32SIM:-$(command -v v32sim 2>/dev/null)}
 REAL=$SIM

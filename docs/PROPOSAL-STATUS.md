@@ -1,4 +1,4 @@
-# Status of the proposals (updated 2026-11-22, twelfth round: v32frag, bootstrap 20261122 with the fast v32sim, test-script lookups; V32DOS 20261122-dev)
+# Status of the proposals (updated 2026-11-23, thirteenth round: v32sim's shared tools; V32DOS 20261123-dev)
 
 V32DOS builds against v32cc 20261025-dev (the copy with the VC-11 header fix) and the v32as/v32ld of the same day (cart, 31 modules, BIOS in C, bootsim): all tests pass. Every request to v32cc, v32as and v32sim is closed.
 
@@ -38,12 +38,12 @@ Notes: `[name]` reads the word at the symbol's address (use `[[ptr]]` for a poin
 **Checked with the stock DevTools (20261026-dev v32sim):** the stock `compile`, `assemble` and `packrom` were built from the ComputerSoftware sources (SDL is only used there for the program's own directory, so a three-line stub header stands in for it); `tests/run_tests.sh <toolchain> <v32io>`: **11 passed, 0 failed**: v32dev suite 41 checks, v32kbd, disassembly, text console, memory card persistence. The 4 v32kbd failures of the earlier round came from the wrapper-built test cartridge, not from v32sim. The "Killed" line in the output is the persistence test's own timeout.
 
 ## V32DOS `tests/` on v32sim scripting
-`tests/run.sh` runs `v32sim -q --batch -x` and no longer filters stdout; `tests/mkcmd.py` writes the script.
+`tests/run.sh` is a thin wrapper of v32sim's `tools/v32sim-golden.sh` (`v32sim -q --batch -x`, stdout not filtered); the script is written by v32sim's `tools/v32sim-session.py` (`tests/mkcmd.py` is gone: its output was byte-identical for all 17 sessions).
 * **A command is done when the shell prints its prompt again.** The script sets `break dos_print_prompt` (symbol from `obj/v32dos.asm.sym`, `--symbol-file`) and `continue`s to it. Waiting for screen text (`until "\>$"`) was tried first and is **not reliable**: earlier `MEM:\>` rows stay on the screen, and `until` only needs *some* change (the cursor blinks), so it ended at once.
 * A command that asks something waits for its text: `{(Y/N)?$}format ram:`, `{Format complete}y`; the breakpoint is removed meanwhile and set again after. `~keys` types without the Enter, for programs that read single keys (FDISK).
 * `=TEXT` lines check the screen (`expect console`); a failed check or an `until` that times out is exit status 1 with a diagnostic naming the text, the frame limit (`MAXFRAMES`, default 40000) is status 2.
 * Sessions: `session01` (the basics), `session02` (batch features, redirection, pipes, filters), `session03` (FDISK `P` with 8 volumes), `session04` (a compressed word volume and a compressed byte-addressed volume: copy in, read back, run from them, `SPACESAVE` figures), and since then up to `session17`. Goldens for the stock BIOS (`tests/golden`) and V32BIOS (`tests/golden-v32bios`).
-* `tests/dev.py` drives v32sim from Python for the host disk (it has to stop and restart `v32dev.py serve` between commands): `V32DEV_PY=.../v32io/tools/v32dev.py python3 tests/dev.py [CART [BIOS]]`, 18 checks, skipped (status 77) without the host tool.
+* `tests/dev.py` drives v32sim from Python for the host disk, with v32sim's native v32dev host (`--v32dev-host=0=storage:IMAGE`; the host's coming and going are `dev detach 0` / `dev attach 0 storage:IMG` / `dev swap 0 storage:IMG`): `python3 tests/dev.py [CART [BIOS]]`, 54 checks (18 when it ran `v32dev.py serve`), no v32io needed. `bios/tests/hostdisk.py` the same for V32BIOS.
 
 ## Batch language and the rest of the DOS features (sixth round, done)
 Everything COMMAND.md and V32DEV.md listed as "not done" is done, except what is deliberately left out (below). Checked by `tests/run.sh` and `tests/dev.py`.
@@ -153,3 +153,9 @@ What is left is the LZ search itself on 32-bit code words (1024 bytes a block, a
 - **Bootstrap `V32DOS-bootstrap-20261122b`**: v32cc 20261122-dev and v32sim 20261122-dev (second upload). Checked on it: `tests/run.sh` 17/17 on plain and opt
   carts with both BIOSes, `scripted.sh` 2/2 both BIOSes, `asmdiff` 39/39, `ccdiff` 9/9, `vasdiff` 8/8, `frag.sh` 18/18, `fragsim.sh` 8/8 both BIOSes,
   `bios/tests/trapvec.sh` 11/11, `bios/tests/settings.sh`. No golden changed.
+
+## Thirteenth round (2026-11-23): v32sim's shared tools (its PROPOSAL-V32DOS.md, SD-1..SD-4 and the Question)
+* **SD-1, SD-4** (status text): VS-1..VS-8 are done in v32sim since 20261025-dev (its `tests/run_batch_tests.sh`), `--symbols-all` is answered by v32as 20261101 (every `DATASYM+N` as `N,DATASYM+N,V`): both said so in this file already; the opening line of `V32SIM-PROPOSAL.md` and this file now agree.
+* **SD-2** (thin wrappers): `tests/run.sh` calls v32sim's `tools/v32sim-golden.sh`, `tools/profile.py` splits with `v32sim-addrprof.py`, and `tests/mkcmd.py` is removed (`v32sim-session.py --prompt-symbol dos_print_prompt` writes byte-identical scripts for all 17 sessions: checked). `tests/session1..9.txt` (and their goldens) are `session01..09` now, as `tests/sessname.sh` expects (`sh tests/run.sh 4` found no file before).
+* **SD-3** (bootstrap): `tools/bootstrap.sh` builds v32sim with `$V32SIM_HOME/tools/build-nogen.sh` and the stock-core tools with `$V32SIM_HOME/tools/oracle/build.sh` (`V32SIM_HOME`, default `../v32sim`; a clear error without it); `tools/v32sim/build.sh` is removed, v32sim and v32cxx (v32c++, its libc, its runners) are not in the bootstrap archive any more (`V32DOS-bootstrap-20261123`, 4.0 MB). V32DOS compiles its own sources with `v32cc --hosted` and used v32c++ for nothing else.
+* **Question** (the `Host` helper of `tests/dev.py`): answered no: not generalized. `tests/dev.py` and `bios/tests/hostdisk.py` use v32sim's native v32dev host instead of `v32dev.py serve`.

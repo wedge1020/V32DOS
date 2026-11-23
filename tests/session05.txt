@@ -1,0 +1,7 @@
+# key repeat: a key held down is typed again (the v32io keyboard reports only the press and the release)
+# (the golden shows a short hold typing the key once: the repeat starts after 24 frames)
+@hold x 70
+=xxxxx
+
+@hold x 8
+

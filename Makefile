@@ -24,8 +24,9 @@
 # *              optimized build (needs v32opt)
 # *    bios-clean  clean the BIOS tree (clean does not touch it)
 # *    version   show the V32DOS version (the one in V32DOS.c) and stamp it
-# *              everywhere it is written; `make version V=2026.10.22` (or
-# *              V=today) sets it first. BV=1.01 does the same for V32BIOS.
+# *              everywhere it is written; `make version VERSION=20261123-dev`
+# *              (or V=today, V=2026.10.22) sets it first. BV=1.01 does the
+# *              same for V32BIOS.
 # *    mods      the loadable modules (mod/*.c) rebuilt with tools/v32mod and
 # *              baked into mod/modfiles.h, which the cart includes; needs
 # *              v32cc and v32as in PATH. The generated header is
@@ -35,15 +36,21 @@
 # *              own sources from the bootstrap, as a module), baked into
 # *              mod/ccfiles.h (C:\DOS\CC.COM, C:\INC); see docs/CC.md
 # *    tools     every tools/*.c, built into bin/ with the host compiler
-# *    clean     remove bin/ obj/ put/ and any .zip files
-# *    archive   a zip of the project; its paths are relative, so it
-# *              extracts straight into the project base
+# *    clean     remove bin/ obj/ put/, toolchain/, any .zip files here and
+# *              ../V32DOS-project-*.zip
+# *    archive   ../V32DOS-project-YYYYMMDD.zip (the date of the version); its
+# *              paths are relative, so it extracts straight into the project base
+# *    install, sysinstall (uninstall, sysuninstall)  tools and cartridges to
+# *              ~/bin, ~/share/V32DOS  /  $(PREFIX)/bin, share/V32DOS
 # *    put       a put/ bundle for reloading the context library:
 # *              Makefile as Makefile.txt, every .md file, all of tools/
 # *
 # *  Output: each build step is one short line ("  CC      mod/defrag.c", "  AS      obj/V32DOS.asm"), cut to the terminal
 # *  width (80 at most; tools/cols.sh). `make V=1` (or V32DOS_VERBOSE=1) shows the full commands as before, here and in bios/ and the
 # *  scripts it runs. (`make version V=...` is the version target's own V.)
+# *
+# *  v32sim (running, testing, profiling, debugging) is a checkout of its own: V32SIM_HOME, default ../v32sim (tools/bootstrap.sh,
+# *  tools/simtools.sh, tests/).
 # *
 # *  The host compiler for tools is $(CC) (default: cc) with $(CFLAGS);
 # *  override with e.g.  make CC=clang CFLAGS=-O2
@@ -68,7 +75,10 @@ HAVEROMXML := $(shell $(V32AS) --help 2>&1 | grep -q -e --rom-xml && echo yes)
 CCFLAGS    := --null 0 --hosted -I .
 
 CFLAGS     := -O2 -Wall -Wextra
-ARCHIVE    := $(PROJECT)-project.zip
+# the source archive is written beside the project: ../V32DOS-project-YYYYMMDD.zip, the date being the version's
+# (20261123-dev, 2026.11.23 -> 20261123; a version with no date in it: today)
+ARCHDATE   := $(or $(shell echo '$(VERSION)' | sed -n 's/^\([0-9]\{4\}\)\.\{0,1\}\([0-9]\{2\}\)\.\{0,1\}\([0-9]\{2\}\).*/\1\2\3/p'),$(shell date +%Y%m%d))
+ARCHIVE    := $(PROJECT)-project-$(ARCHDATE).zip
 
 # optimized builds (make opt, make bios-opt): v32opt on the assembly, at $(OPT) (-O1 -O2 -O3 -Os)
 V32OPT     ?= v32opt
@@ -261,7 +271,7 @@ $(CART): $(SOURCES) $(RESINC)
 # the toolchain: v32nix-style bootstrap archive -> toolchain/ (tools/bootstrap.sh); then
 #   . tools/env.sh
 bootstrap:
-	@test -n "$(BOOT)" || { echo "usage: make bootstrap BOOT=/path/to/V32DOS-bootstrap-YYYYMMDD.tar.gz"; exit 1; }
+	@test -n "$(BOOT)" || { echo "usage: make bootstrap BOOT=/path/to/V32DOS-bootstrap-YYYYMMDD.tar.gz  [V32SIM_HOME=/path/to/v32sim]"; exit 1; }
 	sh tools/bootstrap.sh "$(BOOT)"
 
 # host tools: every tools/*.c becomes bin/<name>
@@ -302,7 +312,7 @@ sysuninstall:
 # Make.sh / Make.bat stay (they are hand-written)
 clean:
 	$(call say,CLEAN,bin obj put toolchain ...)
-	$(Q)rm -rf bin obj put toolchain Make.sh Make.bat *.zip *.patch ../$(ARCHIVE)
+	$(Q)rm -rf bin obj put toolchain Make.sh Make.bat *.zip *.patch ../$(PROJECT)-project-*.zip
 
 # a source archive: obj/, bin/, put/ and other zips stay out, and the
 # entries are relative, so it unpacks directly into the project base
@@ -326,17 +336,19 @@ put:
 
 # Show the V32DOS version and stamp it everywhere it is written. The single source is
 # `#define DOS_VERSION "..."` in V32DOS.c; the places that repeat it (the example in
-# mod/dosapi.h's comment) are rewritten from it. `make version V=2026.10.22` (or V=today, or
-# V=20261105-dev, which also sets V32BIOS's BIOS_DATE) sets the source first. `make version BV=1.01` does the same for V32BIOS (bios/Makefile).
+# mod/dosapi.h's comment) are rewritten from it. `make version` prints it; `make version VERSION=20261123-dev` (also V=..., or
+# V=today) sets the source first, and a version of the form YYYYMMDD[-status] also sets V32BIOS's BIOS_DATE (YYYY.MM.DD) and the
+# date in its ID string. `make version BV=1.01` does the same for V32BIOS's BIOS_VERSION (bios/Makefile). Portable sed only.
+NEWVERSION := $(if $(filter command line,$(origin VERSION)),$(VERSION),$(if $(filter-out 1,$(V)),$(V)))
 version:
-ifneq ($(strip $(V)),)
-	@v="$(V)"; [ "$$v" = today ] && v=$$(date +%Y.%m.%d); \
+ifneq ($(strip $(NEWVERSION)),)
+	@v="$(NEWVERSION)"; [ "$$v" = today ] && v=$$(date +%Y.%m.%d); \
 	sed "s/^\(#define[[:space:]]*DOS_VERSION[[:space:]]*\)\"[^\"]*\"/\1\"$$v\"/" V32DOS.c > V32DOS.c.tmp && mv V32DOS.c.tmp V32DOS.c; \
 	echo "V32DOS.c: DOS_VERSION is now $$v"
 endif
 	@v=$$(sed -n 's/^#define[[:space:]]*DOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' V32DOS.c); \
 	sed "s|\(char \*dos_version;[[:space:]]*/\* \)\"[^\"]*\"|\1\"$$v\"|" mod/dosapi.h > mod/dosapi.h.tmp && mv mod/dosapi.h.tmp mod/dosapi.h; \
 	echo "V32DOS $$v (mod/dosapi.h stamped)"
-# a V of the form YYYYMMDD[-status] (the toolchain's scheme, e.g. 20261105-dev) also sets V32BIOS's BIOS_DATE (YYYY.MM.DD)
-	@v="$(V)"; d=$$(echo "$$v" | sed -n 's/^\([0-9]\{4\}\)\([0-9]\{2\}\)\([0-9]\{2\}\)\(-.*\)\{0,1\}$$/\1.\2.\3/p'); \
+	@v=$$(sed -n 's/^#define[[:space:]]*DOS_VERSION[[:space:]]*"\(.*\)".*/\1/p' V32DOS.c); \
+	d=$$(echo "$$v" | sed -n 's/^\([0-9]\{4\}\)\.\{0,1\}\([0-9]\{2\}\)\.\{0,1\}\([0-9]\{2\}\)\(-.*\)\{0,1\}$$/\1.\2.\3/p'); \
 	$(MAKE) --no-print-directory -C $(BIOS_DIR) version V=$(BV) $${d:+D=$$d}
