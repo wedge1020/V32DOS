@@ -110,7 +110,7 @@ assets/BiosSound.wav inc/sounds.h: tools/mksound.py ../tools/mkhdd.py assets/Bio
 
 # remove everything the build and the put target made; Make.sh / Make.bat stay
 clean:
-	rm -rf bin obj put *.zip ../$(ARCHIVE)
+	rm -rf bin obj put Make.sh Make.bat *.zip ../$(ARCHIVE)
 	rm -rf romvol/DOS romvol/SETUP.COM romvol/BYTEADDR.SYS romvol/SPACESAVE.SYS inc/romvol.inc
 
 # a source archive: obj/, bin/, put/ and other zips stay out, and the
