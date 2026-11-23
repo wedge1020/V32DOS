@@ -3,21 +3,18 @@
 #
 # Result in toolchain/:  bin/{v32cc,v32as,v32ld,v32sim,packrom,png2vircon,wav2vircon,v32shot,v32peek,v32orun (+ its
 #                        v32run/v32prof/refrun wrappers),StandardBios.v32}  src/ (the unpacked sources)
-# v32sim is NOT in the archive: it is the one place for running, testing and debugging, a checkout of its own. Needs
-#   V32SIM_HOME=/path/to/v32sim   (default: ../v32sim beside this project)
-# whose tools/build-nogen.sh builds v32sim and whose tools/oracle/build.sh builds the stock-core tools (packrom, wav2vircon,
-# v32peek, v32shot, the oracle runner v32orun) from src/ComputerSoftware. COMPUTERSOFTWARE=/path/to/a/checkout uses that
-# instead of the archive's (the archive's has the v32io patchset; the tools built here do not need it).
+# v32sim (the one place for running, testing and debugging) is in the archive: src/v32sim is built with its tools/build-nogen.sh, and its
+# tools/oracle/build.sh builds the stock-core tools (packrom, wav2vircon, v32peek, v32shot, the oracle runner v32orun) from src/ComputerSoftware.
+# toolchain/v32sim -> the v32sim used (tools/simtools.sh and the tests find v32sim's tools/ there).
+#   V32SIM_HOME=/path/to/v32sim   optional: a live checkout used INSTEAD of the bundled one (unset: the bundled one)
+# COMPUTERSOFTWARE=/path/to/a/checkout uses that instead of the archive's ComputerSoftware (the archive's has the v32io patchset; the
+# tools built here do not need it).
 # Needs: cc/g++ (C++17), make, python3 (tests, wav2vircon stand-in), libpng + readline dev files.  NOT flex/bison (v32sim's and
 # v32as's gen/ are checked in).  SDL2 is optional: without it a Python wav2vircon is installed (assets/*.wav only; same output format).
 set -e
-ARC=${1:?usage: bootstrap.sh BOOTSTRAP.tar.gz   (V32SIM_HOME=/path/to/v32sim, default ../v32sim)}
+ARC=${1:?usage: bootstrap.sh BOOTSTRAP.tar.gz   (optional: V32SIM_HOME=/path/to/a/v32sim/checkout)}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TC="$ROOT/toolchain"
-V32SIM_HOME=${V32SIM_HOME:-$(cd "$ROOT/.." 2>/dev/null && pwd)/v32sim}
-[ -x "$V32SIM_HOME/tools/oracle/build.sh" ] && [ -f "$V32SIM_HOME/tools/build-nogen.sh" ] || {
-    echo "bootstrap: no v32sim at $V32SIM_HOME (set V32SIM_HOME to a v32sim checkout)" >&2; exit 1; }
-V32SIM_HOME=$(cd "$V32SIM_HOME" && pwd)
 rm -rf "$TC/src"; mkdir -p "$TC/src" "$TC/bin"
 # the archive's top directory (V32DOS-bootstrap), so members can be named exactly: BSD tar (macOS) has no --wildcards
 TOP=$(tar -tzf "$ARC" | sed -n '1{s|^\./||;s|/.*||;p;}')
@@ -25,6 +22,17 @@ TOP=$(tar -tzf "$ARC" | sed -n '1{s|^\./||;s|/.*||;p;}')
 tar -xzf "$ARC" -C "$TC/src" --strip-components=2 "$TOP/src"
 for p in v32cc v32as ComputerSoftware; do [ -d "$TC/src/$p" ] || { echo "bootstrap: archive has no src/$p" >&2; exit 1; }; done
 tar -xzf "$ARC" -C "$TC" --strip-components=1 "$TOP/tools/wav2vircon.py" 2>/dev/null || true
+# v32sim: V32SIM_HOME (a live checkout) when given, else the bundled copy
+if [ -n "${V32SIM_HOME:-}" ]; then
+    [ -x "$V32SIM_HOME/tools/oracle/build.sh" ] && [ -f "$V32SIM_HOME/tools/build-nogen.sh" ] || {
+        echo "bootstrap: V32SIM_HOME=$V32SIM_HOME is not a v32sim checkout (unset it to use the archive's v32sim)" >&2; exit 1; }
+    V32SIM_HOME=$(cd "$V32SIM_HOME" && pwd); SIMSRC=$V32SIM_HOME; SIMWHY="V32SIM_HOME"
+else
+    SIMSRC="$TC/src/v32sim"; SIMWHY="bundled"
+    [ -f "$SIMSRC/tools/build-nogen.sh" ] && [ -f "$SIMSRC/tools/oracle/build.sh" ] || {
+        echo "bootstrap: $ARC has no src/v32sim (an older bootstrap?): use a newer one, or set V32SIM_HOME to a v32sim checkout" >&2; exit 1; }
+fi
+rm -rf "$TC/v32sim"; ln -s "$SIMSRC" "$TC/v32sim"
 
 echo "== v32cc (compiler + ISO libc)"
 ( cd "$TC/src/v32cc" && make -s >/dev/null )
@@ -43,16 +51,16 @@ sh "$ROOT/tools/v32as/build.sh" "$TC/src/v32as" "$TC/bin"
 cc -O2 -w -o "$TC/bin/v32ld" "$TC/src/v32as/src/ld.c"
 
 
-echo "== v32sim ($V32SIM_HOME: the one place for running, testing and debugging; tests/run.sh, tools/profile.py)"
-if sh "$V32SIM_HOME/tools/build-nogen.sh" "$TC/bin"; then :; else echo "note: v32sim not built (needs libreadline-dev); tests/run.sh will not run"; fi
+echo "== v32sim ($SIMSRC, $SIMWHY: the one place for running, testing and debugging; tests/run.sh, tools/profile.py)"
+if sh "$SIMSRC/tools/build-nogen.sh" "$TC/bin"; then :; else echo "note: v32sim not built (needs libreadline-dev); tests/run.sh will not run"; fi
 
 echo "== stock Vircon32 tools (packrom, wav2vircon, StandardBios, v32peek, v32shot), built by v32sim's tools/oracle/build.sh"
 CS=${COMPUTERSOFTWARE:-$TC/src/ComputerSoftware}; DT="$CS/DevelopmentTools"
 [ -d "$DT" ] || { echo "bootstrap: no ComputerSoftware at $CS" >&2; exit 1; }
-ONLY="packrom wav2vircon v32orun" sh "$V32SIM_HOME/tools/oracle/build.sh" "$CS" "$TC/bin" >/dev/null \
+ONLY="packrom wav2vircon v32orun" sh "$SIMSRC/tools/oracle/build.sh" "$CS" "$TC/bin" >/dev/null \
     || echo "note: the oracle tools were not built (packrom is needed for every cartridge)"
 # png2vircon (not in the oracle build): needs libpng; the SDL shim is v32sim's
-g++ -O2 -std=c++17 -w -I"$V32SIM_HOME/tools/oracle/shim" -I"$DT" -I"$CS" -I"$DT/DevToolsInfrastructure" \
+g++ -O2 -std=c++17 -w -I"$SIMSRC/tools/oracle/shim" -I"$DT" -I"$CS" -I"$DT/DevToolsInfrastructure" \
     "$DT/PNG2Vircon/png2vircon.cpp" "$DT"/DevToolsInfrastructure/*.cpp -lpng -o "$TC/bin/png2vircon" \
     || echo "note: png2vircon not built (needs libpng-dev): assets/*.png cannot be converted"
 if [ ! -x "$TC/bin/wav2vircon" ]; then

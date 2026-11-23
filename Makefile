@@ -49,8 +49,8 @@
 # *  width (80 at most; tools/cols.sh). `make V=1` (or V32DOS_VERBOSE=1) shows the full commands as before, here and in bios/ and the
 # *  scripts it runs. (`make version V=...` is the version target's own V.)
 # *
-# *  v32sim (running, testing, profiling, debugging) is a checkout of its own: V32SIM_HOME, default ../v32sim (tools/bootstrap.sh,
-# *  tools/simtools.sh, tests/).
+# *  v32sim (running, testing, profiling, debugging) is in the bootstrap archive (toolchain/v32sim); V32SIM_HOME optionally names a
+# *  live checkout instead (tools/bootstrap.sh, tools/simtools.sh, tests/).
 # *
 # *  The host compiler for tools is $(CC) (default: cc) with $(CFLAGS);
 # *  override with e.g.  make CC=clang CFLAGS=-O2
@@ -271,7 +271,7 @@ $(CART): $(SOURCES) $(RESINC)
 # the toolchain: v32nix-style bootstrap archive -> toolchain/ (tools/bootstrap.sh); then
 #   . tools/env.sh
 bootstrap:
-	@test -n "$(BOOT)" || { echo "usage: make bootstrap BOOT=/path/to/V32DOS-bootstrap-YYYYMMDD.tar.gz  [V32SIM_HOME=/path/to/v32sim]"; exit 1; }
+	@test -n "$(BOOT)" || { echo "usage: make bootstrap BOOT=/path/to/V32DOS-bootstrap-YYYYMMDD.tar.gz  [V32SIM_HOME=/path/to/v32sim, optional: instead of the bundled v32sim]"; exit 1; }
 	sh tools/bootstrap.sh "$(BOOT)"
 
 # host tools: every tools/*.c becomes bin/<name>

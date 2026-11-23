@@ -79,14 +79,14 @@ A Linux box (or WSL). The packages, and the reason for each:
 | `python3` | the regression tests, `bios/tools/stageromvol.py`, and a stand-in for `wav2vircon` |
 | `libpng-dev` | `png2vircon` reads PNG textures |
 | `libreadline-dev` | `v32sim`, the debugger and test runner, has a command line |
-| a **v32sim checkout** | `V32SIM_HOME` (default `../v32sim` beside the project): the one place for running, testing, profiling and debugging. `make bootstrap` builds v32sim and the stock-core tools with its `tools/build-nogen.sh` and `tools/oracle/build.sh`; the tests use its `tools/` |
+| a v32sim checkout *(optional)* | v32sim is in the bootstrap archive; `V32SIM_HOME=/path/to/v32sim` makes `make bootstrap` use a live checkout instead |
 | SDL2 *(optional)* | only the real `wav2vircon` needs it; without it a Python version is installed. Same output |
-| `flex`, `bison` *(not needed)* | `v32as` and `v32sim` are written with them, but the bootstrap archive carries v32as's generated C and v32sim's checkout its own (`gen/`). You need them only to re-cut the archive from fresh zips |
+| `flex`, `bison` *(not needed)* | `v32as` and `v32sim` are written with them, but the bootstrap archive carries v32as's and v32sim's generated C (`gen/`). You need them only to re-cut the archive from fresh zips |
 
 You        also       need        the       **bootstrap        archive**,
 `V32DOS-bootstrap-YYYYMMDD.tar.gz`  (about  4  MB): the  sources  of  the
 tool chain  (`v32cc`, `v32as`,  the official
-`ComputerSoftware`, `v32opt`), with  no binaries (v32sim is a checkout of its own; v32c++ is not needed).   The
+`v32sim`, `ComputerSoftware`, `v32opt`), with  no binaries (v32c++ is not in it: V32DOS does not need it).   The
 sandbox  where  V32DOS is  developed  is  thrown away  between  sessions,
 so  the   tool  chain  is  rebuilt   from  this  one  file   every  time.
 [docs/BOOTSTRAP.md](docs/BOOTSTRAP.md) describes what is in it and how it
@@ -101,13 +101,13 @@ is cut.
 ```
     unzip V32DOS-project-YYYYMMDD.zip -d V32DOS # (or clone the V32DOS repository)
 	cd V32DOS
-    export V32SIM_HOME=/path/to/v32sim          # default ../v32sim
+    # optional: V32SIM_HOME=/path/to/v32sim  uses a live v32sim checkout instead of the archive's
     make bootstrap BOOT=bootstrap/V32DOS-bootstrap-YYYYMMDD.tar.gz
 ```
 
 This runs `tools/bootstrap.sh`, about a minute and a half. In order, it:
 
-1. **Unpacks the sources** into `toolchain/src/`, and stops if `v32cc`, `v32as` or `ComputerSoftware` is missing (or there is no v32sim at `V32SIM_HOME`).
+1. **Unpacks the sources** into `toolchain/src/`, and stops if `v32cc`, `v32as` or `ComputerSoftware` is missing (or has no `src/v32sim` and `V32SIM_HOME` is not set; a `V32SIM_HOME` that is not a v32sim checkout is an error).
    (`COMPUTERSOFTWARE=/path/to/a/checkout` uses that instead of the archive's.)
 2. **Builds v32cc** (`make` in `toolchain/src/v32cc`). That produces the compiler `bin/v32cc` and the **C library** as archives
    (`bin/lib/libc.v32a` and friends: `string.h`, `stdio.h`, `malloc`, the 80×24 text terminal, curses, ...). The compiler is then copied into
@@ -115,7 +115,7 @@ This runs `tools/bootstrap.sh`, about a minute and a half. In order, it:
    headers and library *relative to where its executable is*.
 3. **Builds v32opt**, the optional assembly optimizer. If it fails the build goes on without it.
 4. **Builds v32as and v32ld**, the assembler and linker.
-5. **Builds v32sim** from `V32SIM_HOME` (its `tools/build-nogen.sh`).
+5. **Builds v32sim** from `toolchain/src/v32sim` (its `tools/build-nogen.sh`; `V32SIM_HOME`, when set, is built instead), and links `toolchain/v32sim` to the one used.
 6. **Builds the official tools** with v32sim's `tools/oracle/build.sh` (`packrom`, `wav2vircon` where SDL2 is, `v32orun` with its `v32peek`/`v32shot`/`v32run`/`v32prof` wrappers, and `StandardBios.v32`,
    the stock BIOS the tests use) and `png2vircon`. These are C++ and come from Vircon32's own `ComputerSoftware`.
 7. **Installs `wav2vircon`** (the Python stand-in, if SDL2 was not found).
@@ -137,7 +137,7 @@ nothing.) It sets:
 | `PATH` | `toolchain/bin` in front | every `make` recipe calls `v32cc`, `v32as`, `packrom`, ... by bare name |
 | `V32DOS_ROOT`, `V32DOS_TOOLCHAIN` | the project, and `toolchain/` (override the second to share one tool chain between projects) | scripts |
 | `V32DOS_BIOS` | `toolchain/bin/StandardBios.v32` | `tests/run.sh`, which needs *some* BIOS to start a cartridge |
-| `V32SIM_HOME` | `../v32sim`, when it is there | `tools/simtools.sh`: where v32sim's `tools/` are |
+| `V32SIM_HOME` | *(unset: the bundled v32sim, `toolchain/v32sim`)* optional override: a live v32sim checkout | `tools/bootstrap.sh`, `tools/simtools.sh`: which v32sim's `tools/` are used |
 
 You must  source it again  in every  new shell. Check:  `v32cc --version`
 prints `v32cc 2026....`.
@@ -649,13 +649,13 @@ session failed on that one line after each `make version`.)
 (the  session syntax  is `tools/v32sim-session.py`;  the card  comes from
 `tests/mkcard.sh`;  the masks  are `tests/mask.sed`).  It needs  v32sim's
 `tools/`,  which   `tools/simtools.sh`  finds   (the  test   scripts  and
-`tools/profile.py`  all ask  it): `$V32SIM_HOME/tools`  (`. tools/env.sh`
-sets  it to  `../v32sim`  when that  is  there), the  checkout
+`tools/profile.py`  all ask  it): `$V32SIM_HOME/tools`  (the optional
+override), `toolchain/v32sim/tools` (the bundled one, or the checkout it was built from), the  checkout
 the  `v32sim`  binary  (or  the  symlink  to  it)  is  in,  an  installed
 v32sim's `PREFIX/Vircon32/v32tools/v32sim/tools`  (`make sysinstall`; the
 v32tools  tree  v32cc  and  v32cxx  use)  or  `~/.local/lib/v32sim/tools`
 (`make     install`),     the    older     `share/v32sim/tools`,     then
-`toolchain/src/v32sim/tools` (older bootstraps).  `sh  tools/simtools.sh`   prints  the  one
+`toolchain/src/v32sim/tools`.  `sh  tools/simtools.sh`   prints  the  one
 it  finds.  The  stock  BIOS  comes  from  `tools/findbios.sh`  the  same
 way:   `$V32DOS_BIOS`,   the   PATH,  `toolchain/bin`,   the   emulator's
 `/usr/local/Vircon32/Emulator/Bios/StandardBios.v32`.

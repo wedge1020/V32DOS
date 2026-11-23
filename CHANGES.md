@@ -3,12 +3,12 @@
 ## 20261123-dev
 
 - **v32sim's shared tools, finished** (v32sim's PROPOSAL-V32DOS.md, SD-1..SD-4; part of this was already in the tree and in the 20261105-dev notes below, but
-  the files were still there). **Bootstrap** (SD-3): `tools/bootstrap.sh` takes v32sim from `V32SIM_HOME` (default `../v32sim`; a clear error when it is
-  missing) and builds it with its `tools/build-nogen.sh` and the stock-core tools (`packrom`, `wav2vircon`, `v32orun` with `v32peek`/`v32shot`/`v32run`/`v32prof`,
+  the files were still there). **Bootstrap** (SD-3): `tools/bootstrap.sh` builds the v32sim in the archive (`src/v32sim`; `V32SIM_HOME` is an optional override: a live
+  checkout used instead, an error if it is not one) and builds it with its `tools/build-nogen.sh` and the stock-core tools (`packrom`, `wav2vircon`, `v32orun` with `v32peek`/`v32shot`/`v32run`/`v32prof`,
   StandardBios) with its `tools/oracle/build.sh`, as v32cxx's `tools/vircon32/build-tools.sh` does; `COMPUTERSOFTWARE=DIR` uses a checkout instead of the archive's.
-  **Removed:** `tools/v32sim/build.sh` (the 20261105-dev entry said it was gone; it was not), v32sim and v32cxx (v32c++, its libc, the runners it carried) from the
-  bootstrap archive and from `tools/make-bootstrap.sh` (`V32DOS-bootstrap-20261123.tar.gz`, 4.0 MB; `20261122b` was 5.9 MB), the `toolchain/libc` link and
-  `V32CXX_LIBC` in `tools/env.sh` (which names `../v32sim` as `V32SIM_HOME` when it is there). V32DOS compiled with `v32cc --hosted` already: v32c++ was kept
+  **Removed:** `tools/v32sim/build.sh` (the 20261105-dev entry said it was gone; it was not), v32cxx (v32c++, its libc, the runners it carried) from the
+  bootstrap archive and from `tools/make-bootstrap.sh` (`V32DOS-bootstrap-20261123.tar.gz`, 4.8 MB; `20261122b` was 5.9 MB; v32sim stays in it, cut with its committed `gen/`: the archive is self-contained), the `toolchain/libc` link and
+  `V32CXX_LIBC` in `tools/env.sh`. `toolchain/v32sim` links to the v32sim used and `tools/simtools.sh` looks there after `$V32SIM_HOME`. V32DOS compiled with `v32cc --hosted` already: v32c++ was kept
   for nothing else.
 - **Tests** (SD-2): `tests/mkcmd.py` is removed (v32sim's `tools/v32sim-session.py --prompt-symbol dos_print_prompt` writes byte-identical scripts for all 17 sessions: checked,
   not only 1, 3, 5, 8, 11). **Fix:** `tests/session1..9.txt` and their goldens are `session01..09` now (`tests/sessname.sh` and the notes of 20261122-dev
@@ -22,7 +22,7 @@
 - Status pages (SD-1, SD-4): `docs/PROPOSAL-STATUS.md` has the round; VS-1..VS-8 done in v32sim and `--symbols-all` answered by v32as 20261101 were said already.
 - **Version** `20261123-dev` (DOS_VERSION, mod/dosapi.h's comment, BIOS_DATE 2026.11.23). **Makefile:** `make version` prints, `make version VERSION=x` stamps (`V=x` still works; portable
   sed), `make archive` writes `../V32DOS-project-YYYYMMDD.zip` (the date of the version) and `make clean` removes `../V32DOS-project-*.zip`; `install` / `sysinstall` were there.
-- Docs: README, BUILD.md, USAGE.md, docs/BOOTSTRAP.md, docs/V32DEV.md, docs/PROPOSAL-STATUS.md, tools/simtools.sh: v32sim is a checkout of its own, no v32c++ for the runners,
+- Docs: README, BUILD.md, USAGE.md, docs/BOOTSTRAP.md, docs/V32DEV.md, docs/PROPOSAL-STATUS.md, tools/simtools.sh: v32sim is in the bootstrap (V32SIM_HOME optional), no v32c++ for the runners,
   the native host. (BiosSound.wav, 896 KB, is the only large WAV: left as it is.)
 
 ## 20261122-dev

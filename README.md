@@ -82,14 +82,13 @@ What you get at the prompt:
 
 You need  a Linux  (or similar)  host with a  C compiler,  `g++`, `make`,
 `python3`, `libpng-dev` and `libreadline-dev`, and the tool-chain sources
-in one *bootstrap archive*, plus a checkout of **v32sim** (the simulator,
-debugger and test tools: `V32SIM_HOME`, default `../v32sim`). The details, and what every step does, are in
+in one *bootstrap archive* (which includes **v32sim**, the simulator,
+debugger and test tools; `V32SIM_HOME` optionally names a live checkout instead). The details, and what every step does, are in
 [BUILD.md](BUILD.md).
 
 ```
     unzip V32DOS-project-YYYYMMDD.zip -d V32DOS
 	cd V32DOS
-    export V32SIM_HOME=/path/to/v32sim     # or put the checkout beside the project as ../v32sim
     make bootstrap BOOT=bootstrap/V32DOS-bootstrap-YYYYMMDD.tar.gz
     . tools/env.sh               # put it on the PATH
     make full                    # cart + modules + V32BIOS, about 5s
@@ -135,7 +134,7 @@ V32DOS is  built with  the tools of  the same family,  none of  the stock
 | `v32as`, `v32ld` | the assembler and linker |
 | `packrom` | puts the program, textures and sounds into a cartridge file (the official tool) |
 | `v32mod` | turns a C file into a loadable module (`tools/v32mod.c`) |
-| `v32sim` | a debugger and headless simulator (its own project: `V32SIM_HOME`); it types the regression sessions and serves host disks |
+| `v32sim` | a debugger and headless simulator (its own project, bundled in the bootstrap archive; `V32SIM_HOME` optionally names a live checkout); it types the regression sessions and serves host disks |
 | `v32opt` | an optional assembly optimizer (`make opt`, `make bios-opt`) |
 
 `tools/*.c` are small host programs of the project itself: `v32mem` (read

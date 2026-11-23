@@ -6,8 +6,7 @@ export V32DOS_ROOT="$_here"
 export V32DOS_TOOLCHAIN="${V32DOS_TOOLCHAIN:-$_here/toolchain}"
 export PATH="$V32DOS_TOOLCHAIN/bin:$PATH"
 [ -d /opt/flex/bin ] && export PATH="/opt/flex/bin:$PATH"
-# v32sim is a checkout of its own (tools/bootstrap.sh builds it from there): V32SIM_HOME, or ../v32sim beside this project
-[ -n "${V32SIM_HOME:-}" ] || [ ! -d "$_here/../v32sim/tools" ] || export V32SIM_HOME=$(cd "$_here/../v32sim" && pwd)
-# (tools/simtools.sh says where else v32sim's tools/ are looked for)
+# v32sim: the bundled one (toolchain/v32sim -> src/v32sim, or the V32SIM_HOME checkout it was built from); tools/simtools.sh finds its tools/.
+# V32SIM_HOME, when you set it, wins (an optional live checkout).
 [ -n "${V32DOS_BIOS:-}" ] || [ ! -f "$V32DOS_TOOLCHAIN/bin/StandardBios.v32" ] ||
     export V32DOS_BIOS="$V32DOS_TOOLCHAIN/bin/StandardBios.v32"   # else tools/findbios.sh looks elsewhere (the emulator)
