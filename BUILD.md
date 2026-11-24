@@ -621,6 +621,8 @@ gathers the files too, and clears the free space.
 ```
     sh tests/run.sh                                       # against the stock BIOS
     sh tests/run.sh bin/V32DOS.v32 bin/V32BIOS.v32        # with V32BIOS (compares with tests/golden-v32bios)
+    sh tests/run.sh bin/V32DOSOpt.v32                     # the optimized cartridge (make opt), stock BIOS
+    sh tests/run.sh bin/V32DOSOpt.v32 bin/V32BIOSOpt.v32  # optimized cartridge and BIOS (make opt bios-opt)
     sh tests/run.sh -u                                    # rewrite the expected screens
     sh tests/run.sh 4 session08                           # only those sessions (also SESSIONS="4 8"; 4, 04, session04 are the same)
 ```

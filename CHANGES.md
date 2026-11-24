@@ -1,5 +1,12 @@
 # V32DOS changes
 
+## Bootstrap V32DOS-bootstrap-20261124
+
+- **Bootstrap `V32DOS-bootstrap-20261124`** (replaces 20261123; 6.0 MB): v32cc 20261124-dev (`b77630d6-v32cc-project.zip`), v32sim 20261124-dev (`68254e29-v32sim-project-20261124.zip`: a zip now, `tools/make-bootstrap.sh` cuts it into `src/v32sim` like the others, its committed `gen/` used as it is), v32opt 20261124-dev (`d847c9c3-v32opt-project.zip`: liveness and code-generation fixes found with v32lua), v32as 20261121-dev re-cut from `541b2f01-v32as-project.zip` (sources unchanged, `gen/` reused: flex was not needed), ComputerSoftware carried over. flex/bison are only needed when a v32as `.l`/`.y` changes.
+  Checked from a fresh copy: `make bootstrap`, `make full`, `make opt bios-opt` build; `tests/run.sh` passes 17/17 sessions with the stock BIOS, V32BIOS, `V32DOSOpt.v32` and `V32DOSOpt.v32` + `V32BIOSOpt.v32`; `tests/asmdiff.sh` and `tests/ccdiff.sh` pass.
+- **Fix: the stale `tests/session1..9.txt`** (and their copies in `tests/golden/` and `tests/golden-v32bios/`) are removed. The 20261123 entry said they were renamed to `session01..09`; the old files were still there, identical to the new ones, so `tests/run.sh` ran 26 sessions (nine of them twice).
+- Docs: `docs/BOOTSTRAP.md` (current archive, v32sim from a zip), `BUILD.md` section 8 (how to test the optimized cartridge and BIOS).
+
 ## 20261123-dev
 
 - **v32sim's shared tools, finished** (v32sim's PROPOSAL-V32DOS.md, SD-1..SD-4; part of this was already in the tree and in the 20261105-dev notes below, but
