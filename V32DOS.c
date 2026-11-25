@@ -86,7 +86,7 @@
  * directory layout, the driver and the API table (mod/dosapi.h) */
 #include "mod/dosapi.h"
 
-#define DOS_VERSION        "20261123-dev"
+#define DOS_VERSION        "20261125-dev"
 #define DOS_KBD_PORT       2       /* default v32kbd gamepad port (0-3) */
 #define DOS_KBD_QUEUE      64      /* queued key events */
 #define DOS_HISTORY        16      /* remembered commands */

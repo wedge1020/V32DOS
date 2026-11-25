@@ -171,8 +171,10 @@ static void __attribute__((unused)) ss_helpers_unused(void) { (void)ss_lwords; (
 #define IMG_HDR    8L
 #define IMG_BYTES  (CARD_WORDS * 4L)         /* 1048576 */
 
-#define WIN_WORDS   (1L << 23)              /* a window: a volume, or the volume inside a compressed one */
-                                            /* 23 allows for up to 32MB */
+#ifndef WIN_WORDS
+#define WIN_WORDS   (1L << 21)                /* a window: a volume, or the volume inside a compressed one
+                                                 (a 4:1 byte-addressed compressed volume holds more than 1M words) */
+#endif
 static uint32_t card[WIN_WORDS];            /* the volume being worked on (a window) */
 static uint32_t full[CARD_WORDS];           /* the whole card */
 static long pbase, span_words = CARD_USABLE; /* the window: where, how long */

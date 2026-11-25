@@ -1,5 +1,13 @@
 # V32DOS changes
 
+## Bootstrap V32DOS-bootstrap-20261125, TYPE and v32mem fixes
+
+- **Bootstrap `V32DOS-bootstrap-20261125`** (replaces 20261124; 6.1 MB): v32cc 20261124-dev (`a2562a6b-v32cc-project.zip`), v32as 20261125-release (`59614eff-v32as-project.zip`; grammar changed, `gen/` regenerated with flex 2.6.4), v32opt 20261125-dev (`def40524-v32opt-project.zip`); v32sim and ComputerSoftware carried over (the v32sim zip of 20261124 is byte-identical). Checked from a fresh copy: `make bootstrap`, `make full`, `make opt bios-opt` build; `tests/run.sh` passes 26/26 sessions with the stock BIOS, V32BIOS, `V32DOSOpt.v32` and `V32DOSOpt.v32` + `V32BIOSOpt.v32`.
+- **Version** `20261125-dev` (DOS_VERSION, mod/dosapi.h's comment, BIOS_DATE 2026.11.25; V32BIOS stays 1.02: no BIOS source changed).
+- **Fix: `tools/bootstrap.sh`** compiles `v32ld` with `-I src/v32as/inc` (v32as 20261125-release's `ld.c` includes `portable.h`, which is in `inc/`).
+- **Fix: `TYPE` swallowed blank lines** (`src/cmds.c` `cmd_type` and `mod/type.c`). CR was turned into LF first and an LF after an LF was then skipped to collapse CRLF, which also removed every blank line, in LF and in CRLF files. Now an LF is skipped only right after a CR. `tests/golden/session04.txt` and `tests/golden-v32bios/session04.txt` are regenerated: `TYPE`/`COPY` of `C:\README.TXT` now shows the blank lines between its sections (the older top lines scroll off the 24-line dump).
+- **Fix: `tools/v32mem.c`** refused a compressed volume of more than 1,048,576 logical words ("more than v32mem can work on"); the window is now `WIN_WORDS` = 2M words (`#ifndef`, so `-DWIN_WORDS=...` overrides it). A 6:1 byte-addressed volume (1,223,936 words) lists, inserts and extracts.
+
 ## Bootstrap V32DOS-bootstrap-20261124
 
 - **Bootstrap `V32DOS-bootstrap-20261124`** (replaces 20261123; 6.0 MB): v32cc 20261124-dev (`b77630d6-v32cc-project.zip`), v32sim 20261124-dev (`68254e29-v32sim-project-20261124.zip`: a zip now, `tools/make-bootstrap.sh` cuts it into `src/v32sim` like the others, its committed `gen/` used as it is), v32opt 20261124-dev (`d847c9c3-v32opt-project.zip`: liveness and code-generation fixes found with v32lua), v32as 20261121-dev re-cut from `541b2f01-v32as-project.zip` (sources unchanged, `gen/` reused: flex was not needed), ComputerSoftware carried over. flex/bison are only needed when a v32as `.l`/`.y` changes.

@@ -48,7 +48,7 @@ fi
 
 echo "== v32as + v32ld"
 sh "$ROOT/tools/v32as/build.sh" "$TC/src/v32as" "$TC/bin"
-cc -O2 -w -o "$TC/bin/v32ld" "$TC/src/v32as/src/ld.c"
+cc -O2 -w -I"$TC/src/v32as/inc" -o "$TC/bin/v32ld" "$TC/src/v32as/src/ld.c"
 
 
 echo "== v32sim ($SIMSRC, $SIMWHY: the one place for running, testing and debugging; tests/run.sh, tools/profile.py)"

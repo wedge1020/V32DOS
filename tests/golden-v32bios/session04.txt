@@ -485,21 +485,20 @@ ZM.COM N words
 MEM:\>copy c:\readme.txt mem2:
  N byte(s) copied
 MEM:\>
-  4. Edit them to taste:  EDIT MEM:\AUTOEXEC.BAT
-  5. Restart. V32DOS now boots from MEM:.
-BYTE ADDRESSING
-  CONFIG.SYS is read at every boot. With the line
        DEVICE=BYTEADDR.SYS
   in it, RAM disks are made four bytes to a word, four times the room,
   and FORMAT MEM2: /B (or the B answer of FDISK's P) makes such a
   volume of the card; a volume keeps the addressing it has. Read
   C:\BYTEADDR.TXT.
+
 COMPRESSED VOLUMES
   DEVICE=SPACESAVE.SYS (see the REM in C:\CONFIG.SYS) lets a volume of
   the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume
   you boot from cannot be. SPACESAVE shows how they are doing.
+
 Without a formatted card in the slot V32DOS boots from CART:
 and runs the AUTOEXEC.BAT found here.
+
 COMMANDS ARE FILES
   C:\COMMAND.COM is the command interpreter, and each command is a
   small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
@@ -507,21 +506,21 @@ COMMANDS ARE FILES
   PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
   in M:\DOS comes before the one here, and CONFIG.SYS can name another
   interpreter with SHELL=.
+
 Type HELP for the command list.
 MEM:\>
-BYTE ADDRESSING
-  CONFIG.SYS is read at every boot. With the line
-       DEVICE=BYTEADDR.SYS
-  in it, RAM disks are made four bytes to a word, four times the room,
   and FORMAT MEM2: /B (or the B answer of FDISK's P) makes such a
   volume of the card; a volume keeps the addressing it has. Read
   C:\BYTEADDR.TXT.
+
 COMPRESSED VOLUMES
   DEVICE=SPACESAVE.SYS (see the REM in C:\CONFIG.SYS) lets a volume of
   the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume
   you boot from cannot be. SPACESAVE shows how they are doing.
+
 Without a formatted card in the slot V32DOS boots from CART:
 and runs the AUTOEXEC.BAT found here.
+
 COMMANDS ARE FILES
   C:\COMMAND.COM is the command interpreter, and each command is a
   small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
@@ -529,21 +528,21 @@ COMMANDS ARE FILES
   PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
   in M:\DOS comes before the one here, and CONFIG.SYS can name another
   interpreter with SHELL=.
+
 Type HELP for the command list.
 MEM:\>find /c "V32DOS" mem2:\readme.txt
 3
 MEM:\>
-       DEVICE=BYTEADDR.SYS
-  in it, RAM disks are made four bytes to a word, four times the room,
-  and FORMAT MEM2: /B (or the B answer of FDISK's P) makes such a
-  volume of the card; a volume keeps the addressing it has. Read
   C:\BYTEADDR.TXT.
+
 COMPRESSED VOLUMES
   DEVICE=SPACESAVE.SYS (see the REM in C:\CONFIG.SYS) lets a volume of
   the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume
   you boot from cannot be. SPACESAVE shows how they are doing.
+
 Without a formatted card in the slot V32DOS boots from CART:
 and runs the AUTOEXEC.BAT found here.
+
 COMMANDS ARE FILES
   C:\COMMAND.COM is the command interpreter, and each command is a
   small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
@@ -551,6 +550,7 @@ COMMANDS ARE FILES
   PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
   in M:\DOS comes before the one here, and CONFIG.SYS can name another
   interpreter with SHELL=.
+
 Type HELP for the command list.
 MEM:\>find /c "V32DOS" mem2:\readme.txt
 3
@@ -629,21 +629,20 @@ ZM.COM N bytes
 MEM:\>copy c:\readme.txt mem3:
  N byte(s) copied
 MEM:\>
-  4. Edit them to taste:  EDIT MEM:\AUTOEXEC.BAT
-  5. Restart. V32DOS now boots from MEM:.
-BYTE ADDRESSING
-  CONFIG.SYS is read at every boot. With the line
        DEVICE=BYTEADDR.SYS
   in it, RAM disks are made four bytes to a word, four times the room,
   and FORMAT MEM2: /B (or the B answer of FDISK's P) makes such a
   volume of the card; a volume keeps the addressing it has. Read
   C:\BYTEADDR.TXT.
+
 COMPRESSED VOLUMES
   DEVICE=SPACESAVE.SYS (see the REM in C:\CONFIG.SYS) lets a volume of
   the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume
   you boot from cannot be. SPACESAVE shows how they are doing.
+
 Without a formatted card in the slot V32DOS boots from CART:
 and runs the AUTOEXEC.BAT found here.
+
 COMMANDS ARE FILES
   C:\COMMAND.COM is the command interpreter, and each command is a
   small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
@@ -651,21 +650,21 @@ COMMANDS ARE FILES
   PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
   in M:\DOS comes before the one here, and CONFIG.SYS can name another
   interpreter with SHELL=.
+
 Type HELP for the command list.
 MEM:\>
-BYTE ADDRESSING
-  CONFIG.SYS is read at every boot. With the line
-       DEVICE=BYTEADDR.SYS
-  in it, RAM disks are made four bytes to a word, four times the room,
   and FORMAT MEM2: /B (or the B answer of FDISK's P) makes such a
   volume of the card; a volume keeps the addressing it has. Read
   C:\BYTEADDR.TXT.
+
 COMPRESSED VOLUMES
   DEVICE=SPACESAVE.SYS (see the REM in C:\CONFIG.SYS) lets a volume of
   the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume
   you boot from cannot be. SPACESAVE shows how they are doing.
+
 Without a formatted card in the slot V32DOS boots from CART:
 and runs the AUTOEXEC.BAT found here.
+
 COMMANDS ARE FILES
   C:\COMMAND.COM is the command interpreter, and each command is a
   small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
@@ -673,22 +672,22 @@ COMMANDS ARE FILES
   PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
   in M:\DOS comes before the one here, and CONFIG.SYS can name another
   interpreter with SHELL=.
+
 Type HELP for the command list.
 MEM:\>find /c "V32DOS" mem3:\readme.txt
 3
 MEM:\>
-  CONFIG.SYS is read at every boot. With the line
-       DEVICE=BYTEADDR.SYS
-  in it, RAM disks are made four bytes to a word, four times the room,
-  and FORMAT MEM2: /B (or the B answer of FDISK's P) makes such a
   volume of the card; a volume keeps the addressing it has. Read
   C:\BYTEADDR.TXT.
+
 COMPRESSED VOLUMES
   DEVICE=SPACESAVE.SYS (see the REM in C:\CONFIG.SYS) lets a volume of
   the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume
   you boot from cannot be. SPACESAVE shows how they are doing.
+
 Without a formatted card in the slot V32DOS boots from CART:
 and runs the AUTOEXEC.BAT found here.
+
 COMMANDS ARE FILES
   C:\COMMAND.COM is the command interpreter, and each command is a
   small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
@@ -696,21 +695,21 @@ COMMANDS ARE FILES
   PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
   in M:\DOS comes before the one here, and CONFIG.SYS can name another
   interpreter with SHELL=.
+
 Type HELP for the command list.
 MEM:\>find /c "V32DOS" mem3:\readme.txt
 3
 MEM:\>mem3:
 MEM3:\>
-  in it, RAM disks are made four bytes to a word, four times the room,
-  and FORMAT MEM2: /B (or the B answer of FDISK's P) makes such a
-  volume of the card; a volume keeps the addressing it has. Read
-  C:\BYTEADDR.TXT.
+
 COMPRESSED VOLUMES
   DEVICE=SPACESAVE.SYS (see the REM in C:\CONFIG.SYS) lets a volume of
   the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume
   you boot from cannot be. SPACESAVE shows how they are doing.
+
 Without a formatted card in the slot V32DOS boots from CART:
 and runs the AUTOEXEC.BAT found here.
+
 COMMANDS ARE FILES
   C:\COMMAND.COM is the command interpreter, and each command is a
   small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
@@ -718,6 +717,7 @@ COMMANDS ARE FILES
   PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
   in M:\DOS comes before the one here, and CONFIG.SYS can name another
   interpreter with SHELL=.
+
 Type HELP for the command list.
 MEM:\>find /c "V32DOS" mem3:\readme.txt
 3
@@ -725,14 +725,13 @@ MEM:\>mem3:
 MEM3:\>echo from the byte volume
 from the byte volume
 MEM3:\>
-  volume of the card; a volume keeps the addressing it has. Read
-  C:\BYTEADDR.TXT.
-COMPRESSED VOLUMES
   DEVICE=SPACESAVE.SYS (see the REM in C:\CONFIG.SYS) lets a volume of
   the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume
   you boot from cannot be. SPACESAVE shows how they are doing.
+
 Without a formatted card in the slot V32DOS boots from CART:
 and runs the AUTOEXEC.BAT found here.
+
 COMMANDS ARE FILES
   C:\COMMAND.COM is the command interpreter, and each command is a
   small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
@@ -740,6 +739,7 @@ COMMANDS ARE FILES
   PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
   in M:\DOS comes before the one here, and CONFIG.SYS can name another
   interpreter with SHELL=.
+
 Type HELP for the command list.
 MEM:\>find /c "V32DOS" mem3:\readme.txt
 3
@@ -749,10 +749,9 @@ from the byte volume
 MEM3:\>echo.com second words
 second words
 MEM3:\>
-  the card be compressed, 2 to 6 times: FORMAT MEM2: /S4. The volume
-  you boot from cannot be. SPACESAVE shows how they are doing.
 Without a formatted card in the slot V32DOS boots from CART:
 and runs the AUTOEXEC.BAT found here.
+
 COMMANDS ARE FILES
   C:\COMMAND.COM is the command interpreter, and each command is a
   small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
@@ -760,6 +759,7 @@ COMMANDS ARE FILES
   PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
   in M:\DOS comes before the one here, and CONFIG.SYS can name another
   interpreter with SHELL=.
+
 Type HELP for the command list.
 MEM:\>find /c "V32DOS" mem3:\readme.txt
 3
@@ -773,9 +773,8 @@ SPACESAVE.SYS is loaded for the memory card.
   MEM2: 80,525 holds 238,592 (3:1), P% full, now R:1
   MEM3: 80,525 holds 316,928 (4:1), P% full, now R:1
 MEM3:\>
-  you boot from cannot be. SPACESAVE shows how they are doing.
-Without a formatted card in the slot V32DOS boots from CART:
 and runs the AUTOEXEC.BAT found here.
+
 COMMANDS ARE FILES
   C:\COMMAND.COM is the command interpreter, and each command is a
   small file in C:\DOS (DIR C:\DOS). Typing a name looks for NAME.COM
@@ -783,6 +782,7 @@ COMMANDS ARE FILES
   PATH; the default is M:\DOS;C:\DOS). A file of your own on the card
   in M:\DOS comes before the one here, and CONFIG.SYS can name another
   interpreter with SHELL=.
+
 Type HELP for the command list.
 MEM:\>find /c "V32DOS" mem3:\readme.txt
 3
