@@ -1,0 +1,10 @@
+# C: as a data store: the same listing whether the cartridge's own kernel runs (stock BIOS) or the kernel in V32BIOS does
+# (there C: is the volume at the end of the cartridge, tools/mkcartvol.sh, src/fs.c dfs_mount_cartrom)
+
+dir c:\
+dir c:\cc
+dir c:\inc
+type c:\inc\stddef.h
+dir c:\dos\cc.bat
+type c:\dos\cc.bat
+=CC.COM %

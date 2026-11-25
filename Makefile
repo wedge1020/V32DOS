@@ -237,6 +237,12 @@ $(OPTCART): $(SOURCES) $(RESINC) obj/modO/SETUP.COM
 	@cp obj/optraw/$(PROJECT)Opt.asm.sym obj/$(PROJECT)Opt.asm.sym
 	$(call say,OPT,obj/$(PROJECT)Opt.asm)
 	$(Q)$(V32OPT) $(OPT) obj/optraw/$(PROJECT)Opt.asm -o obj/$(PROJECT)Opt.asm
+	@test -f obj/mod/SETUP.COM || $(SUBMAKE) obj/mod/SETUP.COM
+	@test -f obj/mod/CC.COM || ! test -d $(V32CC_SRC)/src || { sh tools/say.sh MODS "CC.COM, V32AS.COM (for the C: volume)"; sh tools/modrun.sh sh mod/buildcc.sh; }
+	@# C: for the kernel inside V32BIOS: a data volume at the very end of the program ROM (tools/mkcartvol.sh, src/fs.c dfs_mount_cartrom)
+	$(Q)if [ -f obj/mod/CC.COM ] && [ -f obj/mod/SETUP.COM ] && command -v python3 >/dev/null; then \
+	    sh tools/say.sh DATA "C: volume -> obj/cartvolO.bin"; MODDIR=obj/modO sh tools/mkcartvol.sh obj/cartvolO.bin && printf '\n; the data volume: C: for V32DOS inside V32BIOS\ndatafile "cartvolO.bin"\n' >> obj/$(PROJECT)Opt.asm; \
+	else echo "(no C: volume appended to the cartridge: make mods and make cc first, and python3 is needed)"; fi
 	$(call say,AS,obj/$(PROJECT)Opt.asm)
 	$(Q)cd obj && $(V32AS) -g --rom-xml $(PROJECT)Opt.xml -o $(PROJECT)Opt.vbin $(PROJECT)Opt.asm ../$(RESINC)
 	@sed -n 's/^\(0x[0-9A-Fa-f]*\),[^,]*,[0-9]*,__function_dos_print_prompt_s0$$/\1,V32DOS.c,0,dos_print_prompt/p' obj/$(PROJECT)Opt.vbin.debug >> obj/$(PROJECT)Opt.vbin.debug
@@ -264,6 +270,12 @@ $(CART): $(SOURCES) $(RESINC)
 	@test -n "$(HAVEROMXML)" || { echo "$(V32AS) has no --rom-xml (v32as 20261109 or later is needed for the ROM definition)"; exit 1; }
 	$(call say,CC,$(PROJECT).c -> obj/$(PROJECT).asm)
 	$(Q)$(V32CC) $(CCFLAGS) -g $(NOBS) -o obj/$(PROJECT).asm $(PROJECT).c
+	@test -f obj/mod/SETUP.COM || $(SUBMAKE) obj/mod/SETUP.COM
+	@test -f obj/mod/CC.COM || ! test -d $(V32CC_SRC)/src || { sh tools/say.sh MODS "CC.COM, V32AS.COM (for the C: volume)"; sh tools/modrun.sh sh mod/buildcc.sh; }
+	@# C: for the kernel inside V32BIOS: a data volume at the very end of the program ROM (tools/mkcartvol.sh, src/fs.c dfs_mount_cartrom)
+	$(Q)if [ -f obj/mod/CC.COM ] && [ -f obj/mod/SETUP.COM ] && command -v python3 >/dev/null; then \
+	    sh tools/say.sh DATA "C: volume -> obj/cartvol.bin"; MODDIR=obj/mod sh tools/mkcartvol.sh obj/cartvol.bin && printf '\n; the data volume: C: for V32DOS inside V32BIOS\ndatafile "cartvol.bin"\n' >> obj/$(PROJECT).asm; \
+	else echo "(no C: volume appended to the cartridge: make mods and make cc first, and python3 is needed)"; fi
 	$(call say,AS,obj/$(PROJECT).asm)
 	$(Q)cd obj && $(V32AS) -g --map $(PROJECT).asm.debug --rom-xml $(PROJECT).xml -o $(PROJECT).vbin $(PROJECT).asm ../$(RESINC)
 	$(Q)sh tools/mkrom.sh obj/$(PROJECT).xml $(CART) $(RESINC)

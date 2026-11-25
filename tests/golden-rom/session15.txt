@@ -1,0 +1,648 @@
+MEM:\>dir c:\inc
+
+ Volume in CART: is V32DOS INSTALL DISK
+ Directory of CART:\INC
+
+.                   <DIR>
+..                  <DIR>
+ASSERT.H N bytes
+CTYPE.H N bytes
+DOSAPI.H N bytes
+DOSMOD.H N bytes
+LIMITS.H N bytes
+STDARG.H N bytes
+STDBOOL.H N bytes
+STDDEF.H N bytes
+STDINT.H N bytes
+STDIO.H N bytes
+STDLIB.H N bytes
+STRING.H N bytes
+
+     12 file(s) N bytes
+     2 dir(s)
+ N bytes free
+MEM:\>
+ Volume in CART: is V32DOS INSTALL DISK
+ Directory of CART:\INC
+
+.                   <DIR>
+..                  <DIR>
+ASSERT.H N bytes
+CTYPE.H N bytes
+DOSAPI.H N bytes
+DOSMOD.H N bytes
+LIMITS.H N bytes
+STDARG.H N bytes
+STDBOOL.H N bytes
+STDDEF.H N bytes
+STDINT.H N bytes
+STDIO.H N bytes
+STDLIB.H N bytes
+STRING.H N bytes
+
+     12 file(s) N bytes
+     2 dir(s)
+ N bytes free
+MEM:\>copy c:\cc\libtest.c libtest.c
+ N byte(s) copied
+MEM:\>
+.                   <DIR>
+..                  <DIR>
+ASSERT.H N bytes
+CTYPE.H N bytes
+DOSAPI.H N bytes
+DOSMOD.H N bytes
+LIMITS.H N bytes
+STDARG.H N bytes
+STDBOOL.H N bytes
+STDDEF.H N bytes
+STDINT.H N bytes
+STDIO.H N bytes
+STDLIB.H N bytes
+STRING.H N bytes
+
+     12 file(s) N bytes
+     2 dir(s)
+ N bytes free
+MEM:\>copy c:\cc\libtest.c libtest.c
+ N byte(s) copied
+MEM:\>cc libtest.c
+N words, 427 code and 23 data relocations -> _CCTMP.COM
+LIBTEST.COM written
+MEM:\>
+     2 dir(s)
+ N bytes free
+MEM:\>copy c:\cc\libtest.c libtest.c
+ N byte(s) copied
+MEM:\>cc libtest.c
+N words, 427 code and 23 data relocations -> _CCTMP.COM
+LIBTEST.COM written
+MEM:\>libtest alpha beta
+printf: [   42] [42   ] [00042] [+42] [ff] [FF] [0xff] [10] [Z] [str]
+width:  [   right] [left    ] [tru] [    77] [4000000000] [-2147483648]
+snprintf: snp-12345 (9 chars)
+cut: overf
+string: Hello, World 12 1 0
+strstr: World; strchr: o, World; strrchr: orld
+case: hELLO, wORLD digits=1 alpha=0
+qsort: 1 3 7 19 23 42 56 88
+bsearch 56: index 6; atoi -321; strtol 255
+heap: grown and moved
+file: line one
+file: line 2
+eof=1
+args: [alpha beta]
+done
+MEM:\>
+MEM:\>copy c:\cc\libtest.c libtest.c
+ N byte(s) copied
+MEM:\>cc libtest.c
+N words, 427 code and 23 data relocations -> _CCTMP.COM
+LIBTEST.COM written
+MEM:\>libtest alpha beta
+printf: [   42] [42   ] [00042] [+42] [ff] [FF] [0xff] [10] [Z] [str]
+width:  [   right] [left    ] [tru] [    77] [4000000000] [-2147483648]
+snprintf: snp-12345 (9 chars)
+cut: overf
+string: Hello, World 12 1 0
+strstr: World; strchr: o, World; strrchr: orld
+case: hELLO, wORLD digits=1 alpha=0
+qsort: 1 3 7 19 23 42 56 88
+bsearch 56: index 6; atoi -321; strtol 255
+heap: grown and moved
+file: line one
+file: line 2
+eof=1
+args: [alpha beta]
+done
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>
+MEM:\>cc libtest.c
+N words, 427 code and 23 data relocations -> _CCTMP.COM
+LIBTEST.COM written
+MEM:\>libtest alpha beta
+printf: [   42] [42   ] [00042] [+42] [ff] [FF] [0xff] [10] [Z] [str]
+width:  [   right] [left    ] [tru] [    77] [4000000000] [-2147483648]
+snprintf: snp-12345 (9 chars)
+cut: overf
+string: Hello, World 12 1 0
+strstr: World; strchr: o, World; strrchr: orld
+case: hELLO, wORLD digits=1 alpha=0
+qsort: 1 3 7 19 23 42 56 88
+bsearch 56: index 6; atoi -321; strtol 255
+heap: grown and moved
+file: line one
+file: line 2
+eof=1
+args: [alpha beta]
+done
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>copy c:\cc\objmain.c objmain.c
+ N byte(s) copied
+MEM:\>
+LIBTEST.COM written
+MEM:\>libtest alpha beta
+printf: [   42] [42   ] [00042] [+42] [ff] [FF] [0xff] [10] [Z] [str]
+width:  [   right] [left    ] [tru] [    77] [4000000000] [-2147483648]
+snprintf: snp-12345 (9 chars)
+cut: overf
+string: Hello, World 12 1 0
+strstr: World; strchr: o, World; strrchr: orld
+case: hELLO, wORLD digits=1 alpha=0
+qsort: 1 3 7 19 23 42 56 88
+bsearch 56: index 6; atoi -321; strtol 255
+heap: grown and moved
+file: line one
+file: line 2
+eof=1
+args: [alpha beta]
+done
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>copy c:\cc\objmain.c objmain.c
+ N byte(s) copied
+MEM:\>copy c:\cc\objutil.c objutil.c
+ N byte(s) copied
+MEM:\>
+printf: [   42] [42   ] [00042] [+42] [ff] [FF] [0xff] [10] [Z] [str]
+width:  [   right] [left    ] [tru] [    77] [4000000000] [-2147483648]
+snprintf: snp-12345 (9 chars)
+cut: overf
+string: Hello, World 12 1 0
+strstr: World; strchr: o, World; strrchr: orld
+case: hELLO, wORLD digits=1 alpha=0
+qsort: 1 3 7 19 23 42 56 88
+bsearch 56: index 6; atoi -321; strtol 255
+heap: grown and moved
+file: line one
+file: line 2
+eof=1
+args: [alpha beta]
+done
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>copy c:\cc\objmain.c objmain.c
+ N byte(s) copied
+MEM:\>copy c:\cc\objutil.c objutil.c
+ N byte(s) copied
+MEM:\>cc -c objutil.c
+objutil.V32O written
+MEM:\>
+file: line one
+file: line 2
+eof=1
+args: [alpha beta]
+done
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>copy c:\cc\objmain.c objmain.c
+ N byte(s) copied
+MEM:\>copy c:\cc\objutil.c objutil.c
+ N byte(s) copied
+MEM:\>cc -c objutil.c
+objutil.V32O written
+MEM:\>dir *.v32o
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+OBJUTIL.V32O N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>
+args: [alpha beta]
+done
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>copy c:\cc\objmain.c objmain.c
+ N byte(s) copied
+MEM:\>copy c:\cc\objutil.c objutil.c
+ N byte(s) copied
+MEM:\>cc -c objutil.c
+objutil.V32O written
+MEM:\>dir *.v32o
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+OBJUTIL.V32O N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>cc objmain.c objutil.v32o
+N words, 11 code and 9 data relocations -> _CCTMP.COM
+OBJMAIN.COM written
+MEM:\>
+0
+MEM:\>copy c:\cc\objmain.c objmain.c
+ N byte(s) copied
+MEM:\>copy c:\cc\objutil.c objutil.c
+ N byte(s) copied
+MEM:\>cc -c objutil.c
+objutil.V32O written
+MEM:\>dir *.v32o
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+OBJUTIL.V32O N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>cc objmain.c objutil.v32o
+N words, 11 code and 9 data relocations -> _CCTMP.COM
+OBJMAIN.COM written
+MEM:\>objmain
+LINKED FROM AN OBJECT
+40 2
+MEM:\>
+ N byte(s) copied
+MEM:\>copy c:\cc\objutil.c objutil.c
+ N byte(s) copied
+MEM:\>cc -c objutil.c
+objutil.V32O written
+MEM:\>dir *.v32o
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+OBJUTIL.V32O N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>cc objmain.c objutil.v32o
+N words, 11 code and 9 data relocations -> _CCTMP.COM
+OBJMAIN.COM written
+MEM:\>objmain
+LINKED FROM AN OBJECT
+40 2
+MEM:\>cc -c objmain.c
+objmain.V32O written
+MEM:\>
+MEM:\>cc -c objutil.c
+objutil.V32O written
+MEM:\>dir *.v32o
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+OBJUTIL.V32O N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>cc objmain.c objutil.v32o
+N words, 11 code and 9 data relocations -> _CCTMP.COM
+OBJMAIN.COM written
+MEM:\>objmain
+LINKED FROM AN OBJECT
+40 2
+MEM:\>cc -c objmain.c
+objmain.V32O written
+MEM:\>cc objmain.v32o objutil.v32o
+N words, 11 code and 9 data relocations -> _CCTMP.COM
+OBJMAIN.COM written
+MEM:\>
+     0 dir(s)
+ N words free
+MEM:\>cc objmain.c objutil.v32o
+N words, 11 code and 9 data relocations -> _CCTMP.COM
+OBJMAIN.COM written
+MEM:\>objmain
+LINKED FROM AN OBJECT
+40 2
+MEM:\>cc -c objmain.c
+objmain.V32O written
+MEM:\>cc objmain.v32o objutil.v32o
+N words, 11 code and 9 data relocations -> _CCTMP.COM
+OBJMAIN.COM written
+MEM:\>dir objmain.com
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+OBJMAIN.COM N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>
+ N words free
+MEM:\>cc objmain.c objutil.v32o
+N words, 11 code and 9 data relocations -> _CCTMP.COM
+OBJMAIN.COM written
+MEM:\>objmain
+LINKED FROM AN OBJECT
+40 2
+MEM:\>cc -c objmain.c
+objmain.V32O written
+MEM:\>cc objmain.v32o objutil.v32o
+N words, 11 code and 9 data relocations -> _CCTMP.COM
+OBJMAIN.COM written
+MEM:\>dir objmain.com
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+OBJMAIN.COM N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo int broken( > bad.c
+MEM:\>
+LINKED FROM AN OBJECT
+40 2
+MEM:\>cc -c objmain.c
+objmain.V32O written
+MEM:\>cc objmain.v32o objutil.v32o
+N words, 11 code and 9 data relocations -> _CCTMP.COM
+OBJMAIN.COM written
+MEM:\>dir objmain.com
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+OBJMAIN.COM N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo int broken( > bad.c
+MEM:\>cc -c bad.c
+bad.c:2:0: error: expected a type
+bad.c:2:0: fatal error: expected ','
+v32cc: error: compilation terminated
+CC: no output written
+MEM:\>
+MEM:\>cc -c objmain.c
+objmain.V32O written
+MEM:\>cc objmain.v32o objutil.v32o
+N words, 11 code and 9 data relocations -> _CCTMP.COM
+OBJMAIN.COM written
+MEM:\>dir objmain.com
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+OBJMAIN.COM N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo int broken( > bad.c
+MEM:\>cc -c bad.c
+bad.c:2:0: error: expected a type
+bad.c:2:0: fatal error: expected ','
+v32cc: error: compilation terminated
+CC: no output written
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>
+MEM:\>cc objmain.v32o objutil.v32o
+N words, 11 code and 9 data relocations -> _CCTMP.COM
+OBJMAIN.COM written
+MEM:\>dir objmain.com
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+OBJMAIN.COM N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo int broken( > bad.c
+MEM:\>cc -c bad.c
+bad.c:2:0: error: expected a type
+bad.c:2:0: fatal error: expected ','
+v32cc: error: compilation terminated
+CC: no output written
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>dir bad.v32o
+File not found
+MEM:\>
+MEM:\>dir objmain.com
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+OBJMAIN.COM N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo int broken( > bad.c
+MEM:\>cc -c bad.c
+bad.c:2:0: error: expected a type
+bad.c:2:0: fatal error: expected ','
+v32cc: error: compilation terminated
+CC: no output written
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>dir bad.v32o
+File not found
+MEM:\>cc -S -o hello.com c:\cc\hello.c
+N words, 17 code and 15 data relocations -> _CCTMP.COM
+HELLO.COM written
+MEM:\>
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+OBJMAIN.COM N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo int broken( > bad.c
+MEM:\>cc -c bad.c
+bad.c:2:0: error: expected a type
+bad.c:2:0: fatal error: expected ','
+v32cc: error: compilation terminated
+CC: no output written
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>dir bad.v32o
+File not found
+MEM:\>cc -S -o hello.com c:\cc\hello.c
+N words, 17 code and 15 data relocations -> _CCTMP.COM
+HELLO.COM written
+MEM:\>v32as -o hello.vbn hello.asm
+MEM:\>
+ Directory of MEM:\
+
+OBJMAIN.COM N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo int broken( > bad.c
+MEM:\>cc -c bad.c
+bad.c:2:0: error: expected a type
+bad.c:2:0: fatal error: expected ','
+v32cc: error: compilation terminated
+CC: no output written
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>dir bad.v32o
+File not found
+MEM:\>cc -S -o hello.com c:\cc\hello.c
+N words, 17 code and 15 data relocations -> _CCTMP.COM
+HELLO.COM written
+MEM:\>v32as -o hello.vbn hello.asm
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>
+bad.c:2:0: fatal error: expected ','
+v32cc: error: compilation terminated
+CC: no output written
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>dir bad.v32o
+File not found
+MEM:\>cc -S -o hello.com c:\cc\hello.c
+N words, 17 code and 15 data relocations -> _CCTMP.COM
+HELLO.COM written
+MEM:\>v32as -o hello.vbn hello.asm
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>dir hello.vbn
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+HELLO.VBN N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>
+CC: no output written
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>dir bad.v32o
+File not found
+MEM:\>cc -S -o hello.com c:\cc\hello.c
+N words, 17 code and 15 data relocations -> _CCTMP.COM
+HELLO.COM written
+MEM:\>v32as -o hello.vbn hello.asm
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>dir hello.vbn
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+HELLO.VBN N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>v32as -g --symbols hello.sym --symbols-all -r hello.rel -o hello2.vbn hell
+o.asm
+MEM:\>
+ Directory of MEM:\
+
+HELLO.VBN N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>v32as -g --symbols hello.sym --symbols-all -r hello.rel -o hello2.vbn hell
+o.asm
+MEM:\>dir hello.*
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+HELLO.ASM N words
+HELLO.COM N words
+HELLO.REL N words
+HELLO.SYM N words
+HELLO.VBN N words
+
+     5 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>
+HELLO.VBN N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>v32as -g --symbols hello.sym --symbols-all -r hello.rel -o hello2.vbn hell
+o.asm
+MEM:\>dir hello.*
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+HELLO.ASM N words
+HELLO.COM N words
+HELLO.REL N words
+HELLO.SYM N words
+HELLO.VBN N words
+
+     5 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>v32as nosuch.asm
+v32as: unable to read 'nosuch.asm': no such file or directory
+MEM:\>
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>v32as -g --symbols hello.sym --symbols-all -r hello.rel -o hello2.vbn hell
+o.asm
+MEM:\>dir hello.*
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+HELLO.ASM N words
+HELLO.COM N words
+HELLO.REL N words
+HELLO.SYM N words
+HELLO.VBN N words
+
+     5 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>v32as nosuch.asm
+v32as: unable to read 'nosuch.asm': no such file or directory
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>
+MEM:\>v32as -g --symbols hello.sym --symbols-all -r hello.rel -o hello2.vbn hell
+o.asm
+MEM:\>dir hello.*
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+HELLO.ASM N words
+HELLO.COM N words
+HELLO.REL N words
+HELLO.SYM N words
+HELLO.VBN N words
+
+     5 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>v32as nosuch.asm
+v32as: unable to read 'nosuch.asm': no such file or directory
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>v32as
+usage: V32AS [options] file.asm [more.asm ...]   (the host v32as: -b -c -g -o FI
+LE -r FILE --map FILE --symbols FILE -E ...)
+MEM:\>

@@ -1,0 +1,161 @@
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>
+ Volume in CART: is V32DOS INSTALL DISK
+ Directory of CART:\
+
+.                   <DIR>
+..                  <DIR>
+CC                  <DIR>
+DOS                 <DIR>
+EXAMPLES            <DIR>
+GAMES               <DIR>
+INC                 <DIR>
+AUTOEXEC.BAT N bytes
+BYTEADDR.SYS N bytes
+BYTEADDR.TXT N bytes
+COMMAND.COM N bytes
+CONFIG.SYS N bytes
+HELP.TXT N bytes
+README.TXT N bytes
+SPACESAVE.SYS N bytes
+V32DEV.SYS N bytes
+
+     9 file(s) N bytes
+     7 dir(s)
+ N bytes free
+MEM:\>
+     7 dir(s)
+ N bytes free
+MEM:\>dir c:\cc
+
+ Volume in CART: is V32DOS INSTALL DISK
+ Directory of CART:\CC
+
+.                   <DIR>
+..                  <DIR>
+API.C N bytes
+CC.COM N bytes
+CLS.C N bytes
+HELLO.C N bytes
+LIBTEST.C N bytes
+OBJMAIN.C N bytes
+OBJUTIL.C N bytes
+TABLES.C N bytes
+V32AS.COM N bytes
+VER.C N bytes
+
+     10 file(s) N bytes
+     2 dir(s)
+ N bytes free
+MEM:\>
+MEM:\>dir c:\inc
+
+ Volume in CART: is V32DOS INSTALL DISK
+ Directory of CART:\INC
+
+.                   <DIR>
+..                  <DIR>
+ASSERT.H N bytes
+CTYPE.H N bytes
+DOSAPI.H N bytes
+DOSMOD.H N bytes
+LIMITS.H N bytes
+STDARG.H N bytes
+STDBOOL.H N bytes
+STDDEF.H N bytes
+STDINT.H N bytes
+STDIO.H N bytes
+STDLIB.H N bytes
+STRING.H N bytes
+
+     12 file(s) N bytes
+     2 dir(s)
+ N bytes free
+MEM:\>
+STDARG.H N bytes
+STDBOOL.H N bytes
+STDDEF.H N bytes
+STDINT.H N bytes
+STDIO.H N bytes
+STDLIB.H N bytes
+STRING.H N bytes
+
+     12 file(s) N bytes
+     2 dir(s)
+ N bytes free
+MEM:\>type c:\inc\stddef.h
+#ifndef _V32CC_STDDEF_H
+#define _V32CC_STDDEF_H
+
+typedef unsigned int size_t;        /* sizes are counted in 32-bit words */
+typedef int ptrdiff_t;
+typedef int wchar_t;
+typedef void *nullptr_t;            /* the type of C23's nullptr */
+
+#define offsetof(type, member) __builtin_offsetof(type, member)
+
+#endif
+MEM:\>
+ N bytes free
+MEM:\>type c:\inc\stddef.h
+#ifndef _V32CC_STDDEF_H
+#define _V32CC_STDDEF_H
+
+typedef unsigned int size_t;        /* sizes are counted in 32-bit words */
+typedef int ptrdiff_t;
+typedef int wchar_t;
+typedef void *nullptr_t;            /* the type of C23's nullptr */
+
+#define offsetof(type, member) __builtin_offsetof(type, member)
+
+#endif
+MEM:\>dir c:\dos\cc.bat
+
+ Volume in CART: is V32DOS INSTALL DISK
+ Directory of CART:\DOS
+
+CC.BAT N bytes
+
+     1 file(s) N bytes
+     0 dir(s)
+ N bytes free
+MEM:\>
+#ifndef _V32CC_STDDEF_H
+#define _V32CC_STDDEF_H
+
+typedef unsigned int size_t;        /* sizes are counted in 32-bit words */
+typedef int ptrdiff_t;
+typedef int wchar_t;
+typedef void *nullptr_t;            /* the type of C23's nullptr */
+
+#define offsetof(type, member) __builtin_offsetof(type, member)
+
+#endif
+MEM:\>dir c:\dos\cc.bat
+
+ Volume in CART: is V32DOS INSTALL DISK
+ Directory of CART:\DOS
+
+CC.BAT N bytes
+
+     1 file(s) N bytes
+     0 dir(s)
+ N bytes free
+MEM:\>type c:\dos\cc.bat
+@C:\CC\CC.COM %*
+MEM:\>

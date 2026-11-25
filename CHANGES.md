@@ -1,5 +1,21 @@
 # V32DOS changes
 
+## Cart-backed C: for the kernel inside V32BIOS (20261125-dev)
+
+- **`C:` works as a read-only data store when V32BIOS boots from the memory card.** The kernel in the BIOS ROM (`-DV32DOS_ROMHOST`) has no
+  modules, compiler or headers of its own, so with a cartridge in its `C:` held six stubs. `tools/mkcartvol.sh` now builds the files of `C:`
+  (`\DOS`, `\CC`, `\INC`, `\GAMES`, README, CONFIG.SYS, AUTOEXEC.BAT) as a byte-addressed V32DFS volume (the format of B:), the Makefile
+  appends it to the cartridge's program ROM (`datafile`) in `make cart` and `make opt`, and the kernel inside the BIOS mounts it as `C:` when the
+  last word of the program ROM says `V32C` (`src/fs.c` `dfs_mount_cartrom`: `CAR_Connected`, `CAR_ProgramROMSize`). CC, V32AS, the samples and every
+  command are on `C:` again after booting from MEM:. The cartridge grows by about 2.2 MB (13.2 MB with CC and V32AS baked in). Details: docs/BOOT.md.
+- `tools/v32rom.c` has `-b` (the block for the end of a cartridge: header, volume, length, `V32C`, as binary words).
+- **Tests:** `tests/run-rom.sh` runs the sessions with the BIOS kernel (card from `tests/mkcard-rom.sh`: a partitioned card whose settings block puts
+  MEM: first; the prompt is found by address in the kernel's symbols); goldens in `tests/golden-rom/` (17 sessions; 04 needs a bigger card).
+  `tests/session18.txt` lists `C:` (same text with the stock BIOS, V32BIOS booting the cartridge, and V32BIOS booting the card; sizes are in bytes there).
+  `tests/run.sh` takes `V32DOS_SYM`, `V32DOS_PREPARE`, `V32DOS_GOLDEN_DIR` and `V32DOS_PROMPT_ARGS` from the environment for that. `tests/session11.txt` waits up to 3000 frames for SETUP.
+  `tests/run.sh` passes in the four configurations (stock BIOS, V32BIOS, `V32DOSOpt.v32`, `V32DOSOpt.v32` + `V32BIOSOpt.v32`); `tests/run-rom.sh` 17/17.
+- V32BIOS: no source changed (version stays 1.02); `make bios` links the new kernel in.
+
 ## Bootstrap V32DOS-bootstrap-20261125, TYPE and v32mem fixes
 
 - **Bootstrap `V32DOS-bootstrap-20261125`** (replaces 20261124; 6.1 MB): v32cc 20261124-dev (`a2562a6b-v32cc-project.zip`), v32as 20261125-release (`59614eff-v32as-project.zip`; grammar changed, `gen/` regenerated with flex 2.6.4), v32opt 20261125-dev (`def40524-v32opt-project.zip`); v32sim and ComputerSoftware carried over (the v32sim zip of 20261124 is byte-identical). Checked from a fresh copy: `make bootstrap`, `make full`, `make opt bios-opt` build; `tests/run.sh` passes 26/26 sessions with the stock BIOS, V32BIOS, `V32DOSOpt.v32` and `V32DOSOpt.v32` + `V32BIOSOpt.v32`.

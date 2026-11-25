@@ -1,0 +1,512 @@
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>ramdisk 20k r1
+RAM1: made
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>ramdisk 20k r1
+RAM1: made
+MEM:\>copy tokc1.bas r1:\f1.bas
+ N byte(s) copied
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>ramdisk 20k r1
+RAM1: made
+MEM:\>copy tokc1.bas r1:\f1.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r1:\f2.bas
+ N byte(s) copied
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>ramdisk 20k r1
+RAM1: made
+MEM:\>copy tokc1.bas r1:\f1.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r1:\f2.bas
+ N byte(s) copied
+MEM:\>copy tokc3.bas r1:\f3.bas
+ N byte(s) copied
+MEM:\>
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>ramdisk 20k r1
+RAM1: made
+MEM:\>copy tokc1.bas r1:\f1.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r1:\f2.bas
+ N byte(s) copied
+MEM:\>copy tokc3.bas r1:\f3.bas
+ N byte(s) copied
+MEM:\>copy t.bas r1:\f4.bas
+ N byte(s) copied
+MEM:\>
+
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>ramdisk 20k r1
+RAM1: made
+MEM:\>copy tokc1.bas r1:\f1.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r1:\f2.bas
+ N byte(s) copied
+MEM:\>copy tokc3.bas r1:\f3.bas
+ N byte(s) copied
+MEM:\>copy t.bas r1:\f4.bas
+ N byte(s) copied
+MEM:\>copy tokc1.bas r1:\f5.bas
+ N byte(s) copied
+MEM:\>
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>ramdisk 20k r1
+RAM1: made
+MEM:\>copy tokc1.bas r1:\f1.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r1:\f2.bas
+ N byte(s) copied
+MEM:\>copy tokc3.bas r1:\f3.bas
+ N byte(s) copied
+MEM:\>copy t.bas r1:\f4.bas
+ N byte(s) copied
+MEM:\>copy tokc1.bas r1:\f5.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r1:\f6.bas
+ N byte(s) copied
+MEM:\>
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>ramdisk 20k r1
+RAM1: made
+MEM:\>copy tokc1.bas r1:\f1.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r1:\f2.bas
+ N byte(s) copied
+MEM:\>copy tokc3.bas r1:\f3.bas
+ N byte(s) copied
+MEM:\>copy t.bas r1:\f4.bas
+ N byte(s) copied
+MEM:\>copy tokc1.bas r1:\f5.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r1:\f6.bas
+ N byte(s) copied
+MEM:\>del r1:\f1.bas
+MEM:\>
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>ramdisk 20k r1
+RAM1: made
+MEM:\>copy tokc1.bas r1:\f1.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r1:\f2.bas
+ N byte(s) copied
+MEM:\>copy tokc3.bas r1:\f3.bas
+ N byte(s) copied
+MEM:\>copy t.bas r1:\f4.bas
+ N byte(s) copied
+MEM:\>copy tokc1.bas r1:\f5.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r1:\f6.bas
+ N byte(s) copied
+MEM:\>del r1:\f1.bas
+MEM:\>del r1:\f3.bas
+MEM:\>
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>ramdisk 20k r1
+RAM1: made
+MEM:\>copy tokc1.bas r1:\f1.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r1:\f2.bas
+ N byte(s) copied
+MEM:\>copy tokc3.bas r1:\f3.bas
+ N byte(s) copied
+MEM:\>copy t.bas r1:\f4.bas
+ N byte(s) copied
+MEM:\>copy tokc1.bas r1:\f5.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r1:\f6.bas
+ N byte(s) copied
+MEM:\>del r1:\f1.bas
+MEM:\>del r1:\f3.bas
+MEM:\>del r1:\f5.bas
+MEM:\>
+MEM:\>copy tokc1.bas r1:\f1.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r1:\f2.bas
+ N byte(s) copied
+MEM:\>copy tokc3.bas r1:\f3.bas
+ N byte(s) copied
+MEM:\>copy t.bas r1:\f4.bas
+ N byte(s) copied
+MEM:\>copy tokc1.bas r1:\f5.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r1:\f6.bas
+ N byte(s) copied
+MEM:\>del r1:\f1.bas
+MEM:\>del r1:\f3.bas
+MEM:\>del r1:\f5.bas
+MEM:\>chkdsk r1:
+Checking RAM1:  (V32DOS RAM DISK, word addressed)
+
+  3 file(s) and 0 directories in 3 of 192 entries
+ N word(s) in files, of 7,976 usable
+  5,338 free in 4 gap(s), the largest 4,026: fragmentation 25%
+  DEFRAG RAM1: gathers the files and joins the free space
+  No problems found.
+MEM:\>
+ V32DOS DEFRAG  RAM1:  V32DOS RAM DISK N words           1 block = N words
+ █ full  ▓▒░ partly used  blank = free  █ reading  █ writing
+
+                                                             ▒█████████████████
+ ██████████████████████████████████████████████████████████████████████████████
+ ██████████████████████████████████████████████████████████████████████████████
+ ████████████████████████████████████████
+                                                             ████████████░
+                                                       ░███████████████████████
+ ██████████████████████████████████████████████████████████████████████████████
+ ██████████████████████████████████████████████████████████████████████████████
+ ██████████████████████████████████░
+
+
+
+
+
+
+
+
+
+ Files 3   Gaps 4   Free 5,338   Largest gap 4,026   Scattered 25%
+ Free space is in several gaps.
+  ENTER Defragment   A Analyze again   ESC/Q Quit
+ V32DOS DEFRAG  RAM1:  V32DOS RAM DISK N words           1 block = N words
+ █ full  ▓▒░ partly used  blank = free  █ reading  █ writing
+
+ ██████████████████████████████████████████████████████████████████████████████
+ ██████████████████████████████████████████████████████████████████████████████
+ ██████████████████████████████████████████████████████████████████████████████
+ ██████████████████████████████████████████████████████████████████████████████
+ ██████████████████████████████████████████████████████████████████████████████
+ █████████████████████████████████████████████████▒
+
+
+
+
+
+
+
+
+
+
+
+
+ Files 3   Gaps 1   Free 5,338   Largest gap 5,338   Scattered 0%
+ Done: 4 file(s) moved, N words copied. Gaps 4 -> 1.
+  ESC/Q Quit   A Analyze again   ENTER Defragment
+MEM:\>
+MEM:\>chkdsk r1:
+Checking RAM1:  (V32DOS RAM DISK, word addressed)
+
+  3 file(s) and 0 directories in 3 of 192 entries
+ N word(s) in files, of 7,976 usable
+  5,338 free in 1 gap(s), the largest 5,338: fragmentation 0%
+  No problems found.
+MEM:\>
+MEM:\>chkdsk r1:
+Checking RAM1:  (V32DOS RAM DISK, word addressed)
+
+  3 file(s) and 0 directories in 3 of 192 entries
+ N word(s) in files, of 7,976 usable
+  5,338 free in 1 gap(s), the largest 5,338: fragmentation 0%
+  No problems found.
+MEM:\>type r1:\f4.bas
+10 PRINT "HI "; 2+3*4
+20 FOR I=1 TO 3: PRINT I*I;: NEXT I
+30 PRINT
+40 END
+MEM:\>
+MEM:\>chkdsk r1:
+Checking RAM1:  (V32DOS RAM DISK, word addressed)
+
+  3 file(s) and 0 directories in 3 of 192 entries
+ N word(s) in files, of 7,976 usable
+  5,338 free in 1 gap(s), the largest 5,338: fragmentation 0%
+  No problems found.
+MEM:\>type r1:\f4.bas
+10 PRINT "HI "; 2+3*4
+20 FOR I=1 TO 3: PRINT I*I;: NEXT I
+30 PRINT
+40 END
+MEM:\>ramdisk 16k r2
+RAM2: made
+MEM:\>
+MEM:\>chkdsk r1:
+Checking RAM1:  (V32DOS RAM DISK, word addressed)
+
+  3 file(s) and 0 directories in 3 of 192 entries
+ N word(s) in files, of 7,976 usable
+  5,338 free in 1 gap(s), the largest 5,338: fragmentation 0%
+  No problems found.
+MEM:\>type r1:\f4.bas
+10 PRINT "HI "; 2+3*4
+20 FOR I=1 TO 3: PRINT I*I;: NEXT I
+30 PRINT
+40 END
+MEM:\>ramdisk 16k r2
+RAM2: made
+MEM:\>copy tokc1.bas r2:\a.bas
+ N byte(s) copied
+MEM:\>
+MEM:\>chkdsk r1:
+Checking RAM1:  (V32DOS RAM DISK, word addressed)
+
+  3 file(s) and 0 directories in 3 of 192 entries
+ N word(s) in files, of 7,976 usable
+  5,338 free in 1 gap(s), the largest 5,338: fragmentation 0%
+  No problems found.
+MEM:\>type r1:\f4.bas
+10 PRINT "HI "; 2+3*4
+20 FOR I=1 TO 3: PRINT I*I;: NEXT I
+30 PRINT
+40 END
+MEM:\>ramdisk 16k r2
+RAM2: made
+MEM:\>copy tokc1.bas r2:\a.bas
+ N byte(s) copied
+MEM:\>copy t.bas r2:\b.bas
+ N byte(s) copied
+MEM:\>
+MEM:\>chkdsk r1:
+Checking RAM1:  (V32DOS RAM DISK, word addressed)
+
+  3 file(s) and 0 directories in 3 of 192 entries
+ N word(s) in files, of 7,976 usable
+  5,338 free in 1 gap(s), the largest 5,338: fragmentation 0%
+  No problems found.
+MEM:\>type r1:\f4.bas
+10 PRINT "HI "; 2+3*4
+20 FOR I=1 TO 3: PRINT I*I;: NEXT I
+30 PRINT
+40 END
+MEM:\>ramdisk 16k r2
+RAM2: made
+MEM:\>copy tokc1.bas r2:\a.bas
+ N byte(s) copied
+MEM:\>copy t.bas r2:\b.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r2:\c.bas
+ N byte(s) copied
+MEM:\>
+MEM:\>chkdsk r1:
+Checking RAM1:  (V32DOS RAM DISK, word addressed)
+
+  3 file(s) and 0 directories in 3 of 192 entries
+ N word(s) in files, of 7,976 usable
+  5,338 free in 1 gap(s), the largest 5,338: fragmentation 0%
+  No problems found.
+MEM:\>type r1:\f4.bas
+10 PRINT "HI "; 2+3*4
+20 FOR I=1 TO 3: PRINT I*I;: NEXT I
+30 PRINT
+40 END
+MEM:\>ramdisk 16k r2
+RAM2: made
+MEM:\>copy tokc1.bas r2:\a.bas
+ N byte(s) copied
+MEM:\>copy t.bas r2:\b.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r2:\c.bas
+ N byte(s) copied
+MEM:\>del r2:\b.bas
+MEM:\>
+MEM:\>chkdsk r1:
+Checking RAM1:  (V32DOS RAM DISK, word addressed)
+
+  3 file(s) and 0 directories in 3 of 192 entries
+ N word(s) in files, of 7,976 usable
+  5,338 free in 1 gap(s), the largest 5,338: fragmentation 0%
+  No problems found.
+MEM:\>type r1:\f4.bas
+10 PRINT "HI "; 2+3*4
+20 FOR I=1 TO 3: PRINT I*I;: NEXT I
+30 PRINT
+40 END
+MEM:\>ramdisk 16k r2
+RAM2: made
+MEM:\>copy tokc1.bas r2:\a.bas
+ N byte(s) copied
+MEM:\>copy t.bas r2:\b.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r2:\c.bas
+ N byte(s) copied
+MEM:\>del r2:\b.bas
+MEM:\>defrag r2: /q
+RAM2: moved 2 file(s), N words; gaps 2 -> 1, scattered 4% -> 0%
+MEM:\>
+MEM:\>type r1:\f4.bas
+10 PRINT "HI "; 2+3*4
+20 FOR I=1 TO 3: PRINT I*I;: NEXT I
+30 PRINT
+40 END
+MEM:\>ramdisk 16k r2
+RAM2: made
+MEM:\>copy tokc1.bas r2:\a.bas
+ N byte(s) copied
+MEM:\>copy t.bas r2:\b.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r2:\c.bas
+ N byte(s) copied
+MEM:\>del r2:\b.bas
+MEM:\>defrag r2: /q
+RAM2: moved 2 file(s), N words; gaps 2 -> 1, scattered 4% -> 0%
+MEM:\>chkdsk r2:
+Checking RAM2:  (V32DOS RAM DISK, word addressed)
+
+  2 file(s) and 0 directories in 2 of 192 entries
+ N word(s) in files, of 3,880 usable
+  2,236 free in 1 gap(s), the largest 2,236: fragmentation 0%
+  No problems found.
+MEM:\>
+20 FOR I=1 TO 3: PRINT I*I;: NEXT I
+30 PRINT
+40 END
+MEM:\>ramdisk 16k r2
+RAM2: made
+MEM:\>copy tokc1.bas r2:\a.bas
+ N byte(s) copied
+MEM:\>copy t.bas r2:\b.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r2:\c.bas
+ N byte(s) copied
+MEM:\>del r2:\b.bas
+MEM:\>defrag r2: /q
+RAM2: moved 2 file(s), N words; gaps 2 -> 1, scattered 4% -> 0%
+MEM:\>chkdsk r2:
+Checking RAM2:  (V32DOS RAM DISK, word addressed)
+
+  2 file(s) and 0 directories in 2 of 192 entries
+ N word(s) in files, of 3,880 usable
+  2,236 free in 1 gap(s), the largest 2,236: fragmentation 0%
+  No problems found.
+MEM:\>copy r2:\c.bas ram:\c.chk
+ N byte(s) copied
+MEM:\>
+40 END
+MEM:\>ramdisk 16k r2
+RAM2: made
+MEM:\>copy tokc1.bas r2:\a.bas
+ N byte(s) copied
+MEM:\>copy t.bas r2:\b.bas
+ N byte(s) copied
+MEM:\>copy tokc2.bas r2:\c.bas
+ N byte(s) copied
+MEM:\>del r2:\b.bas
+MEM:\>defrag r2: /q
+RAM2: moved 2 file(s), N words; gaps 2 -> 1, scattered 4% -> 0%
+MEM:\>chkdsk r2:
+Checking RAM2:  (V32DOS RAM DISK, word addressed)
+
+  2 file(s) and 0 directories in 2 of 192 entries
+ N word(s) in files, of 3,880 usable
+  2,236 free in 1 gap(s), the largest 2,236: fragmentation 0%
+  No problems found.
+MEM:\>copy r2:\c.bas ram:\c.chk
+ N byte(s) copied
+MEM:\>echo done
+done
+MEM:\>

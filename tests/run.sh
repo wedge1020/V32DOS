@@ -24,17 +24,20 @@ if [ -z "$GOLDEN" ]; then
 fi
 [ -n "$GOLDEN" ] || { echo "v32sim-golden.sh not found (tools/simtools.sh lists where it looks): set V32SIM_HOME to a v32sim checkout"; exit 2; }
 G=tests/golden; case $(basename "$BIOS") in V32BIOS*) G=tests/golden-v32bios;; esac
+[ -z "${V32DOS_GOLDEN_DIR:-}" ] || G=$V32DOS_GOLDEN_DIR
 # the symbols (the shell's prompt routine is what the sessions wait for) and the C-line map of the cartridge, written by the build
 SYM=${CART%.v32}.asm.sym; [ -f "$SYM" ] || SYM=obj/$(basename "${CART%.v32}").asm.sym
 DBG=obj/$(basename "${CART%.v32}").vbin.debug
+# tests/run-rom.sh: the kernel inside the BIOS runs, not the cartridge's: its symbols and card (and its own golden files)
+[ -z "${V32DOS_SYM:-}" ] || { SYM=$V32DOS_SYM; DBG=${V32DOS_SYM%.sym}.debug; }
 [ -f "$SYM" ] || { echo "no $SYM: the sessions wait for dos_print_prompt (make the cart first)"; exit 2; }
 SDIR=tests
 if [ -n "${SESSIONS:-}" ]; then
     SDIR=$(mktemp -d "${TMPDIR:-/tmp}/v32dos-sessions.XXXXXX")
     for n in $SESSIONS; do cp "tests/$(sessname "$n").txt" "$SDIR/" || exit 2; done
 fi
-sh "$GOLDEN" $UPDATE --cart "$CART" --bios "$BIOS" --sessions "$SDIR" --golden "$G" --prompt-symbol dos_print_prompt \
-    --mask tests/mask.sed --prepare tests/mkcard.sh --max-frames "${MAXFRAMES:-40000}" -- --symbol-file="$SYM" --cart-c-debug="$DBG"
+sh "$GOLDEN" $UPDATE --cart "$CART" --bios "$BIOS" --sessions "$SDIR" --golden "$G" ${V32DOS_PROMPT_ARGS:---prompt-symbol dos_print_prompt} \
+    --mask tests/mask.sed --prepare "${V32DOS_PREPARE:-tests/mkcard.sh}" --max-frames "${MAXFRAMES:-40000}" -- ${V32DOS_SIM_ARGS:-} --symbol-file="$SYM" --cart-c-debug="$DBG"
 st=$?
 [ $st -eq 0 ] || echo "a session failed: replay it with tests/diag.sh N (bt, locals, stats)"
 [ "$SDIR" = tests ] || rm -rf "$SDIR"

@@ -1,0 +1,98 @@
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>ramdisk 1m r3
+RAM3: made
+MEM:\>
+  V32DOS SETUP                                                    ESC cancels
+
+Install source: BIOS:
+
+Installing V32DOS on RAM3:. Your files are not touched.
+
+Drivers needed: none
+
+Commands to copy to RAM3:\DOS: 38 files, N words.
+Optional, each one on its own: 3 files, N words in all.
+RAM3: has N words to use.
+
+ASM.COM BASIC.COM BYTEADDR.COM CHKDSK.COM CLS.COM COPY.COM DATE.COM
+DEFRAG.COM DEL.COM DIR.COM ECHO.COM EDIT.COM ERASE.COM FDISK.COM FIND.COM
+FORMAT.COM FREE.COM HELLO.COM HELP.COM KBD.COM KEYS.COM MD.COM MEM.COM
+MKDIR.COM MORE.COM MOVE.COM RAMDISK.COM RD.COM REN.COM RMDIR.COM SORT.COM
+SPACESAVE.COM SYS.COM TIME.COM TYPE.COM V32DEV.COM VER.COM ZM.COM COMMAND.COM
+BYTEADDR.SYS SPACESAVE.SYS
+Writing CONFIG.SYS
+Writing AUTOEXEC.BAT
+
+RAM3: has N words free.
+SETUP is complete. RAM disks are emptied at power off.
+MEM:\>
+BYTEADDR.SYS SPACESAVE.SYS
+Writing CONFIG.SYS
+Writing AUTOEXEC.BAT
+
+RAM3: has N words free.
+SETUP is complete. RAM disks are emptied at power off.
+MEM:\>dir r3:\
+
+ Volume in RAM3: is V32DOS RAM DISK
+ Directory of RAM3:\
+
+.                   <DIR>
+..                  <DIR>
+DOS                 <DIR>
+AUTOEXEC.BAT N words
+BYTEADDR.SYS N words
+COMMAND.COM N words
+CONFIG.SYS N words
+SPACESAVE.SYS N words
+
+     5 file(s) N words
+     3 dir(s)
+ N words free
+MEM:\>
+KBD.COM N words
+KEYS.COM N words
+MD.COM N words
+MEM.COM N words
+MKDIR.COM N words
+MORE.COM N words
+MOVE.COM N words
+RAMDISK.COM N words
+RD.COM N words
+REN.COM N words
+RMDIR.COM N words
+SORT.COM N words
+SPACESAVE.COM N words
+SYS.COM N words
+TIME.COM N words
+TYPE.COM N words
+V32DEV.COM N words
+VER.COM N words
+ZM.COM N words
+
+     38 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>
+  V32DOS SETUP                                                    ESC cancels
+
+Install source: BIOS:
+
+SETUP: the target must be a volume that can be written (MEM:, MEM2:, DISK:, DISK
+2:, RAM: ...).
+SETUP ended without changes.
+MEM:\>

@@ -1,0 +1,89 @@
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>basic tokc1.bas
+odd 1
+small
+even 2
+small
+odd 3
+small
+even 4
+big
+odd 5
+five
+even 6
+big
+no 1
+two
+again
+no 3
+no 4
+MEM:\>
+block two
+sel 1-2
+block lt5: 3
+sel 3-4
+block lt5: 4
+sel 3-4
+block else
+sel other
+do 1do 2do 3
+wh 2wh 1wh 0
+sub 1sub 2sub 3say "hi" there 14
+mixed case
+ABCdef
+not two
+two
+not two
+x 2x 6
+loop 1
+loop 2
+c: 3 6 9n: 0
+b: 0 3 7
+
+BASIC error: Unterminated string in line 560
+MEM:\>
+block lt5: 3
+sel 3-4
+block lt5: 4
+sel 3-4
+block else
+sel other
+do 1do 2do 3
+wh 2wh 1wh 0
+sub 1sub 2sub 3say "hi" there 14
+mixed case
+ABCdef
+not two
+two
+not two
+x 2x 6
+loop 1
+loop 2
+c: 3 6 9n: 0
+b: 0 3 7
+
+BASIC error: Unterminated string in line 560
+MEM:\>echo done
+done
+MEM:\>

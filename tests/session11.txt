@@ -1,6 +1,6 @@
 # SETUP /R on a volume that is not the card: a RAM disk
 ramdisk 1m r3
-{complete}setup /R r3:
+3000:{complete}setup /R r3:
 =SETUP is complete
 dir r3:\
 =CONFIG.SYS

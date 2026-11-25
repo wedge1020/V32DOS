@@ -138,6 +138,8 @@ ended in "Disk full" and `SETUP /R`  no longer fitted a 1 M-word RAM disk
 the window). The  cartridge grows from 3.54 MB to  7.39 MB. V32DOS always
 runs with  its cartridge in, so  `C:` is always there;  whoever wants the
 compiler on a card copies `C:\CC` to a byte-addressed volume by hand.
+When the kernel inside V32BIOS runs (boot from the card with a cartridge in), `C:` is the volume at the end of the
+cartridge (docs/BOOT.md): `CC`, `V32AS` and the headers work there too.
 
 **Kernel changes (API  19).** `os->exec(line)`: run a command  line as if
 typed, return its  errorlevel (the caller's arguments  and errorlevel are

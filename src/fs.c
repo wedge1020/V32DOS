@@ -97,6 +97,8 @@ static int boot_hint_disk;            /* V32BIOS asked for a boot from DISK: (bi
 static int bios_rom;                  /* B: the address of V32BIOS's ROM volume, 0: none (V32DOS.c main) */
 static int bios_tone_start;           /* V32BIOS's TONE cell: the sound's loop start and end (0: none) */
 static int bios_tone_end;
+static int cart_rom;                  /* C: as a volume at the end of the cartridge (the kernel in the BIOS), or 0 */
+static int cart_rom_words;            /* ...and the words it stores */
 static int bios_rom_words;            /* ...and the words it stores (the rest of the volume reads as zero) */
 static int *ram_data[DOS_DEVICES];    /* a RAM disk's words */
 static int ram_words[DOS_DEVICES];    /* ...and how many (0: the disk does not exist) */
@@ -336,7 +338,13 @@ static void dfs_wread(int device, char *buf, int off, int n)
             ((int *)buf)[i] = (off + i >= 0 && off + i < bios_rom_words) ?
                               ((int *)bios_rom)[8 + off + i] : 0;
     }
-    /* CART: is read through cart_data[] */
+    else if (device == DOS_DEV_CART && cart_rom != 0) {
+        /* C: from the cartridge's volume, read like memory (cart_rom_words: what lies past is zero) */
+        for (i = 0; i < n; i++)
+            ((int *)buf)[i] = (off + i >= 0 && off + i < cart_rom_words) ?
+                              ((int *)cart_rom)[8 + off + i] : 0;
+    }
+    /* CART: otherwise is read through cart_data[] */
 }
 
 static void dfs_wwrite(int device, char *buf, int off, int n)
@@ -583,7 +591,7 @@ static void dfs_mount_vol(int device)
         dfs_drv[device]->read_dir(device);
         dfs_dir_mark(device);
         /* the ROM disk is read-only, and read with the boot reader: no driver needed */
-        if (device == DOS_DEV_BIOS ||
+        if (device == DOS_DEV_BIOS || (device == DOS_DEV_CART && cart_rom != 0) ||
             (dfs_drv[device]->loaded && dfs_drv[device]->serves(device))) {
             dfs_state[device] = DOS_ST_READY;
         } else {
@@ -1273,10 +1281,58 @@ static int *cart_decode(char *enc, int size)
     return buf;
 }
 
+static int dos_in_bios(void);
+
+/* The kernel inside V32BIOS has no files of its own to show as C:. When a cartridge is in, and V32DOS's cartridge
+ * ends with a data volume (tools/mkcartvol.sh), that volume is C:. The last two words of the program ROM say so:
+ * the block's length ("V32R" header, volume, these two), and "V32C". Returns 1 when C: was mounted from it. */
+static int cart_port_connected(void)
+{
+    asm { "in R0, CAR_Connected" }
+}
+
+static int cart_port_size(void)
+{
+    asm { "in R0, CAR_ProgramROMSize" }
+}
+
+static int dfs_mount_cartrom(void)
+{
+    int size, len, *rom;
+
+    cart_rom = 0;
+    cart_rom_words = 0;
+    if (!dos_in_bios() || !cart_port_connected())
+        return 0;
+    size = cart_port_size();
+    if (size < 64 || size > 0x08000000)
+        return 0;
+    if (((int *)0x20000000)[size - 1] != 0x43323356)      /* "V32C" */
+        return 0;
+    len = ((int *)0x20000000)[size - 2];
+    if (len < 8 + DFS_DATA_START + 2 || len > size)
+        return 0;
+    rom = (int *)0x20000000 + (size - len);
+    if (rom[0] != DOS_BIOSVOL_MAGIC || rom[1] != 2 || rom[2] != len - 10)
+        return 0;
+    cart_rom = (int)rom;
+    cart_rom_words = rom[2];
+    dfs_mount_vol(DOS_DEV_CART);
+    if (dfs_state[DOS_DEV_CART] != DOS_ST_READY) {
+        cart_rom = 0;
+        cart_rom_words = 0;
+        return 0;
+    }
+    return 1;
+}
+
 /* Build CART:'s directory in RAM from the baked-in tables. */
 static void dfs_mount_cart(void)
 {
     int i, n, k;
+
+    if (dfs_mount_cartrom())
+        return;
 
     cart_data[0] = cart_readme;
     cart_data[1] = cart_helptxt;
@@ -1894,7 +1950,7 @@ static int dos_fopen(char *name, int writing)
         f->dirty = 1;             /* it exists, empty, once closed */
     } else {
         f->size = dfs_dir[device][idx].size;
-        if (device == DOS_DEV_CART) {
+        if (device == DOS_DEV_CART && cart_rom == 0) {
             if (cart_packed[dfs_dir[device][idx].start]) {
                 /* a packed binary file: unpacked into RAM, freed at close */
                 f->data = cart_decode(cart_data[dfs_dir[device][idx].start],

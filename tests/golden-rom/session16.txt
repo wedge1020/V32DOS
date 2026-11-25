@@ -1,0 +1,1152 @@
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo DIM A(5) > t1.bas
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo DIM A(5) > t1.bas
+MEM:\>echo FOR I = 1 TO 5 : A(I) = I * I : NEXT I >> t1.bas
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo DIM A(5) > t1.bas
+MEM:\>echo FOR I = 1 TO 5 : A(I) = I * I : NEXT I >> t1.bas
+MEM:\>echo S = 0 : FOR I = 1 TO 5 : S = S + A(I) : NEXT I >> t1.bas
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo DIM A(5) > t1.bas
+MEM:\>echo FOR I = 1 TO 5 : A(I) = I * I : NEXT I >> t1.bas
+MEM:\>echo S = 0 : FOR I = 1 TO 5 : S = S + A(I) : NEXT I >> t1.bas
+MEM:\>echo PRINT "sum"; S >> t1.bas
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo DIM A(5) > t1.bas
+MEM:\>echo FOR I = 1 TO 5 : A(I) = I * I : NEXT I >> t1.bas
+MEM:\>echo S = 0 : FOR I = 1 TO 5 : S = S + A(I) : NEXT I >> t1.bas
+MEM:\>echo PRINT "sum"; S >> t1.bas
+MEM:\>echo PRINT UCASE$("abc"); LCASE$("DEF"); LEFT$("hello", 2); RIGHT$("world"
+, 3) >> t1.bas
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo DIM A(5) > t1.bas
+MEM:\>echo FOR I = 1 TO 5 : A(I) = I * I : NEXT I >> t1.bas
+MEM:\>echo S = 0 : FOR I = 1 TO 5 : S = S + A(I) : NEXT I >> t1.bas
+MEM:\>echo PRINT "sum"; S >> t1.bas
+MEM:\>echo PRINT UCASE$("abc"); LCASE$("DEF"); LEFT$("hello", 2); RIGHT$("world"
+, 3) >> t1.bas
+MEM:\>echo PRINT MID$("abcdef", 2, 3); INSTR("hello", "ll"); LEN("four") >> t1.b
+as
+MEM:\>
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo DIM A(5) > t1.bas
+MEM:\>echo FOR I = 1 TO 5 : A(I) = I * I : NEXT I >> t1.bas
+MEM:\>echo S = 0 : FOR I = 1 TO 5 : S = S + A(I) : NEXT I >> t1.bas
+MEM:\>echo PRINT "sum"; S >> t1.bas
+MEM:\>echo PRINT UCASE$("abc"); LCASE$("DEF"); LEFT$("hello", 2); RIGHT$("world"
+, 3) >> t1.bas
+MEM:\>echo PRINT MID$("abcdef", 2, 3); INSTR("hello", "ll"); LEN("four") >> t1.b
+as
+MEM:\>echo PRINT INT(7 / 2); 7 MOD 3; ABS(-4); SGN(-9); INT(-3.5); FIX(-3.5) >>
+t1.bas
+MEM:\>
+Boot device: MEM:
+
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo DIM A(5) > t1.bas
+MEM:\>echo FOR I = 1 TO 5 : A(I) = I * I : NEXT I >> t1.bas
+MEM:\>echo S = 0 : FOR I = 1 TO 5 : S = S + A(I) : NEXT I >> t1.bas
+MEM:\>echo PRINT "sum"; S >> t1.bas
+MEM:\>echo PRINT UCASE$("abc"); LCASE$("DEF"); LEFT$("hello", 2); RIGHT$("world"
+, 3) >> t1.bas
+MEM:\>echo PRINT MID$("abcdef", 2, 3); INSTR("hello", "ll"); LEN("four") >> t1.b
+as
+MEM:\>echo PRINT INT(7 / 2); 7 MOD 3; ABS(-4); SGN(-9); INT(-3.5); FIX(-3.5) >>
+t1.bas
+MEM:\>echo PRINT STR$(42); VAL("17") + 1; CHR$(65); ASC("a") >> t1.bas
+MEM:\>
+
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo DIM A(5) > t1.bas
+MEM:\>echo FOR I = 1 TO 5 : A(I) = I * I : NEXT I >> t1.bas
+MEM:\>echo S = 0 : FOR I = 1 TO 5 : S = S + A(I) : NEXT I >> t1.bas
+MEM:\>echo PRINT "sum"; S >> t1.bas
+MEM:\>echo PRINT UCASE$("abc"); LCASE$("DEF"); LEFT$("hello", 2); RIGHT$("world"
+, 3) >> t1.bas
+MEM:\>echo PRINT MID$("abcdef", 2, 3); INSTR("hello", "ll"); LEN("four") >> t1.b
+as
+MEM:\>echo PRINT INT(7 / 2); 7 MOD 3; ABS(-4); SGN(-9); INT(-3.5); FIX(-3.5) >>
+t1.bas
+MEM:\>echo PRINT STR$(42); VAL("17") + 1; CHR$(65); ASC("a") >> t1.bas
+MEM:\>echo PRINT SPACE$(3) + "|" + STRING$(4, "*") >> t1.bas
+MEM:\>
+MEM:     memory card partition, N words free
+         BIOS settings: saved; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 86 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo DIM A(5) > t1.bas
+MEM:\>echo FOR I = 1 TO 5 : A(I) = I * I : NEXT I >> t1.bas
+MEM:\>echo S = 0 : FOR I = 1 TO 5 : S = S + A(I) : NEXT I >> t1.bas
+MEM:\>echo PRINT "sum"; S >> t1.bas
+MEM:\>echo PRINT UCASE$("abc"); LCASE$("DEF"); LEFT$("hello", 2); RIGHT$("world"
+, 3) >> t1.bas
+MEM:\>echo PRINT MID$("abcdef", 2, 3); INSTR("hello", "ll"); LEN("four") >> t1.b
+as
+MEM:\>echo PRINT INT(7 / 2); 7 MOD 3; ABS(-4); SGN(-9); INT(-3.5); FIX(-3.5) >>
+t1.bas
+MEM:\>echo PRINT STR$(42); VAL("17") + 1; CHR$(65); ASC("a") >> t1.bas
+MEM:\>echo PRINT SPACE$(3) + "|" + STRING$(4, "*") >> t1.bas
+MEM:\>echo PRINT SQR(144); 2 ^ 10; 10 / 4; 7 \ 2 >> t1.bas
+MEM:\>
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>echo DIM A(5) > t1.bas
+MEM:\>echo FOR I = 1 TO 5 : A(I) = I * I : NEXT I >> t1.bas
+MEM:\>echo S = 0 : FOR I = 1 TO 5 : S = S + A(I) : NEXT I >> t1.bas
+MEM:\>echo PRINT "sum"; S >> t1.bas
+MEM:\>echo PRINT UCASE$("abc"); LCASE$("DEF"); LEFT$("hello", 2); RIGHT$("world"
+, 3) >> t1.bas
+MEM:\>echo PRINT MID$("abcdef", 2, 3); INSTR("hello", "ll"); LEN("four") >> t1.b
+as
+MEM:\>echo PRINT INT(7 / 2); 7 MOD 3; ABS(-4); SGN(-9); INT(-3.5); FIX(-3.5) >>
+t1.bas
+MEM:\>echo PRINT STR$(42); VAL("17") + 1; CHR$(65); ASC("a") >> t1.bas
+MEM:\>echo PRINT SPACE$(3) + "|" + STRING$(4, "*") >> t1.bas
+MEM:\>echo PRINT SQR(144); 2 ^ 10; 10 / 4; 7 \ 2 >> t1.bas
+MEM:\>basic t1.bas
+sum 55
+ABCdefherld
+bcd 3 4
+ 3 1 4-1-4-3
+ 42 18A 97
+   |****
+ 12 1024 2.5 3
+MEM:\>
+
+MEM:\>echo DIM A(5) > t1.bas
+MEM:\>echo FOR I = 1 TO 5 : A(I) = I * I : NEXT I >> t1.bas
+MEM:\>echo S = 0 : FOR I = 1 TO 5 : S = S + A(I) : NEXT I >> t1.bas
+MEM:\>echo PRINT "sum"; S >> t1.bas
+MEM:\>echo PRINT UCASE$("abc"); LCASE$("DEF"); LEFT$("hello", 2); RIGHT$("world"
+, 3) >> t1.bas
+MEM:\>echo PRINT MID$("abcdef", 2, 3); INSTR("hello", "ll"); LEN("four") >> t1.b
+as
+MEM:\>echo PRINT INT(7 / 2); 7 MOD 3; ABS(-4); SGN(-9); INT(-3.5); FIX(-3.5) >>
+t1.bas
+MEM:\>echo PRINT STR$(42); VAL("17") + 1; CHR$(65); ASC("a") >> t1.bas
+MEM:\>echo PRINT SPACE$(3) + "|" + STRING$(4, "*") >> t1.bas
+MEM:\>echo PRINT SQR(144); 2 ^ 10; 10 / 4; 7 \ 2 >> t1.bas
+MEM:\>basic t1.bas
+sum 55
+ABCdefherld
+bcd 3 4
+ 3 1 4-1-4-3
+ 42 18A 97
+   |****
+ 12 1024 2.5 3
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>
+MEM:\>echo DIM A(5) > t1.bas
+MEM:\>echo FOR I = 1 TO 5 : A(I) = I * I : NEXT I >> t1.bas
+MEM:\>echo S = 0 : FOR I = 1 TO 5 : S = S + A(I) : NEXT I >> t1.bas
+MEM:\>echo PRINT "sum"; S >> t1.bas
+MEM:\>echo PRINT UCASE$("abc"); LCASE$("DEF"); LEFT$("hello", 2); RIGHT$("world"
+, 3) >> t1.bas
+MEM:\>echo PRINT MID$("abcdef", 2, 3); INSTR("hello", "ll"); LEN("four") >> t1.b
+as
+MEM:\>echo PRINT INT(7 / 2); 7 MOD 3; ABS(-4); SGN(-9); INT(-3.5); FIX(-3.5) >>
+t1.bas
+MEM:\>echo PRINT STR$(42); VAL("17") + 1; CHR$(65); ASC("a") >> t1.bas
+MEM:\>echo PRINT SPACE$(3) + "|" + STRING$(4, "*") >> t1.bas
+MEM:\>echo PRINT SQR(144); 2 ^ 10; 10 / 4; 7 \ 2 >> t1.bas
+MEM:\>basic t1.bas
+sum 55
+ABCdefherld
+bcd 3 4
+ 3 1 4-1-4-3
+ 42 18A 97
+   |****
+ 12 1024 2.5 3
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>
+MEM:\>echo FOR I = 1 TO 5 : A(I) = I * I : NEXT I >> t1.bas
+MEM:\>echo S = 0 : FOR I = 1 TO 5 : S = S + A(I) : NEXT I >> t1.bas
+MEM:\>echo PRINT "sum"; S >> t1.bas
+MEM:\>echo PRINT UCASE$("abc"); LCASE$("DEF"); LEFT$("hello", 2); RIGHT$("world"
+, 3) >> t1.bas
+MEM:\>echo PRINT MID$("abcdef", 2, 3); INSTR("hello", "ll"); LEN("four") >> t1.b
+as
+MEM:\>echo PRINT INT(7 / 2); 7 MOD 3; ABS(-4); SGN(-9); INT(-3.5); FIX(-3.5) >>
+t1.bas
+MEM:\>echo PRINT STR$(42); VAL("17") + 1; CHR$(65); ASC("a") >> t1.bas
+MEM:\>echo PRINT SPACE$(3) + "|" + STRING$(4, "*") >> t1.bas
+MEM:\>echo PRINT SQR(144); 2 ^ 10; 10 / 4; 7 \ 2 >> t1.bas
+MEM:\>basic t1.bas
+sum 55
+ABCdefherld
+bcd 3 4
+ 3 1 4-1-4-3
+ 42 18A 97
+   |****
+ 12 1024 2.5 3
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>
+MEM:\>echo S = 0 : FOR I = 1 TO 5 : S = S + A(I) : NEXT I >> t1.bas
+MEM:\>echo PRINT "sum"; S >> t1.bas
+MEM:\>echo PRINT UCASE$("abc"); LCASE$("DEF"); LEFT$("hello", 2); RIGHT$("world"
+, 3) >> t1.bas
+MEM:\>echo PRINT MID$("abcdef", 2, 3); INSTR("hello", "ll"); LEN("four") >> t1.b
+as
+MEM:\>echo PRINT INT(7 / 2); 7 MOD 3; ABS(-4); SGN(-9); INT(-3.5); FIX(-3.5) >>
+t1.bas
+MEM:\>echo PRINT STR$(42); VAL("17") + 1; CHR$(65); ASC("a") >> t1.bas
+MEM:\>echo PRINT SPACE$(3) + "|" + STRING$(4, "*") >> t1.bas
+MEM:\>echo PRINT SQR(144); 2 ^ 10; 10 / 4; 7 \ 2 >> t1.bas
+MEM:\>basic t1.bas
+sum 55
+ABCdefherld
+bcd 3 4
+ 3 1 4-1-4-3
+ 42 18A 97
+   |****
+ 12 1024 2.5 3
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>
+MEM:\>echo PRINT "sum"; S >> t1.bas
+MEM:\>echo PRINT UCASE$("abc"); LCASE$("DEF"); LEFT$("hello", 2); RIGHT$("world"
+, 3) >> t1.bas
+MEM:\>echo PRINT MID$("abcdef", 2, 3); INSTR("hello", "ll"); LEN("four") >> t1.b
+as
+MEM:\>echo PRINT INT(7 / 2); 7 MOD 3; ABS(-4); SGN(-9); INT(-3.5); FIX(-3.5) >>
+t1.bas
+MEM:\>echo PRINT STR$(42); VAL("17") + 1; CHR$(65); ASC("a") >> t1.bas
+MEM:\>echo PRINT SPACE$(3) + "|" + STRING$(4, "*") >> t1.bas
+MEM:\>echo PRINT SQR(144); 2 ^ 10; 10 / 4; 7 \ 2 >> t1.bas
+MEM:\>basic t1.bas
+sum 55
+ABCdefherld
+bcd 3 4
+ 3 1 4-1-4-3
+ 42 18A 97
+   |****
+ 12 1024 2.5 3
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>
+MEM:\>echo PRINT UCASE$("abc"); LCASE$("DEF"); LEFT$("hello", 2); RIGHT$("world"
+, 3) >> t1.bas
+MEM:\>echo PRINT MID$("abcdef", 2, 3); INSTR("hello", "ll"); LEN("four") >> t1.b
+as
+MEM:\>echo PRINT INT(7 / 2); 7 MOD 3; ABS(-4); SGN(-9); INT(-3.5); FIX(-3.5) >>
+t1.bas
+MEM:\>echo PRINT STR$(42); VAL("17") + 1; CHR$(65); ASC("a") >> t1.bas
+MEM:\>echo PRINT SPACE$(3) + "|" + STRING$(4, "*") >> t1.bas
+MEM:\>echo PRINT SQR(144); 2 ^ 10; 10 / 4; 7 \ 2 >> t1.bas
+MEM:\>basic t1.bas
+sum 55
+ABCdefherld
+bcd 3 4
+ 3 1 4-1-4-3
+ 42 18A 97
+   |****
+ 12 1024 2.5 3
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>echo PRINT N; "five to eight" >> t2.bas
+MEM:\>
+, 3) >> t1.bas
+MEM:\>echo PRINT MID$("abcdef", 2, 3); INSTR("hello", "ll"); LEN("four") >> t1.b
+as
+MEM:\>echo PRINT INT(7 / 2); 7 MOD 3; ABS(-4); SGN(-9); INT(-3.5); FIX(-3.5) >>
+t1.bas
+MEM:\>echo PRINT STR$(42); VAL("17") + 1; CHR$(65); ASC("a") >> t1.bas
+MEM:\>echo PRINT SPACE$(3) + "|" + STRING$(4, "*") >> t1.bas
+MEM:\>echo PRINT SQR(144); 2 ^ 10; 10 / 4; 7 \ 2 >> t1.bas
+MEM:\>basic t1.bas
+sum 55
+ABCdefherld
+bcd 3 4
+ 3 1 4-1-4-3
+ 42 18A 97
+   |****
+ 12 1024 2.5 3
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>echo PRINT N; "five to eight" >> t2.bas
+MEM:\>echo CASE 10 TO 99 >> t2.bas
+MEM:\>
+MEM:\>echo PRINT MID$("abcdef", 2, 3); INSTR("hello", "ll"); LEN("four") >> t1.b
+as
+MEM:\>echo PRINT INT(7 / 2); 7 MOD 3; ABS(-4); SGN(-9); INT(-3.5); FIX(-3.5) >>
+t1.bas
+MEM:\>echo PRINT STR$(42); VAL("17") + 1; CHR$(65); ASC("a") >> t1.bas
+MEM:\>echo PRINT SPACE$(3) + "|" + STRING$(4, "*") >> t1.bas
+MEM:\>echo PRINT SQR(144); 2 ^ 10; 10 / 4; 7 \ 2 >> t1.bas
+MEM:\>basic t1.bas
+sum 55
+ABCdefherld
+bcd 3 4
+ 3 1 4-1-4-3
+ 42 18A 97
+   |****
+ 12 1024 2.5 3
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>echo PRINT N; "five to eight" >> t2.bas
+MEM:\>echo CASE 10 TO 99 >> t2.bas
+MEM:\>echo PRINT N; "big" >> t2.bas
+MEM:\>
+as
+MEM:\>echo PRINT INT(7 / 2); 7 MOD 3; ABS(-4); SGN(-9); INT(-3.5); FIX(-3.5) >>
+t1.bas
+MEM:\>echo PRINT STR$(42); VAL("17") + 1; CHR$(65); ASC("a") >> t1.bas
+MEM:\>echo PRINT SPACE$(3) + "|" + STRING$(4, "*") >> t1.bas
+MEM:\>echo PRINT SQR(144); 2 ^ 10; 10 / 4; 7 \ 2 >> t1.bas
+MEM:\>basic t1.bas
+sum 55
+ABCdefherld
+bcd 3 4
+ 3 1 4-1-4-3
+ 42 18A 97
+   |****
+ 12 1024 2.5 3
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>echo PRINT N; "five to eight" >> t2.bas
+MEM:\>echo CASE 10 TO 99 >> t2.bas
+MEM:\>echo PRINT N; "big" >> t2.bas
+MEM:\>echo CASE ELSE >> t2.bas
+MEM:\>
+MEM:\>echo PRINT INT(7 / 2); 7 MOD 3; ABS(-4); SGN(-9); INT(-3.5); FIX(-3.5) >>
+t1.bas
+MEM:\>echo PRINT STR$(42); VAL("17") + 1; CHR$(65); ASC("a") >> t1.bas
+MEM:\>echo PRINT SPACE$(3) + "|" + STRING$(4, "*") >> t1.bas
+MEM:\>echo PRINT SQR(144); 2 ^ 10; 10 / 4; 7 \ 2 >> t1.bas
+MEM:\>basic t1.bas
+sum 55
+ABCdefherld
+bcd 3 4
+ 3 1 4-1-4-3
+ 42 18A 97
+   |****
+ 12 1024 2.5 3
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>echo PRINT N; "five to eight" >> t2.bas
+MEM:\>echo CASE 10 TO 99 >> t2.bas
+MEM:\>echo PRINT N; "big" >> t2.bas
+MEM:\>echo CASE ELSE >> t2.bas
+MEM:\>echo PRINT N; "other" >> t2.bas
+MEM:\>
+t1.bas
+MEM:\>echo PRINT STR$(42); VAL("17") + 1; CHR$(65); ASC("a") >> t1.bas
+MEM:\>echo PRINT SPACE$(3) + "|" + STRING$(4, "*") >> t1.bas
+MEM:\>echo PRINT SQR(144); 2 ^ 10; 10 / 4; 7 \ 2 >> t1.bas
+MEM:\>basic t1.bas
+sum 55
+ABCdefherld
+bcd 3 4
+ 3 1 4-1-4-3
+ 42 18A 97
+   |****
+ 12 1024 2.5 3
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>echo PRINT N; "five to eight" >> t2.bas
+MEM:\>echo CASE 10 TO 99 >> t2.bas
+MEM:\>echo PRINT N; "big" >> t2.bas
+MEM:\>echo CASE ELSE >> t2.bas
+MEM:\>echo PRINT N; "other" >> t2.bas
+MEM:\>echo END SELECT >> t2.bas
+MEM:\>
+MEM:\>echo PRINT STR$(42); VAL("17") + 1; CHR$(65); ASC("a") >> t1.bas
+MEM:\>echo PRINT SPACE$(3) + "|" + STRING$(4, "*") >> t1.bas
+MEM:\>echo PRINT SQR(144); 2 ^ 10; 10 / 4; 7 \ 2 >> t1.bas
+MEM:\>basic t1.bas
+sum 55
+ABCdefherld
+bcd 3 4
+ 3 1 4-1-4-3
+ 42 18A 97
+   |****
+ 12 1024 2.5 3
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>echo PRINT N; "five to eight" >> t2.bas
+MEM:\>echo CASE 10 TO 99 >> t2.bas
+MEM:\>echo PRINT N; "big" >> t2.bas
+MEM:\>echo CASE ELSE >> t2.bas
+MEM:\>echo PRINT N; "other" >> t2.bas
+MEM:\>echo END SELECT >> t2.bas
+MEM:\>echo NEXT N >> t2.bas
+MEM:\>
+ABCdefherld
+bcd 3 4
+ 3 1 4-1-4-3
+ 42 18A 97
+   |****
+ 12 1024 2.5 3
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>echo PRINT N; "five to eight" >> t2.bas
+MEM:\>echo CASE 10 TO 99 >> t2.bas
+MEM:\>echo PRINT N; "big" >> t2.bas
+MEM:\>echo CASE ELSE >> t2.bas
+MEM:\>echo PRINT N; "other" >> t2.bas
+MEM:\>echo END SELECT >> t2.bas
+MEM:\>echo NEXT N >> t2.bas
+MEM:\>basic t2.bas
+ 1one or four
+ 4one or four
+ 7five to eight
+ 10big
+MEM:\>
+bcd 3 4
+ 3 1 4-1-4-3
+ 42 18A 97
+   |****
+ 12 1024 2.5 3
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>echo PRINT N; "five to eight" >> t2.bas
+MEM:\>echo CASE 10 TO 99 >> t2.bas
+MEM:\>echo PRINT N; "big" >> t2.bas
+MEM:\>echo CASE ELSE >> t2.bas
+MEM:\>echo PRINT N; "other" >> t2.bas
+MEM:\>echo END SELECT >> t2.bas
+MEM:\>echo NEXT N >> t2.bas
+MEM:\>basic t2.bas
+ 1one or four
+ 4one or four
+ 7five to eight
+ 10big
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>
+ 3 1 4-1-4-3
+ 42 18A 97
+   |****
+ 12 1024 2.5 3
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>echo PRINT N; "five to eight" >> t2.bas
+MEM:\>echo CASE 10 TO 99 >> t2.bas
+MEM:\>echo PRINT N; "big" >> t2.bas
+MEM:\>echo CASE ELSE >> t2.bas
+MEM:\>echo PRINT N; "other" >> t2.bas
+MEM:\>echo END SELECT >> t2.bas
+MEM:\>echo NEXT N >> t2.bas
+MEM:\>basic t2.bas
+ 1one or four
+ 4one or four
+ 7five to eight
+ 10big
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>echo 20 DO UNTIL I = 12 >> t3.bas
+MEM:\>
+ 42 18A 97
+   |****
+ 12 1024 2.5 3
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>echo PRINT N; "five to eight" >> t2.bas
+MEM:\>echo CASE 10 TO 99 >> t2.bas
+MEM:\>echo PRINT N; "big" >> t2.bas
+MEM:\>echo CASE ELSE >> t2.bas
+MEM:\>echo PRINT N; "other" >> t2.bas
+MEM:\>echo END SELECT >> t2.bas
+MEM:\>echo NEXT N >> t2.bas
+MEM:\>basic t2.bas
+ 1one or four
+ 4one or four
+ 7five to eight
+ 10big
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>echo 20 DO UNTIL I = 12 >> t3.bas
+MEM:\>echo 30 I = I + 3 >> t3.bas
+MEM:\>
+   |****
+ 12 1024 2.5 3
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>echo PRINT N; "five to eight" >> t2.bas
+MEM:\>echo CASE 10 TO 99 >> t2.bas
+MEM:\>echo PRINT N; "big" >> t2.bas
+MEM:\>echo CASE ELSE >> t2.bas
+MEM:\>echo PRINT N; "other" >> t2.bas
+MEM:\>echo END SELECT >> t2.bas
+MEM:\>echo NEXT N >> t2.bas
+MEM:\>basic t2.bas
+ 1one or four
+ 4one or four
+ 7five to eight
+ 10big
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>echo 20 DO UNTIL I = 12 >> t3.bas
+MEM:\>echo 30 I = I + 3 >> t3.bas
+MEM:\>echo 40 IF I = 9 THEN EXIT DO >> t3.bas
+MEM:\>
+ 12 1024 2.5 3
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>echo PRINT N; "five to eight" >> t2.bas
+MEM:\>echo CASE 10 TO 99 >> t2.bas
+MEM:\>echo PRINT N; "big" >> t2.bas
+MEM:\>echo CASE ELSE >> t2.bas
+MEM:\>echo PRINT N; "other" >> t2.bas
+MEM:\>echo END SELECT >> t2.bas
+MEM:\>echo NEXT N >> t2.bas
+MEM:\>basic t2.bas
+ 1one or four
+ 4one or four
+ 7five to eight
+ 10big
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>echo 20 DO UNTIL I = 12 >> t3.bas
+MEM:\>echo 30 I = I + 3 >> t3.bas
+MEM:\>echo 40 IF I = 9 THEN EXIT DO >> t3.bas
+MEM:\>echo 50 LOOP >> t3.bas
+MEM:\>
+MEM:\>echo FOR N = 1 TO 12 STEP 3 > t2.bas
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>echo PRINT N; "five to eight" >> t2.bas
+MEM:\>echo CASE 10 TO 99 >> t2.bas
+MEM:\>echo PRINT N; "big" >> t2.bas
+MEM:\>echo CASE ELSE >> t2.bas
+MEM:\>echo PRINT N; "other" >> t2.bas
+MEM:\>echo END SELECT >> t2.bas
+MEM:\>echo NEXT N >> t2.bas
+MEM:\>basic t2.bas
+ 1one or four
+ 4one or four
+ 7five to eight
+ 10big
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>echo 20 DO UNTIL I = 12 >> t3.bas
+MEM:\>echo 30 I = I + 3 >> t3.bas
+MEM:\>echo 40 IF I = 9 THEN EXIT DO >> t3.bas
+MEM:\>echo 50 LOOP >> t3.bas
+MEM:\>echo 60 PRINT "i ="; I >> t3.bas
+MEM:\>
+MEM:\>echo SELECT CASE N >> t2.bas
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>echo PRINT N; "five to eight" >> t2.bas
+MEM:\>echo CASE 10 TO 99 >> t2.bas
+MEM:\>echo PRINT N; "big" >> t2.bas
+MEM:\>echo CASE ELSE >> t2.bas
+MEM:\>echo PRINT N; "other" >> t2.bas
+MEM:\>echo END SELECT >> t2.bas
+MEM:\>echo NEXT N >> t2.bas
+MEM:\>basic t2.bas
+ 1one or four
+ 4one or four
+ 7five to eight
+ 10big
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>echo 20 DO UNTIL I = 12 >> t3.bas
+MEM:\>echo 30 I = I + 3 >> t3.bas
+MEM:\>echo 40 IF I = 9 THEN EXIT DO >> t3.bas
+MEM:\>echo 50 LOOP >> t3.bas
+MEM:\>echo 60 PRINT "i ="; I >> t3.bas
+MEM:\>echo 70 GOSUB 100 >> t3.bas
+MEM:\>
+MEM:\>echo CASE 1, 4 >> t2.bas
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>echo PRINT N; "five to eight" >> t2.bas
+MEM:\>echo CASE 10 TO 99 >> t2.bas
+MEM:\>echo PRINT N; "big" >> t2.bas
+MEM:\>echo CASE ELSE >> t2.bas
+MEM:\>echo PRINT N; "other" >> t2.bas
+MEM:\>echo END SELECT >> t2.bas
+MEM:\>echo NEXT N >> t2.bas
+MEM:\>basic t2.bas
+ 1one or four
+ 4one or four
+ 7five to eight
+ 10big
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>echo 20 DO UNTIL I = 12 >> t3.bas
+MEM:\>echo 30 I = I + 3 >> t3.bas
+MEM:\>echo 40 IF I = 9 THEN EXIT DO >> t3.bas
+MEM:\>echo 50 LOOP >> t3.bas
+MEM:\>echo 60 PRINT "i ="; I >> t3.bas
+MEM:\>echo 70 GOSUB 100 >> t3.bas
+MEM:\>echo 80 PRINT "back" >> t3.bas
+MEM:\>
+MEM:\>echo PRINT N; "one or four" >> t2.bas
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>echo PRINT N; "five to eight" >> t2.bas
+MEM:\>echo CASE 10 TO 99 >> t2.bas
+MEM:\>echo PRINT N; "big" >> t2.bas
+MEM:\>echo CASE ELSE >> t2.bas
+MEM:\>echo PRINT N; "other" >> t2.bas
+MEM:\>echo END SELECT >> t2.bas
+MEM:\>echo NEXT N >> t2.bas
+MEM:\>basic t2.bas
+ 1one or four
+ 4one or four
+ 7five to eight
+ 10big
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>echo 20 DO UNTIL I = 12 >> t3.bas
+MEM:\>echo 30 I = I + 3 >> t3.bas
+MEM:\>echo 40 IF I = 9 THEN EXIT DO >> t3.bas
+MEM:\>echo 50 LOOP >> t3.bas
+MEM:\>echo 60 PRINT "i ="; I >> t3.bas
+MEM:\>echo 70 GOSUB 100 >> t3.bas
+MEM:\>echo 80 PRINT "back" >> t3.bas
+MEM:\>echo 90 END >> t3.bas
+MEM:\>
+MEM:\>echo CASE 5 TO 8 >> t2.bas
+MEM:\>echo PRINT N; "five to eight" >> t2.bas
+MEM:\>echo CASE 10 TO 99 >> t2.bas
+MEM:\>echo PRINT N; "big" >> t2.bas
+MEM:\>echo CASE ELSE >> t2.bas
+MEM:\>echo PRINT N; "other" >> t2.bas
+MEM:\>echo END SELECT >> t2.bas
+MEM:\>echo NEXT N >> t2.bas
+MEM:\>basic t2.bas
+ 1one or four
+ 4one or four
+ 7five to eight
+ 10big
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>echo 20 DO UNTIL I = 12 >> t3.bas
+MEM:\>echo 30 I = I + 3 >> t3.bas
+MEM:\>echo 40 IF I = 9 THEN EXIT DO >> t3.bas
+MEM:\>echo 50 LOOP >> t3.bas
+MEM:\>echo 60 PRINT "i ="; I >> t3.bas
+MEM:\>echo 70 GOSUB 100 >> t3.bas
+MEM:\>echo 80 PRINT "back" >> t3.bas
+MEM:\>echo 90 END >> t3.bas
+MEM:\>echo 100 PRINT "in the subroutine" : RETURN >> t3.bas
+MEM:\>
+MEM:\>echo CASE ELSE >> t2.bas
+MEM:\>echo PRINT N; "other" >> t2.bas
+MEM:\>echo END SELECT >> t2.bas
+MEM:\>echo NEXT N >> t2.bas
+MEM:\>basic t2.bas
+ 1one or four
+ 4one or four
+ 7five to eight
+ 10big
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>echo 20 DO UNTIL I = 12 >> t3.bas
+MEM:\>echo 30 I = I + 3 >> t3.bas
+MEM:\>echo 40 IF I = 9 THEN EXIT DO >> t3.bas
+MEM:\>echo 50 LOOP >> t3.bas
+MEM:\>echo 60 PRINT "i ="; I >> t3.bas
+MEM:\>echo 70 GOSUB 100 >> t3.bas
+MEM:\>echo 80 PRINT "back" >> t3.bas
+MEM:\>echo 90 END >> t3.bas
+MEM:\>echo 100 PRINT "in the subroutine" : RETURN >> t3.bas
+MEM:\>basic t3.bas
+i = 9
+in the subroutine
+back
+MEM:\>
+MEM:\>echo PRINT N; "other" >> t2.bas
+MEM:\>echo END SELECT >> t2.bas
+MEM:\>echo NEXT N >> t2.bas
+MEM:\>basic t2.bas
+ 1one or four
+ 4one or four
+ 7five to eight
+ 10big
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>echo 20 DO UNTIL I = 12 >> t3.bas
+MEM:\>echo 30 I = I + 3 >> t3.bas
+MEM:\>echo 40 IF I = 9 THEN EXIT DO >> t3.bas
+MEM:\>echo 50 LOOP >> t3.bas
+MEM:\>echo 60 PRINT "i ="; I >> t3.bas
+MEM:\>echo 70 GOSUB 100 >> t3.bas
+MEM:\>echo 80 PRINT "back" >> t3.bas
+MEM:\>echo 90 END >> t3.bas
+MEM:\>echo 100 PRINT "in the subroutine" : RETURN >> t3.bas
+MEM:\>basic t3.bas
+i = 9
+in the subroutine
+back
+MEM:\>echo 10 INPUT "name"; N$ > t4.bas
+MEM:\>
+MEM:\>echo END SELECT >> t2.bas
+MEM:\>echo NEXT N >> t2.bas
+MEM:\>basic t2.bas
+ 1one or four
+ 4one or four
+ 7five to eight
+ 10big
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>echo 20 DO UNTIL I = 12 >> t3.bas
+MEM:\>echo 30 I = I + 3 >> t3.bas
+MEM:\>echo 40 IF I = 9 THEN EXIT DO >> t3.bas
+MEM:\>echo 50 LOOP >> t3.bas
+MEM:\>echo 60 PRINT "i ="; I >> t3.bas
+MEM:\>echo 70 GOSUB 100 >> t3.bas
+MEM:\>echo 80 PRINT "back" >> t3.bas
+MEM:\>echo 90 END >> t3.bas
+MEM:\>echo 100 PRINT "in the subroutine" : RETURN >> t3.bas
+MEM:\>basic t3.bas
+i = 9
+in the subroutine
+back
+MEM:\>echo 10 INPUT "name"; N$ > t4.bas
+MEM:\>echo 20 INPUT "two numbers: ", A, B >> t4.bas
+MEM:\>
+MEM:\>echo NEXT N >> t2.bas
+MEM:\>basic t2.bas
+ 1one or four
+ 4one or four
+ 7five to eight
+ 10big
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>echo 20 DO UNTIL I = 12 >> t3.bas
+MEM:\>echo 30 I = I + 3 >> t3.bas
+MEM:\>echo 40 IF I = 9 THEN EXIT DO >> t3.bas
+MEM:\>echo 50 LOOP >> t3.bas
+MEM:\>echo 60 PRINT "i ="; I >> t3.bas
+MEM:\>echo 70 GOSUB 100 >> t3.bas
+MEM:\>echo 80 PRINT "back" >> t3.bas
+MEM:\>echo 90 END >> t3.bas
+MEM:\>echo 100 PRINT "in the subroutine" : RETURN >> t3.bas
+MEM:\>basic t3.bas
+i = 9
+in the subroutine
+back
+MEM:\>echo 10 INPUT "name"; N$ > t4.bas
+MEM:\>echo 20 INPUT "two numbers: ", A, B >> t4.bas
+MEM:\>echo 30 PRINT "hello " + N$ + ", "; A + B >> t4.bas
+MEM:\>
+MEM:\>basic t2.bas
+ 1one or four
+ 4one or four
+ 7five to eight
+ 10big
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>echo 20 DO UNTIL I = 12 >> t3.bas
+MEM:\>echo 30 I = I + 3 >> t3.bas
+MEM:\>echo 40 IF I = 9 THEN EXIT DO >> t3.bas
+MEM:\>echo 50 LOOP >> t3.bas
+MEM:\>echo 60 PRINT "i ="; I >> t3.bas
+MEM:\>echo 70 GOSUB 100 >> t3.bas
+MEM:\>echo 80 PRINT "back" >> t3.bas
+MEM:\>echo 90 END >> t3.bas
+MEM:\>echo 100 PRINT "in the subroutine" : RETURN >> t3.bas
+MEM:\>basic t3.bas
+i = 9
+in the subroutine
+back
+MEM:\>echo 10 INPUT "name"; N$ > t4.bas
+MEM:\>echo 20 INPUT "two numbers: ", A, B >> t4.bas
+MEM:\>echo 30 PRINT "hello " + N$ + ", "; A + B >> t4.bas
+MEM:\>basic t4.bas
+name?
+ 1one or four
+ 4one or four
+ 7five to eight
+ 10big
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>echo 20 DO UNTIL I = 12 >> t3.bas
+MEM:\>echo 30 I = I + 3 >> t3.bas
+MEM:\>echo 40 IF I = 9 THEN EXIT DO >> t3.bas
+MEM:\>echo 50 LOOP >> t3.bas
+MEM:\>echo 60 PRINT "i ="; I >> t3.bas
+MEM:\>echo 70 GOSUB 100 >> t3.bas
+MEM:\>echo 80 PRINT "back" >> t3.bas
+MEM:\>echo 90 END >> t3.bas
+MEM:\>echo 100 PRINT "in the subroutine" : RETURN >> t3.bas
+MEM:\>basic t3.bas
+i = 9
+in the subroutine
+back
+MEM:\>echo 10 INPUT "name"; N$ > t4.bas
+MEM:\>echo 20 INPUT "two numbers: ", A, B >> t4.bas
+MEM:\>echo 30 PRINT "hello " + N$ + ", "; A + B >> t4.bas
+MEM:\>basic t4.bas
+name? world
+two numbers:
+ 7five to eight
+ 10big
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>echo 20 DO UNTIL I = 12 >> t3.bas
+MEM:\>echo 30 I = I + 3 >> t3.bas
+MEM:\>echo 40 IF I = 9 THEN EXIT DO >> t3.bas
+MEM:\>echo 50 LOOP >> t3.bas
+MEM:\>echo 60 PRINT "i ="; I >> t3.bas
+MEM:\>echo 70 GOSUB 100 >> t3.bas
+MEM:\>echo 80 PRINT "back" >> t3.bas
+MEM:\>echo 90 END >> t3.bas
+MEM:\>echo 100 PRINT "in the subroutine" : RETURN >> t3.bas
+MEM:\>basic t3.bas
+i = 9
+in the subroutine
+back
+MEM:\>echo 10 INPUT "name"; N$ > t4.bas
+MEM:\>echo 20 INPUT "two numbers: ", A, B >> t4.bas
+MEM:\>echo 30 PRINT "hello " + N$ + ", "; A + B >> t4.bas
+MEM:\>basic t4.bas
+name? world
+two numbers: 3, 4
+hello world,  7
+MEM:\>
+ 10big
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>echo 20 DO UNTIL I = 12 >> t3.bas
+MEM:\>echo 30 I = I + 3 >> t3.bas
+MEM:\>echo 40 IF I = 9 THEN EXIT DO >> t3.bas
+MEM:\>echo 50 LOOP >> t3.bas
+MEM:\>echo 60 PRINT "i ="; I >> t3.bas
+MEM:\>echo 70 GOSUB 100 >> t3.bas
+MEM:\>echo 80 PRINT "back" >> t3.bas
+MEM:\>echo 90 END >> t3.bas
+MEM:\>echo 100 PRINT "in the subroutine" : RETURN >> t3.bas
+MEM:\>basic t3.bas
+i = 9
+in the subroutine
+back
+MEM:\>echo 10 INPUT "name"; N$ > t4.bas
+MEM:\>echo 20 INPUT "two numbers: ", A, B >> t4.bas
+MEM:\>echo 30 PRINT "hello " + N$ + ", "; A + B >> t4.bas
+MEM:\>basic t4.bas
+name? world
+two numbers: 3, 4
+hello world,  7
+MEM:\>echo 10 PRINT "start" > t5.bas
+MEM:\>
+MEM:\>echo 10 I = 0 > t3.bas
+MEM:\>echo 20 DO UNTIL I = 12 >> t3.bas
+MEM:\>echo 30 I = I + 3 >> t3.bas
+MEM:\>echo 40 IF I = 9 THEN EXIT DO >> t3.bas
+MEM:\>echo 50 LOOP >> t3.bas
+MEM:\>echo 60 PRINT "i ="; I >> t3.bas
+MEM:\>echo 70 GOSUB 100 >> t3.bas
+MEM:\>echo 80 PRINT "back" >> t3.bas
+MEM:\>echo 90 END >> t3.bas
+MEM:\>echo 100 PRINT "in the subroutine" : RETURN >> t3.bas
+MEM:\>basic t3.bas
+i = 9
+in the subroutine
+back
+MEM:\>echo 10 INPUT "name"; N$ > t4.bas
+MEM:\>echo 20 INPUT "two numbers: ", A, B >> t4.bas
+MEM:\>echo 30 PRINT "hello " + N$ + ", "; A + B >> t4.bas
+MEM:\>basic t4.bas
+name? world
+two numbers: 3, 4
+hello world,  7
+MEM:\>echo 10 PRINT "start" > t5.bas
+MEM:\>echo 20 GOTO 99 >> t5.bas
+MEM:\>
+MEM:\>echo 50 LOOP >> t3.bas
+MEM:\>echo 60 PRINT "i ="; I >> t3.bas
+MEM:\>echo 70 GOSUB 100 >> t3.bas
+MEM:\>echo 80 PRINT "back" >> t3.bas
+MEM:\>echo 90 END >> t3.bas
+MEM:\>echo 100 PRINT "in the subroutine" : RETURN >> t3.bas
+MEM:\>basic t3.bas
+i = 9
+in the subroutine
+back
+MEM:\>echo 10 INPUT "name"; N$ > t4.bas
+MEM:\>echo 20 INPUT "two numbers: ", A, B >> t4.bas
+MEM:\>echo 30 PRINT "hello " + N$ + ", "; A + B >> t4.bas
+MEM:\>basic t4.bas
+name? world
+two numbers: 3, 4
+hello world,  7
+MEM:\>echo 10 PRINT "start" > t5.bas
+MEM:\>echo 20 GOTO 99 >> t5.bas
+MEM:\>basic t5.bas
+start
+
+BASIC error: Undefined line number in line 20
+MEM:\>
+MEM:\>echo 60 PRINT "i ="; I >> t3.bas
+MEM:\>echo 70 GOSUB 100 >> t3.bas
+MEM:\>echo 80 PRINT "back" >> t3.bas
+MEM:\>echo 90 END >> t3.bas
+MEM:\>echo 100 PRINT "in the subroutine" : RETURN >> t3.bas
+MEM:\>basic t3.bas
+i = 9
+in the subroutine
+back
+MEM:\>echo 10 INPUT "name"; N$ > t4.bas
+MEM:\>echo 20 INPUT "two numbers: ", A, B >> t4.bas
+MEM:\>echo 30 PRINT "hello " + N$ + ", "; A + B >> t4.bas
+MEM:\>basic t4.bas
+name? world
+two numbers: 3, 4
+hello world,  7
+MEM:\>echo 10 PRINT "start" > t5.bas
+MEM:\>echo 20 GOTO 99 >> t5.bas
+MEM:\>basic t5.bas
+start
+
+BASIC error: Undefined line number in line 20
+MEM:\>echo 10 PRINT 1 / 0 > t6.bas
+MEM:\>
+MEM:\>echo 90 END >> t3.bas
+MEM:\>echo 100 PRINT "in the subroutine" : RETURN >> t3.bas
+MEM:\>basic t3.bas
+i = 9
+in the subroutine
+back
+MEM:\>echo 10 INPUT "name"; N$ > t4.bas
+MEM:\>echo 20 INPUT "two numbers: ", A, B >> t4.bas
+MEM:\>echo 30 PRINT "hello " + N$ + ", "; A + B >> t4.bas
+MEM:\>basic t4.bas
+name? world
+two numbers: 3, 4
+hello world,  7
+MEM:\>echo 10 PRINT "start" > t5.bas
+MEM:\>echo 20 GOTO 99 >> t5.bas
+MEM:\>basic t5.bas
+start
+
+BASIC error: Undefined line number in line 20
+MEM:\>echo 10 PRINT 1 / 0 > t6.bas
+MEM:\>basic t6.bas
+
+BASIC error: Division by zero in line 10
+MEM:\>
+MEM:\>echo 100 PRINT "in the subroutine" : RETURN >> t3.bas
+MEM:\>basic t3.bas
+i = 9
+in the subroutine
+back
+MEM:\>echo 10 INPUT "name"; N$ > t4.bas
+MEM:\>echo 20 INPUT "two numbers: ", A, B >> t4.bas
+MEM:\>echo 30 PRINT "hello " + N$ + ", "; A + B >> t4.bas
+MEM:\>basic t4.bas
+name? world
+two numbers: 3, 4
+hello world,  7
+MEM:\>echo 10 PRINT "start" > t5.bas
+MEM:\>echo 20 GOTO 99 >> t5.bas
+MEM:\>basic t5.bas
+start
+
+BASIC error: Undefined line number in line 20
+MEM:\>echo 10 PRINT 1 / 0 > t6.bas
+MEM:\>basic t6.bas
+
+BASIC error: Division by zero in line 10
+MEM:\>echo 10 PRINT UNKNOWNFN(3) > t7.bas
+MEM:\>
+i = 9
+in the subroutine
+back
+MEM:\>echo 10 INPUT "name"; N$ > t4.bas
+MEM:\>echo 20 INPUT "two numbers: ", A, B >> t4.bas
+MEM:\>echo 30 PRINT "hello " + N$ + ", "; A + B >> t4.bas
+MEM:\>basic t4.bas
+name? world
+two numbers: 3, 4
+hello world,  7
+MEM:\>echo 10 PRINT "start" > t5.bas
+MEM:\>echo 20 GOTO 99 >> t5.bas
+MEM:\>basic t5.bas
+start
+
+BASIC error: Undefined line number in line 20
+MEM:\>echo 10 PRINT 1 / 0 > t6.bas
+MEM:\>basic t6.bas
+
+BASIC error: Division by zero in line 10
+MEM:\>echo 10 PRINT UNKNOWNFN(3) > t7.bas
+MEM:\>basic t7.bas
+ 0
+MEM:\>
+back
+MEM:\>echo 10 INPUT "name"; N$ > t4.bas
+MEM:\>echo 20 INPUT "two numbers: ", A, B >> t4.bas
+MEM:\>echo 30 PRINT "hello " + N$ + ", "; A + B >> t4.bas
+MEM:\>basic t4.bas
+name? world
+two numbers: 3, 4
+hello world,  7
+MEM:\>echo 10 PRINT "start" > t5.bas
+MEM:\>echo 20 GOTO 99 >> t5.bas
+MEM:\>basic t5.bas
+start
+
+BASIC error: Undefined line number in line 20
+MEM:\>echo 10 PRINT 1 / 0 > t6.bas
+MEM:\>basic t6.bas
+
+BASIC error: Division by zero in line 10
+MEM:\>echo 10 PRINT UNKNOWNFN(3) > t7.bas
+MEM:\>basic t7.bas
+ 0
+MEM:\>basic nosuch.bas
+File not found
+MEM:\>

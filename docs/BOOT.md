@@ -291,6 +291,22 @@ With V32BIOS the pair adds two things:
   the kernel runs in place: no loader, no copy to RAM. The kernel sits at
   0x10010000 and uses about 44% of the 1M-word BIOS ROM.
 
+- **C: for the kernel in the BIOS ROM.** That kernel has no files of its own to show as C: (no modules, no compiler:
+  six stubs). The cartridge therefore ends with a data volume, the install disk as a byte-addressed V32DFS volume in
+  the format of B: (`tools/mkcartvol.sh` stages and builds it, the Makefile appends it to the assembly with
+  `datafile "cartvol.bin"`, so it is the last thing in the program ROM; `make cart` and `make opt` both do it). Its
+  header is the one of B: (`V32R`, version 2, 8 words), and two words follow the volume: the block's length in words and
+  `V32C`. The kernel (`src/fs.c` `dfs_mount_cartrom`) runs only when it is inside the BIOS: it reads the `CAR_Connected`
+  and `CAR_ProgramROMSize` ports, checks `V32C` in the last word of the program ROM (0x20000000 + size - 1), finds the
+  header, validates it and mounts the volume as `C:` through the same read path as B:. No cartridge, another cartridge,
+  or one without the block: the six stubs as before. The kernel inside the cartridge is not touched (it has C: built
+  in). The volume holds `\DOS` (every command, SETUP.COM, CC.BAT, V32AS.BAT), `\CC` (CC.COM, V32AS.COM, the samples),
+  `\INC`, `\GAMES` (when `games/ZORK1.Z3` is there), README, HELP, CONFIG.SYS, AUTOEXEC.BAT: about 560 K words, so
+  the cartridge is 2.2 MB bigger. Sizes on it are in bytes (it is byte-addressed). Needs python3 at build time
+  (`bios/tools/stageromvol.py`); without it, or without `make mods` and `make cc` done, the build says so and appends
+  nothing. `tests/run-rom.sh` runs the sessions with this kernel (`tests/mkcard-rom.sh`: the card's settings put MEM:
+  first in the boot order; goldens in `tests/golden-rom/`; every session but 04, which needs a bigger card).
+
 Boot device order for V32DOS: a ready (or locked, byte-addressed) MEM: volume,
 else B: when the kernel itself runs from the BIOS, else C:. B:\AUTOEXEC.BAT
 runs `SETUP /P`.

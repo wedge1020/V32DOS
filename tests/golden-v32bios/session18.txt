@@ -1,0 +1,159 @@
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 76 file(s)
+BIOS:    BIOS ROM, read-only, 58 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>
+MEM:\>dir c:\
+
+ Volume in CART: is V32DOS INSTALL DISK
+ Directory of CART:\
+
+.                   <DIR>
+..                  <DIR>
+CC                  <DIR>
+DOS                 <DIR>
+INC                 <DIR>
+AUTOEXEC.BAT N words
+BYTEADDR.SYS N words
+BYTEADDR.TXT N words
+COMMAND.COM N words
+CONFIG.SYS N words
+HELP.TXT N words
+README.TXT N words
+SPACESAVE.SYS N words
+V32DEV.SYS N words
+
+     9 file(s) N words
+     5 dir(s)
+ N words free
+MEM:\>
+     5 dir(s)
+ N words free
+MEM:\>dir c:\cc
+
+ Volume in CART: is V32DOS INSTALL DISK
+ Directory of CART:\CC
+
+.                   <DIR>
+..                  <DIR>
+API.C N words
+CC.COM N words
+CLS.C N words
+HELLO.C N words
+LIBTEST.C N words
+OBJMAIN.C N words
+OBJUTIL.C N words
+TABLES.C N words
+V32AS.COM N words
+VER.C N words
+
+     10 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>
+MEM:\>dir c:\inc
+
+ Volume in CART: is V32DOS INSTALL DISK
+ Directory of CART:\INC
+
+.                   <DIR>
+..                  <DIR>
+ASSERT.H N words
+CTYPE.H N words
+DOSAPI.H N words
+DOSMOD.H N words
+LIMITS.H N words
+STDARG.H N words
+STDBOOL.H N words
+STDDEF.H N words
+STDINT.H N words
+STDIO.H N words
+STDLIB.H N words
+STRING.H N words
+
+     12 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>
+STDARG.H N words
+STDBOOL.H N words
+STDDEF.H N words
+STDINT.H N words
+STDIO.H N words
+STDLIB.H N words
+STRING.H N words
+
+     12 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>type c:\inc\stddef.h
+#ifndef _V32CC_STDDEF_H
+#define _V32CC_STDDEF_H
+
+typedef unsigned int size_t;        /* sizes are counted in 32-bit words */
+typedef int ptrdiff_t;
+typedef int wchar_t;
+typedef void *nullptr_t;            /* the type of C23's nullptr */
+
+#define offsetof(type, member) __builtin_offsetof(type, member)
+
+#endif
+MEM:\>
+ N words free
+MEM:\>type c:\inc\stddef.h
+#ifndef _V32CC_STDDEF_H
+#define _V32CC_STDDEF_H
+
+typedef unsigned int size_t;        /* sizes are counted in 32-bit words */
+typedef int ptrdiff_t;
+typedef int wchar_t;
+typedef void *nullptr_t;            /* the type of C23's nullptr */
+
+#define offsetof(type, member) __builtin_offsetof(type, member)
+
+#endif
+MEM:\>dir c:\dos\cc.bat
+
+ Volume in CART: is V32DOS INSTALL DISK
+ Directory of CART:\DOS
+
+CC.BAT N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>
+#ifndef _V32CC_STDDEF_H
+#define _V32CC_STDDEF_H
+
+typedef unsigned int size_t;        /* sizes are counted in 32-bit words */
+typedef int ptrdiff_t;
+typedef int wchar_t;
+typedef void *nullptr_t;            /* the type of C23's nullptr */
+
+#define offsetof(type, member) __builtin_offsetof(type, member)
+
+#endif
+MEM:\>dir c:\dos\cc.bat
+
+ Volume in CART: is V32DOS INSTALL DISK
+ Directory of CART:\DOS
+
+CC.BAT N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>type c:\dos\cc.bat
+@C:\CC\CC.COM %*
+MEM:\>
