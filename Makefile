@@ -101,8 +101,11 @@ VERSION    := $(shell sed -n 's/^\#define[[:space:]]*DOS_VERSION[[:space:]]*"\(.
 # (not the headers mod/build.sh and mod/buildcc.sh write: modnone.h, always newer than modfiles.h, rebuilt the modules twice)
 MOD_GEN  := mod/modfiles.h mod/modnone.h mod/ccfiles.h
 MOD_SRC  := $(wildcard mod/*.c) $(filter-out $(MOD_GEN),$(wildcard mod/*.h)) mod/build.sh
+# the tool chain is a prerequisite too: a new bootstrap (make bootstrap) rebuilds the kernel, the modules and CC.COM even when no V32DOS
+# file changed (before 20261125b the headers shipped in the project zip were kept, and CC.COM could be an older v32cc's)
+TC_BIN   := $(wildcard toolchain/bin/v32cc toolchain/bin/v32as)
 SOURCES := V32DOS.c $(wildcard src/*.c) $(wildcard *.wav) \
-           $(wildcard mod/*.h) mod/ccfiles.h
+           $(wildcard mod/*.h) mod/ccfiles.h $(TC_BIN)
 TOOL_SRC := $(wildcard tools/*.c)
 TOOLS    := $(TOOL_SRC:tools/%.c=bin/%)
 
@@ -164,7 +167,7 @@ cart: $(CART)
 # first, then mod/build.sh (the cart rebuilds when the header changes)
 mods: mod/modfiles.h obj/mod/SETUP.COM
 
-mod/modfiles.h: $(MOD_SRC) tools/v32mod.c
+mod/modfiles.h: $(MOD_SRC) tools/v32mod.c $(TC_BIN)
 	@mkdir -p bin
 	$(call say,HOSTCC,bin/v32mod)
 	$(Q)$(CC) $(CFLAGS) -o bin/v32mod tools/v32mod.c
@@ -177,7 +180,7 @@ mod/modfiles.h: $(MOD_SRC) tools/v32mod.c
 V32CC_SRC ?= toolchain/src/v32cc
 cc: mod/ccfiles.h
 
-mod/ccfiles.h: mod/cc.c mod/buildcc.sh mod/dosapi.h mod/dosmod.h tools/v32mod.c tools/v32pack.c mod/hello.c mod/ver.c mod/cls.c tests/reloc.c examples/api.c
+mod/ccfiles.h: $(TC_BIN) $(wildcard $(V32CC_SRC)/src/*.[ch] toolchain/src/v32as/src/*.[ch]) mod/cc.c mod/buildcc.sh mod/buildvas.sh mod/dosapi.h mod/dosmod.h tools/v32mod.c tools/v32pack.c mod/hello.c mod/ver.c mod/cls.c tests/reloc.c examples/api.c
 	@test -d $(V32CC_SRC)/src || { echo "$(V32CC_SRC)/src is missing (make bootstrap): keeping mod/ccfiles.h as it is"; test -f $@ && touch $@; }
 	@if test -d $(V32CC_SRC)/src; then sh tools/say.sh MODS "CC.COM, V32AS.COM -> mod/ccfiles.h"; sh tools/modrun.sh sh mod/buildcc.sh; fi
 
@@ -232,13 +235,14 @@ $(OPTCART): $(SOURCES) $(RESINC) obj/modO/SETUP.COM
 	@command -v $(V32OPT) >/dev/null || { echo "$(V32OPT) not found (it is part of the bootstrap)"; exit 1; }
 	@test -n "$(HAVEROMXML)" || { echo "$(V32AS) has no --rom-xml (v32as 20261109 or later is needed for the ROM definition)"; exit 1; }
 	@mkdir -p obj/optraw bin
+	@# the modules first (mod/buildcc.sh rewrites mod/ccfiles.h, which V32DOS.c includes): see $(CART)
+	@test -f obj/mod/SETUP.COM || $(SUBMAKE) obj/mod/SETUP.COM
+	@test -f obj/mod/CC.COM || ! test -d $(V32CC_SRC)/src || { sh tools/say.sh MODS "CC.COM, V32AS.COM (for the C: volume)"; sh tools/modrun.sh sh mod/buildcc.sh; }
 	$(call say,CC,$(PROJECT).c -> obj/optraw/$(PROJECT)Opt.asm)
 	$(Q)$(V32CC) $(CCFLAGS) $(CCOPT) -g -DV32DOS_OPTMODS $(NOBS) -o obj/optraw/$(PROJECT)Opt.asm $(PROJECT).c
 	@cp obj/optraw/$(PROJECT)Opt.asm.sym obj/$(PROJECT)Opt.asm.sym
 	$(call say,OPT,obj/$(PROJECT)Opt.asm)
 	$(Q)$(V32OPT) $(OPT) obj/optraw/$(PROJECT)Opt.asm -o obj/$(PROJECT)Opt.asm
-	@test -f obj/mod/SETUP.COM || $(SUBMAKE) obj/mod/SETUP.COM
-	@test -f obj/mod/CC.COM || ! test -d $(V32CC_SRC)/src || { sh tools/say.sh MODS "CC.COM, V32AS.COM (for the C: volume)"; sh tools/modrun.sh sh mod/buildcc.sh; }
 	@# C: for the kernel inside V32BIOS: a data volume at the very end of the program ROM (tools/mkcartvol.sh, src/fs.c dfs_mount_cartrom)
 	$(Q)if [ -f obj/mod/CC.COM ] && [ -f obj/mod/SETUP.COM ] && command -v python3 >/dev/null; then \
 	    sh tools/say.sh DATA "C: volume -> obj/cartvolO.bin"; MODDIR=obj/modO sh tools/mkcartvol.sh obj/cartvolO.bin && printf '\n; the data volume: C: for V32DOS inside V32BIOS\ndatafile "cartvolO.bin"\n' >> obj/$(PROJECT)Opt.asm; \
@@ -268,10 +272,12 @@ bin/bootsim.v32: examples/bootsim.c
 $(CART): $(SOURCES) $(RESINC)
 	@mkdir -p obj bin
 	@test -n "$(HAVEROMXML)" || { echo "$(V32AS) has no --rom-xml (v32as 20261109 or later is needed for the ROM definition)"; exit 1; }
-	$(call say,CC,$(PROJECT).c -> obj/$(PROJECT).asm)
-	$(Q)$(V32CC) $(CCFLAGS) -g $(NOBS) -o obj/$(PROJECT).asm $(PROJECT).c
+	@# the modules first: mod/buildcc.sh also rewrites mod/ccfiles.h, which V32DOS.c includes (compiled before it, a fresh tree's
+	@# cart served the project zip's CC.COM from C:\CC while the C: volume had the new one: 20261125b)
 	@test -f obj/mod/SETUP.COM || $(SUBMAKE) obj/mod/SETUP.COM
 	@test -f obj/mod/CC.COM || ! test -d $(V32CC_SRC)/src || { sh tools/say.sh MODS "CC.COM, V32AS.COM (for the C: volume)"; sh tools/modrun.sh sh mod/buildcc.sh; }
+	$(call say,CC,$(PROJECT).c -> obj/$(PROJECT).asm)
+	$(Q)$(V32CC) $(CCFLAGS) -g $(NOBS) -o obj/$(PROJECT).asm $(PROJECT).c
 	@# C: for the kernel inside V32BIOS: a data volume at the very end of the program ROM (tools/mkcartvol.sh, src/fs.c dfs_mount_cartrom)
 	$(Q)if [ -f obj/mod/CC.COM ] && [ -f obj/mod/SETUP.COM ] && command -v python3 >/dev/null; then \
 	    sh tools/say.sh DATA "C: volume -> obj/cartvol.bin"; MODDIR=obj/mod sh tools/mkcartvol.sh obj/cartvol.bin && printf '\n; the data volume: C: for V32DOS inside V32BIOS\ndatafile "cartvol.bin"\n' >> obj/$(PROJECT).asm; \

@@ -107,7 +107,7 @@ cutproj v32cc v32cc ./bin ./build ./.git ./obj
 cutproj v32as v32as ./.git ./build ./bin
 cutproj v32sim v32sim ./.git ./obj ./bin ./dist ./screenshots ./bios ./cart
 cutproj ComputerSoftware ComputerSoftware ./SimplifiedEmulator ./DevelopmentTools/Runtime ./DesktopEmulator/Runtime ./DesktopEmulator/build \
-    ./DesktopEmulator/Resources ./DesktopEmulator/ExternalLibraries ./DesktopEmulator/ExternalPrograms ./.git './*.jpg' './*.png'
+    ./DesktopEmulator/Resources ./DesktopEmulator/ExternalLibraries ./DesktopEmulator/ExternalPrograms ./ExtendedDevTools ./.git './*.jpg' './*.png'
 if have v32opt || { [ -n "$FROM" ] && [ -d "$OLD/src/v32opt" ]; }; then
     cutproj v32opt v32opt ./.git ./bin ./obj './*.o' './*.d' './src/*.o' './src/*.d' ./README.es.md ./README.fr.md ./man/*.es.1 ./man/*.fr.1 ./doc/es ./doc/fr
 fi

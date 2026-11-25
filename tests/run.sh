@@ -32,6 +32,13 @@ DBG=obj/$(basename "${CART%.v32}").vbin.debug
 [ -z "${V32DOS_SYM:-}" ] || { SYM=$V32DOS_SYM; DBG=${V32DOS_SYM%.sym}.debug; }
 [ -f "$SYM" ] || { echo "no $SYM: the sessions wait for dos_print_prompt (make the cart first)"; exit 2; }
 SDIR=tests
+# an empty tests/sessionN.txt is a file a patch deleted (BSD patch, as on macOS, empties it unless given -E): skipped, with a warning,
+# so it cannot "pass" as a session with no commands (the zips of 20261124 and 20261125 had nine, with nine empty goldens)
+EMPTY=$(find tests -maxdepth 1 -name 'session*.txt' -size 0 | sort)
+if [ -n "$EMPTY" ]; then
+    echo "skipping empty session files (delete them; apply patches with patch -E or git apply):" $EMPTY
+    [ -n "${SESSIONS:-}" ] || SESSIONS=$(find tests -maxdepth 1 -name 'session*.txt' ! -size 0 | sed 's#.*/##; s#\.txt$##' | sort)
+fi
 if [ -n "${SESSIONS:-}" ]; then
     SDIR=$(mktemp -d "${TMPDIR:-/tmp}/v32dos-sessions.XXXXXX")
     for n in $SESSIONS; do cp "tests/$(sessname "$n").txt" "$SDIR/" || exit 2; done

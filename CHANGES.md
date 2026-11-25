@@ -1,5 +1,31 @@
 # V32DOS changes
 
+## Bootstrap V32DOS-bootstrap-20261125b; a fresh tree's CC.COM was stale
+
+- **Bootstrap `V32DOS-bootstrap-20261125b`** (replaces 20261125; 6.1 MB): v32cc 20261125-dev (`a048471f-v32cc-project.zip`: the stock-`compile`
+  drop-in mode `--stock-mode`, the link's RAM check `-Wram-size`, `-Wint-conversion` (off by default), `#title`/`#version` kept in objects,
+  every output in binary mode, a run of `case` labels no longer nests), v32opt 20261125-dev (`37ce7986-v32opt-project.zip`: docs and translations
+  only), ComputerSoftware (`24fa8224-ComputerSoftware.zip`: the same source files, the v32io patchset applied; its MANIFEST line has a sha256 for the
+  first time). v32as 20261125-release and v32sim 20261124-dev carried over (the uploaded zips are byte-identical to the ones in 20261125; no flex
+  needed). v32io (20261105-dev) is not in the bootstrap and nothing V32DOS uses from it changed. `tools/make-bootstrap.sh` leaves ComputerSoftware's
+  `ExtendedDevTools/` out (README stubs of v32cxx, v32lua and v32opt; the file count stays 371). No new compiler warnings in V32DOS, the kernel,
+  the modules or V32BIOS. The new v32cc emits a run of `case` tests in source order (before, each run of adjacent labels was reversed), so
+  `bin/V32DOS.v32`, `V32DOSOpt.v32`, `V32BIOS.v32` and CC.COM change (same size for V32BIOS); `mod/modfiles.h` and `mod/ccfiles.h` are regenerated.
+- **Fix: in a fresh tree the cartridge's `C:\CC\CC.COM` was the one in the project zip, not the one just built.** The `$(CART)` recipe compiled
+  `V32DOS.c` first and only then, with no `obj/mod/CC.COM` yet, ran `mod/buildcc.sh`, which rewrites `mod/ccfiles.h` (the header the kernel includes)
+  too late; the C: volume appended for V32BIOS (`obj/cartvol.bin`) had the new CC.COM. With an unchanged tree and a new bootstrap, CC on the
+  console was the previous v32cc: `tests/ccdiff.sh` failed LIBTEST (the case order above), the only symptom. The recipes of `$(CART)` and
+  `$(OPTCART)` now build SETUP.COM and CC.COM before compiling the kernel, and the tool chain (`toolchain/bin/v32cc`, `v32as`; for
+  `mod/ccfiles.h` also the v32cc and v32as sources) is a prerequisite of the kernel, `mod/modfiles.h` and `mod/ccfiles.h` (`TC_BIN`), so
+  `make bootstrap` followed by `make` rebuilds them.
+- **Removed: 33 empty files** left behind by patches that deleted them (BSD `patch`, on macOS, empties a deleted file unless given `-E`):
+  `tests/session1..9.txt` and their goldens in `tests/golden/` and `tests/golden-v32bios/` (the 20261124 entry removed them; they came back empty,
+  and `tests/run.sh` ran 27 sessions, nine of them with no commands), `src/basic.c`, `src/basgfx.c`, `src/edit.c`, `src/gfx.c`, `src/snd.c` (long moved to `mod/`) and
+  `attic/byteaddr.c` (the attic is not in git: only the zip had it). `tests/run.sh` now skips an empty session file with a warning. Apply patches with `patch -p1 -E` or `git apply`.
+- Checked from a fresh copy: `make bootstrap`, `make full`, `make opt bios-opt` build with no warnings; `tests/run.sh` passes 18/18 sessions with the
+  stock BIOS, V32BIOS, `V32DOSOpt.v32` and `V32DOSOpt.v32` + `V32BIOSOpt.v32`; `tests/run-rom.sh` 17/17; `tests/ccdiff.sh` 9/9; `tests/asmdiff.sh` 39/39.
+- Docs: docs/BOOTSTRAP.md (current archive).
+
 ## Cart-backed C: for the kernel inside V32BIOS (20261125-dev)
 
 - **`C:` works as a read-only data store when V32BIOS boots from the memory card.** The kernel in the BIOS ROM (`-DV32DOS_ROMHOST`) has no
