@@ -426,7 +426,7 @@ static void cmd_rd(char *tail)
 
 static void cmd_type(char *name)
 {
-    int h, c, last;
+    int h, c, last, cr = 0;
 
     if (name[0] == '\0') {
         printf("File name required:  TYPE filename\n");
@@ -443,10 +443,13 @@ static void cmd_type(char *name)
         if (c < 0)
             break;
         c &= 255;
+        if (c == 10 && cr) {                /* the LF of a CRLF: the CR already made the newline */
+            cr = 0;
+            continue;
+        }
+        cr = (c == 13);
         if (c == 13)
             c = 10;
-        if (c == 10 && last == 10)
-            continue;                       /* collapse CRLF */
         v32term_putc(c);
         if (c == 10)
             v32term_flush();

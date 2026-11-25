@@ -8,7 +8,7 @@
 
 void main(void)
 {
-    int h, c, last;
+    int h, c, last, cr = 0;
 
     if (os->args[0] == '\0') {
         os->puts("File name required:  TYPE filename\n");
@@ -25,10 +25,13 @@ void main(void)
         if (c < 0)
             break;
         c &= 255;
+        if (c == 10 && cr) {                /* the LF of a CRLF: the CR already made the newline */
+            cr = 0;
+            continue;
+        }
+        cr = (c == 13);
         if (c == 13)
             c = 10;
-        if (c == 10 && last == 10)
-            continue;                       /* collapse CRLF */
         os->putc(c);
         if (c == 10) {
             os->flush();
