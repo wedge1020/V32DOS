@@ -2,6 +2,8 @@
 
 ## SETUP defaults that fit, a byte-volume size fix, the gamepad port wording, tutorial chapters 1 to 28, and a notice of non-compliance (20261206-dev)
 
+- **`HELP` lists every command.** ASM, CC, ZM, SYS, SORT and MORE were missing from the list (mod/help.c). The list is longer than a screen: `HELP | MORE`.
+- **Tutorial: quick reference.** `tutorial/quick-reference.md` (drives and files, every command, redirection, keys, batch files, CONFIG.SYS, the system calls most used, the host tools, messages); the index no longer calls the series a plan.
 - **Fix: SETUP on a standard card.** One word-addressed volume the size of the card cannot hold the commands (234,568 words needed, 228,920 free), so `SETUP /D` and a one-volume install
   ended with "There is no room on MEM: for the commands" *after* the card was erased. Now: `SETUP /D` falls back to the layout that works, a 16K-word word-addressed `MEM:` that
   boots and a byte-addressed `MEM2:` with the rest and the commands (and says so); ENTER at "Number of volumes" takes the same defaults (after the usual "erase everything?");

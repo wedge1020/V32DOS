@@ -231,4 +231,4 @@ and for the BIOS's own graphics screens (POST, SETUP), `v32shot BIOS.v32 CART.v3
 
 ---
 
-← [27. Building and changing V32DOS](27-building-and-changing-v32dos.md) · [Index](README.md) · Quick reference →
+← [27. Building and changing V32DOS](27-building-and-changing-v32dos.md) · [Index](README.md) · [Quick reference](quick-reference.md) →

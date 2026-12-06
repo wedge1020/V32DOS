@@ -7,7 +7,7 @@ The series takes you from "I have a cartridge file" to writing your own commands
 This series is part of the V32DOS project. The other documents are the *reference*: [USAGE.md](../USAGE.md) (a short tour), [BUILD.md](../BUILD.md) (building and maintaining), and the documents in [docs/](../docs) (every command, driver and file format). The tutorial teaches; when a detail here disagrees with the system or those documents, trust the system and report it.
 
 > [!NOTE]
-> **Status:** chapters 1 to 28 are written (Parts I to VII); the quick reference is still to come and follow V32DOS `20261206-dev`. The rest of the table of contents below is the plan; chapters are added in order, and the plan changes as they are written.
+> **Status:** the series is complete: chapters 1 to 28 and the quick reference, for V32DOS `20261206-dev`. Every `text` block was produced by running the system.
 
 ## Contents
 
@@ -62,27 +62,25 @@ Everyone reads Part I. After that, follow your track; the parts are written so t
 | 17 | [BASIC: graphics and sound](17-basic-graphics-and-sound.md) | programmer | `SCREEN 9`, drawing, `INKEY$`, `PLAY` and `SOUND` |
 | 18 | [Tutorial: a BASIC game](18-a-basic-game.md) | programmer | A walk through the structure of `NIBBLES.BAS` |
 | 19 | [ASM: your first command](19-asm-your-first-command.md) | programmer, student | `ASM HELLO.ASM`, the module it writes, running it, the assembly language of the console in an hour |
-| 20 | [ASM: files, keys and the system calls](20-asm-files-keys-and-system-calls.md) | programmer | Using the API from assembly, reading a file, a small utility |
+| 20 | [ASM: files, keys and the system calls](20-asm-files-keys-and-system-calls.md) | programmer | `CAT` (reading a file), failing with an exit status, filters and pipes, the keyboard and its codes, the families of system calls |
 | 21 | [Modules and the system API](21-modules-and-the-system-api.md) | programmer, advanced | `mod/dosapi.h`, writing a command in C, `v32mod`, drivers, the API version |
-| 22 | [CC: compiling C on the console](22-cc-compiling-c-on-the-console.md) | programmer | `CC HELLO.C`, the headers and library on `C:`, building a program on the machine that runs it, what it cannot do |
-| 23 | [ZM: Zork and the Z-machine](23-zm-zork-and-the-z-machine.md) | programmer, newcomer | Story files, getting one, baking one into the cartridge |
+| 22 | [CC: compiling C on the console](22-cc-compiling-c-on-the-console.md) | programmer | where `CC` lives and why, `CC -o`, the options, error messages, the small C library, separate compilation, `-S`, what it cannot do |
+| 23 | [ZM: Zork and the Z-machine](23-zm-zork-and-the-z-machine.md) | programmer, newcomer | Story files, getting Zork I with `tools/getzork.sh`, playing, `SAVE` and `RESTORE`, what `ZM` does not do |
 | | **Part VI: V32DOS as a laboratory** | student, teacher | |
 | 24 | [How V32DOS works](24-how-v32dos-works.md) | student | A guided tour: boot, the file system (V32DFS), the shell, the program loader, drivers, the terminal |
 | 25 | [Labs](25-labs.md) | student | Graded exercises with answers: read a directory by hand, write a filter, add a command, port a program, break and repair a volume |
 | | **Part VII: The system itself** | maintainer, advanced | |
-| 26 | [V32BIOS](26-v32bios.md) | maintainer, advanced | POST, SETUP, the boot order, the `B:` install disk, settings on the card |
-| 27 | [Building and changing V32DOS](27-building-and-changing-v32dos.md) | maintainer | The bootstrap archive, `make full`, adding files to `C:` and `B:`, versions |
+| 26 | [V32BIOS](26-v32bios.md) | maintainer, advanced | POST, the boot menu and order, SETUP, settings on the card, the `B:` install disk, boot images, when nothing boots |
+| 27 | [Building and changing V32DOS](27-building-and-changing-v32dos.md) | maintainer | The bootstrap archive, the targets, what to rebuild after what, adding a command to the system (tried end to end), `C:` and `B:`, versions, cleaning |
 | 28 | [Testing and debugging with v32sim](28-testing-and-debugging-with-v32sim.md) | maintainer, advanced | Typed sessions and golden screens, breakpoints at C level, the profiler |
-| | Quick reference | everyone | Every command on one page, drive and file names, error messages |
-
-Chapters without a link have no file yet. They are listed so that you can see where the series is going; the order within a part may change as the chapters are written.
+| | [Quick reference](quick-reference.md) | everyone | Drives and files, every command, redirection, keys, batch files, `CONFIG.SYS`, the system calls most used, the host tools, messages |
 
 ## How to read the examples
 
 - **`text` blocks** are what appeared on the console's 80 x 24 text screen, copied from real runs in [v32sim](https://github.com/wedge1020/v32sim). The text before `>` in the prompt (`MEM2:\>`) is the prompt; what you type follows it.
 - **`sh` blocks** are commands you type on your *host* computer (Linux, macOS, or MSYS2 on Windows). A line that starts with `$ ` is a command, and the text after it is its output.
 - **`bat` blocks** are batch files for V32DOS itself (not Windows).
-- **`c`, `asm` and `basic` blocks** are programs. A complete program is kept under `examples/` with the script that builds it, once a chapter needs one.
+- **`c`, `asm` and `basic` blocks** are programs. A complete program is printed in the chapter, so that you can type it in.
 - Notes come in GitHub's boxes: *Note* for something worth knowing, *Tip* for a better way, *Important* for something that can cause problems, *Warning* for something that can lose work. Text for one reader only is marked **Programmers:**, **Students:** or **Advanced:** and can be skipped by everyone else.
 
 Every chapter ends with a line of links: previous chapter, this index, next chapter.
@@ -101,8 +99,9 @@ Every chapter ends with a line of links: previous chapter, this index, next chap
 ```text
 tutorial/
     README.md          this index
-    01-introduction.md ... the numbered chapters
-    examples/          complete programs from the chapters, when there are any
+    01-introduction.md ... 28-testing-and-debugging-with-v32sim.md   the numbered chapters
+    quick-reference.md   the one-page lookup
+    img/                 the screenshots
 ```
 
 Next: [Introduction](01-introduction.md) · Up: [V32DOS README](../README.md)
