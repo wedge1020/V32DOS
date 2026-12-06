@@ -7,7 +7,7 @@ The series takes you from "I have a cartridge file" to writing your own commands
 This series is part of the V32DOS project. The other documents are the *reference*: [USAGE.md](../USAGE.md) (a short tour), [BUILD.md](../BUILD.md) (building and maintaining), and the documents in [docs/](../docs) (every command, driver and file format). The tutorial teaches; when a detail here disagrees with the system or those documents, trust the system and report it.
 
 > [!NOTE]
-> **Status:** chapters 1 to 19 are written (Parts I to IV, and the BASIC and first assembly chapters of Part V) and follow V32DOS `20261206-dev`. The rest of the table of contents below is the plan; chapters are added in order, and the plan changes as they are written.
+> **Status:** chapters 1 to 23 are written (Parts I to V) and follow V32DOS `20261206-dev`. The rest of the table of contents below is the plan; chapters are added in order, and the plan changes as they are written.
 
 ## Contents
 
@@ -62,10 +62,10 @@ Everyone reads Part I. After that, follow your track; the parts are written so t
 | 17 | [BASIC: graphics and sound](17-basic-graphics-and-sound.md) | programmer | `SCREEN 9`, drawing, `INKEY$`, `PLAY` and `SOUND` |
 | 18 | [Tutorial: a BASIC game](18-a-basic-game.md) | programmer | A walk through the structure of `NIBBLES.BAS` |
 | 19 | [ASM: your first command](19-asm-your-first-command.md) | programmer, student | `ASM HELLO.ASM`, the module it writes, running it, the assembly language of the console in an hour |
-| 20 | ASM: files, keys and the system calls | programmer | Using the API from assembly, reading a file, a small utility |
-| 21 | Modules and the system API | programmer, advanced | `mod/dosapi.h`, writing a command in C, `v32mod`, drivers, the API version |
-| 22 | CC: compiling C on the console | programmer | `CC HELLO.C`, the headers and library on `C:`, building a program on the machine that runs it, what it cannot do |
-| 23 | ZM: Zork and the Z-machine | programmer, newcomer | Story files, getting one, baking one into the cartridge |
+| 20 | [ASM: files, keys and the system calls](20-asm-files-keys-and-system-calls.md) | programmer | Using the API from assembly, reading a file, a small utility |
+| 21 | [Modules and the system API](21-modules-and-the-system-api.md) | programmer, advanced | `mod/dosapi.h`, writing a command in C, `v32mod`, drivers, the API version |
+| 22 | [CC: compiling C on the console](22-cc-compiling-c-on-the-console.md) | programmer | `CC HELLO.C`, the headers and library on `C:`, building a program on the machine that runs it, what it cannot do |
+| 23 | [ZM: Zork and the Z-machine](23-zm-zork-and-the-z-machine.md) | programmer, newcomer | Story files, getting one, baking one into the cartridge |
 | | **Part VI: V32DOS as a laboratory** | student, teacher | |
 | 24 | How V32DOS works | student | A guided tour: boot, the file system (V32DFS), the shell, the program loader, drivers, the terminal |
 | 25 | Labs | student | Graded exercises with answers: read a directory by hand, write a filter, add a command, port a program, break and repair a volume |

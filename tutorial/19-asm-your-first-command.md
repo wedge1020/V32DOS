@@ -251,8 +251,8 @@ A module needs  _main:  ...  ret ;  see examples\HELLO.ASM and docs\MODULES.md.
 6. **Students.** Why does the program keep `_count` in memory and not in a register? Rewrite it so the count stays in a register and see what breaks.
 7. **Advanced.** Find a member of the API table, in `mod/dosapi.h`, that takes two arguments. Where does the second one go?
 
-Next: assembly with files, keys and the system calls (chapter 20).
+Next: [assembly with files, keys and the system calls](20-asm-files-keys-and-system-calls.md).
 
 ---
 
-← [18. A BASIC game](18-a-basic-game.md) · [Index](README.md) · 20. ASM: files, keys and the system calls →
+← [18. A BASIC game](18-a-basic-game.md) · [Index](README.md) · [20. ASM: files, keys and the system calls](20-asm-files-keys-and-system-calls.md) →
