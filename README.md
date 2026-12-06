@@ -172,10 +172,8 @@ follow [USAGE.md](USAGE.md).
 | [bios/README.md](bios/README.md), [bios/docs/](bios/docs) | V32BIOS: POST, SETUP, boot devices, the ROM volume, the sound and texture |
 | [emulator/README.md](emulator/README.md) | an emulator patch to choose the BIOS from the GUI |
 
-`docs/PROPOSAL-STATUS.md`,    `V32CC-PROPOSAL.md`,   `V32AS-PROPOSAL.md`,
-``V32SIM-PROPOSAL.md`,  `V32CXX_FIXES.md`  and  BIOS-C-PORT.md`  are  the
-`project's history:  requests made of the  tool chain and what  became of
-`them.
+`docs/PROPOSAL-STATUS.md`, `V32CC-PROPOSAL.md`, `V32AS-PROPOSAL.md`, `V32SIM-PROPOSAL.md` and `BIOS-C-PORT.md` are the project's history:
+requests made of the tool chain and what became of them.
 
 ## The tool chain
 

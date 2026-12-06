@@ -240,8 +240,7 @@ struct dos_driver {
     void (*write_entry)(int device, int i);
 };
 
-/* a function a program hands to V32DOS (os->set_pump). (A function pointer as the parameter of a
- * function-pointer member does not parse in v32c++: see V32CXX_FIXES.md.) */
+/* a function a program hands to V32DOS (os->set_pump) */
 typedef void (*dos_hook)(void);
 
 /* The table the loader gives a module: V32DOS's side of the bargain. */

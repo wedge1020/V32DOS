@@ -101,7 +101,6 @@ static int mb_frame = -1;                /* the frame of the last probe */
 static int emu_beat;
 static int emu_still = EMU_STILL;
 static int mb_live;                      /* the emulator keeps the mailbox: header valid, beat moving */
-static int *no_data;                     /* a null pointer: v32c++ does not take a literal 0 for one */
 static int rbuf[MB_RING + 8];            /* the reply of a request */
 static int wbuf[MB_RING + 8];            /* a sector range being patched for a write */
 
@@ -387,7 +386,7 @@ static int dsk_read(int id, int *dst, int off, int n)
         cnt = (o + n + sw - 1) / sw;
         if (cnt > ms)
             cnt = ms;
-        if (!st_request(id, OP_READ, s, cnt, no_data, 0))
+        if (!st_request(id, OP_READ, s, cnt, 0, 0))
             return 0;
         take = cnt * sw - o;
         if (take > n)
@@ -422,7 +421,7 @@ static int dsk_write(int id, int *src, int off, int n)
         if (o == 0 && take == span) {
             data = src;                      /* whole sectors: straight from the caller */
         } else {
-            if (!st_request(id, OP_READ, s, cnt, no_data, 0))
+            if (!st_request(id, OP_READ, s, cnt, 0, 0))
                 return 0;
             for (i = 0; i < span; i++)
                 wbuf[i] = rbuf[2 + i];
@@ -436,7 +435,7 @@ static int dsk_write(int id, int *src, int off, int n)
         off += take;
         n -= take;
     }
-    return st_request(id, OP_FLUSH, 0, 0, no_data, 0);     /* what was written is on the host's disk */
+    return st_request(id, OP_FLUSH, 0, 0, 0, 0);     /* what was written is on the host's disk */
 }
 
 /* ---- looking at the mailbox, making disks ----------------------------------------------------- */

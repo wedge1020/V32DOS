@@ -351,8 +351,7 @@ cartridge (the comments in `mod/dosapi.h` have the details):
   to draw pixels beneath the text.
 - `tone_sound(&loop_start, &loop_end)` -- the square-wave sound PLAY, SOUND and BEEP pitch: the cartridge's, or the BIOS's.
 
-The `dos_hook` typedef (`void (*)(void)`) is there because v32c++ cannot parse a function-pointer parameter inside a
-function-pointer member, nor assign a literal `0` to a function pointer (see `V32CXX_FIXES.md`).
+`dos_hook` is the type of such a callback: `void (*)(void)`. A program passes `0` to take the hook away.
 
 ## API version 11
 

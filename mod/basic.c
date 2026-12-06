@@ -3804,7 +3804,6 @@ static int bas_load(char *path)
 }
 
 /* the BASIC command: run a program from any device */
-static dos_hook no_pump;               /* null: a literal 0 does not convert to a function pointer */
 
 void main(void)
 {
@@ -3826,7 +3825,7 @@ void main(void)
     if (bas_errmsg != NULL)
         os->set_errorlevel(1);          /* the program stopped on an error */
     snd_stop();
-    os->set_pump(no_pump);
+    os->set_pump(0);
     bas_cleanup();
     if (gfx_touched && gfx_mode == 9) {
         /* the picture stays up until a key is pressed, as in QBasic */
