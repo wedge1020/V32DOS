@@ -177,11 +177,11 @@ Type `MEM2:` (or just `2`):
 Commands on volume 1-2 (ENTER = 1)? MEM2:
 
 MEM2: will hold about 886,848 bytes.
-The commands need 49,681.
-BASIC, ZM and ASM, each if it fits: +35,901 +10,860 +27,224
+The commands need 198,692.
+BASIC, ZM and ASM, each if it fits: +143,603 +43,439 +108,895
 ```
 
-Compare with the same commands on a word-addressed volume, from the one-volume case below: 234,568 *words*. On a byte-addressed volume they take 49,681 *bytes*, which is about 12,400 words. That is the whole point of byte addressing: the same commands, a fifth of the space.
+Compare with a word-addressed volume (the one-volume case below): there the commands come to 234,568 *words*. Of that, about 35,900 words are the interpreter and the two drivers, which a boot volume also holds in its root; the 35 commands themselves are about 198,700 words. The same commands on a byte-addressed volume are 198,692 *bytes*, and a byte volume packs four to the word, so they take about 49,700 words of card. That is the whole point of byte addressing: a quarter of the space.
 
 ## The plan and the commit
 
@@ -208,14 +208,14 @@ Writing CONFIG.SYS and AUTOEXEC.BAT
 Most commands are small. Three are large, so SETUP asks about each one separately, and only if it fits:
 
 ```text
-Commands to copy to MEM2:\DOS: 35 files, 49,681 bytes.
-Optional, each one on its own: 3 files, 73,985 bytes in all.
+Commands to copy to MEM2:\DOS: 35 files, 198,692 bytes.
+Optional, each one on its own: 3 files, 295,937 bytes in all.
 MEM2: has 886,848 bytes to use.
-BASIC: 35,901 bytes.
+BASIC: 143,603 bytes.
 Install it (Y/N, ENTER = Y)? Y
-ZM (Z-machine games): 10,860 bytes.
+ZM (Z-machine games): 43,439 bytes.
 Install it (Y/N, ENTER = Y)? Y
-ASM (assembler): 27,224 bytes.
+ASM (assembler): 108,895 bytes.
 Install it (Y/N, ENTER = Y)? Y
 ```
 
@@ -327,7 +327,7 @@ SETUP did not install anything. Press any key.
 The cure is the layout of this chapter, which is also what `SETUP /D` (no questions at all) now does. A card larger than the standard one, or a host disk, may well hold everything in one word-addressed volume; SETUP works it out each time and tells you.
 
 > [!NOTE]
-> **Students:** the arithmetic is the whole lesson. 234,568 words is more than 228,920, so it fails; the same commands on a byte-addressed volume are 49,681 bytes, about 12,400 words, so they fit eighteen times over. A command is stored differently on the two kinds of volume (a code word is one word on one and a few bytes on the other), which is why the ratio is not four. Chapter 14 goes into it.
+> **Students:** the arithmetic is the whole lesson. 234,568 words is more than 228,920, so it fails; the same commands on a byte-addressed volume are 198,692 bytes, about 49,700 words of card, so they fit with room to spare. Chapter 14 goes into it.
 
 ## Running SETUP again
 
@@ -338,7 +338,7 @@ The cure is the layout of this chapter, which is also what `SETUP /D` (no questi
 1. **Everyone.** Run SETUP with the layout in this chapter. After restart, what does the banner say for `Boot device`?
 2. **Newcomers.** Answer `N` at the first question, then type `SETUP`. Do you get the same question? Press ESC at each prompt until it ends.
 3. **System builders.** Plan a three-volume layout: a small word-addressed `MEM:`, a byte-addressed `MEM2:` for the system, and a compressed `MEM3:` for data. Which prompts appear for each volume, and which do not?
-4. **Students.** The commands take 234,568 words on a word-addressed volume and 49,681 bytes on a byte-addressed one. 49,681 bytes is how many words? Why is the ratio not exactly 4:1?
+4. **Students.** The 35 commands take about 198,700 words on a word-addressed volume and 198,692 bytes on a byte-addressed one. How many words of card is 198,692 bytes? The one-volume figure of 234,568 words is larger than 198,700: what accounts for the difference?
 5. **Advanced.** Why can the first volume not be byte addressed, and why can it not be compressed? Both answers are in the text; find them.
 
 Next: [the prompt, drives and files](04-the-prompt-drives-and-files.md).

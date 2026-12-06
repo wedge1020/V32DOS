@@ -51,3 +51,5 @@ report "duplicate definition" of every stock header function. V32DOS uses v32cc'
 
 ## Known sandbox limits
 `wav2vircon` here is the Python stand-in; the real one needs SDL2. `Make.bat` (Windows) is untested.
+
+**Update (v32cc 20261206-dev).** The v32cc zip of 2026-12-06 contains the VC-12 fix (`complete_qualified` in `src/type.c` and `src/parse_decl.c`), so `docs/V32CC-VC12.patch` is no longer needed: leave it out of the input directory of `tools/make-bootstrap.sh`, and the manifest then has no "patched" line for v32cc. The fallback in `mod/buildvas.sh` is harmless and can be removed.

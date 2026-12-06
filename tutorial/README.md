@@ -7,7 +7,7 @@ The series takes you from "I have a cartridge file" to writing your own commands
 This series is part of the V32DOS project. The other documents are the *reference*: [USAGE.md](../USAGE.md) (a short tour), [BUILD.md](../BUILD.md) (building and maintaining), and the documents in [docs/](../docs) (every command, driver and file format). The tutorial teaches; when a detail here disagrees with the system or those documents, trust the system and report it.
 
 > [!NOTE]
-> **Status:** chapters 1 to 8 are written (Parts I and II) and follow V32DOS `20261206-dev`. The rest of the table of contents below is the plan; chapters are added in order, and the plan changes as they are written.
+> **Status:** chapters 1 to 12 are written (Parts I to III) and follow V32DOS `20261206-dev`. The rest of the table of contents below is the plan; chapters are added in order, and the plan changes as they are written.
 
 ## Contents
 
@@ -49,10 +49,10 @@ Everyone reads Part I. After that, follow your track; the parts are written so t
 | 7 | [Writing text with EDIT](07-writing-text-with-edit.md) | newcomer | Keys, saving, the limits, a first note, a first batch file |
 | 8 | [Batch files](08-batch-files.md) | newcomer, system builder | `ECHO`, `SET`, `%1`, `IF`, `FOR`, `GOTO`, `CALL :label`, exit status; a menu, a backup script |
 | | **Part III: Configuring the system** | system builder | |
-| 9 | CONFIG.SYS | system builder | Every line it understands (`DEVICE=` `SHELL=` `RAMDISK=` `PATH=` `BOOT=`), what SETUP wrote and why, editing it safely |
-| 10 | AUTOEXEC.BAT and the PATH | system builder | What runs at the end of the boot, the search path, variables, `TEMP`, a greeting, per-user commands that shadow the system's |
-| 11 | Setups for different uses | system builder | A games card, a programming card, a tiny boot volume, a shared card with v32nix, a host-disk setup; side by side |
-| 12 | When the boot goes wrong | system builder | The fall-back to `C:`, `Bad or missing Command Interpreter`, a locked volume, `SETUP /R`, a card that will not boot |
+| 9 | [CONFIG.SYS](09-config-sys.md) | system builder | Every line it understands (`DEVICE=` `SHELL=` `RAMDISK=` `PATH=` `BOOT=`), what SETUP wrote and why, editing it safely |
+| 10 | [AUTOEXEC.BAT and the PATH](10-autoexec-bat-and-the-path.md) | system builder | What runs at the end of the boot, the search path, variables, `TEMP`, a greeting, per-user commands that shadow the system's |
+| 11 | [Setups for different uses](11-setups-for-different-uses.md) | system builder | The plain two-volume card, three volumes with compression, a RAM scratch disk, cartridge-only, a host disk for development; side by side |
+| 12 | [When the boot goes wrong](12-when-the-boot-goes-wrong.md) | system builder | The fall-back to `C:`, `Bad or missing Command Interpreter`, a locked volume, `SETUP /R`, a card that will not boot |
 | | **Part IV: Storage** | system builder, advanced | |
 | 13 | Partitions, volumes and care | system builder | `FDISK`, `FORMAT`, `CHKDSK`, `DEFRAG`, the card's layout, the v32dev mailbox that is never written |
 | 14 | Byte addressing and SpaceSave | system builder, advanced | Four times the room, compression, what each costs, choosing per volume |

@@ -252,11 +252,14 @@ static int root_size(int k)
     return idx >= 0 ? dfs_dir[dev][idx].size : 0;
 }
 
-/* what `words` characters of a file take on a volume (a byte-addressed one packs four to a
- * word; every file also has some rounding) */
+/* what `words` characters of a file take on a volume, in that volume's own unit (a word on a
+ * word-addressed volume, a byte on a byte-addressed one: a character is one unit either way, the
+ * byte-addressed volume just has four times as many units to the word; every file also has some
+ * rounding). It used to divide by four for a byte volume, which stated the need in card words
+ * under a "bytes" label and made an install that did not fit look as if it would. */
 static int units(int words, int count, int mode1)
 {
-    return mode1 ? words / 4 + count : words;
+    return mode1 ? words + 3 * count : words;
 }
 
 /* total size and number of the files wanted() accepts, plus the root files when `root` */

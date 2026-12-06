@@ -252,8 +252,8 @@ dir *.TXT | find /c "TXT"
 4. **Programmers.** Use `FOR` with a wildcard to print the first line of every `.TXT` file (hint: `FIND /N "" file` prints numbered lines; filter for `[1]`).
 5. **Advanced.** `CALL :label` uses one of the eight nesting levels and so does `CALL file`. Write a recursive subroutine that counts down from 10 using `GOTO` instead, and explain why that does not run out of levels.
 
-Next, [part III](README.md#reading-order) turns from using the system to **configuring** it: `CONFIG.SYS`.
+Next, [part III](09-config-sys.md) turns from using the system to **configuring** it: `CONFIG.SYS`.
 
 ---
 
-← [7. Writing text with EDIT](07-writing-text-with-edit.md) · [Index](README.md) · 9. CONFIG.SYS →
+← [7. Writing text with EDIT](07-writing-text-with-edit.md) · [Index](README.md) · [9. CONFIG.SYS](09-config-sys.md) →

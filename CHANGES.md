@@ -1,16 +1,22 @@
 # V32DOS changes
 
-## SETUP defaults that fit, the gamepad port wording, tutorial chapters 1 to 8, and a notice of non-compliance (20261206-dev)
+## SETUP defaults that fit, a byte-volume size fix, the gamepad port wording, tutorial chapters 1 to 12, and a notice of non-compliance (20261206-dev)
 
 - **Fix: SETUP on a standard card.** One word-addressed volume the size of the card cannot hold the commands (234,568 words needed, 228,920 free), so `SETUP /D` and a one-volume install
   ended with "There is no room on MEM: for the commands" *after* the card was erased. Now: `SETUP /D` falls back to the layout that works, a 16K-word word-addressed `MEM:` that
   boots and a byte-addressed `MEM2:` with the rest and the commands (and says so); ENTER at "Number of volumes" takes the same defaults (after the usual "erase everything?");
   and a plan that cannot hold the commands is refused **before** anything is erased, with the remedy. A card or volume that does hold them is installed as before. (mod/setup.c,
   docs/COMMAND.md, USAGE.md.)
+- **Fix: SETUP's size of a byte-addressed volume.** `units()` in `mod/setup.c` divided the words by four where a byte volume's unit is the byte, so the
+  "needs" and "has" figures it compared and printed were wrong for byte volumes (the plan could be accepted or refused wrongly). It is now
+  `words + 3 * count` for a byte volume. The 18 captured sessions of `tests/` pass.
+- **Tutorial, Part III (chapters 9 to 12):** CONFIG.SYS, AUTOEXEC.BAT and the PATH, five complete setups, and the boot failures (locked volume, `SETUP /R`, a bad
+  `SHELL=`) with the real screens.
+- **Bootstrap:** v32cc `20261206` now has the VC-12 fix (`complete_qualified`), so the carried patch is no longer needed; see docs/BOOTSTRAP.md.
 - **Docs: the gamepad port.** The software counts the four gamepad ports 0 to 3 and the emulator's menus 1 to 4, so the default `v32kbd` port is port 2, "Gamepad 3". README.md and
   bios/README.md said "port 3"; they now say 2 and explain the two numberings.
 - **tutorial/**: a step-by-step tutorial in the style of the v32ref series, for six kinds of reader (newcomer, system builder, programmer, student, advanced
-  user, maintainer). `tutorial/README.md` is the index and the 28-chapter plan; chapters 1 to 8 are written (Parts I and II: introduction, getting it running, first boot and
+  user, maintainer). `tutorial/README.md` is the index and the 28-chapter plan; chapters 1 to 12 are written (Parts I to III: introduction, getting it running, first boot and
   SETUP, the prompt, drives and files, many files, redirection and pipes, EDIT, batch files). Every screen in them was captured from the real system by script.
   `tools/checklinks.py` checks the links and anchors.
 - **README.md**: a tongue-in-cheek notice of "non-compliance" with the operating-system age-signal laws (California, Colorado, Brazil, the US app store acts, the EU
