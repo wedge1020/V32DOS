@@ -89,7 +89,7 @@ Install the official Vircon32 emulator from the [ComputerSoftware releases](http
 
 A `v32kbd` reports only *presses and releases*; V32DOS makes the repeats itself (a held key repeats after 24 frames and then every 3). To enable one in the emulator, choose **`v32kbd`** under the **Gamepad** menu for the port you want. It is a different device from the emulator's own `keyboard`: only one of the two can be on at any time, on any port.
 
-V32DOS expects the keyboard on **port 2** (the menu calls it "Gamepad 3"). The `KBD` command says where it is looking and whether anything answers:
+V32DOS expects the keyboard on **port 2**. A word on numbering: the emulator's menus call the four ports *Gamepad 1* to *Gamepad 4*, but software, from the assembly language of the console to V32DOS's `KBD` command, counts them **0 to 3**. So port 2 is the menu's **Gamepad 3**; the `KBD` command shows both. It says where V32DOS is looking and whether anything answers:
 
 ```text
 MEM2:\>kbd
@@ -113,7 +113,7 @@ Without a `v32kbd` you can still type with a gamepad and an on-screen keyboard, 
 
 ## Step 3: start it
 
-1. Start the emulator. Choose the `v32kbd` for port 2 (Gamepad menu).
+1. Start the emulator. Choose the `v32kbd` for **Gamepad 3** in the Gamepad menu (that is port 2 to V32DOS).
 2. **Insert the memory card** from the Memory card menu. A blank one is fine; V32DOS formats it for you ([chapter 3](03-first-boot-and-setup.md)).
 3. **Load the cartridge**: `bin/V32DOS.v32`, from the Cartridge menu.
 4. Power on.
@@ -186,7 +186,7 @@ You are ready for the next chapter when all of these are true:
 - [ ] `v32cc --version` prints `v32cc 2026...` (the tool chain is on the `PATH`)
 - [ ] `bin/V32DOS.v32` exists
 - [ ] `sh tests/run.sh` passes every session (if you built it)
-- [ ] the emulator shows a `v32kbd` on port 2 and a memory card is inserted
+- [ ] the emulator shows a `v32kbd` on Gamepad 3 (port 2) and a memory card is inserted
 - [ ] after power on you see the V32DOS banner, and the keys you type appear
 
 ## Troubleshooting

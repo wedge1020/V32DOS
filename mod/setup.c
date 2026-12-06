@@ -8,7 +8,8 @@
  *    SETUP /P     first ask "Run SETUP now?" (the AUTOEXEC.BAT of the install
  *                 disks, so that every boot without a prepared card offers it)
  *    SETUP /D     the defaults, no questions: one volume the size of the card,
- *                 word addressing, the commands copied. On a card that already
+ *                 word addressing (if the commands do not fit, a small MEM: and a
+ *                 byte-addressed MEM2:), the commands copied. On a card that already
  *                 has V32DOS it repairs instead (add /F to erase it anyway).
  *    SETUP /R     repair, no questions: the card is NOT erased. CONFIG.SYS gets
  *                 the DEVICE= lines the volumes need, AUTOEXEC.BAT is written
@@ -799,7 +800,7 @@ static int install(int dflt)
     int mode[DOS_VOLUMES];
     int space[DOS_VOLUMES];
     int count, i, n, c, anybyte = 0, anyspace = 0, ok;
-    int fixed = 0, shares = 0, cap, core, cc, bc, k, t = 0;
+    int fixed = 0, shares = 0, cap, core, cc, bc, k, t = 0, spread = 0, confirm = 0;
 
     os->puts("SETUP divides the memory card into volumes, formats them, and puts\n");
     os->puts("V32DOS on the first one (MEM:), which is the volume that boots.\n");
@@ -811,21 +812,28 @@ static int install(int dflt)
     count = 1;
     tgt = DOS_DEV_MEM;
     if (!dflt) {
-        os->puts("Number of volumes (1-8, ESC to cancel)? ");
+        os->puts("Number of volumes (1-8, ENTER = the defaults, ESC to cancel)? ");
         os->flush();
         for (;;) {
             c = os->getkey();
-            if ((c >= '1' && c <= '8') || c == 27)
+            if ((c >= '1' && c <= '8') || c == 27 || c == 13 || c == 10)
                 break;
         }
         if (c == 27) {
             os->puts("\nCancelled.\n");
             return 0;
         }
-        count = c - '0';
-        os->putd(count);
-        os->putc('\n');
-
+        if (c == 13 || c == 10) {
+            os->puts("defaults\n");
+            dflt = 1;
+            confirm = 1;
+        } else {
+            count = c - '0';
+            os->putd(count);
+            os->putc('\n');
+        }
+    }
+    if (!dflt) {
         os->puts("The volumes share ");
         put_num(CARD_USABLE - PART_FIRST);
         os->puts(" words. Sizes are in words, or K (1024 words) or M; at\n");
@@ -916,22 +924,40 @@ static int install(int dflt)
             os->putc('\n');
         }
     }
-    n = 0;
-    for (i = 0; i < count; i++) {
-        n += size[i] > 0 ? size[i] : PART_MIN;
-        if (size[i] > 0)
-            fixed += size[i];
-        else
-            shares++;
+    for (;;) {
+        n = 0;
+        fixed = 0;
+        shares = 0;
+        for (i = 0; i < count; i++) {
+            n += size[i] > 0 ? size[i] : PART_MIN;
+            if (size[i] > 0)
+                fixed += size[i];
+            else
+                shares++;
+        }
+        if (n > CARD_USABLE - PART_FIRST) {
+            os->puts("\nThose sizes do not fit on the card. Run SETUP again.\n");
+            return 0;
+        }
+        cap = estimate(size[t], fixed, shares, mode[t]);
+        if (space[t])
+            cap *= 2;                   /* at least */
+        core = set_size(0, 0, mode[t], t == 0, &cc);
+        if (!(dflt && count == 1 && core + 64 >= cap))
+            break;
+        /* The commands do not fit on one word-addressed volume the size of the card: take the
+         * layout that works instead, a small word-addressed MEM: that boots (CONFIG.SYS,
+         * AUTOEXEC.BAT, BYTEADDR.SYS) and a byte-addressed MEM2: with the rest and the commands. */
+        count = 2;
+        size[0] = PART_MIN;
+        size[1] = 0;
+        mode[0] = 0;
+        mode[1] = 1;
+        anybyte = 1;
+        t = 1;
+        tgt = vol_dev(1);
+        spread = 1;
     }
-    if (n > CARD_USABLE - PART_FIRST) {
-        os->puts("\nThose sizes do not fit on the card. Run SETUP again.\n");
-        return 0;
-    }
-    cap = estimate(size[t], fixed, shares, mode[t]);
-    if (space[t])
-        cap *= 2;                       /* at least */
-    core = set_size(0, 0, mode[t], t == 0, &cc);
     set_size(BIG_ALL, 1, mode[t], 0, &bc);
     os->puts("\n");
     os->puts(dfs_devname(tgt));
@@ -955,14 +981,31 @@ static int install(int dflt)
         }
         os->putc('\n');
     }
-    if (!dflt) {
+    if (core + 64 >= cap) {
+        os->puts("\nThe commands do not fit on ");
+        os->puts(dfs_devname(tgt));
+        os->puts(". Nothing was changed.\n");
+        os->puts("Run SETUP again with two volumes: a small word-addressed MEM: that boots,\n");
+        os->puts("and a byte-addressed MEM2: for the commands (ENTER at the number of\n");
+        os->puts("volumes takes that layout).\n");
+        return 0;
+    }
+    if (dflt) {
+        if (spread) {
+            os->puts("\nDefaults: the commands do not fit on one word-addressed volume, so two:\n");
+            os->puts("  MEM:   16K words, word addressed, boots\n");
+            os->puts("  MEM2:  the rest of the card, byte addressed, the commands\n");
+        } else {
+            os->puts("\nDefaults: one volume (MEM:) the size of the card, word addressing.\n");
+        }
+    }
+    if (!dflt || confirm) {
         os->puts("\nEVERYTHING on the memory card will be erased!\n");
         if (!ask_yn("Install", 0)) {
             os->puts("Cancelled.\n");
             return 0;
         }
     } else {
-        os->puts("\nDefaults: one volume (MEM:) the size of the card, word addressing.\n");
         os->puts("The memory card is erased.\n");
     }
 

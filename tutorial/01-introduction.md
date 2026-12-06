@@ -96,7 +96,7 @@ Four things take part. [Chapter 2](02-getting-it-running.md) shows how to get ea
 | **`V32DOS.v32`** | the cartridge: the kernel, the shell, the file system, and a read-only install disk, `C:`, which holds every command as a file | always |
 | **`V32BIOS.v32`** | a companion BIOS (an Award-style power-on self test, a SETUP screen with settings kept on the card, a boot menu) with a second kernel and install disk, `B:`, inside it | optional; with it you can install V32DOS on a card and boot from the card or a host disk |
 | **a memory card** | 1 MB that survives power off: your files, `CONFIG.SYS`, `AUTOEXEC.BAT`, the commands you installed | optional but recommended |
-| **a `v32kbd` keyboard** | the keyboard device of the v32io project on a gamepad port (port 2, "Gamepad 3", by default) | needed for BASIC's `INKEY$`; otherwise you can type with a gamepad and an on-screen keyboard |
+| **a `v32kbd` keyboard** | the keyboard device of the v32io project on a gamepad port (port 2 by default: software counts the ports 0 to 3, the emulator's menus 1 to 4, so it shows as "Gamepad 3") | needed for BASIC's `INKEY$`; otherwise you can type with a gamepad and an on-screen keyboard |
 
 The cartridge is the system; the card is your data. Because the cartridge is read-only, a command that comes from `C:` is the same on every console; to change what a command does you put a file of the same name earlier on the search path (chapter 10), and the system's own is untouched.
 

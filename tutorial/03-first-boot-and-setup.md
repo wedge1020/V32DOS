@@ -93,12 +93,21 @@ Install source: CART:
 
 SETUP divides the memory card into volumes, formats them, and puts
 V32DOS on the first one (MEM:), which is the volume that boots.
-Number of volumes (1-8, ESC to cancel)?
+Number of volumes (1-8, ENTER = the defaults, ESC to cancel)?
 ```
 
-**ENTER with no answer** gives the quick install: one volume the size of the whole card, word addressed, every command copied. If that is all you want, press ENTER now and skip to [Copying](#copying). It works as long as the commands fit; see [when the card is too small](#when-the-card-is-too-small).
+**ENTER** takes the **defaults**: no more questions about sizes. On a standard 1 MB card the defaults are the two-volume layout this chapter recommends (a small word-addressed `MEM:` that boots and a byte-addressed `MEM2:` with everything else), because the commands do not fit on a single word-addressed volume; [the end of the chapter](#when-the-card-is-too-small) says why. SETUP shows what it will do, and still asks before it erases the card:
 
-To see the choices, type `2`:
+```text
+Defaults: the commands do not fit on one word-addressed volume, so two:
+  MEM:   16K words, word addressed, boots
+  MEM2:  the rest of the card, byte addressed, the commands
+
+EVERYTHING on the memory card will be erased!
+Install (Y/N, ENTER = N)? Y
+```
+
+If that is all you want, press ENTER now and skip to [Copying](#copying). To see and choose the pieces yourself, type `2`:
 
 ```text
 Number of volumes (1-8, ESC to cancel)? 2
@@ -299,27 +308,26 @@ Read it as a map of the machine: which volumes exist and how full they are, whet
 
 ## When the card is too small
 
-With the default (one word-addressed volume) the commands need 234,568 words, and a 1 MB card has only 228,920 free for them, so the quick install **does not fit**. SETUP says so, and changes nothing:
+A single word-addressed volume cannot hold the commands on a standard card: they need 234,568 words and a 1 MB card has 228,920 free in a volume of its own. If you ask for exactly that (type `1` volume, ENTER for the size, `W` for word addressing) SETUP does the arithmetic **before it erases anything** and stops:
 
 ```text
-Defaults: one volume (MEM:) the size of the card, word addressing.
-The memory card is erased.
-Partitioning and formatting...
-Writing CONFIG.SYS and AUTOEXEC.BAT
+MEM: will hold about 229,072 words.
+The commands need 234,568.
+BASIC, ZM and ASM, each if it fits: +143,600 (too much) +43,436 (too much) +108,
+892 (too much)
 
-Commands to copy to MEM:\DOS: 38 files, 234,568 words.
-Optional, each one on its own: 3 files, 295,928 words in all.
-MEM: has 228,920 words to use.
-There is no room on MEM: for the commands; use a larger volume.
-SETUP ended without changes.
+The commands do not fit on MEM:. Nothing was changed.
+Run SETUP again with two volumes: a small word-addressed MEM: that boots,
+and a byte-addressed MEM2: for the commands (ENTER at the number of
+volumes takes that layout).
+
+SETUP did not install anything. Press any key.
 ```
 
-The earlier lines read "Partitioning and formatting" and "Writing", but the closing line is the one to believe: SETUP ended without installing.
+The cure is the layout of this chapter, which is also what `SETUP /D` (no questions at all) now does. A card larger than the standard one, or a host disk, may well hold everything in one word-addressed volume; SETUP works it out each time and tells you.
 
-> [!WARNING]
-> **Known limitation in this version.** On a standard card, a **single** word-addressed volume cannot hold the commands: the quick install ends as above, and so does `SETUP /D`. The remedy is the layout used in this chapter: two volumes, with the commands on a byte-addressed one. The project's maintainers have this on their list; check [CHANGES.md](../CHANGES.md) for a fix.
-
-The choice of a layout is the real decision of this chapter, and part of why the series has a whole chapter on [volumes and storage](README.md#reading-order).
+> [!NOTE]
+> **Students:** the arithmetic is the whole lesson. 234,568 words is more than 228,920, so it fails; the same commands on a byte-addressed volume are 49,681 bytes, about 12,400 words, so they fit eighteen times over. A command is stored differently on the two kinds of volume (a code word is one word on one and a few bytes on the other), which is why the ratio is not four. Chapter 14 goes into it.
 
 ## Running SETUP again
 

@@ -60,8 +60,8 @@ rows in SETUP and a **v32dev Host Disks** page. Read only; docs/BOOT.md.
 
 ## Input
 
-The v32io  keyboard (`v32kbd`) is  read from  a gamepad port  (default 3,
-configurable); gamepads work  too (START = Enter/SETUP, A =  Enter, B/X =
+The v32io  keyboard (`v32kbd`) is  read from  a gamepad port  (default 2, which
+the emulator calls "Gamepad 3"; configurable); gamepads work  too (START = Enter/SETUP, A =  Enter, B/X =
 Esc, Y = boot menu, L/R = `-`/`+`). Held keys repeat at the SETUP rate.
 
 ## Build

@@ -149,8 +149,9 @@ checkout  instead).  The  details,  and  what every  step  does,  are  in
 
 The products  are `bin/V32DOS.v32` (the cartridge)  and `bin/V32BIOS.v32`
 (the BIOS). Deploy the BIOS and  load the cartridge in the emulator, with
-a memory card inserted and a `v32kbd`  keyboard on a gamepad port (port 3
-is the default), and follow [USAGE.md](USAGE.md).
+a memory card inserted and a `v32kbd`  keyboard on a gamepad port (port 2
+is the default: the emulator calls  it "Gamepad 3", counting from 1), and
+follow [USAGE.md](USAGE.md).
 
 ## The documents
 
@@ -166,7 +167,7 @@ is the default), and follow [USAGE.md](USAGE.md).
 | [docs/V32DEV.md](docs/V32DEV.md) | `DEVICE=V32DEV.SYS`: host disks (`DISK:`) |
 | [docs/MODULES.md](docs/MODULES.md) | loadable modules, the API table, `tools/v32mod`, writing a command |
 | [docs/BOOTSTRAP.md](docs/BOOTSTRAP.md) | the bootstrap archive and how it is cut |
-| [tutorial/](tutorial/README.md) | a step-by-step tutorial for newcomers, system builders, programmers, students and advanced users (chapters 1 to 4 so far) |
+| [tutorial/](tutorial/README.md) | a step-by-step tutorial for newcomers, system builders, programmers, students and advanced users (chapters 1 to 8 so far) |
 | [docs/V32CC.md](docs/V32CC.md) | how the compiler differs from the stock Vircon32 tools |
 | [bios/README.md](bios/README.md), [bios/docs/](bios/docs) | V32BIOS: POST, SETUP, boot devices, the ROM volume, the sound and texture |
 | [emulator/README.md](emulator/README.md) | an emulator patch to choose the BIOS from the GUI |

@@ -7,7 +7,7 @@ The series takes you from "I have a cartridge file" to writing your own commands
 This series is part of the V32DOS project. The other documents are the *reference*: [USAGE.md](../USAGE.md) (a short tour), [BUILD.md](../BUILD.md) (building and maintaining), and the documents in [docs/](../docs) (every command, driver and file format). The tutorial teaches; when a detail here disagrees with the system or those documents, trust the system and report it.
 
 > [!NOTE]
-> **Status:** chapters 1 to 4 are written and follow V32DOS `20261206-dev`. The rest of the table of contents below is the plan; chapters are added in order, and the plan changes as they are written.
+> **Status:** chapters 1 to 8 are written (Parts I and II) and follow V32DOS `20261206-dev`. The rest of the table of contents below is the plan; chapters are added in order, and the plan changes as they are written.
 
 ## Contents
 
@@ -44,10 +44,10 @@ Everyone reads Part I. After that, follow your track; the parts are written so t
 | 3 | [First boot and SETUP](03-first-boot-and-setup.md) | everyone | The three ways to start, what the boot messages mean, SETUP step by step on a blank card, why two volumes, the trap of a single word-addressed volume, restarting from the card, SETUP's shortcuts |
 | 4 | [The prompt, drives and files](04-the-prompt-drives-and-files.md) | everyone | The prompt, keys, drives and their names, directories and paths, `DIR` `CD` `MD` `RD` `TYPE` `COPY` `REN` `DEL` `FREE` `MEM`, how a command is found, error messages, getting help |
 | | **Part II: Everyday use** | newcomer | |
-| 5 | Working with many files | newcomer | Wildcards, `COPY` and `MOVE` in earnest, organizing a card, `CHKDSK` after a mistake |
-| 6 | Redirection, pipes and filters | newcomer | `>`, `>>`, `<`, `\|`, `NUL`, `FIND`, `SORT`, `MORE`, keeping pipes off the card with `TEMP` |
-| 7 | Writing text with EDIT | newcomer | Keys, saving, the limits, a first note, a first batch file |
-| 8 | Batch files | newcomer, system builder | `ECHO`, `SET`, `%1`, `IF`, `FOR`, `GOTO`, `CALL :label`, exit status; a menu, a backup script |
+| 5 | [Working with many files](05-working-with-many-files.md) | newcomer | Wildcards, `COPY` and `MOVE` in earnest, organizing a card, `CHKDSK` after a mistake |
+| 6 | [Redirection, pipes and filters](06-redirection-pipes-and-filters.md) | newcomer | `>`, `>>`, `<`, `\|`, `NUL`, `FIND`, `SORT`, `MORE`, keeping pipes off the card with `TEMP` |
+| 7 | [Writing text with EDIT](07-writing-text-with-edit.md) | newcomer | Keys, saving, the limits, a first note, a first batch file |
+| 8 | [Batch files](08-batch-files.md) | newcomer, system builder | `ECHO`, `SET`, `%1`, `IF`, `FOR`, `GOTO`, `CALL :label`, exit status; a menu, a backup script |
 | | **Part III: Configuring the system** | system builder | |
 | 9 | CONFIG.SYS | system builder | Every line it understands (`DEVICE=` `SHELL=` `RAMDISK=` `PATH=` `BOOT=`), what SETUP wrote and why, editing it safely |
 | 10 | AUTOEXEC.BAT and the PATH | system builder | What runs at the end of the boot, the search path, variables, `TEMP`, a greeting, per-user commands that shadow the system's |

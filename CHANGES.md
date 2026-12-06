@@ -1,14 +1,20 @@
 # V32DOS changes
 
-## Tutorial, and a notice of non-compliance (20261206-dev)
+## SETUP defaults that fit, the gamepad port wording, tutorial chapters 1 to 8, and a notice of non-compliance (20261206-dev)
 
+- **Fix: SETUP on a standard card.** One word-addressed volume the size of the card cannot hold the commands (234,568 words needed, 228,920 free), so `SETUP /D` and a one-volume install
+  ended with "There is no room on MEM: for the commands" *after* the card was erased. Now: `SETUP /D` falls back to the layout that works, a 16K-word word-addressed `MEM:` that
+  boots and a byte-addressed `MEM2:` with the rest and the commands (and says so); ENTER at "Number of volumes" takes the same defaults (after the usual "erase everything?");
+  and a plan that cannot hold the commands is refused **before** anything is erased, with the remedy. A card or volume that does hold them is installed as before. (mod/setup.c,
+  docs/COMMAND.md, USAGE.md.)
+- **Docs: the gamepad port.** The software counts the four gamepad ports 0 to 3 and the emulator's menus 1 to 4, so the default `v32kbd` port is port 2, "Gamepad 3". README.md and
+  bios/README.md said "port 3"; they now say 2 and explain the two numberings.
 - **tutorial/**: a step-by-step tutorial in the style of the v32ref series, for six kinds of reader (newcomer, system builder, programmer, student, advanced
-  user, maintainer). `tutorial/README.md` is the index and the 28-chapter plan; chapters 1 to 4 are written (introduction, getting it running, first boot and
-  SETUP, the prompt, drives and files). Every screen in them was captured from the real system by script. `tools/checklinks.py` checks the links and anchors.
+  user, maintainer). `tutorial/README.md` is the index and the 28-chapter plan; chapters 1 to 8 are written (Parts I and II: introduction, getting it running, first boot and
+  SETUP, the prompt, drives and files, many files, redirection and pipes, EDIT, batch files). Every screen in them was captured from the real system by script.
+  `tools/checklinks.py` checks the links and anchors.
 - **README.md**: a tongue-in-cheek notice of "non-compliance" with the operating-system age-signal laws (California, Colorado, Brazil, the US app store acts, the EU
   proposals). V32DOS asks nobody's age.
-- Known, not fixed: `SETUP` on a standard card with a single word-addressed volume (the quick install, and `SETUP /D`) ends with "There is no room on MEM: for the
-  commands", because the commands need 234,568 words and 228,920 are free. A two-volume layout with the commands on a byte-addressed volume works (tutorial chapter 3).
 
 ## Bootstrap V32DOS-bootstrap-20261206: v32cc, v32as, v32sim and v32opt 20261205-dev, and a v32cc fix (20261206-dev)
 

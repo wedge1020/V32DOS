@@ -85,7 +85,9 @@ It  then  **erases   the  card**,  partitions  and   formats  it,  writes
 `CONFIG.SYS`  and  `AUTOEXEC.BAT`  on  `MEM:` and  copies  the  commands.
 Restart  and V32DOS  boots from  `MEM:`.  The shortcuts:
 
- * `SETUP /D`  (no questions: one  volume, the commands copied)
+ * `SETUP /D`  (no questions: one  volume, the commands copied; if they do
+   not fit on one word-addressed volume, a small `MEM:` and a byte-addressed
+   `MEM2:`)
  * `SETUP /R` (repair a  card without erasing it)
  * `SETUP /R  DRIVE:` repairs any other  volume: a host disk,  `MEM2:`, a
    RAM disk)
