@@ -134,7 +134,7 @@ input are not (they are not version 3).
 
 The module is not specific to Zork. The story file is *data*: the Zork I source was released under the MIT
 licence in 2025 (github.com/historicalsource/zork1, which also carries `COMPILED/zork1.z3`), so it can be put on the memory card with
-`v32mem insert card.memc zork1.z3 M:\ZORK1.Z3 -b`. It was tested against Zork I (release 119) on the
+`v32mem insert card.memc zork1.z3 M:\ZORK1.Z3`. It was tested against Zork I (release 119) on the
 real console emulator: rooms, objects, the lamp, combat, SAVE / RESTORE / RESTART.
 
 ## ASM.COM: modules made on the console

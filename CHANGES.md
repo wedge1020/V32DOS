@@ -1,6 +1,6 @@
 # V32DOS changes
 
-## SETUP defaults that fit, a byte-volume size fix, the gamepad port wording, tutorial chapters 1 to 23, and a notice of non-compliance (20261206-dev)
+## SETUP defaults that fit, a byte-volume size fix, the gamepad port wording, tutorial chapters 1 to 28, and a notice of non-compliance (20261206-dev)
 
 - **Fix: SETUP on a standard card.** One word-addressed volume the size of the card cannot hold the commands (234,568 words needed, 228,920 free), so `SETUP /D` and a one-volume install
   ended with "There is no room on MEM: for the commands" *after* the card was erased. Now: `SETUP /D` falls back to the layout that works, a 16K-word word-addressed `MEM:` that
@@ -12,8 +12,12 @@
   `words + 3 * count` for a byte volume. The 18 captured sessions of `tests/` pass.
 - **`FREE [drive:]`** now takes a drive name (`FREE RAM:`, `FREE D:`), in the built-in (`src/cmds.c`) and in `FREE.COM` (`mod/free.c`); with no name it is
   the current drive as before. A card made earlier keeps its old `FREE.COM` (SETUP /R leaves files alone): copy `C:\DOS\FREE.COM` to its `\DOS`.
+- **Fix: `v32mem insert` ruined binary files.** It stripped every carriage return unless `-b` was given, so a story file or module came out shorter and broken (Zork I: 86,268 bytes for 86,838, and ZM died at once). A file that holds a NUL byte is now inserted raw automatically; text still loses its CRs; `-b` forces raw, `-t` forces text (`tools/v32mem.c`, the usage text, docs/MODULES.md, docs/SPACESAVE.md).
+- **Fix: `getchar`/`fgets` of a `CC` program ignored `<` and `|`.** The header's own comment said stdin was the keyboard or the redirected input, but `mod/inc/stdio.h` always read the keyboard, so a filter such as `TYPE F | UPPER` waited for a key. It now reads the redirected input a line at a time through `os->getline`. The Makefile's `mod/ccfiles.h` rule also lacked the `mod/inc/*.h` headers as prerequisites, so a header change was not baked in until something else changed.
+- **Docs: CC.COM is 855,024 bytes** (192,529 image words) on the 20261206 bootstrap, not 734,924, and `ASM.COM` 108,892; docs/CC.md and docs/COMMAND.md say so (the compile and load timings are from the smaller build).
 - **Fix: CHKDSK named the wrong addressing.** `CHKDSK MEM:` printed "byte addressed" for the word-addressed boot volume whenever BYTEADDR.SYS was loaded
   (it asked whether a driver serves the device, not what the volume is). It now says what the volume is (`mod/chkdsk.c`).
+- **Tutorial, Parts VI and VII (chapters 24 to 28):** a tour of how V32DOS works, five labs with checked answers (read a card by hand, a filter, an alias, a port, a broken volume), V32BIOS with its real screens, building and adding a command to the system (tried end to end), and testing and debugging with v32sim (sessions, golden screens, breakpoints, profile).
 - **Tutorial, Part V (chapters 16 to 23):** BASIC (a first program, graphics and sound with real screenshots in `tutorial/img/`, a walk through
   `NIBBLES.BAS`); assembly (`ASM HELLO.ASM`, `SAY`, then `CAT` with files, errorlevels and pipes, and the keyboard); modules and the API table with a command in C;
   `CC` on the console (options, the small C library, objects, limits); and `ZM` with Zork (getting the story, `v32mem insert -b`, SAVE and RESTORE). Every program printed in them was run.
@@ -25,8 +29,8 @@
 - **Docs: the gamepad port.** The software counts the four gamepad ports 0 to 3 and the emulator's menus 1 to 4, so the default `v32kbd` port is port 2, "Gamepad 3". README.md and
   bios/README.md said "port 3"; they now say 2 and explain the two numberings.
 - **tutorial/**: a step-by-step tutorial in the style of the v32ref series, for six kinds of reader (newcomer, system builder, programmer, student, advanced
-  user, maintainer). `tutorial/README.md` is the index and the 28-chapter plan; chapters 1 to 23 are written (Parts I to V: introduction, getting it running, first boot and
-  SETUP, the prompt, drives and files, many files, redirection and pipes, EDIT, batch files, boot configuration, partitions, BASIC, ASM, modules, CC, ZM). Every screen in them was captured from the real system by script.
+  user, maintainer). `tutorial/README.md` is the index and the 28-chapter plan; chapters 1 to 28 are written (Parts I to VII: introduction, getting it running, first boot and
+  SETUP, the prompt, drives and files, many files, redirection and pipes, EDIT, batch files, boot configuration, partitions, BASIC, ASM, modules, CC, ZM, how it works, labs, V32BIOS, building, testing). Every screen in them was captured from the real system by script.
   `tools/checklinks.py` checks the links and anchors.
 - **README.md**: a tongue-in-cheek notice of "non-compliance" with the operating-system age-signal laws (California, Colorado, Brazil, the US app store acts, the EU
   proposals). V32DOS asks nobody's age.

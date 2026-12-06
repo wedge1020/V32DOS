@@ -54,7 +54,7 @@ files you insert compress worse than the volume was made for, the save is refuse
 ```
 v32mem partition card 64K,*     # then in V32DOS: FORMAT MEM2: /S
 v32mem list    card -p 2
-v32mem insert  card zork1.z3 '\ZORK1.Z3' -b -p 2
+v32mem insert  card zork1.z3 '\ZORK1.Z3' -p 2
 ```
 
 ## The format (version 5)

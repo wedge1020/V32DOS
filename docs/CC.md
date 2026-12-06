@@ -63,14 +63,14 @@ has no definition  in the sources; real SPACESAVE volumes  cannot be made
 by `v32mem`, so the packed column is the `ss_core.h` algorithm run on the
 files, not a mounted volume.)
 
-As files: `CC.COM` is **734,924 bytes** (a module file stores a word as 4
-bytes; the image  is 164,899 words, the data 5,784,  with 16,848 code and
-1,975 data relocations). A word-addressed  volume stores a byte per word,
+As files (re-measured 2026-12-06 on the 20261206 bootstrap; the figures above and the load times below are from 2026-11-12, when
+CC.COM was smaller): `CC.COM` is **855,024 bytes** (a module file stores a word as 4
+bytes; the image is 192,529 words, the data 6,273, with 18,960 code and
+2,258 data relocations). A word-addressed  volume stores a byte per word,
 so **CC.COM  does not  fit a word-addressed  card volume**  (245,760). It
-fits a byte-addressed one (1,034,656  bytes): CC.COM + `ASM.COM` (95,516)
-+ the two headers (34,083) = 864,523  bytes, 170 K bytes left for sources
-and programs. Packed with the SPACESAVE  algorithm the three are about 70
-K words (the estimate  above, not a mounted volume). It  does not fit the
+fits a byte-addressed one (1,034,656  bytes) only with little to spare: CC.COM + `ASM.COM` (108,892)
++ the two headers (34,083) = 998,000  bytes, about 36 K bytes left for sources
+and programs. Packed with the SPACESAVE  algorithm the three are smaller (an estimate, not a mounted volume). It  does not fit the
 BIOS ROM  window either: with  CC.COM the ROM  volume came to  388,506 of
 393,216 words (the build refuses above 90%); without, 204,898.
 
@@ -221,7 +221,7 @@ unit (CC.COM's own glue: heap, `v32_set_store`, exit by `longjmp`) linked into e
 * No archives made on the console (`-c` and objects work since round 11); no optimizer (`v32opt` is a host tool); the boot-image kind (`-b`) is not offered.
 * CC.COM cannot be copied to a word-addressed volume, is not installed by `SETUP`, and is not on `B:`.
 * Loading takes 2.9 s every time. The fix is in the loader (read a module file straight into its image in blocks, without the
-  734 K-word temporary); it was measured, not done.
+  855 K-word temporary); it was measured, not done.
 * A source file is read whole into memory, and the include path is searched by trying to open each candidate.
 * `ASM` prints its own summary line (`N words ... -> _CCTMP.COM`) before CC's `FILE.COM written`.
 * Not tested: `-a` and `-k`, `-d` drivers built on the console and run, sources on a SPACESAVE volume, a source too big for the heap.

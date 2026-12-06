@@ -180,7 +180,7 @@ mod/modfiles.h: $(MOD_SRC) tools/v32mod.c $(TC_BIN)
 V32CC_SRC ?= toolchain/src/v32cc
 cc: mod/ccfiles.h
 
-mod/ccfiles.h: $(TC_BIN) $(wildcard $(V32CC_SRC)/src/*.[ch] toolchain/src/v32as/src/*.[ch]) mod/cc.c mod/buildcc.sh mod/buildvas.sh mod/dosapi.h mod/dosmod.h tools/v32mod.c tools/v32pack.c mod/hello.c mod/ver.c mod/cls.c tests/reloc.c examples/api.c
+mod/ccfiles.h: $(TC_BIN) $(wildcard mod/inc/*.h) $(wildcard $(V32CC_SRC)/src/*.[ch] toolchain/src/v32as/src/*.[ch]) mod/cc.c mod/buildcc.sh mod/buildvas.sh mod/dosapi.h mod/dosmod.h tools/v32mod.c tools/v32pack.c mod/hello.c mod/ver.c mod/cls.c tests/reloc.c examples/api.c
 	@test -d $(V32CC_SRC)/src || { echo "$(V32CC_SRC)/src is missing (make bootstrap): keeping mod/ccfiles.h as it is"; test -f $@ && touch $@; }
 	@if test -d $(V32CC_SRC)/src; then sh tools/say.sh MODS "CC.COM, V32AS.COM -> mod/ccfiles.h"; sh tools/modrun.sh sh mod/buildcc.sh; fi
 

@@ -210,7 +210,7 @@ The table has 118 members, and the assembler knows each one as `os_<name>`. With
 | family | members |
 |---|---|
 | output | `puts`, `putc`, `putd`, `cls`, `flush` |
-| input | `getkey`, `keyhit`, `getline` |
+| input | `getkey`, `keyhit`, `getline`, `getkey_tty` (a key of the keyboard itself, even when the input is redirected) |
 | files | `fopen`, `fgetc`, `fputc`, `fclose`, `fsize`, `exists`, `print_error`, `last_error` |
 | directories | `mkdir`, `rmdir`, `rename`, `find`, `delete` |
 | memory | `malloc`, `free` (sizes in words) |

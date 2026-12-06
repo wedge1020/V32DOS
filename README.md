@@ -19,7 +19,7 @@ with the `v32cc` C compiler in this tool chain.
 
  * **[tutorial/README.md](tutorial/README.md)**  a step-by-step  tutorial
    for  newcomers, system  builders, programmers,  students and  advanced
-   users (chapters 1 to 23 so far)
+   users (chapters 1 to 28 so far)
 
 ## Notice of non-compliance
 
@@ -167,7 +167,7 @@ follow [USAGE.md](USAGE.md).
 | [docs/V32DEV.md](docs/V32DEV.md) | `DEVICE=V32DEV.SYS`: host disks (`DISK:`) |
 | [docs/MODULES.md](docs/MODULES.md) | loadable modules, the API table, `tools/v32mod`, writing a command |
 | [docs/BOOTSTRAP.md](docs/BOOTSTRAP.md) | the bootstrap archive and how it is cut |
-| [tutorial/](tutorial/README.md) | a step-by-step tutorial for newcomers, system builders, programmers, students and advanced users (chapters 1 to 23 so far) |
+| [tutorial/](tutorial/README.md) | a step-by-step tutorial for newcomers, system builders, programmers, students and advanced users (chapters 1 to 28 so far) |
 | [docs/V32CC.md](docs/V32CC.md) | how the compiler differs from the stock Vircon32 tools |
 | [bios/README.md](bios/README.md), [bios/docs/](bios/docs) | V32BIOS: POST, SETUP, boot devices, the ROM volume, the sound and texture |
 | [emulator/README.md](emulator/README.md) | an emulator patch to choose the BIOS from the GUI |

@@ -7,7 +7,7 @@ The series takes you from "I have a cartridge file" to writing your own commands
 This series is part of the V32DOS project. The other documents are the *reference*: [USAGE.md](../USAGE.md) (a short tour), [BUILD.md](../BUILD.md) (building and maintaining), and the documents in [docs/](../docs) (every command, driver and file format). The tutorial teaches; when a detail here disagrees with the system or those documents, trust the system and report it.
 
 > [!NOTE]
-> **Status:** chapters 1 to 23 are written (Parts I to V) and follow V32DOS `20261206-dev`. The rest of the table of contents below is the plan; chapters are added in order, and the plan changes as they are written.
+> **Status:** chapters 1 to 28 are written (Parts I to VII); the quick reference is still to come and follow V32DOS `20261206-dev`. The rest of the table of contents below is the plan; chapters are added in order, and the plan changes as they are written.
 
 ## Contents
 
@@ -67,12 +67,12 @@ Everyone reads Part I. After that, follow your track; the parts are written so t
 | 22 | [CC: compiling C on the console](22-cc-compiling-c-on-the-console.md) | programmer | `CC HELLO.C`, the headers and library on `C:`, building a program on the machine that runs it, what it cannot do |
 | 23 | [ZM: Zork and the Z-machine](23-zm-zork-and-the-z-machine.md) | programmer, newcomer | Story files, getting one, baking one into the cartridge |
 | | **Part VI: V32DOS as a laboratory** | student, teacher | |
-| 24 | How V32DOS works | student | A guided tour: boot, the file system (V32DFS), the shell, the program loader, drivers, the terminal |
-| 25 | Labs | student | Graded exercises with answers: read a directory by hand, write a filter, add a command, port a program, break and repair a volume |
+| 24 | [How V32DOS works](24-how-v32dos-works.md) | student | A guided tour: boot, the file system (V32DFS), the shell, the program loader, drivers, the terminal |
+| 25 | [Labs](25-labs.md) | student | Graded exercises with answers: read a directory by hand, write a filter, add a command, port a program, break and repair a volume |
 | | **Part VII: The system itself** | maintainer, advanced | |
-| 26 | V32BIOS | maintainer, advanced | POST, SETUP, the boot order, the `B:` install disk, settings on the card |
-| 27 | Building and changing V32DOS | maintainer | The bootstrap archive, `make full`, adding files to `C:` and `B:`, versions |
-| 28 | Testing and debugging with v32sim | maintainer, advanced | Typed sessions and golden screens, breakpoints at C level, the profiler |
+| 26 | [V32BIOS](26-v32bios.md) | maintainer, advanced | POST, SETUP, the boot order, the `B:` install disk, settings on the card |
+| 27 | [Building and changing V32DOS](27-building-and-changing-v32dos.md) | maintainer | The bootstrap archive, `make full`, adding files to `C:` and `B:`, versions |
+| 28 | [Testing and debugging with v32sim](28-testing-and-debugging-with-v32sim.md) | maintainer, advanced | Typed sessions and golden screens, breakpoints at C level, the profiler |
 | | Quick reference | everyone | Every command on one page, drive and file names, error messages |
 
 Chapters without a link have no file yet. They are listed so that you can see where the series is going; the order within a part may change as the chapters are written.

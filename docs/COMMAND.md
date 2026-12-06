@@ -372,7 +372,7 @@ M:\>HELLO
 On a compile error v32cc's messages are printed, nothing is written (an existing `HELLO.COM` stays as it was) and the errorlevel is 1; on
 success it prints `FILE.COM written` and the errorlevel is 0. `C:\CC` also holds `VER.C`, `CLS.C`, `TABLES.C` and `API.C`.
 
-`CC.COM` is 734,924 bytes (164,899 image words): it lives in `C:\CC\CC.COM`, and `C:\DOS\CC.BAT` (`@C:\CC\CC.COM %*`) starts it, so that
+`CC.COM` is 855,024 bytes (192,529 image words): it lives in `C:\CC\CC.COM`, and `C:\DOS\CC.BAT` (`@C:\CC\CC.COM %*`) starts it, so that
 `COPY C:\DOS\*.COM` and SETUP go on working. It does not fit a word-addressed volume: copying it to a card needs a byte-addressed or SPACESAVE
 volume. SETUP does not install it, and V32BIOS's `B:` volume does not have it (it does not fit the BIOS ROM window). Measured on V32DOS
 (60 frames a second): loading `CC.COM` from the cartridge takes 173 frames (2.9 s); `CC CLS.C` takes 4.6 s in all, `CC HELLO.C` 4.8 s and

@@ -19,7 +19,7 @@
 
 `CC` is the same C compiler (`v32cc`) that builds V32DOS, packed as one module, plus the assembler `ASM` of [chapter 19](19-asm-your-first-command.md). Given a C file it compiles it to assembly, assembles that to a module, and writes `NAME.COM` next to the source. The language is all of v32cc's C; what is different from a PC compiler is what you may call: a program is a **module** ([chapter 21](21-modules-and-the-system-api.md)), it includes `dosmod.h`, and it talks to the system through `os`.
 
-It is big: `CC.COM` is 734,924 bytes. That is why it behaves a little differently from the other commands.
+It is big: `CC.COM` is 855,024 bytes. That is why it behaves a little differently from the other commands.
 
 ## Where it lives
 
@@ -63,7 +63,7 @@ MEM2:\>lines hello.bas
 3 lines, 67 characters
 ```
 
-It takes a few seconds, and **every** compile starts by loading the 734,924-byte compiler: about 3 seconds before it does any work. A small program takes under 5 seconds in all (`CC HELLO.C` about 4.8 s; a 300-line one about 6.6 s). The first line, `156 words ...`, is the assembler reporting; the second says the file is written.
+It takes a few seconds, and **every** compile starts by loading the 855,024-byte compiler: about 3 seconds before it does any work. A small program takes about 5 seconds in all (the figures measured for it, `CC HELLO.C` 4.8 s and a 300-line program 6.6 s, were taken on a slightly smaller build of the compiler). The first line, `156 words ...`, is the assembler reporting; the second says the file is written.
 
 ## The options
 
@@ -84,6 +84,23 @@ usage: CC [-o FILE] [-c] [-S] [-I DIR] [-D NAME[=VAL]] [-d] [-a N] [-v] [-k] FIL
 | `-k` | keep the temporary files |
 
 Running `CC` with no file prints this list.
+
+`-v` is how you see where the time goes. For `LINES.C` (the memory figures of the compiler's own report are cut here):
+
+```text
+MEM2:\>cc -v lines.c
+CC: compiling with 1625610 words of heap
+...
+CC: compile: 76 frames (1.2 s)
+CC: write .ASM: 1 frames (0.0 s)
+CC: heap high-water mark 177679 words
+CC: ASM -p -o _CCTMP.COM _CCTMP.ASM
+156 words, 9 code and 10 data relocations -> _CCTMP.COM
+CC: assemble: 41 frames (0.6 s)
+LINES.COM written
+```
+
+Of the roughly five seconds, 1.2 are the compiler and 0.6 the assembler; the rest is loading the two.
 
 ## When the source is wrong
 
@@ -110,7 +127,7 @@ Chapter 21's module used only `os->`. For most programs that is clumsy, so `C:\I
 | `<stdlib.h>` | `malloc` `free` `calloc` `realloc` `atoi` `strtol` `abs` `rand` `qsort` `bsearch` |
 | `<assert.h>`, `<stdarg.h>`, `<stddef.h>`, `<limits.h>`, `<stdbool.h>`, `<stdint.h>` | the usual |
 
-`printf` knows `%d %i %u %x %X %o %c %s %p %%`, flags, width and precision, but **no `%f`**. Output goes through `os->putc`, so it follows `>` and `|`.
+`printf` knows `%d %i %u %x %X %o %c %s %p %%`, flags, width and precision, but **no `%f`**. Output goes through `os->putc`, so it follows `>` and `|`; `getchar` and `fgets` read the keyboard, or the redirected input when the program was started with `<` or after a `|` (so `UPPER`, the filter of [chapter 25](25-labs.md), is a few lines).
 
 `LINES` again, written the way a C programmer would:
 

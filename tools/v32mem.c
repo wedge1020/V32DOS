@@ -20,7 +20,7 @@
  *
  *  Text files are stored one byte per word, the V32DOS convention, so
  *  insert/extract convert between host bytes and card words (by default
- *  insert also strips CR characters: cards carry LF only).
+ *  insert also strips CR characters from text: cards carry LF only).
  *
  *  A card prepared with V32DOS's BYTEADDR.SYS driver is "version 2" (header
  *  word 21 = 2): four bytes to a word, the directory packed too (18 words
@@ -46,7 +46,9 @@
  *  separator, or a path that names an existing directory, means "into
  *  that directory" and the host file's base name is used. Parent
  *  directories are created as needed (mkdir -p semantics), like V32DOS.
- *  The flag -b (anywhere) inserts raw bytes: no CR stripping.
+ *  The flag -b (anywhere) inserts raw bytes: no CR stripping. -t always strips CR. With neither, a
+ *  file that holds a NUL byte (a module, a story file, an image) is taken as binary and inserted raw;
+ *  a file without one is text and loses its CRs.
  *
  *  IMAGE may be a plain card name: it is looked up in the emulator's cards
  *  directory, /usr/local/Vircon32/Emulator/cards (override it with the
@@ -1262,7 +1264,15 @@ static int cmd_insert(const char *hostf, const char *dosarg, int binary)
         die("cannot read '%s'", hostf);
     fclose(f);
 
-    if (!binary) {                          /* cards carry LF only */
+    /* binary: 0 = decide (a file with a NUL byte is a program or a story, not text), 1 = -b raw, 2 = -t text */
+    if (binary == 0) {
+        for (k = 0; k < size; k++)
+            if (data[k] == 0)
+                break;
+        if (k < size)
+            binary = 1;
+    }
+    if (binary != 1) {                      /* cards carry LF only */
         j = 0;
         for (k = 0; k < size; k++)
             if (data[k] != '\r')
@@ -1644,7 +1654,8 @@ static void usage(void)
         "  IMAGE: a card name (looked up in the cards directory, which is\n"
         "         %s,\n"
         "         or $V32MEM_CARDS) or a path to a card file.\n"
-        "  -b  insert raw bytes (default strips CR: cards carry LF only)\n"
+        "  -b  insert raw bytes; -t always strip CR; default: strip CR (cards carry LF only)\n"
+        "      unless the file holds a NUL byte (a program, a story file), which is then raw\n"
         "  -p N  work on partition N (1-4) of a partitioned card (default 1)\n"
         "  --byteaddr  format as a byte-addressed card (V32DOS's BYTEADDR.SYS):\n"
         "         four bytes to a word, four times the room. list/insert/\n"
@@ -1665,8 +1676,8 @@ int main(int argc, char **argv)
                 argv[j] = argv[j + 1];
             argc--;
             i--;
-        } else if (strcmp(argv[i], "-b") == 0) {
-            binary = 1;
+        } else if (strcmp(argv[i], "-b") == 0 || strcmp(argv[i], "-t") == 0) {
+            binary = argv[i][1] == 'b' ? 1 : 2;
             for (j = i; j + 1 < argc; j++)
                 argv[j] = argv[j + 1];
             argc--;

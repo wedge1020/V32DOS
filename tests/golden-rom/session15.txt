@@ -67,7 +67,7 @@ STRING.H N bytes
 MEM:\>copy c:\cc\libtest.c libtest.c
  N byte(s) copied
 MEM:\>cc libtest.c
-N words, 427 code and 23 data relocations -> _CCTMP.COM
+N words, 435 code and 40 data relocations -> _CCTMP.COM
 LIBTEST.COM written
 MEM:\>
      2 dir(s)
@@ -75,7 +75,7 @@ MEM:\>
 MEM:\>copy c:\cc\libtest.c libtest.c
  N byte(s) copied
 MEM:\>cc libtest.c
-N words, 427 code and 23 data relocations -> _CCTMP.COM
+N words, 435 code and 40 data relocations -> _CCTMP.COM
 LIBTEST.COM written
 MEM:\>libtest alpha beta
 printf: [   42] [42   ] [00042] [+42] [ff] [FF] [0xff] [10] [Z] [str]
@@ -97,7 +97,7 @@ MEM:\>
 MEM:\>copy c:\cc\libtest.c libtest.c
  N byte(s) copied
 MEM:\>cc libtest.c
-N words, 427 code and 23 data relocations -> _CCTMP.COM
+N words, 435 code and 40 data relocations -> _CCTMP.COM
 LIBTEST.COM written
 MEM:\>libtest alpha beta
 printf: [   42] [42   ] [00042] [+42] [ff] [FF] [0xff] [10] [Z] [str]
@@ -119,7 +119,7 @@ MEM:\>echo %ERRORLEVEL%
 0
 MEM:\>
 MEM:\>cc libtest.c
-N words, 427 code and 23 data relocations -> _CCTMP.COM
+N words, 435 code and 40 data relocations -> _CCTMP.COM
 LIBTEST.COM written
 MEM:\>libtest alpha beta
 printf: [   42] [42   ] [00042] [+42] [ff] [FF] [0xff] [10] [Z] [str]

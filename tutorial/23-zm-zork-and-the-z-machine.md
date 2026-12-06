@@ -41,12 +41,15 @@ Then there are three places to put it:
 |---|---|---|
 | `sh tools/getzork.sh --cart` | in the cartridge (then `make games` and `make`); about 109,000 words of ROM | `ZM C:\GAMES\ZORK1.Z3` |
 | `sh tools/getzork.sh --bios` | in V32BIOS's ROM disk (then rebuild the BIOS) | `ZM B:\GAMES\ZORK1.Z3` |
-| `v32mem insert card.memc games/ZORK1.Z3 '\ZORK1.Z3' -b` | on a memory card, as any file | `ZM ZORK1.Z3` |
+| `v32mem insert card.memc games/ZORK1.Z3 '\ZORK1.Z3'` | on a memory card, as any file | `ZM ZORK1.Z3` |
 
 `sh tools/getzork.sh --file PATH` uses a copy you already have, and `--remove` takes it out of both again.
 
 > [!IMPORTANT]
-> A cartridge or BIOS built with a story inside is **for your own use**: do not pass it on. And on the card, **insert with `-b`**. Without it `v32mem` strips the carriage returns it finds, which is right for text and ruins a story file: the copy is shorter, and `ZM` stops at its first confusing byte with a message of the form `[ZM: ... at N]`.
+> A cartridge or BIOS built with a story inside is **for your own use**: do not pass it on.
+
+> [!NOTE]
+> **`v32mem insert` and carriage returns.** A text file loses its carriage returns on the way in, because cards carry LF only. A story file is not text, and an older `v32mem` stripped the 0x0D bytes inside it too (the copy was 570 bytes short, and `ZM` stopped with `[ZM: ... at N]`). Now a file that holds a NUL byte is taken as binary and inserted as it is. `-b` still forces raw bytes, and `-t` forces text.
 
 The story is 86,838 bytes. `ZM` reads it a byte to a word, so the story takes about 87,000 words of the console's memory while you play, plus the interpreter's own working space.
 
@@ -110,16 +113,16 @@ and the game is as it was when you saved: the leaflet is in your hand again. `RE
 
 ## Try it
 
-1. **Everyone.** Get Zork I with `tools/getzork.sh`, put it on your card with `v32mem ... -b`, and play for ten minutes. Draw a map as you go.
+1. **Everyone.** Get Zork I with `tools/getzork.sh`, put it on your card with `v32mem insert`, and play for ten minutes. Draw a map as you go.
 2. **Everyone.** `SAVE` before you do something risky. `RESTORE` after it goes wrong.
 3. **Programmers.** Write a version 3 story with ZILF or Inform, and put it on the card. Does `ZM` play it?
 4. **Students.** The story is data. A story file is bytes for a machine that does not exist. In what sense is `ZM` an *emulator*? What does it share with `v32sim`?
 5. **Students.** Why does `ZM` read the story into memory a byte to a word? What would a byte-addressed volume change (nothing, as with `CAT` in chapter 20; say why)?
-6. **Maintainers.** Insert the story **without** `-b` and see what `ZM` says. How many bytes are missing, and which byte value was removed?
+6. **Maintainers.** Insert the story with `-t` (text mode) and see what `ZM` says. How many bytes are missing, and which byte value was removed?
 7. **Advanced.** Read `mod/zm.c`'s `step()`: how are opcodes decoded? Find the `quit` opcode (10) and the save opcode.
 
-Next: the second half of the tutorial, [How V32DOS works](README.md).
+Next: [how V32DOS works](24-how-v32dos-works.md).
 
 ---
 
-← [22. CC: compiling C on the console](22-cc-compiling-c-on-the-console.md) · [Index](README.md) · How V32DOS works →
+← [22. CC: compiling C on the console](22-cc-compiling-c-on-the-console.md) · [Index](README.md) · [24. How V32DOS works](24-how-v32dos-works.md) →

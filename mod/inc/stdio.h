@@ -178,6 +178,17 @@ static int fgetc(FILE *f)
     int c;
     if (f->unget != -2) { c = f->unget; f->unget = -2; return c; }
     if (f->mode == 0) { c = os->fgetc(f->h); if (c < 0) { f->eof = 1; return EOF; } return c; }
+    if (f->mode == 3 && os->stdin_redirected()) {                    /* `prog < file`, `a | prog`: the lines of the input */
+        static char line[DOS_LINE_MAX + 2];
+        static int pos = 0, len = 0;
+        if (pos >= len) {
+            if (os->getline(line, DOS_LINE_MAX) < 0) { f->eof = 1; return EOF; }
+            for (len = 0; line[len] != '\0'; len++) ;
+            line[len++] = '\n';
+            pos = 0;
+        }
+        return line[pos++];
+    }
     if (f->mode == 3) {
         c = os->getkey();
         if (c == DOS_KEY_ENTER) c = '\n';
