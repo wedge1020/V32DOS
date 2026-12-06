@@ -11,6 +11,7 @@
 # src/v32cxx is left behind. v32sim IS in it, cut without .git/obj/bin/bios/cart/screenshots: tools/bootstrap.sh builds v32sim and the
 # stock-core tools from that copy -- the archive stays self-contained. A live checkout can replace it at bootstrap time: V32SIM_HOME.)
 #
+# A file KEY*.patch in INPUT_DIR (a unified diff, -p1 from the project's root) is applied to that project after it is cut from its zip.
 # A key that is NOT in INPUT_DIR is taken from OLD.tar.gz (--from: the last bootstrap, or a v32nix one: it has the same
 # src/<project>/ layout), so a new v32cc zip alone is enough to re-cut. Every project has to come from somewhere.
 # Output (default ./V32DOS-bootstrap-<date>.tar.gz) unpacks to  V32DOS-bootstrap/  containing
@@ -25,6 +26,7 @@ set -e
 FROM=""
 if [ "$1" = "--from" ]; then FROM=${2:?--from needs OLD.tar.gz}; shift 2; fi
 IN=${1:?usage: make-bootstrap.sh [--from OLD.tar.gz] INPUT_DIR [OUTPUT.tar.gz]}
+IN=$(cd "$IN" && pwd)                          # absolute: the patches are applied from inside the cut
 OUT=${2:-$(pwd)/V32DOS-bootstrap-$(date +%Y%m%d).tar.gz}
 HERE=$(cd "$(dirname "$0")" && pwd)
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
@@ -39,12 +41,13 @@ sha256() {   # portable: GNU sha256sum, or shasum / openssl (macOS)
     elif command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | cut -c1-64
     else openssl dgst -sha256 "$1" | sed 's/.*= //'; fi
 }
-have() { for f in "$IN"/*"$1"*; do [ -e "$f" ] && return 0; done; return 1; }
+have() { for f in "$IN"/*"$1"*; do case $f in *.patch) continue ;; esac; [ -e "$f" ] && return 0; done; return 1; }
 
 get() {   # get KEY -> echoes the extracted directory
     key=$1; found=""
     for f in "$IN"/*"$key"*; do
         [ -e "$f" ] || continue
+        case $f in *.patch) continue ;; esac     # patches for a project are applied by cutproj, they are not the project
         if [ -d "$f" ]; then found=$f
         else
             d="$W/raw/$key"; mkdir -p "$d"; unzip -q -o "$f" -d "$d"
@@ -68,6 +71,14 @@ cutproj() {  # cutproj KEY DIRNAME exclude-patterns...
         echo "  cutting $k from $IN" >&2
         slim "$(get "$k")" "$B/src/$d" "$@"
         eval "CUT_$d=1"
+        # INPUT_DIR/*KEY*.patch (in file-name order, -p1 from the project's root) are applied to the cut, and the manifest says which: the
+        # way to carry a fix that the upstream project does not have yet (the request and the patch are in docs/, V32CC-VC12.md)
+        for p_ in "$IN"/*"$k"*.patch; do
+            [ -e "$p_" ] || continue
+            ( cd "$B/src/$d" && patch -p1 -s -E < "$p_" ) || { echo "make-bootstrap: $(basename "$p_") does not apply to $k" >&2; exit 1; }
+            echo "$k  patched: $(sha256 "$p_" | cut -c1-16)  $(basename "$p_")" >> "$B/MANIFEST.txt"
+            echo "  patched $k with $(basename "$p_")" >&2
+        done
     elif [ -n "$FROM" ] && [ -d "$OLD/src/$d" ]; then
         echo "  taking $k from $FROM" >&2
         cp -r "$OLD/src/$d" "$B/src/$d"

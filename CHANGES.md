@@ -1,5 +1,29 @@
 # V32DOS changes
 
+## Tutorial, and a notice of non-compliance (20261206-dev)
+
+- **tutorial/**: a step-by-step tutorial in the style of the v32ref series, for six kinds of reader (newcomer, system builder, programmer, student, advanced
+  user, maintainer). `tutorial/README.md` is the index and the 28-chapter plan; chapters 1 to 4 are written (introduction, getting it running, first boot and
+  SETUP, the prompt, drives and files). Every screen in them was captured from the real system by script. `tools/checklinks.py` checks the links and anchors.
+- **README.md**: a tongue-in-cheek notice of "non-compliance" with the operating-system age-signal laws (California, Colorado, Brazil, the US app store acts, the EU
+  proposals). V32DOS asks nobody's age.
+- Known, not fixed: `SETUP` on a standard card with a single word-addressed volume (the quick install, and `SETUP /D`) ends with "There is no room on MEM: for the
+  commands", because the commands need 234,568 words and 228,920 are free. A two-volume layout with the commands on a byte-addressed volume works (tutorial chapter 3).
+
+## Bootstrap V32DOS-bootstrap-20261206: v32cc, v32as, v32sim and v32opt 20261205-dev, and a v32cc fix (20261206-dev)
+
+- **Bootstrap `V32DOS-bootstrap-20261206`** (replaces 20261125b; 5.4 MB): v32cc, v32as, v32sim and v32opt 20261205-dev (the zips of 2026-12-05; v32as's `lexer.l`
+  changed, so its `gen/` was regenerated with flex 2.6.4; v32sim's is committed). ComputerSoftware is carried over: the zip uploaded with them is the stock repository
+  without the v32io patchset, with the same DevelopmentTools; the v32io project's four patches applied to it give byte-identical copies of the archive's files.
+  Details and the manifest: docs/BOOTSTRAP.md.
+- **Fix: `make full` stopped building V32AS.COM** (`pp.c:1139: member access on incomplete type const struct srcnote`). v32as 20261205 added
+  `const struct srcnote *next` inside `struct srcnote` (`inc/pp.h`), and v32cc (20261125 and 20261205 alike) leaves the const copy of a struct made inside its own body
+  incomplete (`qualify()` copies the type before `layout_struct()` completes it). **docs/V32CC-VC12.md** is the request, **docs/V32CC-VC12.patch** the fix (type.c, parse_decl.c,
+  v32cc.h, and `tests/c/t_selfref_const.c`; v32cc's `make check` passes with it). The bootstrap carries v32cc *with* the patch, which `tools/make-bootstrap.sh` now applies
+  (`KEY*.patch` beside the zips, `-p1`; the manifest lists it). `mod/buildvas.sh` probes the compiler with a four-line program and, for a v32cc without the fix, builds from a copy
+  of v32as's headers with the one word `const` dropped from that member, so V32DOS still builds from the unmodified zips.
+- **Version** `20261206-dev` (DOS_VERSION, mod/dosapi.h's comment, BIOS_DATE 2026.12.06; V32BIOS stays 1.02).
+
 ## Bootstrap V32DOS-bootstrap-20261125b; a fresh tree's CC.COM was stale
 
 - **Bootstrap `V32DOS-bootstrap-20261125b`** (replaces 20261125; 6.1 MB): v32cc 20261125-dev (`a048471f-v32cc-project.zip`: the stock-`compile`

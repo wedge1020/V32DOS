@@ -16,6 +16,7 @@ V32DOS builds against v32cc 20261025-dev (the copy with the VC-11 header fix) an
 | VC-9 heap statistics | **done**: `v32_heap_info(start, end, used, free, largest)` in `<stdlib.h>` | `MEM` prints the same figures as the workaround did |
 | VC-10 include paths | **done**: v32cc canonicalises include paths, so `toolchain/bin/v32cc` is a plain copy | `--hosted` build with a copied v32cc: no "duplicate definition" |
 | VC-11 headers matched by name below `/include/v32cc/` or `/inc/` | **done** in the maintainer's copy (`header_key()`/`same_source()` in `link.c`, absolute `exe_dir`); `docs/V32CC-VC11.md` is the patch that was sent | `tests/sysinstall.py` passes with it |
+| VC-12 `const` copy of a struct made in its own body stays incomplete | **requested 2026-12-06**: `V32CC-VC12.md`, `V32CC-VC12.patch`; V32DOS carries the patch in the bootstrap 20261206 and has a fallback in `mod/buildvas.sh` | `make full`, `tests/run.sh` 18/18 with it; v32cc `make check` passes with it |
 
 ## v32as / v32ld (`V32AS-PROPOSAL.md`): VA-1..VA-5 done
 VA-1 data relocation kind, VA-2 `-C --map`, VA-3 `v32ld -R` (partial link), VA-4 C-line notes after errors, VA-5 the `-r` format specified.

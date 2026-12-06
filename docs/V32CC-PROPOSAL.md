@@ -151,3 +151,13 @@ double shift lowering (see `docs/V32CC.md`). 'Fast' matters too: cartridge plus 
 Update 2026-10-25: V32BIOS (about 4,000 lines, `-b` mode, an `asm` block that `#include`s a 1.2 MB generated data file) was ported
 from C++ to plain C and compiles with v32cc without a single warning; the result is about 1,300 words smaller than the v32c++ route and
 its screens are pixel-identical. Nothing in the port needed a v32cc change.
+
+---
+
+## VC-12  A `const` copy of a struct made inside its own body stays incomplete
+
+**What.** `typedef struct S { ...; const struct S *next; } S;` then `p->next->field` is "member access on incomplete type const struct S". v32as 20261205's
+`srcnote_t` is this, so V32AS.COM and CC.COM could not be built. Details, the cause (`qualify()` copies the type before it is complete) and the patch:
+[V32CC-VC12.md](V32CC-VC12.md), [V32CC-VC12.patch](V32CC-VC12.patch).
+
+**If declined.** V32DOS drops the `const` from that one member in a copy of v32as's header at build time (`mod/buildvas.sh`).

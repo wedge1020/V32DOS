@@ -17,6 +17,53 @@ with the `v32cc` C compiler in this tool chain.
  * **[BUILD.md](BUILD.md)** building it, step  by step, and looking after
    it: adding and removing files on the `C:` and `B:` volumes
 
+## Notice of non-compliance (a tongue-in-cheek one)
+
+V32DOS is, by any sufficiently  broad reading, an "operating system", and
+a growing  number of lawmakers have  decided that every operating  system
+must ask  the person at the keyboard  how old they are when  the machine
+is set up, and  hand out an "age signal" to  whatever programs ask. V32DOS
+does not do this. It never will. `SETUP` asks how many volumes you want,
+not when you were born; the only date the system knows is `DATE`, and
+that is `01-01-2026` until you say otherwise, because the Vircon32 has no
+clock, and no opinion about you. As of 2026-12-06, V32DOS is therefore
+cheerfully in "violation" of:
+
+ * **California**: the Digital Age Assurance Act (AB 1043, Civ. Code
+   1798.500 et seq., as amended by AB 1856), operative 2027-01-01. It
+   wants account-setup age collection and an age-bracket signal on
+   request.
+
+ * **Colorado**: "Age Attestation on Computing Devices", effective
+   2028-07-01, the same idea.
+
+ * **Brazil**: Lei 15.211/2025 (the "ECA Digital"), in force since
+   2026-03-17, with Decree 12.880/2026, whose operating-system
+   duties include age signals for apps.
+
+ * **Texas** (SB 2420), **Utah** (SB 142, HB 498), **Louisiana**
+   (HB 570, HB 977) and **Alabama** (HB 161): the "App Store
+   Accountability" acts. These aim at app stores rather than operating
+   systems. V32DOS has no app store, only `C:\DOS`, which is sort of one
+   and answers to no one.
+
+ * **The European Union**: no law yet requires it of an operating
+   system, as far as we can tell, but there are the DSA guidelines on
+   minors (Art. 28), Commission Recommendation (EU) 2026/1035 on age
+   verification technologies, and a proposed "EU KIDS Act" (COM(2026)
+   681). V32DOS stands ready to be in violation of whatever is passed.
+
+Mitigating circumstances: it is BSD-licensed (California carves out
+openly licensed operating systems), it needs a cartridge and so claims
+not to be a fully-fledged OS at all, and it has no accounts, no network,
+no telemetry, no users beyond "whoever has the keyboard", and no way to
+tell a child from an adult from a cat. There is no age field, no
+signal, and no plan to add either.
+
+This is satire, not legal advice, and the citations may well be out of
+date by the time you read them. Do consult an actual lawyer if you
+intend to ship an operating system to California.
+
 ## AI acknowledgement
 
 Due to the often divisive nature some hold towards AI vibe coded projects
@@ -114,6 +161,7 @@ is the default), and follow [USAGE.md](USAGE.md).
 | [docs/V32DEV.md](docs/V32DEV.md) | `DEVICE=V32DEV.SYS`: host disks (`DISK:`) |
 | [docs/MODULES.md](docs/MODULES.md) | loadable modules, the API table, `tools/v32mod`, writing a command |
 | [docs/BOOTSTRAP.md](docs/BOOTSTRAP.md) | the bootstrap archive and how it is cut |
+| [tutorial/](tutorial/README.md) | a step-by-step tutorial for newcomers, system builders, programmers, students and advanced users (chapters 1 to 4 so far) |
 | [docs/V32CC.md](docs/V32CC.md) | how the compiler differs from the stock Vircon32 tools |
 | [bios/README.md](bios/README.md), [bios/docs/](bios/docs) | V32BIOS: POST, SETUP, boot devices, the ROM volume, the sound and texture |
 | [emulator/README.md](emulator/README.md) | an emulator patch to choose the BIOS from the GUI |
