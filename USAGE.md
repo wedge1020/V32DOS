@@ -148,7 +148,7 @@ and how big it is; `FREE` shows the room on the current one             .
     DEL file          delete (wildcards allowed)
     FORMAT dev        prepare a device: FORMAT MEM2: /B (byte) /W (word) /S4 (compressed 4:1)
     FDISK             devices; P partitions the card; D partitions a host disk; T shows the table
-    FREE   MEM        free space on this drive;  how the console's RAM is used
+    FREE [dev]  MEM   free space on this drive or the one named;  how the console's RAM is used
     CHKDSK [dev] [/F] check a volume (/F fix what it can, /V list the files)
     DEFRAG [dev]      full-screen map of the volume; ENTER gathers the files so the free space is one run (/A look, /Q no screen)
     FIND "text" file  lines containing text      SORT file      sorted lines

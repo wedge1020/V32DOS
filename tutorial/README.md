@@ -7,7 +7,7 @@ The series takes you from "I have a cartridge file" to writing your own commands
 This series is part of the V32DOS project. The other documents are the *reference*: [USAGE.md](../USAGE.md) (a short tour), [BUILD.md](../BUILD.md) (building and maintaining), and the documents in [docs/](../docs) (every command, driver and file format). The tutorial teaches; when a detail here disagrees with the system or those documents, trust the system and report it.
 
 > [!NOTE]
-> **Status:** chapters 1 to 15 are written (Parts I to IV) and follow V32DOS `20261206-dev`. The rest of the table of contents below is the plan; chapters are added in order, and the plan changes as they are written.
+> **Status:** chapters 1 to 19 are written (Parts I to IV, and the BASIC and first assembly chapters of Part V) and follow V32DOS `20261206-dev`. The rest of the table of contents below is the plan; chapters are added in order, and the plan changes as they are written.
 
 ## Contents
 
@@ -58,10 +58,10 @@ Everyone reads Part I. After that, follow your track; the parts are written so t
 | 14 | [Byte addressing and SpaceSave](14-byte-addressing-and-spacesave.md) | system builder, advanced | Four times the room, compression, what each costs, choosing per volume |
 | 15 | [RAM disks and host disks](15-ram-disks-and-host-disks.md) | system builder, advanced | `RAMDISK`, `RAM1:`..`RAM7:`, `V32DEV.SYS`, `DISK:`, booting from a host disk |
 | | **Part V: Programming on V32DOS** | programmer | |
-| 16 | BASIC: a first program | programmer | `EDIT` then `BASIC`, variables, loops, `INPUT`, subroutines, files |
-| 17 | BASIC: graphics and sound | programmer | `SCREEN 9`, drawing, `INKEY$`, `PLAY` and `SOUND` |
-| 18 | Tutorial: a BASIC game | programmer | A walk through the structure of `NIBBLES.BAS` |
-| 19 | ASM: your first command | programmer, student | `ASM HELLO.ASM`, the module it writes, running it, the assembly language of the console in an hour |
+| 16 | [BASIC: a first program](16-basic-a-first-program.md) | programmer | `EDIT` then `BASIC`, variables, loops, `INPUT`, subroutines, errors (BASIC has no data files) |
+| 17 | [BASIC: graphics and sound](17-basic-graphics-and-sound.md) | programmer | `SCREEN 9`, drawing, `INKEY$`, `PLAY` and `SOUND` |
+| 18 | [Tutorial: a BASIC game](18-a-basic-game.md) | programmer | A walk through the structure of `NIBBLES.BAS` |
+| 19 | [ASM: your first command](19-asm-your-first-command.md) | programmer, student | `ASM HELLO.ASM`, the module it writes, running it, the assembly language of the console in an hour |
 | 20 | ASM: files, keys and the system calls | programmer | Using the API from assembly, reading a file, a small utility |
 | 21 | Modules and the system API | programmer, advanced | `mod/dosapi.h`, writing a command in C, `v32mod`, drivers, the API version |
 | 22 | CC: compiling C on the console | programmer | `CC HELLO.C`, the headers and library on `C:`, building a program on the machine that runs it, what it cannot do |

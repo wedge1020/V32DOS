@@ -157,7 +157,7 @@ A card is a file on your computer, and the console treats it as a disk: it can b
 
    and `CHKDSK /V MEM:` lists every file with where it starts (`\CONFIG.SYS  77  at 12504`). `CHKDSK /F` repairs what can be repaired without losing a file. [Chapter 5](05-working-with-many-files.md#is-the-card-healthy-chkdsk) has the details; a monthly run on a card that holds work is cheap insurance.
 3. **Tidy it.** `DEFRAG MEM2: /Q` gathers files so the free space is one run, and says what it did: `MEM2: moved 0 file(s), 0 bytes; gaps 1 -> 1, scattered 0% -> 0%` on a volume that was already tidy. Run `CHKDSK` first, and never while a program has files open on the volume.
-4. **Look at the free space** with `FREE`. It reports the **current** drive: `FREE` takes no drive name, so `MEM2:` first, or `D:`, and then `FREE`.
+4. **Look at the free space** with `FREE`. With no name it reports the **current** drive; `FREE RAM:` or `FREE D:` reports that one without leaving where you are. (A card made before this was added has the old `FREE.COM` on it; copy `C:\DOS\FREE.COM` over it to get the drive name.)
 
    ```text
    MEM2:\>free
@@ -182,7 +182,7 @@ Three things on the card are left alone, which is useful to know when you share 
 1. **Everyone.** Run `FDISK`, press `T`, and then ENTER to leave. Find your `MEM:` and `MEM2:`. What share of the card does each have?
 2. **System builders.** Make a RAM disk (`RAMDISK 64K`), format it with `/W` and then `/B`, and compare `FREE` on each. (Chapter 14 explains the numbers.)
 3. **System builders.** Run `CHKDSK /V` on `MEM:` and say which two files it lists and why they are there.
-4. **Programmers.** `FREE` has no argument. Write a batch file `RAMFREE.BAT` that shows the free space of `RAM:` and ends back on the drive you started on. (Chapter 8 has what you need, but note that a batch file cannot ask which drive it started on: it has to be told.)
+4. **Programmers.** Write a batch file `SPACE.BAT` that shows the free space of every drive you have, one `FREE` per drive. Which drives does the boot report list?
 5. **Advanced.** The card has 245,760 words of volumes plus a 16,384-word mailbox. What does the table's third row tell you about where the mailbox starts?
 
 Next: [byte addressing and SpaceSave](14-byte-addressing-and-spacesave.md).

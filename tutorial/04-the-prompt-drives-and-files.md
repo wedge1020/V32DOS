@@ -54,7 +54,7 @@ Current time is 00:00:11
 
 The Vircon32 has no battery clock, so these start from a fixed value at every power on. (`DATE` and `TIME` can set them: chapter 10.)
 
-Two commands report on space. `FREE` is about the disk you are on:
+Two commands report on space. `FREE` is about the disk you are on, or the one you name (`FREE RAM:`):
 
 ```text
 MEM2:\>free

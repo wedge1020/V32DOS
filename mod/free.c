@@ -1,5 +1,5 @@
 /* ****************************************************************************
- *  free.c -- FREE: free space on the current device, as a loadable PROGRAM (C:\DOS\FREE.COM).
+ *  free.c -- FREE [drive:]: free space on the current device (or the drive named), as a loadable PROGRAM (C:\DOS\FREE.COM).
  *  The built-in command in src/cmds.c does the same; this file is the
  *  command as a file, and an example of porting one. See docs/MODULES.md.
  * ****************************************************************************/
@@ -9,9 +9,17 @@
 void main(void)
 {
     char num[24];
+    char path[DOS_MAX_PATH];
+    char *t = os->args;
     int device = os->drive();
     int i, n, files = 0, bytes = 0, total, free_;
 
+    while (*t == ' ')
+        t++;
+    if (*t != '\0' && !os->parse_path(path, &device, t)) {         /* FREE [drive:] */
+        os->print_error();
+        return;
+    }
     if (!os->drive_usable(device))
         return;
     if (device == DOS_DEV_CART || device == DOS_DEV_BIOS) {

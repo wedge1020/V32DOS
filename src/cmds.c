@@ -758,12 +758,19 @@ static void cmd_ren(char *tail)
     printf("%d file(s) renamed\n", n);
 }
 
-static void cmd_free(void)
+static void cmd_free(char *tail)
 {
     char num[24];
+    char path[DOS_MAX_PATH];
     int device = dos_drive;
     int i, n, files = 0, bytes = 0, total, free_;
 
+    while (*tail == ' ')
+        tail++;
+    if (*tail != '\0' && !dos_parse_path(path, &device, tail)) {   /* FREE [drive:] */
+        dos_print_error();
+        return;
+    }
     if (!dos_drive_usable(device))
         return;
     if (device == DOS_DEV_CART || device == DOS_DEV_BIOS) {

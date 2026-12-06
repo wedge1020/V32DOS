@@ -225,8 +225,8 @@ Two cautions:
 4. **Advanced.** Build the host-disk boot of this chapter. Then change `BOOT=D:` so the host is not running. What does the boot report say, and which drive do you land on?
 5. **Advanced.** Which of RAM disk, card volume and host disk survive power off? Which survive the emulator being closed? Which can you open in an editor on your computer?
 
-Part IV ends here. Part V turns to programming: [BASIC](README.md#reading-order).
+Part IV ends here. Part V turns to programming: [BASIC](16-basic-a-first-program.md).
 
 ---
 
-← [14. Byte addressing and SpaceSave](14-byte-addressing-and-spacesave.md) · [Index](README.md)
+← [14. Byte addressing and SpaceSave](14-byte-addressing-and-spacesave.md) · [Index](README.md) · [16. BASIC: a first program](16-basic-a-first-program.md) →
