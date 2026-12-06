@@ -2,6 +2,7 @@
 
 ## SETUP defaults that fit, a byte-volume size fix, the gamepad port wording, tutorial chapters 1 to 28, and a notice of non-compliance (20261206-dev)
 
+- **`mod/buildvas.sh` no longer probes v32cc.** The bootstrap's v32cc has the VC-12 fix (docs/V32CC-VC12.md), so the fallback that copied v32as's headers and dropped one `const` is removed. Re-run `make bootstrap BOOT=bootstrap/V32DOS-bootstrap-20261206.tar.gz` first if your `toolchain/` is older than 20261206.
 - **`HELP` lists every command.** ASM, CC, ZM, SYS, SORT and MORE were missing from the list (mod/help.c). The list is longer than a screen: `HELP | MORE`.
 - **Tutorial: quick reference.** `tutorial/quick-reference.md` (drives and files, every command, redirection, keys, batch files, CONFIG.SYS, the system calls most used, the host tools, messages); the index no longer calls the series a plan.
 - **Fix: SETUP on a standard card.** One word-addressed volume the size of the card cannot hold the commands (234,568 words needed, 228,920 free), so `SETUP /D` and a one-volume install
