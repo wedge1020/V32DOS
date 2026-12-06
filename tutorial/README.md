@@ -7,7 +7,7 @@ The series takes you from "I have a cartridge file" to writing your own commands
 This series is part of the V32DOS project. The other documents are the *reference*: [USAGE.md](../USAGE.md) (a short tour), [BUILD.md](../BUILD.md) (building and maintaining), and the documents in [docs/](../docs) (every command, driver and file format). The tutorial teaches; when a detail here disagrees with the system or those documents, trust the system and report it.
 
 > [!NOTE]
-> **Status:** chapters 1 to 12 are written (Parts I to III) and follow V32DOS `20261206-dev`. The rest of the table of contents below is the plan; chapters are added in order, and the plan changes as they are written.
+> **Status:** chapters 1 to 15 are written (Parts I to IV) and follow V32DOS `20261206-dev`. The rest of the table of contents below is the plan; chapters are added in order, and the plan changes as they are written.
 
 ## Contents
 
@@ -54,9 +54,9 @@ Everyone reads Part I. After that, follow your track; the parts are written so t
 | 11 | [Setups for different uses](11-setups-for-different-uses.md) | system builder | The plain two-volume card, three volumes with compression, a RAM scratch disk, cartridge-only, a host disk for development; side by side |
 | 12 | [When the boot goes wrong](12-when-the-boot-goes-wrong.md) | system builder | The fall-back to `C:`, `Bad or missing Command Interpreter`, a locked volume, `SETUP /R`, a card that will not boot |
 | | **Part IV: Storage** | system builder, advanced | |
-| 13 | Partitions, volumes and care | system builder | `FDISK`, `FORMAT`, `CHKDSK`, `DEFRAG`, the card's layout, the v32dev mailbox that is never written |
-| 14 | Byte addressing and SpaceSave | system builder, advanced | Four times the room, compression, what each costs, choosing per volume |
-| 15 | RAM disks and host disks | system builder, advanced | `RAMDISK`, `RAM1:`..`RAM7:`, `V32DEV.SYS`, `DISK:`, booting from a host disk |
+| 13 | [Partitions, volumes and care](13-partitions-volumes-and-care.md) | system builder | `FDISK`, `FORMAT`, `CHKDSK`, `DEFRAG`, the card's layout, the v32dev mailbox that is never written |
+| 14 | [Byte addressing and SpaceSave](14-byte-addressing-and-spacesave.md) | system builder, advanced | Four times the room, compression, what each costs, choosing per volume |
+| 15 | [RAM disks and host disks](15-ram-disks-and-host-disks.md) | system builder, advanced | `RAMDISK`, `RAM1:`..`RAM7:`, `V32DEV.SYS`, `DISK:`, booting from a host disk |
 | | **Part V: Programming on V32DOS** | programmer | |
 | 16 | BASIC: a first program | programmer | `EDIT` then `BASIC`, variables, loops, `INPUT`, subroutines, files |
 | 17 | BASIC: graphics and sound | programmer | `SCREEN 9`, drawing, `INKEY$`, `PLAY` and `SOUND` |

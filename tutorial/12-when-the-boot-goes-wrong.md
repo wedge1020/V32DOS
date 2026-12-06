@@ -164,8 +164,8 @@ To start without your `AUTOEXEC.BAT` at all, rename it from the prompt (`REN MEM
 4. **Programmers.** Why is it safe for `SETUP /R` to rewrite `CONFIG.SYS` yet keep your other lines? What would break if it replaced the file?
 5. **Advanced.** The boot volume is read before any driver loads. What does that rule out for the boot volume (compression? byte addressing?), and where in this chapter did that show?
 
-That finishes Part III. Part IV, storage and devices, starts with chapter 13.
+That finishes Part III. Part IV, storage, starts with [chapter 13](13-partitions-volumes-and-care.md).
 
 ---
 
-← [11. Setups for different uses](11-setups-for-different-uses.md) · [Index](README.md)
+← [11. Setups for different uses](11-setups-for-different-uses.md) · [Index](README.md) · [13. Partitions, volumes and care](13-partitions-volumes-and-care.md) →

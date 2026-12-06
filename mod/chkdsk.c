@@ -183,7 +183,7 @@ void main(void)
 
     scan_open(dev);
     printf("Checking %s  (%s, %s addressed)\n", dfs_devname(dev), os->volume(dev),
-           os->driver_serving(dev, 0) ? "byte" : "word");
+           dfs_unit(dev));   /* the volume's own addressing, not whether a driver is on */
     check_header(dev);
 
     /* 2 and 3: every entry */
