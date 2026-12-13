@@ -36,7 +36,7 @@ You do not need `flex`, `bison` or SDL2: the archive carries the generated sourc
 ```sh
 $ unzip V32DOS-project-20261206.zip -d V32DOS
 $ cd V32DOS
-$ make bootstrap BOOT=bootstrap/V32DOS-bootstrap-20261206.tar.gz     # about a minute and a half
+$ make bootstrap BOOT=bootstrap/V32DOS-bootstrap-20261213.tar.gz     # about a minute and a half
 $ . tools/env.sh                                                    # note the dot
 $ make full                                                         # a few seconds
 ...

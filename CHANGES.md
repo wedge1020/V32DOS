@@ -1,5 +1,9 @@
 # V32DOS changes
 
+## Bootstrap V32DOS-bootstrap-20261213: v32cc and v32sim 20261213-dev, v32as 20261207, v32opt 20261208
+
+- **Bootstrap `V32DOS-bootstrap-20261213`** (replaces 20261206; 5.5 MB): v32cc 20261213-dev (opt-in `--long-long=64` and the TLSF heap; nothing V32DOS uses yet), v32as 20261207, v32sim 20261213-dev (repeatable `--dump`; `-r` with `-C` now waits at `run N`/`continue`), v32opt 20261208-dev (test-harness fix only). No grammar changed, so no flex; ComputerSoftware carried over (the v32io 20261207 patchset still matches it). `make full`, `make opt`, `make bios-opt`, `tests/run.sh` (18/18, plain and optimized cart) and `tests/run-rom.sh` (17/17) pass unchanged; CC.COM is 886,272 bytes, ASM.COM 108,892 (103,788 optimized). Re-run `make bootstrap BOOT=bootstrap/V32DOS-bootstrap-20261213.tar.gz`. Details: docs/BOOTSTRAP.md.
+
 ## SETUP defaults that fit, a byte-volume size fix, the gamepad port wording, tutorial chapters 1 to 28, and a notice of non-compliance (20261206-dev)
 
 - **Dead workarounds removed.** `docs/V32CXX_FIXES.md` is deleted: its ten items were found with the v32c++ transpiler (1 to 5 are about it alone) and v32cc has none of them (ternary with pointer branches, a function-pointer parameter in a function-pointer member, a literal `0` as a function or data pointer, a control code in a string, `\x1234`: each compiled and checked). BASIC passes `0` to `os->set_pump` and `mod/v32dev.c` passes `0` for a request without data, instead of a null variable; README, MODULES.md and `mod/dosapi.h` no longer cite the file. `dos_hook` stays as the name of the callback type.
