@@ -5,8 +5,8 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
 Command interpreter: C:\COMMAND.COM
@@ -18,8 +18,8 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
 Command interpreter: C:\COMMAND.COM
@@ -31,8 +31,8 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -48,8 +48,8 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -67,8 +67,8 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -90,8 +90,8 @@ V32DOS device setup
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -112,8 +112,8 @@ N instead of a size: a v32nix volume (V32DOS leaves it alone).
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -151,8 +151,8 @@ MEM:     partitioned card, no volume (partition it here)
          BIOS settings: none yet; v32dev mailbox: last N words
          boot image: none (SYS file installs one)
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -175,8 +175,8 @@ MEM:     partitioned card, no volume (partition it here)
          BIOS settings: none yet; v32dev mailbox: last N words
          boot image: none (SYS file installs one)
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -198,8 +198,8 @@ MEM:     partitioned card, no volume (partition it here)
          BIOS settings: none yet; v32dev mailbox: last N words
          boot image: none (SYS file installs one)
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -220,8 +220,8 @@ MEM:     partitioned card, no volume (partition it here)
          BIOS settings: none yet; v32dev mailbox: last N words
          boot image: none (SYS file installs one)
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -242,30 +242,8 @@ MEM:     partitioned card, no volume (partition it here)
          BIOS settings: none yet; v32dev mailbox: last N words
          boot image: none (SYS file installs one)
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
-
-M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
-D = partition a host disk (DISK:..DISK8:)
-Which (ENTER to leave FDISK)?
-MEM:\>dir mem:
-MEM: is not mounted
-MEM:\>free
-MEM: is not mounted
-MEM:\>
-  words 88..223  boot sector (N words used)
-
-  #  type      volume  addressing  first word    words  of the card
-  1  v32nix    -       -                4,184   65,536  (v32nix's, left alone)
-  2  v32dev    -       -              245,760   16,384  (v32dev's, left alone)
-  (no V32DOS volumes: P partitions the card)
-
-MEM:     partitioned card, no volume (partition it here)
-         BIOS settings: none yet; v32dev mailbox: last N words
-         boot image: none (SYS file installs one)
-RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -274,9 +252,20 @@ MEM:\>dir mem:
 MEM: is not mounted
 MEM:\>free
 MEM: is not mounted
-MEM:\>copy c:\dos\hello.com mem:
-Device not available
 MEM:\>
+  words 88..223  boot sector (N words used)
+
+  #  type      volume  addressing  first word    words  of the card
+  1  v32nix    -       -                4,184   65,536  (v32nix's, left alone)
+  2  v32dev    -       -              245,760   16,384  (v32dev's, left alone)
+  (no V32DOS volumes: P partitions the card)
+
+MEM:     partitioned card, no volume (partition it here)
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -287,20 +276,14 @@ MEM:\>free
 MEM: is not mounted
 MEM:\>copy c:\dos\hello.com mem:
 Device not available
-MEM:\>fdisk
-
-V32DOS device setup
-
-MEM:     partitioned card, no volume (partition it here)
-         BIOS settings: none yet; v32dev mailbox: last N words
-         boot image: none (SYS file installs one)
-RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+MEM:\>
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
 Which (ENTER to leave FDISK)?
+MEM:\>dir mem:
+MEM: is not mounted
+MEM:\>free
 MEM: is not mounted
 MEM:\>copy c:\dos\hello.com mem:
 Device not available
@@ -312,8 +295,25 @@ MEM:     partitioned card, no volume (partition it here)
          BIOS settings: none yet; v32dev mailbox: last N words
          boot image: none (SYS file installs one)
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM: is not mounted
+MEM:\>copy c:\dos\hello.com mem:
+Device not available
+MEM:\>fdisk
+
+V32DOS device setup
+
+MEM:     partitioned card, no volume (partition it here)
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -335,8 +335,8 @@ MEM:     partitioned card, no volume (partition it here)
          BIOS settings: none yet; v32dev mailbox: last N words
          boot image: none (SYS file installs one)
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -349,8 +349,8 @@ Partition the memory card
 A boot image and the BIOS settings are kept; all files are lost.
 Number of partitions (0-8, ENTER to cancel)? 0
 All data on the memory card will be lost! Proceed (Y/N)?
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -367,8 +367,8 @@ Card prepared: 1 volume(s).
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -379,8 +379,8 @@ Card prepared: 1 volume(s).
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -391,8 +391,8 @@ P partitions it (a settings block, a boot area and up to eight volumes).
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -402,8 +402,8 @@ Card prepared: 1 volume(s).
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -414,8 +414,8 @@ P partitions it (a settings block, a boot area and up to eight volumes).
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -424,8 +424,8 @@ MEM:\>
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -436,8 +436,8 @@ P partitions it (a settings block, a boot area and up to eight volumes).
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)
@@ -448,8 +448,8 @@ MEM:\>
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
 D = partition a host disk (DISK:..DISK8:)

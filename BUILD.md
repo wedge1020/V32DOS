@@ -628,7 +628,7 @@ gathers the files too, and clears the free space.
 ```
 
 `run.sh`  makes  a  blank  card,  copies  `tests/files/*`  onto  it,  and
-for  each   of  `tests/session01.txt`   ..  `session17.txt`   starts  the
+for  each   of  `tests/session01.txt`   ..  `session19.txt`   starts  the
 cartridge  in `v32sim  --batch`,  **types the  session**  on a  simulated
 `v32kbd`,  dumps the  screen after  every  command and  compares it  with
 `tests/golden/sessionNN.txt`. The session waits for the prompt (not for a
@@ -669,6 +669,31 @@ bios/tests/trapvec.sh`  checks  V32BIOS's  fault vector  (headless,  with
 `v32peek`;  both exit  0  when everything  passes).  The V32BIOS  goldens
 (`tests/golden-v32bios/`) need the  BIOS with the kernel  built in: `make
 full && sh tests/run.sh -u bin/V32DOS.v32 bin/V32BIOS.v32` rewrites them.
+
+### The kernel's heap: `MALLOC=tlsf`, `HEAPCHECK=1`, `tests/leak.sh`
+
+```
+    make full MALLOC=tlsf          # the kernel's malloc is v32cc's TLSF heap (--malloc=tlsf, v32cc 20261213)
+    make full HEAPCHECK=1          # the same, and the heap is checked after every command
+    sh tests/run.sh                # with a HEAPCHECK=1 cart: every session also checks the heap
+    sh tests/leak.sh               # with a HEAPCHECK=1 cart: does any command leave heap behind?
+    sh tests/leak.sh -- "fc tokc1.bas tokc2.bas" "xcopy c:\dos ram:\d /s /y"    # only these
+```
+
+The default build keeps the C library's allocator. TLSF works (every session passes with it) but brings V32DOS nothing in
+speed: the kernel keeps only a few dozen blocks, so the constant-time search never pays and the sessions run about 1.5% slower
+(measured with `tools/profile.py` on sessions 02, 04, 09). What it does bring is checking:
+
+* **`HEAPCHECK=1`** sets an error hook (a `free` of a block already free, or of a pointer that is not the start of a block)
+  and walks the whole heap after every command (`V32DOS.c`, `heap_audit`). Either prints `*** heap: ... ***` on the screen,
+  so `tests/run.sh` with this cart fails on the session that caused it. All 19 sessions pass clean.
+* **`HEAPCHECK=2`** also poisons freed blocks, which finds writes after `free`. Each `free` refills the block it merges with,
+  up to the whole free heap (2.7M words), so it is far too slow for the sessions' waits: use it by hand.
+* **`tests/leak.sh`** types each command 1 + N times (N=3, `-n N`) and reads the kernel's log of the words in use after every
+  command (`heapcheck_log`, `heapcheck_n`, `heapcheck_bad`) with three `--dump` options in one v32sim run (repeatable since
+  v32sim 20261213). The first run is a warm-up; after it the figure must not grow. Prints `ok`, `LEAKS N words per run` or
+  `HEAP ERROR` per command; exit status 1 if any. A command that waits for a key (`MORE`, `PAUSE`) cannot be checked this way.
+  The default list (26 commands, about 15 s) has no leak.
 
 `tests/dev.py`  tests  host  disks  with v32sim's  native v32dev host  (see
 [docs/V32DEV.md](docs/V32DEV.md); no v32io needed; `bios/tests/hostdisk.py` boots V32BIOS from one);  `python3 tools/profile.py  basic|asm`

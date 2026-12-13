@@ -66,6 +66,9 @@
 #include <input.h>
 #include <memcard.h>
 #include <audio.h>
+#ifdef V32DOS_HEAPCHECK                  /* make HEAPCHECK=1: the TLSF heap (--malloc=tlsf) with its checks on, for auditing */
+#include <v32tlsf.h>
+#endif
 
 /* the one sound in the cart: a square wave that PLAY/SOUND/BEEP of BASIC.COM pitch (mod/snd.h;
  * os->tone_sound tells the program where it is) */
@@ -86,7 +89,7 @@
  * directory layout, the driver and the API table (mod/dosapi.h) */
 #include "mod/dosapi.h"
 
-#define DOS_VERSION        "20261206-dev"
+#define DOS_VERSION        "20261213-dev"
 #define DOS_KBD_PORT       2       /* default v32kbd gamepad port (0-3) */
 #define DOS_KBD_QUEUE      64      /* queued key events */
 #define DOS_HISTORY        16      /* remembered commands */
@@ -399,6 +402,34 @@ static void dos_banner(void)
     run_autoexec();
 }
 
+#ifdef V32DOS_HEAPCHECK
+/* make HEAPCHECK=1 (docs/BUILD.md): every bad free (twice, not a block, outside the heap) and every write into a freed block
+ * is reported on the screen (the write into a freed block only with HEAPCHECK=2), so a session that hits one no longer matches its golden screens */
+static void heap_error(v32_tlsf *h, void *p, const char *what)
+{
+    (void)h;
+    printf("\n*** heap: %s (%d) ***\n", what, (int)p);
+}
+
+/* what tests/leak.sh reads after a run with v32sim's --dump (repeatable since v32sim 20261213): the payload words in use after
+ * each command (a ring of the last 64), how many commands, and every bad free or check problem so far */
+int heapcheck_log[64];
+int heapcheck_n;
+int heapcheck_bad;
+
+static void heap_audit(void)
+{
+    struct v32_tlsf_stats st;
+    int n = v32_tlsf_check(v32_tlsf_default());
+    if (n)
+        printf("\n*** heap: %d problem(s) found by the check ***\n", n);
+    v32_tlsf_stats(v32_tlsf_default(), &st);
+    heapcheck_log[heapcheck_n & 63] = (int)st.used;
+    heapcheck_n++;
+    heapcheck_bad = n + v32_tlsf_default()->errors;
+}
+#endif
+
 void main(void)
 {
     char line[DOS_LINE_MAX];
@@ -419,6 +450,13 @@ void main(void)
     v32term_init();
     v32_stdio_terminal();            /* printf/getchar on the terminal... */
     v32_set_stdout(dos_out_putc);    /* ...but the output can be redirected */
+#ifdef V32DOS_HEAPCHECK
+#if V32DOS_HEAPCHECK > 1                 /* HEAPCHECK=2: also poison freed blocks (each free refills what it merges with, up to the
+                                           whole free heap: far too slow for tests/run.sh's waits, for a session by hand) */
+    v32_tlsf_set_flags(v32_tlsf_default(), V32_TLSF_CHECK);
+#endif
+    v32_tlsf_set_error(v32_tlsf_default(), heap_error);
+#endif
     kbd_reset(DOS_KBD_PORT);
     drv_register_all();              /* the drivers built into the cartridge */
     sh_register();                   /* the built-in commands, PATH */
@@ -437,6 +475,9 @@ void main(void)
         if (line[0] == '\0')
             continue;
         sh_typed(line);
+#ifdef V32DOS_HEAPCHECK
+        heap_audit();
+#endif
         v32term_flush();
     }
 }

@@ -124,7 +124,7 @@ What you get at the prompt:
   interpreter  with  graphics  and  sound: GORILLA  and  NIBBLES  are  in
   `examples/`), `ASM` (an assembler that writes new `.COM` modules on the
   console), `ZM` (a Z-machine interpreter for Zork and its kin; the story
-  files are  not included),  `FIND SORT MORE`,  `CHKDSK` and  `DEFRAG` (a
+  files are  not included),  `FIND SORT MORE`,  `TREE FC XCOPY`, `CHKDSK` and  `DEFRAG` (a
   full-screen map of  the free space, files moved  crash-safely), and the
   installer `SETUP`. A  hard drive spins up and rattles  when the card is
   used (`HDDSOUND=OFF` to silence it).

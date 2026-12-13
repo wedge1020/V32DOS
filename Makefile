@@ -73,6 +73,17 @@ RESINC   := assets/resources.inc
 HAVEROMXML := $(shell $(V32AS) --help 2>&1 | grep -q -e --rom-xml && echo yes)
 # --hosted: the terminal, printf, malloc and the on-screen keyboard come from v32cc's own libc (<v32term.h>)
 CCFLAGS    := --null 0 --hosted -I .
+# the kernel's heap: MALLOC=tlsf builds it with v32cc's TLSF allocator (--malloc=tlsf, v32cc 20261213); HEAPCHECK=1 does too, and turns on
+# its checks: a bad free (twice, not a block) or a broken heap is printed on the screen (V32DOS.c heap_audit), so tests/run.sh catches it;
+# HEAPCHECK=2 also poisons freed blocks to catch writes after free (too slow for tests/run.sh: by hand).
+# Both are off by default: with the few blocks V32DOS keeps, the default allocator is about 1.5% faster (docs/BUILD.md).
+ifneq ($(HEAPCHECK),)
+MALLOC     := tlsf
+CCFLAGS    += -DV32DOS_HEAPCHECK=$(HEAPCHECK)
+endif
+ifneq ($(MALLOC),)
+CCFLAGS    += --malloc=$(MALLOC)
+endif
 
 CFLAGS     := -O2 -Wall -Wextra
 # the source archive is written beside the project: ../V32DOS-project-YYYYMMDD.zip, the date being the version's

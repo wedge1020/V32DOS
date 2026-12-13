@@ -71,5 +71,11 @@ char *modfile_more = "";
 char *modfile_chkdsk = "";
 #define MODFILE_DEFRAG_SIZE 0
 char *modfile_defrag = "";
+#define MODFILE_TREE_SIZE 0
+char *modfile_tree = "";
+#define MODFILE_FC_SIZE 0
+char *modfile_fc = "";
+#define MODFILE_XCOPY_SIZE 0
+char *modfile_xcopy = "";
 #define MODFILE_BOOTDEMO_SIZE 0
 char *modfile_bootdemo = "";

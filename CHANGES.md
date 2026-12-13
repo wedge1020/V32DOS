@@ -1,5 +1,22 @@
 # V32DOS changes
 
+## TREE, FC, XCOPY, a heap audit and a leak check (20261213-dev)
+
+- **New commands `TREE`, `FC` and `XCOPY`** (programs: `mod/tree.c`, `mod/fc.c`, `mod/xcopy.c`; `C:\DOS\TREE.COM`, `FC.COM`, `XCOPY.COM`, also on `B:\DOS`).
+  `TREE [path] [/F]` draws the directories in ASCII line art (`+---`, `\---`, `|`; `/F` with the files). `FC [/B] [/C] [/N] file1 file2` compares
+  two files (text: groups of different lines with a two-line resync; `/B`: offset and the two values in hex; errorlevel 0 same, 1 different, 2 error). `XCOPY source
+  [dest] [/S] [/E] [/Y]` copies a tree (files, subdirectories, empty ones with `/E`, a question before overwriting unless `/Y`; works across word, byte and
+  compressed volumes; errorlevel 0, 1 nothing found, 4 bad line or path, 5 write error). Wired in `mod/build.sh`, `src/cmdtab.c` (`DOS_PROGS` 34 to 37), `HELP`,
+  the cartridge's HELP.TXT (`src/fs.c`), docs/COMMAND.md, USAGE.md and tutorial/quick-reference.md; no API change (os-> API 19 as is).
+  Size: TREE.COM 6,464, FC.COM 12,124, XCOPY.COM 14,748 characters (optimized: 6,284, 11,656, 14,348): 33,336 words on a word-addressed volume,
+  about a quarter of that on a byte-addressed one. `SETUP /D` on a standard 1 MB card still ends in the two-volume layout it already chose (16K word `MEM:` and a
+  byte-addressed `MEM2:` with the commands: 886,848 bytes to use, the commands 234,697, 356,341 free after everything is copied, BASIC, ZM and ASM included).
+  `tests/session19.txt` (TREE, TREE /F, FC same/different/`/B`/`/C`/`/N`, XCOPY `/S` `/E` `/Y`, the overwrite question, errors, and copies onto a compressed and a byte-addressed
+  volume) with its goldens in `tests/golden/`, `tests/golden-rom/` and `tests/golden-v32bios/`; every other golden changed only in the `CART:` and `BIOS:` file counts
+  (76 to 79, 58 to 61) and the lists of `C:\DOS`.
+- **Kernel heap: `make full MALLOC=tlsf` and `HEAPCHECK=1`/`2`** (v32cc 20261213's TLSF allocator, `--malloc=tlsf`). Off by default: with the few blocks V32DOS keeps, TLSF is about 1.5% slower. `HEAPCHECK=1` reports every bad free and checks the heap after each command (`V32DOS.c` `heap_audit`); all 19 sessions pass clean with it. `HEAPCHECK=2` also poisons freed blocks (by hand only: too slow for the sessions). BUILD.md section 8.
+- **`tests/leak.sh`**: types each command 1 + N times on a `HEAPCHECK=1` cart and reads the kernel's heap log with v32sim's repeatable `--dump` (20261213): reports a command that leaves heap behind. The default list of 26 commands (including TREE, FC, XCOPY, BASIC, ASM) has no leak; a planted 50-word leak is reported as 50 words per run.
+
 ## Bootstrap V32DOS-bootstrap-20261213: v32cc and v32sim 20261213-dev, v32as 20261207, v32opt 20261208
 
 - **Bootstrap `V32DOS-bootstrap-20261213`** (replaces 20261206; 5.5 MB): v32cc 20261213-dev (opt-in `--long-long=64` and the TLSF heap; nothing V32DOS uses yet), v32as 20261207, v32sim 20261213-dev (repeatable `--dump`; `-r` with `-C` now waits at `run N`/`continue`), v32opt 20261208-dev (test-harness fix only). No grammar changed, so no flex; ComputerSoftware carried over (the v32io 20261207 patchset still matches it). `make full`, `make opt`, `make bios-opt`, `tests/run.sh` (18/18, plain and optimized cart) and `tests/run-rom.sh` (17/17) pass unchanged; CC.COM is 886,272 bytes, ASM.COM 108,892 (103,788 optimized). Re-run `make bootstrap BOOT=bootstrap/V32DOS-bootstrap-20261213.tar.gz`. Details: docs/BOOTSTRAP.md.

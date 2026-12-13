@@ -152,6 +152,9 @@ and how big it is; `FREE` shows the room on the current one             .
     CHKDSK [dev] [/F] check a volume (/F fix what it can, /V list the files)
     DEFRAG [dev]      full-screen map of the volume; ENTER gathers the files so the free space is one run (/A look, /Q no screen)
     FIND "text" file  lines containing text      SORT file      sorted lines
+    TREE [path] [/F]  the directory structure (/F with the files)
+    FC a b [/B]       compare two files (errorlevel 0 same, 1 different)
+    XCOPY a b [/S] [/E] [/Y]  copy a directory tree (/S subdirectories, /E empty ones too, /Y no questions)
     DATE   TIME       show them
     PATH [dirs]       the command search path (default M:\DOS;C:\DOS)
     SET NAME=value    a variable;  SET alone lists them

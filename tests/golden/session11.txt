@@ -5,7 +5,7 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
+CART:    cartridge, read-only, 79 file(s)
 BIOS:    not present (no V32BIOS)
 
 Keyboard: v32kbd device on gamepad port 2
@@ -22,7 +22,7 @@ Installing V32DOS on RAM3:. Your files are not touched.
 
 Drivers needed: none
 
-Commands to copy to RAM3:\DOS: 38 files, N words.
+Commands to copy to RAM3:\DOS: 41 files, N words.
 Optional, each one on its own: 3 files, N words in all.
 RAM3: has N words to use.
 
@@ -30,15 +30,15 @@ MKDIR.COM RMDIR.COM ERASE.COM BYTEADDR.COM SPACESAVE.COM V32DEV.COM HELLO.COM
 ECHO.COM VER.COM CLS.COM DATE.COM TIME.COM TYPE.COM MD.COM RD.COM REN.COM
 FREE.COM DIR.COM COPY.COM DEL.COM SYS.COM KEYS.COM ZM.COM ASM.COM RAMDISK.COM
 MEM.COM MOVE.COM HELP.COM KBD.COM FORMAT.COM FDISK.COM EDIT.COM BASIC.COM
-FIND.COM SORT.COM MORE.COM CHKDSK.COM DEFRAG.COM COMMAND.COM BYTEADDR.SYS
-SPACESAVE.SYS
+FIND.COM SORT.COM MORE.COM CHKDSK.COM DEFRAG.COM TREE.COM FC.COM XCOPY.COM
+COMMAND.COM BYTEADDR.SYS SPACESAVE.SYS
 Writing CONFIG.SYS
 Writing AUTOEXEC.BAT
 
 RAM3: has N words free.
 SETUP is complete. RAM disks are emptied at power off.
 MEM:\>
-SPACESAVE.SYS
+COMMAND.COM BYTEADDR.SYS SPACESAVE.SYS
 Writing CONFIG.SYS
 Writing AUTOEXEC.BAT
 
@@ -62,8 +62,6 @@ SPACESAVE.SYS N words
      3 dir(s)
  N words free
 MEM:\>
-KBD.COM N words
-KEYS.COM N words
 MD.COM N words
 MEM.COM N words
 MKDIR.COM N words
@@ -77,12 +75,14 @@ SORT.COM N words
 SPACESAVE.COM N words
 SYS.COM N words
 TIME.COM N words
+TREE.COM N words
 TYPE.COM N words
 V32DEV.COM N words
 VER.COM N words
+XCOPY.COM N words
 ZM.COM N words
 
-     38 file(s) N words
+     41 file(s) N words
      2 dir(s)
  N words free
 MEM:\>

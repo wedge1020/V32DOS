@@ -8,7 +8,7 @@ HELP.COM   CLS.COM    DIR.COM    MD.COM     MKDIR.COM  RD.COM     RMDIR.COM
 TYPE.COM   COPY.COM   DEL.COM    ERASE.COM  REN.COM    EDIT.COM   FREE.COM
 FORMAT.COM FDISK.COM  BYTEADDR.COM  DATE.COM  TIME.COM  ECHO.COM  KBD.COM
 VER.COM    BASIC.COM  MOVE.COM   FIND.COM   SORT.COM   MORE.COM
-CHKDSK.COM DEFRAG.COM
+CHKDSK.COM DEFRAG.COM TREE.COM   FC.COM     XCOPY.COM
 ```
 
 Only `CD`, `PATH`, `SET`, `EXIT` and a bare device name (`M:`) are **internal**: they
@@ -212,6 +212,42 @@ turns ZETA.TXT into NE.DAT), in the same directory. `DIR` lists directories firs
 another device, copies the file and deletes the original once the copy is complete. The destination can
 be a directory (`MOVE GORILLA.BAS ..` moves it to the parent, `MOVE X.BAS MEM2:\GAMES`) or a new name.
 A directory cannot be moved to another device.
+
+## TREE, FC and XCOPY
+
+`TREE [drive:][path] [/F]` draws the directory structure in the style of MS-DOS `TREE /A` (plain ASCII, so any font shows it);
+`/F` lists the files of each directory too. Names come out in order, directories as `+---NAME` (or `\---NAME` for the last one), the
+branches of the directories above as `|`:
+
+    MEM:\>TREE A /F
+    Folder tree of MEM:\A
+    |   F1.TXT
+    |
+    +---B
+    |   |   F2.TXT
+    |   |
+    |   \---C
+    |           F3.TXT
+    |
+    \---D
+
+A directory with no subdirectories says `No subfolders exist`. Errorlevel 1: the path is not a directory, a wrong switch. Ctrl-C stops it.
+
+`FC [/B] [/C] [/N] file1 file2` compares two files (errorlevel 0 the same, 1 different, 2 a file cannot be read or the line is wrong).
+In text mode it shows each group of different lines in the MS-DOS way, the last line that matched, the lines that differ and the next
+line that matches, from `file1` and then from `file2`, between `*****` lines. After a difference the files are matched up again at the
+nearest place where two lines in a row agree (it looks 50 lines ahead in each; else `Resync failed. Files are too different.`); at most
+20 groups are shown. `/C` ignores case, `/N` numbers the lines. `/B` compares word by word, whatever the files hold, and prints
+`offset: value1 value2` in hex for each difference (20 at most), and says which file is longer. Both files are read into memory in text
+mode (`Out of memory` for one that does not fit: use `/B`).
+
+`XCOPY source [destination] [/S] [/E] [/Y]` copies files and directory trees. The source is a file, a pattern (`*.BAS`) or a directory
+(all its files); the destination is a directory (made as the files need it; the current one when left out) or, for one file, a new name.
+Without `/S` only the files of the source directory are copied; `/S` also takes the subdirectories (each file is listed as it is copied), `/E`
+also makes the empty ones (and implies `/S`). A file that is already there is asked about, `Overwrite NAME (Yes/No/All)?`, unless `/Y`. It copies
+through the file system character by character, as `COPY` does, so it goes between word-addressed, byte-addressed and compressed
+volumes alike. `XCOPY A A\B /S` is refused (a cyclic copy). Errorlevel 0 copied, 1 no file found, 4 the line or a path is wrong
+(also a read-only destination), 5 a file could not be written (the disk is full): the copy stops there. Each of them answers `/?`.
 
 ## DIR /W, MEM and SETUP
 

@@ -5,8 +5,8 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
 Command interpreter: C:\COMMAND.COM
@@ -22,23 +22,23 @@ Installing V32DOS on RAM3:. Your files are not touched.
 
 Drivers needed: none
 
-Commands to copy to RAM3:\DOS: 38 files, N words.
+Commands to copy to RAM3:\DOS: 41 files, N words.
 Optional, each one on its own: 3 files, N words in all.
 RAM3: has N words to use.
 
 ASM.COM BASIC.COM BYTEADDR.COM CHKDSK.COM CLS.COM COPY.COM DATE.COM
-DEFRAG.COM DEL.COM DIR.COM ECHO.COM EDIT.COM ERASE.COM FDISK.COM FIND.COM
-FORMAT.COM FREE.COM HELLO.COM HELP.COM KBD.COM KEYS.COM MD.COM MEM.COM
-MKDIR.COM MORE.COM MOVE.COM RAMDISK.COM RD.COM REN.COM RMDIR.COM SORT.COM
-SPACESAVE.COM SYS.COM TIME.COM TYPE.COM V32DEV.COM VER.COM ZM.COM COMMAND.COM
-BYTEADDR.SYS SPACESAVE.SYS
+DEFRAG.COM DEL.COM DIR.COM ECHO.COM EDIT.COM ERASE.COM FC.COM FDISK.COM
+FIND.COM FORMAT.COM FREE.COM HELLO.COM HELP.COM KBD.COM KEYS.COM MD.COM
+MEM.COM MKDIR.COM MORE.COM MOVE.COM RAMDISK.COM RD.COM REN.COM RMDIR.COM
+SORT.COM SPACESAVE.COM SYS.COM TIME.COM TREE.COM TYPE.COM V32DEV.COM VER.COM
+XCOPY.COM ZM.COM COMMAND.COM BYTEADDR.SYS SPACESAVE.SYS
 Writing CONFIG.SYS
 Writing AUTOEXEC.BAT
 
 RAM3: has N words free.
 SETUP is complete. RAM disks are emptied at power off.
 MEM:\>
-BYTEADDR.SYS SPACESAVE.SYS
+XCOPY.COM ZM.COM COMMAND.COM BYTEADDR.SYS SPACESAVE.SYS
 Writing CONFIG.SYS
 Writing AUTOEXEC.BAT
 
@@ -62,8 +62,6 @@ SPACESAVE.SYS N words
      3 dir(s)
  N words free
 MEM:\>
-KBD.COM N words
-KEYS.COM N words
 MD.COM N words
 MEM.COM N words
 MKDIR.COM N words
@@ -77,12 +75,14 @@ SORT.COM N words
 SPACESAVE.COM N words
 SYS.COM N words
 TIME.COM N words
+TREE.COM N words
 TYPE.COM N words
 V32DEV.COM N words
 VER.COM N words
+XCOPY.COM N words
 ZM.COM N words
 
-     38 file(s) N words
+     41 file(s) N words
      2 dir(s)
  N words free
 MEM:\>

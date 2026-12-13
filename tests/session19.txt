@@ -1,0 +1,155 @@
+# TREE, FC and XCOPY: the directory structure, comparing files, copying a tree (also onto byte-addressed and compressed volumes)
+
+# a small tree: a (with b (with c), and an empty d), and e
+md a
+md a\b
+md a\b\c
+md a\d
+md e
+echo one > a\f1.txt
+echo two > a\b\f2.txt
+echo three > a\b\c\f3.txt
+echo four > e\f4.txt
+echo five > a\b\g5.txt
+tree
+tree /f
+tree a
+tree a /f
+tree a\b /f
+tree a\d
+=No subfolders exist
+tree e /f
+tree r:
+tree nosuch
+echo %ERRORLEVEL%
+=^1$
+tree /x
+tree a b
+tree /?
+
+# FC: the same, different (a line changed, a line added), the options, errors
+echo line1 > t1.txt
+echo line2 >> t1.txt
+echo line3 >> t1.txt
+echo line4 >> t1.txt
+copy t1.txt t2.txt
+fc t1.txt t2.txt
+=no differences
+echo %ERRORLEVEL%
+=^0$
+echo line1 > t3.txt
+echo LINE2 >> t3.txt
+echo line3 >> t3.txt
+echo extra >> t3.txt
+echo line4 >> t3.txt
+fc t1.txt t3.txt
+echo %ERRORLEVEL%
+=^1$
+fc /c t1.txt t3.txt
+fc /n t1.txt t3.txt
+echo line1 > t4.txt
+echo line2 >> t4.txt
+fc t1.txt t4.txt
+fc t4.txt t1.txt
+fc /b t1.txt t2.txt
+echo %ERRORLEVEL%
+=^0$
+fc /b t1.txt t3.txt
+echo %ERRORLEVEL%
+=^1$
+fc /b t1.txt t4.txt
+fc t1.txt nosuch.txt
+echo %ERRORLEVEL%
+=^2$
+fc t1.txt
+echo %ERRORLEVEL%
+=^2$
+fc /q t1.txt t2.txt
+fc /?
+
+# XCOPY: a tree, with /S, /E and the question about a file that is there
+xcopy a x1 /s
+=4 File(s) copied
+tree x1 /f
+echo %ERRORLEVEL%
+=^0$
+{Overwrite MEM:\X1\F1.TXT}xcopy a x1 /s
+{Overwrite MEM:\X1\B\F2.TXT}n
+{Overwrite MEM:\X1\B\G5.TXT}y
+a
+=3 File(s) copied
+xcopy a x1 /s /y
+xcopy a x2 /e /y
+=4 File(s) copied
+tree x2 /f
+xcopy a\b\g5.txt x3\
+dir x3
+xcopy a\f1.txt x3\g.txt
+type x3\g.txt
+xcopy a\f*.txt x4\
+tree x4
+xcopy a\b r:\ /s /y
+=3 File(s) copied
+tree r:
+xcopy a a\b /s
+=cyclic
+echo %ERRORLEVEL%
+=^4$
+xcopy a a /y
+=itself
+xcopy nosuch x5
+echo %ERRORLEVEL%
+=^4$
+xcopy a\d x6 /y
+echo %ERRORLEVEL%
+=^1$
+xcopy c:\readme.txt c:\x7
+=Read-only
+xcopy /q a x8
+xcopy
+xcopy /?
+
+# a tree copied onto a compressed (SPACESAVE) volume and a byte-addressed one, and compared with the original
+mem:
+{Which (ENTER}fdisk
+{(0-8, ENTER to cancel)?}~p
+{MEM: ?}~3
+{MEM2: ?}
+{MEM3: ?}
+{Proceed (Y/N)?}
+{Which (ENTER}~y
+=Card prepared: 3 volume(s)
+
+spacesave on
+=SPACESAVE.SYS is loaded
+{(Y/N)}format mem2: /s
+~y
+=MEM2:
+byteaddr on
+=BYTEADDR.SYS
+{(Y/N)}format mem3: /b
+~y
+=MEM3:
+mem:
+md p
+md p\q
+md p\empty
+echo alpha beta gamma > p\a.txt
+echo delta > p\q\b.txt
+echo epsilon zeta > p\q\c.txt
+xcopy p mem2:\ /e /y
+=3 File(s) copied
+xcopy p mem3:\p /e /y
+=3 File(s) copied
+tree mem2: /f
+tree mem3: /f
+fc p\q\c.txt mem2:\q\c.txt
+=no differences
+fc p\q\c.txt mem3:\p\q\c.txt
+=no differences
+fc /b p\a.txt mem3:\p\a.txt
+=no differences
+xcopy mem3:\p\q mem:\back /s /y
+=2 File(s) copied
+fc mem:\back\b.txt p\q\b.txt
+=no differences

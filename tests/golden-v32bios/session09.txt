@@ -5,8 +5,8 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
 Command interpreter: C:\COMMAND.COM
@@ -20,8 +20,8 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
 Command interpreter: C:\COMMAND.COM
@@ -37,8 +37,8 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
 Command interpreter: C:\COMMAND.COM
@@ -55,8 +55,8 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
 Command interpreter: C:\COMMAND.COM
@@ -75,8 +75,8 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
 Command interpreter: C:\COMMAND.COM
@@ -96,8 +96,8 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
 Command interpreter: C:\COMMAND.COM
@@ -118,8 +118,8 @@ Boot device: MEM:
 
 MEM:     memory card, N words free
 RAM:     RAM disk, N words free, lost at power off
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
 Command interpreter: C:\COMMAND.COM
@@ -134,8 +134,8 @@ MEM:\>echo fifth file > ram:\e.txt
 MEM:\>del ram:\a.txt
 MEM:\>del ram:\c.txt
 MEM:\>
-CART:    cartridge, read-only, 76 file(s)
-BIOS:    BIOS ROM, read-only, 58 file(s)
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
 
 Keyboard: v32kbd device on gamepad port 2
 Command interpreter: C:\COMMAND.COM

@@ -50,6 +50,8 @@ Every command except `CD`, `PATH`, `SET`, `EXIT` and a bare device name is a fil
 | `EDIT file` | full-screen editor |
 | `COPY src dest`, `MOVE src dest`, `REN old new`, `DEL files` (`ERASE`) | files; `*` and `?` allowed in the source |
 | `FREE [drive:]` | free space |
+| `TREE [path] [/F]` | the directory structure; `/F` also the files |
+| `XCOPY src [dest] [/S] [/E] [/Y]` | copy a directory tree; `/S` subdirectories, `/E` also empty ones, `/Y` do not ask before overwriting |
 | `MEM` | how RAM is used |
 | `CHKDSK [device] [/F] [/V]` | check a volume; `/F` fixes what it can, `/V` lists |
 | `DEFRAG [device] [/A] [/Q]` | gather the files so the free space is one run |
@@ -66,6 +68,7 @@ Every command except `CD`, `PATH`, `SET`, `EXIT` and a bare device name is a fil
 | `PATH [dirs]`, `SET [NAME=value]`, `EXIT` | the shell's own state; `EXIT` restarts the cartridge |
 | `FIND [/V] [/I] [/C] [/N] "text" [files]` | lines that contain a text |
 | `SORT [/R] [file]` | sort lines (400 at most) |
+| `FC [/B] [/C] [/N] f1 f2` | compare two files; errorlevel 0 same, 1 different, 2 error; `/B` word by word |
 | `MORE [file]` | a screen at a time |
 | `BASIC file.BAS` | run a BASIC program |
 | `ASM file.ASM` | assemble to a `.COM` |

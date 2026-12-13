@@ -1,0 +1,2787 @@
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>md a
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>md a
+MEM:\>md a\b
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>md a
+MEM:\>md a\b
+MEM:\>md a\b\c
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>md a
+MEM:\>md a\b
+MEM:\>md a\b\c
+MEM:\>md a\d
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>md a
+MEM:\>md a\b
+MEM:\>md a\b\c
+MEM:\>md a\d
+MEM:\>md e
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>md a
+MEM:\>md a\b
+MEM:\>md a\b\c
+MEM:\>md a\d
+MEM:\>md e
+MEM:\>echo one > a\f1.txt
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>md a
+MEM:\>md a\b
+MEM:\>md a\b\c
+MEM:\>md a\d
+MEM:\>md e
+MEM:\>echo one > a\f1.txt
+MEM:\>echo two > a\b\f2.txt
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>md a
+MEM:\>md a\b
+MEM:\>md a\b\c
+MEM:\>md a\d
+MEM:\>md e
+MEM:\>echo one > a\f1.txt
+MEM:\>echo two > a\b\f2.txt
+MEM:\>echo three > a\b\c\f3.txt
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>md a
+MEM:\>md a\b
+MEM:\>md a\b\c
+MEM:\>md a\d
+MEM:\>md e
+MEM:\>echo one > a\f1.txt
+MEM:\>echo two > a\b\f2.txt
+MEM:\>echo three > a\b\c\f3.txt
+MEM:\>echo four > e\f4.txt
+MEM:\>
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>md a
+MEM:\>md a\b
+MEM:\>md a\b\c
+MEM:\>md a\d
+MEM:\>md e
+MEM:\>echo one > a\f1.txt
+MEM:\>echo two > a\b\f2.txt
+MEM:\>echo three > a\b\c\f3.txt
+MEM:\>echo four > e\f4.txt
+MEM:\>echo five > a\b\g5.txt
+MEM:\>
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>md a
+MEM:\>md a\b
+MEM:\>md a\b\c
+MEM:\>md a\d
+MEM:\>md e
+MEM:\>echo one > a\f1.txt
+MEM:\>echo two > a\b\f2.txt
+MEM:\>echo three > a\b\c\f3.txt
+MEM:\>echo four > e\f4.txt
+MEM:\>echo five > a\b\g5.txt
+MEM:\>tree
+Folder tree of MEM:\
++---A
+|   +---B
+|   |   \---C
+|   \---D
+\---E
+MEM:\>
+|   BATCH1.BAT
+|   BATCH2.BAT
+|   BATCH3.BAT
+|   HELLO.ASM
+|   T.BAS
+|   TOKC1.BAS
+|   TOKC2.BAS
+|   TOKC3.BAS
+|
++---A
+|   |   F1.TXT
+|   |
+|   +---B
+|   |   |   F2.TXT
+|   |   |   G5.TXT
+|   |   |
+|   |   \---C
+|   |           F3.TXT
+|   |
+|   \---D
+\---E
+        F4.TXT
+
+MEM:\>
+|   TOKC1.BAS
+|   TOKC2.BAS
+|   TOKC3.BAS
+|
++---A
+|   |   F1.TXT
+|   |
+|   +---B
+|   |   |   F2.TXT
+|   |   |   G5.TXT
+|   |   |
+|   |   \---C
+|   |           F3.TXT
+|   |
+|   \---D
+\---E
+        F4.TXT
+
+MEM:\>tree a
+Folder tree of MEM:\A
++---B
+|   \---C
+\---D
+MEM:\>
+|   |           F3.TXT
+|   |
+|   \---D
+\---E
+        F4.TXT
+
+MEM:\>tree a
+Folder tree of MEM:\A
++---B
+|   \---C
+\---D
+MEM:\>tree a /f
+Folder tree of MEM:\A
+|   F1.TXT
+|
++---B
+|   |   F2.TXT
+|   |   G5.TXT
+|   |
+|   \---C
+|           F3.TXT
+|
+\---D
+MEM:\>
++---B
+|   \---C
+\---D
+MEM:\>tree a /f
+Folder tree of MEM:\A
+|   F1.TXT
+|
++---B
+|   |   F2.TXT
+|   |   G5.TXT
+|   |
+|   \---C
+|           F3.TXT
+|
+\---D
+MEM:\>tree a\b /f
+Folder tree of MEM:\A\B
+|   F2.TXT
+|   G5.TXT
+|
+\---C
+        F3.TXT
+
+MEM:\>
+Folder tree of MEM:\A
+|   F1.TXT
+|
++---B
+|   |   F2.TXT
+|   |   G5.TXT
+|   |
+|   \---C
+|           F3.TXT
+|
+\---D
+MEM:\>tree a\b /f
+Folder tree of MEM:\A\B
+|   F2.TXT
+|   G5.TXT
+|
+\---C
+        F3.TXT
+
+MEM:\>tree a\d
+Folder tree of MEM:\A\D
+
+No subfolders exist
+MEM:\>
+|   |   G5.TXT
+|   |
+|   \---C
+|           F3.TXT
+|
+\---D
+MEM:\>tree a\b /f
+Folder tree of MEM:\A\B
+|   F2.TXT
+|   G5.TXT
+|
+\---C
+        F3.TXT
+
+MEM:\>tree a\d
+Folder tree of MEM:\A\D
+
+No subfolders exist
+MEM:\>tree e /f
+Folder tree of MEM:\E
+    F4.TXT
+
+No subfolders exist
+MEM:\>
+|
+\---D
+MEM:\>tree a\b /f
+Folder tree of MEM:\A\B
+|   F2.TXT
+|   G5.TXT
+|
+\---C
+        F3.TXT
+
+MEM:\>tree a\d
+Folder tree of MEM:\A\D
+
+No subfolders exist
+MEM:\>tree e /f
+Folder tree of MEM:\E
+    F4.TXT
+
+No subfolders exist
+MEM:\>tree r:
+Folder tree of RAM:\
+
+No subfolders exist
+MEM:\>
+MEM:\>tree a\b /f
+Folder tree of MEM:\A\B
+|   F2.TXT
+|   G5.TXT
+|
+\---C
+        F3.TXT
+
+MEM:\>tree a\d
+Folder tree of MEM:\A\D
+
+No subfolders exist
+MEM:\>tree e /f
+Folder tree of MEM:\E
+    F4.TXT
+
+No subfolders exist
+MEM:\>tree r:
+Folder tree of RAM:\
+
+No subfolders exist
+MEM:\>tree nosuch
+Invalid path
+MEM:\>
+|   F2.TXT
+|   G5.TXT
+|
+\---C
+        F3.TXT
+
+MEM:\>tree a\d
+Folder tree of MEM:\A\D
+
+No subfolders exist
+MEM:\>tree e /f
+Folder tree of MEM:\E
+    F4.TXT
+
+No subfolders exist
+MEM:\>tree r:
+Folder tree of RAM:\
+
+No subfolders exist
+MEM:\>tree nosuch
+Invalid path
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>
+|
+\---C
+        F3.TXT
+
+MEM:\>tree a\d
+Folder tree of MEM:\A\D
+
+No subfolders exist
+MEM:\>tree e /f
+Folder tree of MEM:\E
+    F4.TXT
+
+No subfolders exist
+MEM:\>tree r:
+Folder tree of RAM:\
+
+No subfolders exist
+MEM:\>tree nosuch
+Invalid path
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>tree /x
+Invalid switch
+MEM:\>
+        F3.TXT
+
+MEM:\>tree a\d
+Folder tree of MEM:\A\D
+
+No subfolders exist
+MEM:\>tree e /f
+Folder tree of MEM:\E
+    F4.TXT
+
+No subfolders exist
+MEM:\>tree r:
+Folder tree of RAM:\
+
+No subfolders exist
+MEM:\>tree nosuch
+Invalid path
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>tree /x
+Invalid switch
+MEM:\>tree a b
+Too many parameters
+MEM:\>
+MEM:\>tree e /f
+Folder tree of MEM:\E
+    F4.TXT
+
+No subfolders exist
+MEM:\>tree r:
+Folder tree of RAM:\
+
+No subfolders exist
+MEM:\>tree nosuch
+Invalid path
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>tree /x
+Invalid switch
+MEM:\>tree a b
+Too many parameters
+MEM:\>tree /?
+Show the directory structure of a drive or directory.
+
+TREE [drive:][path] [/F]
+
+  /F  Also show the files in each directory
+MEM:\>
+Folder tree of MEM:\E
+    F4.TXT
+
+No subfolders exist
+MEM:\>tree r:
+Folder tree of RAM:\
+
+No subfolders exist
+MEM:\>tree nosuch
+Invalid path
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>tree /x
+Invalid switch
+MEM:\>tree a b
+Too many parameters
+MEM:\>tree /?
+Show the directory structure of a drive or directory.
+
+TREE [drive:][path] [/F]
+
+  /F  Also show the files in each directory
+MEM:\>
+MEM:\>
+    F4.TXT
+
+No subfolders exist
+MEM:\>tree r:
+Folder tree of RAM:\
+
+No subfolders exist
+MEM:\>tree nosuch
+Invalid path
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>tree /x
+Invalid switch
+MEM:\>tree a b
+Too many parameters
+MEM:\>tree /?
+Show the directory structure of a drive or directory.
+
+TREE [drive:][path] [/F]
+
+  /F  Also show the files in each directory
+MEM:\>
+MEM:\>echo line1 > t1.txt
+MEM:\>
+
+No subfolders exist
+MEM:\>tree r:
+Folder tree of RAM:\
+
+No subfolders exist
+MEM:\>tree nosuch
+Invalid path
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>tree /x
+Invalid switch
+MEM:\>tree a b
+Too many parameters
+MEM:\>tree /?
+Show the directory structure of a drive or directory.
+
+TREE [drive:][path] [/F]
+
+  /F  Also show the files in each directory
+MEM:\>
+MEM:\>echo line1 > t1.txt
+MEM:\>echo line2 >> t1.txt
+MEM:\>
+No subfolders exist
+MEM:\>tree r:
+Folder tree of RAM:\
+
+No subfolders exist
+MEM:\>tree nosuch
+Invalid path
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>tree /x
+Invalid switch
+MEM:\>tree a b
+Too many parameters
+MEM:\>tree /?
+Show the directory structure of a drive or directory.
+
+TREE [drive:][path] [/F]
+
+  /F  Also show the files in each directory
+MEM:\>
+MEM:\>echo line1 > t1.txt
+MEM:\>echo line2 >> t1.txt
+MEM:\>echo line3 >> t1.txt
+MEM:\>
+MEM:\>tree r:
+Folder tree of RAM:\
+
+No subfolders exist
+MEM:\>tree nosuch
+Invalid path
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>tree /x
+Invalid switch
+MEM:\>tree a b
+Too many parameters
+MEM:\>tree /?
+Show the directory structure of a drive or directory.
+
+TREE [drive:][path] [/F]
+
+  /F  Also show the files in each directory
+MEM:\>
+MEM:\>echo line1 > t1.txt
+MEM:\>echo line2 >> t1.txt
+MEM:\>echo line3 >> t1.txt
+MEM:\>echo line4 >> t1.txt
+MEM:\>
+
+No subfolders exist
+MEM:\>tree nosuch
+Invalid path
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>tree /x
+Invalid switch
+MEM:\>tree a b
+Too many parameters
+MEM:\>tree /?
+Show the directory structure of a drive or directory.
+
+TREE [drive:][path] [/F]
+
+  /F  Also show the files in each directory
+MEM:\>
+MEM:\>echo line1 > t1.txt
+MEM:\>echo line2 >> t1.txt
+MEM:\>echo line3 >> t1.txt
+MEM:\>echo line4 >> t1.txt
+MEM:\>copy t1.txt t2.txt
+ N byte(s) copied
+MEM:\>
+Invalid path
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>tree /x
+Invalid switch
+MEM:\>tree a b
+Too many parameters
+MEM:\>tree /?
+Show the directory structure of a drive or directory.
+
+TREE [drive:][path] [/F]
+
+  /F  Also show the files in each directory
+MEM:\>
+MEM:\>echo line1 > t1.txt
+MEM:\>echo line2 >> t1.txt
+MEM:\>echo line3 >> t1.txt
+MEM:\>echo line4 >> t1.txt
+MEM:\>copy t1.txt t2.txt
+ N byte(s) copied
+MEM:\>fc t1.txt t2.txt
+Comparing files t1.txt and t2.txt
+FC: no differences encountered
+MEM:\>
+1
+MEM:\>tree /x
+Invalid switch
+MEM:\>tree a b
+Too many parameters
+MEM:\>tree /?
+Show the directory structure of a drive or directory.
+
+TREE [drive:][path] [/F]
+
+  /F  Also show the files in each directory
+MEM:\>
+MEM:\>echo line1 > t1.txt
+MEM:\>echo line2 >> t1.txt
+MEM:\>echo line3 >> t1.txt
+MEM:\>echo line4 >> t1.txt
+MEM:\>copy t1.txt t2.txt
+ N byte(s) copied
+MEM:\>fc t1.txt t2.txt
+Comparing files t1.txt and t2.txt
+FC: no differences encountered
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>
+MEM:\>tree /x
+Invalid switch
+MEM:\>tree a b
+Too many parameters
+MEM:\>tree /?
+Show the directory structure of a drive or directory.
+
+TREE [drive:][path] [/F]
+
+  /F  Also show the files in each directory
+MEM:\>
+MEM:\>echo line1 > t1.txt
+MEM:\>echo line2 >> t1.txt
+MEM:\>echo line3 >> t1.txt
+MEM:\>echo line4 >> t1.txt
+MEM:\>copy t1.txt t2.txt
+ N byte(s) copied
+MEM:\>fc t1.txt t2.txt
+Comparing files t1.txt and t2.txt
+FC: no differences encountered
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>echo line1 > t3.txt
+MEM:\>
+Invalid switch
+MEM:\>tree a b
+Too many parameters
+MEM:\>tree /?
+Show the directory structure of a drive or directory.
+
+TREE [drive:][path] [/F]
+
+  /F  Also show the files in each directory
+MEM:\>
+MEM:\>echo line1 > t1.txt
+MEM:\>echo line2 >> t1.txt
+MEM:\>echo line3 >> t1.txt
+MEM:\>echo line4 >> t1.txt
+MEM:\>copy t1.txt t2.txt
+ N byte(s) copied
+MEM:\>fc t1.txt t2.txt
+Comparing files t1.txt and t2.txt
+FC: no differences encountered
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>echo line1 > t3.txt
+MEM:\>echo LINE2 >> t3.txt
+MEM:\>
+MEM:\>tree a b
+Too many parameters
+MEM:\>tree /?
+Show the directory structure of a drive or directory.
+
+TREE [drive:][path] [/F]
+
+  /F  Also show the files in each directory
+MEM:\>
+MEM:\>echo line1 > t1.txt
+MEM:\>echo line2 >> t1.txt
+MEM:\>echo line3 >> t1.txt
+MEM:\>echo line4 >> t1.txt
+MEM:\>copy t1.txt t2.txt
+ N byte(s) copied
+MEM:\>fc t1.txt t2.txt
+Comparing files t1.txt and t2.txt
+FC: no differences encountered
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>echo line1 > t3.txt
+MEM:\>echo LINE2 >> t3.txt
+MEM:\>echo line3 >> t3.txt
+MEM:\>
+Too many parameters
+MEM:\>tree /?
+Show the directory structure of a drive or directory.
+
+TREE [drive:][path] [/F]
+
+  /F  Also show the files in each directory
+MEM:\>
+MEM:\>echo line1 > t1.txt
+MEM:\>echo line2 >> t1.txt
+MEM:\>echo line3 >> t1.txt
+MEM:\>echo line4 >> t1.txt
+MEM:\>copy t1.txt t2.txt
+ N byte(s) copied
+MEM:\>fc t1.txt t2.txt
+Comparing files t1.txt and t2.txt
+FC: no differences encountered
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>echo line1 > t3.txt
+MEM:\>echo LINE2 >> t3.txt
+MEM:\>echo line3 >> t3.txt
+MEM:\>echo extra >> t3.txt
+MEM:\>
+MEM:\>tree /?
+Show the directory structure of a drive or directory.
+
+TREE [drive:][path] [/F]
+
+  /F  Also show the files in each directory
+MEM:\>
+MEM:\>echo line1 > t1.txt
+MEM:\>echo line2 >> t1.txt
+MEM:\>echo line3 >> t1.txt
+MEM:\>echo line4 >> t1.txt
+MEM:\>copy t1.txt t2.txt
+ N byte(s) copied
+MEM:\>fc t1.txt t2.txt
+Comparing files t1.txt and t2.txt
+FC: no differences encountered
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>echo line1 > t3.txt
+MEM:\>echo LINE2 >> t3.txt
+MEM:\>echo line3 >> t3.txt
+MEM:\>echo extra >> t3.txt
+MEM:\>echo line4 >> t3.txt
+MEM:\>
+FC: no differences encountered
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>echo line1 > t3.txt
+MEM:\>echo LINE2 >> t3.txt
+MEM:\>echo line3 >> t3.txt
+MEM:\>echo extra >> t3.txt
+MEM:\>echo line4 >> t3.txt
+MEM:\>fc t1.txt t3.txt
+Comparing files t1.txt and t3.txt
+***** t1.txt
+line1
+line2
+line3
+line4
+***** t3.txt
+line1
+LINE2
+line3
+extra
+line4
+*****
+
+MEM:\>
+0
+MEM:\>echo line1 > t3.txt
+MEM:\>echo LINE2 >> t3.txt
+MEM:\>echo line3 >> t3.txt
+MEM:\>echo extra >> t3.txt
+MEM:\>echo line4 >> t3.txt
+MEM:\>fc t1.txt t3.txt
+Comparing files t1.txt and t3.txt
+***** t1.txt
+line1
+line2
+line3
+line4
+***** t3.txt
+line1
+LINE2
+line3
+extra
+line4
+*****
+
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>
+line3
+line4
+***** t3.txt
+line1
+LINE2
+line3
+extra
+line4
+*****
+
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>fc /c t1.txt t3.txt
+Comparing files t1.txt and t3.txt
+***** t1.txt
+line3
+line4
+***** t3.txt
+line3
+extra
+line4
+*****
+
+MEM:\>
+line3
+line4
+***** t3.txt
+line3
+extra
+line4
+*****
+
+MEM:\>fc /n t1.txt t3.txt
+Comparing files t1.txt and t3.txt
+***** t1.txt
+1:  line1
+2:  line2
+3:  line3
+4:  line4
+***** t3.txt
+1:  line1
+2:  LINE2
+3:  line3
+4:  extra
+5:  line4
+*****
+
+MEM:\>
+line4
+***** t3.txt
+line3
+extra
+line4
+*****
+
+MEM:\>fc /n t1.txt t3.txt
+Comparing files t1.txt and t3.txt
+***** t1.txt
+1:  line1
+2:  line2
+3:  line3
+4:  line4
+***** t3.txt
+1:  line1
+2:  LINE2
+3:  line3
+4:  extra
+5:  line4
+*****
+
+MEM:\>echo line1 > t4.txt
+MEM:\>
+***** t3.txt
+line3
+extra
+line4
+*****
+
+MEM:\>fc /n t1.txt t3.txt
+Comparing files t1.txt and t3.txt
+***** t1.txt
+1:  line1
+2:  line2
+3:  line3
+4:  line4
+***** t3.txt
+1:  line1
+2:  LINE2
+3:  line3
+4:  extra
+5:  line4
+*****
+
+MEM:\>echo line1 > t4.txt
+MEM:\>echo line2 >> t4.txt
+MEM:\>
+2:  line2
+3:  line3
+4:  line4
+***** t3.txt
+1:  line1
+2:  LINE2
+3:  line3
+4:  extra
+5:  line4
+*****
+
+MEM:\>echo line1 > t4.txt
+MEM:\>echo line2 >> t4.txt
+MEM:\>fc t1.txt t4.txt
+Comparing files t1.txt and t4.txt
+***** t1.txt
+line2
+line3
+line4
+***** t4.txt
+line2
+*****
+
+MEM:\>
+
+MEM:\>echo line1 > t4.txt
+MEM:\>echo line2 >> t4.txt
+MEM:\>fc t1.txt t4.txt
+Comparing files t1.txt and t4.txt
+***** t1.txt
+line2
+line3
+line4
+***** t4.txt
+line2
+*****
+
+MEM:\>fc t4.txt t1.txt
+Comparing files t4.txt and t1.txt
+***** t4.txt
+line2
+***** t1.txt
+line2
+line3
+line4
+*****
+
+MEM:\>
+MEM:\>fc t1.txt t4.txt
+Comparing files t1.txt and t4.txt
+***** t1.txt
+line2
+line3
+line4
+***** t4.txt
+line2
+*****
+
+MEM:\>fc t4.txt t1.txt
+Comparing files t4.txt and t1.txt
+***** t4.txt
+line2
+***** t1.txt
+line2
+line3
+line4
+*****
+
+MEM:\>fc /b t1.txt t2.txt
+Comparing files t1.txt and t2.txt
+FC: no differences encountered
+MEM:\>
+***** t1.txt
+line2
+line3
+line4
+***** t4.txt
+line2
+*****
+
+MEM:\>fc t4.txt t1.txt
+Comparing files t4.txt and t1.txt
+***** t4.txt
+line2
+***** t1.txt
+line2
+line3
+line4
+*****
+
+MEM:\>fc /b t1.txt t2.txt
+Comparing files t1.txt and t2.txt
+FC: no differences encountered
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>
+***** t1.txt
+line2
+line3
+line4
+*****
+
+MEM:\>fc /b t1.txt t2.txt
+Comparing files t1.txt and t2.txt
+FC: no differences encountered
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>fc /b t1.txt t3.txt
+Comparing files t1.txt and t3.txt
+00000006: 6C 4C
+00000007: 69 49
+00000008: 6E 4E
+00000009: 65 45
+00000012: 6C 65
+00000013: 69 78
+00000014: 6E 74
+00000015: 65 72
+00000016: 34 61
+FC: t3.txt is longer than t1.txt
+MEM:\>
+line3
+line4
+*****
+
+MEM:\>fc /b t1.txt t2.txt
+Comparing files t1.txt and t2.txt
+FC: no differences encountered
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>fc /b t1.txt t3.txt
+Comparing files t1.txt and t3.txt
+00000006: 6C 4C
+00000007: 69 49
+00000008: 6E 4E
+00000009: 65 45
+00000012: 6C 65
+00000013: 69 78
+00000014: 6E 74
+00000015: 65 72
+00000016: 34 61
+FC: t3.txt is longer than t1.txt
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>
+
+MEM:\>fc /b t1.txt t2.txt
+Comparing files t1.txt and t2.txt
+FC: no differences encountered
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>fc /b t1.txt t3.txt
+Comparing files t1.txt and t3.txt
+00000006: 6C 4C
+00000007: 69 49
+00000008: 6E 4E
+00000009: 65 45
+00000012: 6C 65
+00000013: 69 78
+00000014: 6E 74
+00000015: 65 72
+00000016: 34 61
+FC: t3.txt is longer than t1.txt
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>fc /b t1.txt t4.txt
+Comparing files t1.txt and t4.txt
+FC: t1.txt is longer than t4.txt
+MEM:\>
+Comparing files t1.txt and t2.txt
+FC: no differences encountered
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>fc /b t1.txt t3.txt
+Comparing files t1.txt and t3.txt
+00000006: 6C 4C
+00000007: 69 49
+00000008: 6E 4E
+00000009: 65 45
+00000012: 6C 65
+00000013: 69 78
+00000014: 6E 74
+00000015: 65 72
+00000016: 34 61
+FC: t3.txt is longer than t1.txt
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>fc /b t1.txt t4.txt
+Comparing files t1.txt and t4.txt
+FC: t1.txt is longer than t4.txt
+MEM:\>fc t1.txt nosuch.txt
+FC: cannot open nosuch.txt - File not found
+MEM:\>
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>fc /b t1.txt t3.txt
+Comparing files t1.txt and t3.txt
+00000006: 6C 4C
+00000007: 69 49
+00000008: 6E 4E
+00000009: 65 45
+00000012: 6C 65
+00000013: 69 78
+00000014: 6E 74
+00000015: 65 72
+00000016: 34 61
+FC: t3.txt is longer than t1.txt
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>fc /b t1.txt t4.txt
+Comparing files t1.txt and t4.txt
+FC: t1.txt is longer than t4.txt
+MEM:\>fc t1.txt nosuch.txt
+FC: cannot open nosuch.txt - File not found
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>
+00000013: 69 78
+00000014: 6E 74
+00000015: 65 72
+00000016: 34 61
+FC: t3.txt is longer than t1.txt
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>fc /b t1.txt t4.txt
+Comparing files t1.txt and t4.txt
+FC: t1.txt is longer than t4.txt
+MEM:\>fc t1.txt nosuch.txt
+FC: cannot open nosuch.txt - File not found
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>fc t1.txt
+FC: needs two file names
+Compares two files and shows the differences.
+
+FC [/B] [/C] [/N] file1 file2
+
+  /B  Compare word by word (binary): offset and the two values, in hex
+  /C  Ignore the case of letters
+  /N  Show line numbers
+MEM:\>
+00000015: 65 72
+00000016: 34 61
+FC: t3.txt is longer than t1.txt
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>fc /b t1.txt t4.txt
+Comparing files t1.txt and t4.txt
+FC: t1.txt is longer than t4.txt
+MEM:\>fc t1.txt nosuch.txt
+FC: cannot open nosuch.txt - File not found
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>fc t1.txt
+FC: needs two file names
+Compares two files and shows the differences.
+
+FC [/B] [/C] [/N] file1 file2
+
+  /B  Compare word by word (binary): offset and the two values, in hex
+  /C  Ignore the case of letters
+  /N  Show line numbers
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>
+FC: t3.txt is longer than t1.txt
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>fc /b t1.txt t4.txt
+Comparing files t1.txt and t4.txt
+FC: t1.txt is longer than t4.txt
+MEM:\>fc t1.txt nosuch.txt
+FC: cannot open nosuch.txt - File not found
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>fc t1.txt
+FC: needs two file names
+Compares two files and shows the differences.
+
+FC [/B] [/C] [/N] file1 file2
+
+  /B  Compare word by word (binary): offset and the two values, in hex
+  /C  Ignore the case of letters
+  /N  Show line numbers
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>fc /q t1.txt t2.txt
+FC: invalid switch
+MEM:\>
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>fc t1.txt
+FC: needs two file names
+Compares two files and shows the differences.
+
+FC [/B] [/C] [/N] file1 file2
+
+  /B  Compare word by word (binary): offset and the two values, in hex
+  /C  Ignore the case of letters
+  /N  Show line numbers
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>fc /q t1.txt t2.txt
+FC: invalid switch
+MEM:\>fc /?
+Compares two files and shows the differences.
+
+FC [/B] [/C] [/N] file1 file2
+
+  /B  Compare word by word (binary): offset and the two values, in hex
+  /C  Ignore the case of letters
+  /N  Show line numbers
+MEM:\>
+2
+MEM:\>fc t1.txt
+FC: needs two file names
+Compares two files and shows the differences.
+
+FC [/B] [/C] [/N] file1 file2
+
+  /B  Compare word by word (binary): offset and the two values, in hex
+  /C  Ignore the case of letters
+  /N  Show line numbers
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>fc /q t1.txt t2.txt
+FC: invalid switch
+MEM:\>fc /?
+Compares two files and shows the differences.
+
+FC [/B] [/C] [/N] file1 file2
+
+  /B  Compare word by word (binary): offset and the two values, in hex
+  /C  Ignore the case of letters
+  /N  Show line numbers
+MEM:\>
+MEM:\>
+
+  /B  Compare word by word (binary): offset and the two values, in hex
+  /C  Ignore the case of letters
+  /N  Show line numbers
+MEM:\>echo %ERRORLEVEL%
+2
+MEM:\>fc /q t1.txt t2.txt
+FC: invalid switch
+MEM:\>fc /?
+Compares two files and shows the differences.
+
+FC [/B] [/C] [/N] file1 file2
+
+  /B  Compare word by word (binary): offset and the two values, in hex
+  /C  Ignore the case of letters
+  /N  Show line numbers
+MEM:\>
+MEM:\>xcopy a x1 /s
+MEM:\A\F1.TXT
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+4 File(s) copied
+MEM:\>
+FC [/B] [/C] [/N] file1 file2
+
+  /B  Compare word by word (binary): offset and the two values, in hex
+  /C  Ignore the case of letters
+  /N  Show line numbers
+MEM:\>
+MEM:\>xcopy a x1 /s
+MEM:\A\F1.TXT
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+4 File(s) copied
+MEM:\>tree x1 /f
+Folder tree of MEM:\X1
+|   F1.TXT
+|
+\---B
+    |   F2.TXT
+    |   G5.TXT
+    |
+    \---C
+            F3.TXT
+
+MEM:\>
+  /B  Compare word by word (binary): offset and the two values, in hex
+  /C  Ignore the case of letters
+  /N  Show line numbers
+MEM:\>
+MEM:\>xcopy a x1 /s
+MEM:\A\F1.TXT
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+4 File(s) copied
+MEM:\>tree x1 /f
+Folder tree of MEM:\X1
+|   F1.TXT
+|
+\---B
+    |   F2.TXT
+    |   G5.TXT
+    |
+    \---C
+            F3.TXT
+
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>
+  /C  Ignore the case of letters
+  /N  Show line numbers
+MEM:\>
+MEM:\>xcopy a x1 /s
+MEM:\A\F1.TXT
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+4 File(s) copied
+MEM:\>tree x1 /f
+Folder tree of MEM:\X1
+|   F1.TXT
+|
+\---B
+    |   F2.TXT
+    |   G5.TXT
+    |
+    \---C
+            F3.TXT
+
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>xcopy a x1 /s
+Overwrite MEM:\X1\F1.TXT (Yes/No/All)?
+  /N  Show line numbers
+MEM:\>
+MEM:\>xcopy a x1 /s
+MEM:\A\F1.TXT
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+4 File(s) copied
+MEM:\>tree x1 /f
+Folder tree of MEM:\X1
+|   F1.TXT
+|
+\---B
+    |   F2.TXT
+    |   G5.TXT
+    |
+    \---C
+            F3.TXT
+
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>xcopy a x1 /s
+Overwrite MEM:\X1\F1.TXT (Yes/No/All)? n
+Overwrite MEM:\X1\B\F2.TXT (Yes/No/All)?
+MEM:\>xcopy a x1 /s
+MEM:\A\F1.TXT
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+4 File(s) copied
+MEM:\>tree x1 /f
+Folder tree of MEM:\X1
+|   F1.TXT
+|
+\---B
+    |   F2.TXT
+    |   G5.TXT
+    |
+    \---C
+            F3.TXT
+
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>xcopy a x1 /s
+Overwrite MEM:\X1\F1.TXT (Yes/No/All)? n
+Overwrite MEM:\X1\B\F2.TXT (Yes/No/All)? y
+MEM:\A\B\F2.TXT
+Overwrite MEM:\X1\B\G5.TXT (Yes/No/All)?
+MEM:\A\B\C\F3.TXT
+4 File(s) copied
+MEM:\>tree x1 /f
+Folder tree of MEM:\X1
+|   F1.TXT
+|
+\---B
+    |   F2.TXT
+    |   G5.TXT
+    |
+    \---C
+            F3.TXT
+
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>xcopy a x1 /s
+Overwrite MEM:\X1\F1.TXT (Yes/No/All)? n
+Overwrite MEM:\X1\B\F2.TXT (Yes/No/All)? y
+MEM:\A\B\F2.TXT
+Overwrite MEM:\X1\B\G5.TXT (Yes/No/All)? a
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+3 File(s) copied
+MEM:\>
+\---B
+    |   F2.TXT
+    |   G5.TXT
+    |
+    \---C
+            F3.TXT
+
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>xcopy a x1 /s
+Overwrite MEM:\X1\F1.TXT (Yes/No/All)? n
+Overwrite MEM:\X1\B\F2.TXT (Yes/No/All)? y
+MEM:\A\B\F2.TXT
+Overwrite MEM:\X1\B\G5.TXT (Yes/No/All)? a
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+3 File(s) copied
+MEM:\>xcopy a x1 /s /y
+MEM:\A\F1.TXT
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+4 File(s) copied
+MEM:\>
+
+MEM:\>echo %ERRORLEVEL%
+0
+MEM:\>xcopy a x1 /s
+Overwrite MEM:\X1\F1.TXT (Yes/No/All)? n
+Overwrite MEM:\X1\B\F2.TXT (Yes/No/All)? y
+MEM:\A\B\F2.TXT
+Overwrite MEM:\X1\B\G5.TXT (Yes/No/All)? a
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+3 File(s) copied
+MEM:\>xcopy a x1 /s /y
+MEM:\A\F1.TXT
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+4 File(s) copied
+MEM:\>xcopy a x2 /e /y
+MEM:\A\F1.TXT
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+4 File(s) copied
+MEM:\>
+MEM:\A\F1.TXT
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+4 File(s) copied
+MEM:\>xcopy a x2 /e /y
+MEM:\A\F1.TXT
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+4 File(s) copied
+MEM:\>tree x2 /f
+Folder tree of MEM:\X2
+|   F1.TXT
+|
++---B
+|   |   F2.TXT
+|   |   G5.TXT
+|   |
+|   \---C
+|           F3.TXT
+|
+\---D
+MEM:\>
+MEM:\A\B\C\F3.TXT
+4 File(s) copied
+MEM:\>xcopy a x2 /e /y
+MEM:\A\F1.TXT
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+4 File(s) copied
+MEM:\>tree x2 /f
+Folder tree of MEM:\X2
+|   F1.TXT
+|
++---B
+|   |   F2.TXT
+|   |   G5.TXT
+|   |
+|   \---C
+|           F3.TXT
+|
+\---D
+MEM:\>xcopy a\b\g5.txt x3\
+MEM:\A\B\G5.TXT
+1 File(s) copied
+MEM:\>
++---B
+|   |   F2.TXT
+|   |   G5.TXT
+|   |
+|   \---C
+|           F3.TXT
+|
+\---D
+MEM:\>xcopy a\b\g5.txt x3\
+MEM:\A\B\G5.TXT
+1 File(s) copied
+MEM:\>dir x3
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\X3
+
+.                   <DIR>
+..                  <DIR>
+G5.TXT N words
+
+     1 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>
+|   |
+|   \---C
+|           F3.TXT
+|
+\---D
+MEM:\>xcopy a\b\g5.txt x3\
+MEM:\A\B\G5.TXT
+1 File(s) copied
+MEM:\>dir x3
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\X3
+
+.                   <DIR>
+..                  <DIR>
+G5.TXT N words
+
+     1 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>xcopy a\f1.txt x3\g.txt
+MEM:\A\F1.TXT
+1 File(s) copied
+MEM:\>
+|           F3.TXT
+|
+\---D
+MEM:\>xcopy a\b\g5.txt x3\
+MEM:\A\B\G5.TXT
+1 File(s) copied
+MEM:\>dir x3
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\X3
+
+.                   <DIR>
+..                  <DIR>
+G5.TXT N words
+
+     1 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>xcopy a\f1.txt x3\g.txt
+MEM:\A\F1.TXT
+1 File(s) copied
+MEM:\>type x3\g.txt
+one
+MEM:\>
+MEM:\>xcopy a\b\g5.txt x3\
+MEM:\A\B\G5.TXT
+1 File(s) copied
+MEM:\>dir x3
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\X3
+
+.                   <DIR>
+..                  <DIR>
+G5.TXT N words
+
+     1 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>xcopy a\f1.txt x3\g.txt
+MEM:\A\F1.TXT
+1 File(s) copied
+MEM:\>type x3\g.txt
+one
+MEM:\>xcopy a\f*.txt x4\
+MEM:\A\F1.TXT
+1 File(s) copied
+MEM:\>
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\X3
+
+.                   <DIR>
+..                  <DIR>
+G5.TXT N words
+
+     1 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>xcopy a\f1.txt x3\g.txt
+MEM:\A\F1.TXT
+1 File(s) copied
+MEM:\>type x3\g.txt
+one
+MEM:\>xcopy a\f*.txt x4\
+MEM:\A\F1.TXT
+1 File(s) copied
+MEM:\>tree x4
+Folder tree of MEM:\X4
+
+No subfolders exist
+MEM:\>
+..                  <DIR>
+G5.TXT N words
+
+     1 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>xcopy a\f1.txt x3\g.txt
+MEM:\A\F1.TXT
+1 File(s) copied
+MEM:\>type x3\g.txt
+one
+MEM:\>xcopy a\f*.txt x4\
+MEM:\A\F1.TXT
+1 File(s) copied
+MEM:\>tree x4
+Folder tree of MEM:\X4
+
+No subfolders exist
+MEM:\>xcopy a\b r:\ /s /y
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+3 File(s) copied
+MEM:\>
+     1 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>xcopy a\f1.txt x3\g.txt
+MEM:\A\F1.TXT
+1 File(s) copied
+MEM:\>type x3\g.txt
+one
+MEM:\>xcopy a\f*.txt x4\
+MEM:\A\F1.TXT
+1 File(s) copied
+MEM:\>tree x4
+Folder tree of MEM:\X4
+
+No subfolders exist
+MEM:\>xcopy a\b r:\ /s /y
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+3 File(s) copied
+MEM:\>tree r:
+Folder tree of RAM:\
+\---C
+MEM:\>
+ N words free
+MEM:\>xcopy a\f1.txt x3\g.txt
+MEM:\A\F1.TXT
+1 File(s) copied
+MEM:\>type x3\g.txt
+one
+MEM:\>xcopy a\f*.txt x4\
+MEM:\A\F1.TXT
+1 File(s) copied
+MEM:\>tree x4
+Folder tree of MEM:\X4
+
+No subfolders exist
+MEM:\>xcopy a\b r:\ /s /y
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+3 File(s) copied
+MEM:\>tree r:
+Folder tree of RAM:\
+\---C
+MEM:\>xcopy a a\b /s
+Cannot perform a cyclic copy
+MEM:\>
+MEM:\A\F1.TXT
+1 File(s) copied
+MEM:\>type x3\g.txt
+one
+MEM:\>xcopy a\f*.txt x4\
+MEM:\A\F1.TXT
+1 File(s) copied
+MEM:\>tree x4
+Folder tree of MEM:\X4
+
+No subfolders exist
+MEM:\>xcopy a\b r:\ /s /y
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+3 File(s) copied
+MEM:\>tree r:
+Folder tree of RAM:\
+\---C
+MEM:\>xcopy a a\b /s
+Cannot perform a cyclic copy
+MEM:\>echo %ERRORLEVEL%
+4
+MEM:\>
+MEM:\>type x3\g.txt
+one
+MEM:\>xcopy a\f*.txt x4\
+MEM:\A\F1.TXT
+1 File(s) copied
+MEM:\>tree x4
+Folder tree of MEM:\X4
+
+No subfolders exist
+MEM:\>xcopy a\b r:\ /s /y
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+3 File(s) copied
+MEM:\>tree r:
+Folder tree of RAM:\
+\---C
+MEM:\>xcopy a a\b /s
+Cannot perform a cyclic copy
+MEM:\>echo %ERRORLEVEL%
+4
+MEM:\>xcopy a a /y
+File cannot be copied onto itself
+MEM:\>
+MEM:\>xcopy a\f*.txt x4\
+MEM:\A\F1.TXT
+1 File(s) copied
+MEM:\>tree x4
+Folder tree of MEM:\X4
+
+No subfolders exist
+MEM:\>xcopy a\b r:\ /s /y
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+3 File(s) copied
+MEM:\>tree r:
+Folder tree of RAM:\
+\---C
+MEM:\>xcopy a a\b /s
+Cannot perform a cyclic copy
+MEM:\>echo %ERRORLEVEL%
+4
+MEM:\>xcopy a a /y
+File cannot be copied onto itself
+MEM:\>xcopy nosuch x5
+File not found - nosuch
+MEM:\>
+1 File(s) copied
+MEM:\>tree x4
+Folder tree of MEM:\X4
+
+No subfolders exist
+MEM:\>xcopy a\b r:\ /s /y
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+3 File(s) copied
+MEM:\>tree r:
+Folder tree of RAM:\
+\---C
+MEM:\>xcopy a a\b /s
+Cannot perform a cyclic copy
+MEM:\>echo %ERRORLEVEL%
+4
+MEM:\>xcopy a a /y
+File cannot be copied onto itself
+MEM:\>xcopy nosuch x5
+File not found - nosuch
+MEM:\>echo %ERRORLEVEL%
+4
+MEM:\>
+Folder tree of MEM:\X4
+
+No subfolders exist
+MEM:\>xcopy a\b r:\ /s /y
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+3 File(s) copied
+MEM:\>tree r:
+Folder tree of RAM:\
+\---C
+MEM:\>xcopy a a\b /s
+Cannot perform a cyclic copy
+MEM:\>echo %ERRORLEVEL%
+4
+MEM:\>xcopy a a /y
+File cannot be copied onto itself
+MEM:\>xcopy nosuch x5
+File not found - nosuch
+MEM:\>echo %ERRORLEVEL%
+4
+MEM:\>xcopy a\d x6 /y
+0 File(s) copied
+MEM:\>
+No subfolders exist
+MEM:\>xcopy a\b r:\ /s /y
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+3 File(s) copied
+MEM:\>tree r:
+Folder tree of RAM:\
+\---C
+MEM:\>xcopy a a\b /s
+Cannot perform a cyclic copy
+MEM:\>echo %ERRORLEVEL%
+4
+MEM:\>xcopy a a /y
+File cannot be copied onto itself
+MEM:\>xcopy nosuch x5
+File not found - nosuch
+MEM:\>echo %ERRORLEVEL%
+4
+MEM:\>xcopy a\d x6 /y
+0 File(s) copied
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>
+MEM:\A\B\F2.TXT
+MEM:\A\B\G5.TXT
+MEM:\A\B\C\F3.TXT
+3 File(s) copied
+MEM:\>tree r:
+Folder tree of RAM:\
+\---C
+MEM:\>xcopy a a\b /s
+Cannot perform a cyclic copy
+MEM:\>echo %ERRORLEVEL%
+4
+MEM:\>xcopy a a /y
+File cannot be copied onto itself
+MEM:\>xcopy nosuch x5
+File not found - nosuch
+MEM:\>echo %ERRORLEVEL%
+4
+MEM:\>xcopy a\d x6 /y
+0 File(s) copied
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>xcopy c:\readme.txt c:\x7
+Read-only device
+MEM:\>
+MEM:\A\B\C\F3.TXT
+3 File(s) copied
+MEM:\>tree r:
+Folder tree of RAM:\
+\---C
+MEM:\>xcopy a a\b /s
+Cannot perform a cyclic copy
+MEM:\>echo %ERRORLEVEL%
+4
+MEM:\>xcopy a a /y
+File cannot be copied onto itself
+MEM:\>xcopy nosuch x5
+File not found - nosuch
+MEM:\>echo %ERRORLEVEL%
+4
+MEM:\>xcopy a\d x6 /y
+0 File(s) copied
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>xcopy c:\readme.txt c:\x7
+Read-only device
+MEM:\>xcopy /q a x8
+Invalid switch
+MEM:\>
+MEM:\>tree r:
+Folder tree of RAM:\
+\---C
+MEM:\>xcopy a a\b /s
+Cannot perform a cyclic copy
+MEM:\>echo %ERRORLEVEL%
+4
+MEM:\>xcopy a a /y
+File cannot be copied onto itself
+MEM:\>xcopy nosuch x5
+File not found - nosuch
+MEM:\>echo %ERRORLEVEL%
+4
+MEM:\>xcopy a\d x6 /y
+0 File(s) copied
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>xcopy c:\readme.txt c:\x7
+Read-only device
+MEM:\>xcopy /q a x8
+Invalid switch
+MEM:\>xcopy
+Usage: XCOPY source [destination] [/S] [/E] [/Y]
+MEM:\>
+File not found - nosuch
+MEM:\>echo %ERRORLEVEL%
+4
+MEM:\>xcopy a\d x6 /y
+0 File(s) copied
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>xcopy c:\readme.txt c:\x7
+Read-only device
+MEM:\>xcopy /q a x8
+Invalid switch
+MEM:\>xcopy
+Usage: XCOPY source [destination] [/S] [/E] [/Y]
+MEM:\>xcopy /?
+Copies files and directory trees.
+
+XCOPY source [destination] [/S] [/E] [/Y]
+
+  source       a file, a pattern (*.BAS) or a directory
+  destination  a directory (made if needed) or, for one file, a name
+  /S           also copy the subdirectories that hold files
+  /E           also copy empty subdirectories (implies /S)
+  /Y           do not ask before overwriting a file
+MEM:\>
+MEM:\>echo %ERRORLEVEL%
+4
+MEM:\>xcopy a\d x6 /y
+0 File(s) copied
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>xcopy c:\readme.txt c:\x7
+Read-only device
+MEM:\>xcopy /q a x8
+Invalid switch
+MEM:\>xcopy
+Usage: XCOPY source [destination] [/S] [/E] [/Y]
+MEM:\>xcopy /?
+Copies files and directory trees.
+
+XCOPY source [destination] [/S] [/E] [/Y]
+
+  source       a file, a pattern (*.BAS) or a directory
+  destination  a directory (made if needed) or, for one file, a name
+  /S           also copy the subdirectories that hold files
+  /E           also copy empty subdirectories (implies /S)
+  /Y           do not ask before overwriting a file
+MEM:\>
+MEM:\>
+4
+MEM:\>xcopy a\d x6 /y
+0 File(s) copied
+MEM:\>echo %ERRORLEVEL%
+1
+MEM:\>xcopy c:\readme.txt c:\x7
+Read-only device
+MEM:\>xcopy /q a x8
+Invalid switch
+MEM:\>xcopy
+Usage: XCOPY source [destination] [/S] [/E] [/Y]
+MEM:\>xcopy /?
+Copies files and directory trees.
+
+XCOPY source [destination] [/S] [/E] [/Y]
+
+  source       a file, a pattern (*.BAS) or a directory
+  destination  a directory (made if needed) or, for one file, a name
+  /S           also copy the subdirectories that hold files
+  /E           also copy empty subdirectories (implies /S)
+  /Y           do not ask before overwriting a file
+MEM:\>
+MEM:\>mem:
+MEM:\>
+MEM:\>xcopy /?
+Copies files and directory trees.
+
+XCOPY source [destination] [/S] [/E] [/Y]
+
+  source       a file, a pattern (*.BAS) or a directory
+  destination  a directory (made if needed) or, for one file, a name
+  /S           also copy the subdirectories that hold files
+  /E           also copy empty subdirectories (implies /S)
+  /Y           do not ask before overwriting a file
+MEM:\>
+MEM:\>mem:
+MEM:\>fdisk
+
+V32DOS device setup
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+  /S           also copy the subdirectories that hold files
+  /E           also copy empty subdirectories (implies /S)
+  /Y           do not ask before overwriting a file
+MEM:\>
+MEM:\>mem:
+MEM:\>fdisk
+
+V32DOS device setup
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? P
+
+Partition the memory card
+  0      one plain volume, MEM:, no boot area and no settings
+  1 - 8  a settings block, a boot area and that many volumes:
+         MEM:, MEM2:, MEM3:... up to MEM8:
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)?
+MEM:\>fdisk
+
+V32DOS device setup
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? P
+
+Partition the memory card
+  0      one plain volume, MEM:, no boot area and no settings
+  1 - 8  a settings block, a boot area and that many volumes:
+         MEM:, MEM2:, MEM3:... up to MEM8:
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)? 3
+The partitions share N words. Type a size (words, or K for
+N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
+  MEM: ?
+
+V32DOS device setup
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? P
+
+Partition the memory card
+  0      one plain volume, MEM:, no boot area and no settings
+  1 - 8  a settings block, a boot area and that many volumes:
+         MEM:, MEM2:, MEM3:... up to MEM8:
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)? 3
+The partitions share N words. Type a size (words, or K for
+N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
+  MEM: ?
+  MEM2: ?
+V32DOS device setup
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? P
+
+Partition the memory card
+  0      one plain volume, MEM:, no boot area and no settings
+  1 - 8  a settings block, a boot area and that many volumes:
+         MEM:, MEM2:, MEM3:... up to MEM8:
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)? 3
+The partitions share N words. Type a size (words, or K for
+N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
+  MEM: ?
+  MEM2: ?
+  MEM3: ?
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)? P
+
+Partition the memory card
+  0      one plain volume, MEM:, no boot area and no settings
+  1 - 8  a settings block, a boot area and that many volumes:
+         MEM:, MEM2:, MEM3:... up to MEM8:
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)? 3
+The partitions share N words. Type a size (words, or K for
+N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
+  MEM: ?
+  MEM2: ?
+  MEM3: ?
+All data on the memory card will be lost! Proceed (Y/N)?
+A boot image and the BIOS settings are kept; all files are lost.
+Number of partitions (0-8, ENTER to cancel)? 3
+The partitions share N words. Type a size (words, or K for
+N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
+  MEM: ?
+  MEM2: ?
+  MEM3: ?
+All data on the memory card will be lost! Proceed (Y/N)? Y
+Card prepared: 3 volume(s).
+
+MEM:     memory card partition, N words free
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+MEM2:    memory card partition, N words free
+MEM3:    memory card partition, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+Number of partitions (0-8, ENTER to cancel)? 3
+The partitions share N words. Type a size (words, or K for
+N words; at least 16 K) or ENTER for an equal share of the rest.
+B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
+  MEM: ?
+  MEM2: ?
+  MEM3: ?
+All data on the memory card will be lost! Proceed (Y/N)? Y
+Card prepared: 3 volume(s).
+
+MEM:     memory card partition, N words free
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+MEM2:    memory card partition, N words free
+MEM3:    memory card partition, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>
+B instead of a size: a boot image area (for images over N words).
+N instead of a size: a v32nix volume (V32DOS leaves it alone).
+  MEM: ?
+  MEM2: ?
+  MEM3: ?
+All data on the memory card will be lost! Proceed (Y/N)? Y
+Card prepared: 3 volume(s).
+
+MEM:     memory card partition, N words free
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+MEM2:    memory card partition, N words free
+MEM3:    memory card partition, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>spacesave on
+SPACESAVE.SYS is loaded for the memory card.
+  no compressed volumes
+MEM:\>
+  MEM2: ?
+  MEM3: ?
+All data on the memory card will be lost! Proceed (Y/N)? Y
+Card prepared: 3 volume(s).
+
+MEM:     memory card partition, N words free
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+MEM2:    memory card partition, N words free
+MEM3:    memory card partition, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>spacesave on
+SPACESAVE.SYS is loaded for the memory card.
+  no compressed volumes
+MEM:\>format mem2: /s
+
+All data on MEM2: will be lost!
+Proceed with format (Y/N)?
+Card prepared: 3 volume(s).
+
+MEM:     memory card partition, N words free
+         BIOS settings: none yet; v32dev mailbox: last N words
+         boot image: none (SYS file installs one)
+MEM2:    memory card partition, N words free
+MEM3:    memory card partition, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>spacesave on
+SPACESAVE.SYS is loaded for the memory card.
+  no compressed volumes
+MEM:\>format mem2: /s
+
+All data on MEM2: will be lost!
+Proceed with format (Y/N)? .Y
+
+Format complete (word-addressed, compressed).
+MEM:\>
+MEM3:    memory card partition, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>spacesave on
+SPACESAVE.SYS is loaded for the memory card.
+  no compressed volumes
+MEM:\>format mem2: /s
+
+All data on MEM2: will be lost!
+Proceed with format (Y/N)? .Y
+
+Format complete (word-addressed, compressed).
+MEM:\>byteaddr on
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
+  MEM: word-addressed
+  RAM: word-addressed
+  MEM2: word-addressed
+  MEM3: word-addressed
+MEM:\>
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+M,2-8,R = prepare MEM:/MEM2:..MEM8:/RAM:   P = partition   T = table
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>spacesave on
+SPACESAVE.SYS is loaded for the memory card.
+  no compressed volumes
+MEM:\>format mem2: /s
+
+All data on MEM2: will be lost!
+Proceed with format (Y/N)? .Y
+
+Format complete (word-addressed, compressed).
+MEM:\>byteaddr on
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
+  MEM: word-addressed
+  RAM: word-addressed
+  MEM2: word-addressed
+  MEM3: word-addressed
+MEM:\>format mem3: /b
+
+All data on MEM3: will be lost!
+Proceed with format (Y/N)?
+D = partition a host disk (DISK:..DISK8:)
+Which (ENTER to leave FDISK)?
+MEM:\>spacesave on
+SPACESAVE.SYS is loaded for the memory card.
+  no compressed volumes
+MEM:\>format mem2: /s
+
+All data on MEM2: will be lost!
+Proceed with format (Y/N)? .Y
+
+Format complete (word-addressed, compressed).
+MEM:\>byteaddr on
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
+  MEM: word-addressed
+  RAM: word-addressed
+  MEM2: word-addressed
+  MEM3: word-addressed
+MEM:\>format mem3: /b
+
+All data on MEM3: will be lost!
+Proceed with format (Y/N)? Y
+
+Format complete (byte-addressed).
+MEM:\>
+Which (ENTER to leave FDISK)?
+MEM:\>spacesave on
+SPACESAVE.SYS is loaded for the memory card.
+  no compressed volumes
+MEM:\>format mem2: /s
+
+All data on MEM2: will be lost!
+Proceed with format (Y/N)? .Y
+
+Format complete (word-addressed, compressed).
+MEM:\>byteaddr on
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
+  MEM: word-addressed
+  RAM: word-addressed
+  MEM2: word-addressed
+  MEM3: word-addressed
+MEM:\>format mem3: /b
+
+All data on MEM3: will be lost!
+Proceed with format (Y/N)? Y
+
+Format complete (byte-addressed).
+MEM:\>mem:
+MEM:\>
+MEM:\>spacesave on
+SPACESAVE.SYS is loaded for the memory card.
+  no compressed volumes
+MEM:\>format mem2: /s
+
+All data on MEM2: will be lost!
+Proceed with format (Y/N)? .Y
+
+Format complete (word-addressed, compressed).
+MEM:\>byteaddr on
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
+  MEM: word-addressed
+  RAM: word-addressed
+  MEM2: word-addressed
+  MEM3: word-addressed
+MEM:\>format mem3: /b
+
+All data on MEM3: will be lost!
+Proceed with format (Y/N)? Y
+
+Format complete (byte-addressed).
+MEM:\>mem:
+MEM:\>md p
+MEM:\>
+SPACESAVE.SYS is loaded for the memory card.
+  no compressed volumes
+MEM:\>format mem2: /s
+
+All data on MEM2: will be lost!
+Proceed with format (Y/N)? .Y
+
+Format complete (word-addressed, compressed).
+MEM:\>byteaddr on
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
+  MEM: word-addressed
+  RAM: word-addressed
+  MEM2: word-addressed
+  MEM3: word-addressed
+MEM:\>format mem3: /b
+
+All data on MEM3: will be lost!
+Proceed with format (Y/N)? Y
+
+Format complete (byte-addressed).
+MEM:\>mem:
+MEM:\>md p
+MEM:\>md p\q
+MEM:\>
+  no compressed volumes
+MEM:\>format mem2: /s
+
+All data on MEM2: will be lost!
+Proceed with format (Y/N)? .Y
+
+Format complete (word-addressed, compressed).
+MEM:\>byteaddr on
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
+  MEM: word-addressed
+  RAM: word-addressed
+  MEM2: word-addressed
+  MEM3: word-addressed
+MEM:\>format mem3: /b
+
+All data on MEM3: will be lost!
+Proceed with format (Y/N)? Y
+
+Format complete (byte-addressed).
+MEM:\>mem:
+MEM:\>md p
+MEM:\>md p\q
+MEM:\>md p\empty
+MEM:\>
+MEM:\>format mem2: /s
+
+All data on MEM2: will be lost!
+Proceed with format (Y/N)? .Y
+
+Format complete (word-addressed, compressed).
+MEM:\>byteaddr on
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
+  MEM: word-addressed
+  RAM: word-addressed
+  MEM2: word-addressed
+  MEM3: word-addressed
+MEM:\>format mem3: /b
+
+All data on MEM3: will be lost!
+Proceed with format (Y/N)? Y
+
+Format complete (byte-addressed).
+MEM:\>mem:
+MEM:\>md p
+MEM:\>md p\q
+MEM:\>md p\empty
+MEM:\>echo alpha beta gamma > p\a.txt
+MEM:\>
+
+All data on MEM2: will be lost!
+Proceed with format (Y/N)? .Y
+
+Format complete (word-addressed, compressed).
+MEM:\>byteaddr on
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
+  MEM: word-addressed
+  RAM: word-addressed
+  MEM2: word-addressed
+  MEM3: word-addressed
+MEM:\>format mem3: /b
+
+All data on MEM3: will be lost!
+Proceed with format (Y/N)? Y
+
+Format complete (byte-addressed).
+MEM:\>mem:
+MEM:\>md p
+MEM:\>md p\q
+MEM:\>md p\empty
+MEM:\>echo alpha beta gamma > p\a.txt
+MEM:\>echo delta > p\q\b.txt
+MEM:\>
+All data on MEM2: will be lost!
+Proceed with format (Y/N)? .Y
+
+Format complete (word-addressed, compressed).
+MEM:\>byteaddr on
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
+  MEM: word-addressed
+  RAM: word-addressed
+  MEM2: word-addressed
+  MEM3: word-addressed
+MEM:\>format mem3: /b
+
+All data on MEM3: will be lost!
+Proceed with format (Y/N)? Y
+
+Format complete (byte-addressed).
+MEM:\>mem:
+MEM:\>md p
+MEM:\>md p\q
+MEM:\>md p\empty
+MEM:\>echo alpha beta gamma > p\a.txt
+MEM:\>echo delta > p\q\b.txt
+MEM:\>echo epsilon zeta > p\q\c.txt
+MEM:\>
+BYTEADDR.SYS is loaded for MEM: RAM: DISK:
+  MEM: word-addressed
+  RAM: word-addressed
+  MEM2: word-addressed
+  MEM3: word-addressed
+MEM:\>format mem3: /b
+
+All data on MEM3: will be lost!
+Proceed with format (Y/N)? Y
+
+Format complete (byte-addressed).
+MEM:\>mem:
+MEM:\>md p
+MEM:\>md p\q
+MEM:\>md p\empty
+MEM:\>echo alpha beta gamma > p\a.txt
+MEM:\>echo delta > p\q\b.txt
+MEM:\>echo epsilon zeta > p\q\c.txt
+MEM:\>xcopy p mem2:\ /e /y
+MEM:\P\A.TXT
+MEM:\P\Q\B.TXT
+MEM:\P\Q\C.TXT
+3 File(s) copied
+MEM:\>
+MEM:\>format mem3: /b
+
+All data on MEM3: will be lost!
+Proceed with format (Y/N)? Y
+
+Format complete (byte-addressed).
+MEM:\>mem:
+MEM:\>md p
+MEM:\>md p\q
+MEM:\>md p\empty
+MEM:\>echo alpha beta gamma > p\a.txt
+MEM:\>echo delta > p\q\b.txt
+MEM:\>echo epsilon zeta > p\q\c.txt
+MEM:\>xcopy p mem2:\ /e /y
+MEM:\P\A.TXT
+MEM:\P\Q\B.TXT
+MEM:\P\Q\C.TXT
+3 File(s) copied
+MEM:\>xcopy p mem3:\p /e /y
+MEM:\P\A.TXT
+MEM:\P\Q\B.TXT
+MEM:\P\Q\C.TXT
+3 File(s) copied
+MEM:\>
+MEM:\>md p\empty
+MEM:\>echo alpha beta gamma > p\a.txt
+MEM:\>echo delta > p\q\b.txt
+MEM:\>echo epsilon zeta > p\q\c.txt
+MEM:\>xcopy p mem2:\ /e /y
+MEM:\P\A.TXT
+MEM:\P\Q\B.TXT
+MEM:\P\Q\C.TXT
+3 File(s) copied
+MEM:\>xcopy p mem3:\p /e /y
+MEM:\P\A.TXT
+MEM:\P\Q\B.TXT
+MEM:\P\Q\C.TXT
+3 File(s) copied
+MEM:\>tree mem2: /f
+Folder tree of MEM2:\
+|   A.TXT
+|
++---EMPTY
+\---Q
+        B.TXT
+        C.TXT
+
+MEM:\>
+MEM:\P\A.TXT
+MEM:\P\Q\B.TXT
+MEM:\P\Q\C.TXT
+3 File(s) copied
+MEM:\>tree mem2: /f
+Folder tree of MEM2:\
+|   A.TXT
+|
++---EMPTY
+\---Q
+        B.TXT
+        C.TXT
+
+MEM:\>tree mem3: /f
+Folder tree of MEM3:\
+\---P
+    |   A.TXT
+    |
+    +---EMPTY
+    \---Q
+            B.TXT
+            C.TXT
+
+MEM:\>
+3 File(s) copied
+MEM:\>tree mem2: /f
+Folder tree of MEM2:\
+|   A.TXT
+|
++---EMPTY
+\---Q
+        B.TXT
+        C.TXT
+
+MEM:\>tree mem3: /f
+Folder tree of MEM3:\
+\---P
+    |   A.TXT
+    |
+    +---EMPTY
+    \---Q
+            B.TXT
+            C.TXT
+
+MEM:\>fc p\q\c.txt mem2:\q\c.txt
+Comparing files p\q\c.txt and mem2:\q\c.txt
+FC: no differences encountered
+MEM:\>
+|   A.TXT
+|
++---EMPTY
+\---Q
+        B.TXT
+        C.TXT
+
+MEM:\>tree mem3: /f
+Folder tree of MEM3:\
+\---P
+    |   A.TXT
+    |
+    +---EMPTY
+    \---Q
+            B.TXT
+            C.TXT
+
+MEM:\>fc p\q\c.txt mem2:\q\c.txt
+Comparing files p\q\c.txt and mem2:\q\c.txt
+FC: no differences encountered
+MEM:\>fc p\q\c.txt mem3:\p\q\c.txt
+Comparing files p\q\c.txt and mem3:\p\q\c.txt
+FC: no differences encountered
+MEM:\>
+\---Q
+        B.TXT
+        C.TXT
+
+MEM:\>tree mem3: /f
+Folder tree of MEM3:\
+\---P
+    |   A.TXT
+    |
+    +---EMPTY
+    \---Q
+            B.TXT
+            C.TXT
+
+MEM:\>fc p\q\c.txt mem2:\q\c.txt
+Comparing files p\q\c.txt and mem2:\q\c.txt
+FC: no differences encountered
+MEM:\>fc p\q\c.txt mem3:\p\q\c.txt
+Comparing files p\q\c.txt and mem3:\p\q\c.txt
+FC: no differences encountered
+MEM:\>fc /b p\a.txt mem3:\p\a.txt
+Comparing files p\a.txt and mem3:\p\a.txt
+FC: no differences encountered
+MEM:\>
+MEM:\>tree mem3: /f
+Folder tree of MEM3:\
+\---P
+    |   A.TXT
+    |
+    +---EMPTY
+    \---Q
+            B.TXT
+            C.TXT
+
+MEM:\>fc p\q\c.txt mem2:\q\c.txt
+Comparing files p\q\c.txt and mem2:\q\c.txt
+FC: no differences encountered
+MEM:\>fc p\q\c.txt mem3:\p\q\c.txt
+Comparing files p\q\c.txt and mem3:\p\q\c.txt
+FC: no differences encountered
+MEM:\>fc /b p\a.txt mem3:\p\a.txt
+Comparing files p\a.txt and mem3:\p\a.txt
+FC: no differences encountered
+MEM:\>xcopy mem3:\p\q mem:\back /s /y
+MEM3:\P\Q\B.TXT
+MEM3:\P\Q\C.TXT
+2 File(s) copied
+MEM:\>
+    |   A.TXT
+    |
+    +---EMPTY
+    \---Q
+            B.TXT
+            C.TXT
+
+MEM:\>fc p\q\c.txt mem2:\q\c.txt
+Comparing files p\q\c.txt and mem2:\q\c.txt
+FC: no differences encountered
+MEM:\>fc p\q\c.txt mem3:\p\q\c.txt
+Comparing files p\q\c.txt and mem3:\p\q\c.txt
+FC: no differences encountered
+MEM:\>fc /b p\a.txt mem3:\p\a.txt
+Comparing files p\a.txt and mem3:\p\a.txt
+FC: no differences encountered
+MEM:\>xcopy mem3:\p\q mem:\back /s /y
+MEM3:\P\Q\B.TXT
+MEM3:\P\Q\C.TXT
+2 File(s) copied
+MEM:\>fc mem:\back\b.txt p\q\b.txt
+Comparing files mem:\back\b.txt and p\q\b.txt
+FC: no differences encountered
+MEM:\>
