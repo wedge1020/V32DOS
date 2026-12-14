@@ -1,5 +1,21 @@
 # V32DOS changes
 
+## Games: the system calls, BASIC's gamepad statements, tutorial chapters 23 to 26 (20261213-dev)
+
+- **API version 20: the game calls** (`src/game.c`): `gfx_begin` / `gfx_end` (the program gets the whole screen; the text
+  screen and its cursor are put back afterwards, also when a program ends without `gfx_end`), `gfx_clear`, `gfx_rect`,
+  `gfx_text` (the BIOS font at any pixel, scaled), `pad` (held buttons as bits, -1 for an empty port), `pad_frames` (1 on
+  the frame of the press), `sound` (a square-wave tone on 4 channels, SPU 1..4, timed in frames), `rnd`. Colours are the
+  text screen's 0..15 or `DOS_RGB`. `mod/asmapi.h` regenerated: ASM knows `os_gfx_rect`, `DOS_PAD_A` ...
+- **The keyboard as a pad**: the v32kbd keyboard's port reads as a gamepad (arrows/WASD, Space/Z/J = A, X/K = B, Esc/V/I = Y,
+  Enter/P = START ...); `src/io.c` now keeps every key's down state. A key already down when a program starts (the Enter
+  that ran it) counts as up until pressed again.
+- **BASIC**: `VSYNC`, `FRAMES`, `PAD`, `PADPRESSED`, `PADHELD` (v32basic's names and button numbers), and QBasic's `STICK`
+  and `STRIG` from the d-pad. docs/V32BASIC.md "Gamepads and frames".
+- **Tutorial**: new chapters 23 (the game calls, `MOVE` in BASIC, ASM and C), 24 Pong, 25 Snake and 26 a scrolling
+  shooter, each game written in BASIC, ASM and C (`tutorial/examples/ch2N-*`, not on the cartridge); the old chapters
+  23-28 are now 27-32. `tests/examples.sh` builds and plays every example in v32sim (`tests/examples/*.cmd`, `.expect`).
+
 ## V32BASIC: DATA/READ, LINE INPUT, CONST, file I/O and more (20261213-dev)
 
 - **New functions:** `LTRIM$`, `RTRIM$`, `HEX$`, `OCT$` (a negative number is its 16-bit two's complement down to -32768, else 32-bit), `CINT` and `CLNG`

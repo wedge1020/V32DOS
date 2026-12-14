@@ -32,6 +32,8 @@
  * ****************************************************************************/
 
 static int kbd_port = DOS_KBD_PORT;
+static int kbd_down_at[128];        /* the frame each key went down at, 0 while it is up, -1 down but stale (src/game.c: the
+                                       keyboard as a pad; kbd_down_stale) */
 static int kbd_strobe = 0;          /* last strobe side seen (0/1/2) */
 static int kbd_polled = -1;         /* frame of the last poll (-1: none) */
 static int kbd_shift = 0;           /* shift keys currently held */
@@ -130,8 +132,11 @@ static void kbd_update(void)
      * program that reads no keys) nothing polls, and a key RELEASE that comes meanwhile is lost: the held key
      * would then repeat for good. So after a gap in polling, whatever was held is forgotten; a key really still
      * down is repeated again from its next press. */
-    if (kbd_polled >= 0 && frame - kbd_polled > DOS_KBD_GAP)
+    if (kbd_polled >= 0 && frame - kbd_polled > DOS_KBD_GAP) {
         kbd_held = 0;
+        for (code = 0; code < 128; code++)  /* releases may have been missed too */
+            kbd_down_at[code] = 0;
+    }
     kbd_polled = frame;
 
     if (kbd_held != 0 && kbd_qcount == 0 && (kbd_scan() & 3) == kbd_strobe &&   /* (no event waiting: it may be the release) */
@@ -154,6 +159,11 @@ static void kbd_update(void)
     if (code == 0)
         return;                     /* code 0 is never sent */
     pressed = (word & 4) != 0;
+    if (pressed) {
+        if (kbd_down_at[code] == 0)
+            kbd_down_at[code] = frame;
+    } else
+        kbd_down_at[code] = 0;
 
     /* modifiers are state, not events */
     if (code == 5) {                /* caps lock */
@@ -198,6 +208,25 @@ static void kbd_update(void)
         kbd_qcount++;
     }
     /* a full queue drops new events, as the v32lua runtime does */
+}
+
+/* for how many frames key `code` has been down: 0 up (or stale), 1 the frame of its press */
+static int kbd_down_frames(int code)
+{
+    if (code <= 0 || code > 127 || kbd_down_at[code] <= 0)
+        return 0;
+    return kbd_frame_counter() - kbd_down_at[code] + 1;
+}
+
+/* the keys down now count as up until they are released and pressed again: the Enter that started a program is not a
+ * START for it (src/loader.c, before a program runs) */
+static void kbd_down_stale(void)
+{
+    int i;
+
+    for (i = 0; i < 128; i++)
+        if (kbd_down_at[i] != 0)
+            kbd_down_at[i] = -1;
 }
 
 static int kbd_pop(void)

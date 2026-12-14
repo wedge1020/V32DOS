@@ -472,3 +472,16 @@ CC.COM (`DOSAPI_MIN_VERSION` stays 15). Added at the end of `struct dos_api`:
   is a module built for 19: an older V32DOS refuses it as `bad module header` or `needs a newer V32DOS`.
 - `tools/v32mod.c` has `-A file.asm` (pack an assembly already written by `v32cc --pic-data`, the data size from the `.sym` file).
   `mod/buildcc.sh` builds `obj/mod/CC.COM`; `mod/ccnone.h` is the empty `mod/ccfiles.h` for the kernel inside V32BIOS.
+
+## API version 20
+
+Games (`DOSAPI_MIN_VERSION` stays 15; `src/game.c`; tutorial chapter 23). Added at the end of `struct dos_api`:
+
+- `gfx_begin()` / `gfx_end()` -- the program gets the whole screen (the text cells are saved and blanked); `gfx_end` restores them and the
+  cursor. A program that ends without `gfx_end` gets it from the loader, and its tones are stopped.
+- `gfx_clear(color)`, `gfx_rect(x, y, w, h, color)`, `gfx_text(x, y, s, color, scale)` -- drawn on the GPU at once (640 x 360; the BIOS
+  font, 10 x 20 x scale). A colour is 0..15 (the text palette) or `DOS_RGB(r, g, b)`. A draw past the frame's pixel budget is dropped.
+- `pad(port)` -- held buttons as bits `DOS_PAD_*` (-1: nothing connected); `pad_frames(port, button)` -- frames held, 1 on the press. The
+  v32kbd keyboard's port reads as the keyboard mapped to buttons; keys down when a program starts count as up until pressed again.
+- `sound(channel, hz, frames)` -- a square-wave tone on channel 0..3 (SPU 1..4); `frames` 0: until stopped; `hz` 0 stops.
+- `rnd(n)` -- 0..n-1 from the console's generator.

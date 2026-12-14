@@ -263,7 +263,7 @@ PRINT "Hello, world!"
 PRINT "2 + 3 ="; 2 + 3
 ```
 
-`COPY` makes a backup, `DIR *.BAS` lists your programs, `FIND` searches them ([chapter 6](06-redirection-pipes-and-filters.md)), and you can write one with `ECHO` and `>>` from a batch file. A program can be at most 256 KB. Three examples ship with V32DOS: `GORILLA.BAS`, `NIBBLES.BAS` and `SHAKEOUT.BAS` (a checklist of the language that prints `ok` for every feature). They are in the `examples/` directory of the source, and on `B:\EXAMPLES\BAS` when V32BIOS is installed ([chapter 26](README.md#reading-order)); `COPY` them to the card, or put them there from your computer with `v32mem insert`. A speed warning: the interpreter reads each line from its text every time, so expect about 1,000 to 1,500 simple lines a second; keep the inside of a loop short and without comments.
+`COPY` makes a backup, `DIR *.BAS` lists your programs, `FIND` searches them ([chapter 6](06-redirection-pipes-and-filters.md)), and you can write one with `ECHO` and `>>` from a batch file. A program can be at most 256 KB. Three examples ship with V32DOS: `GORILLA.BAS`, `NIBBLES.BAS` and `SHAKEOUT.BAS` (a checklist of the language that prints `ok` for every feature). They are in the `examples/` directory of the source, and on `B:\EXAMPLES\BAS` when V32BIOS is installed ([chapter 30](README.md#reading-order)); `COPY` them to the card, or put them there from your computer with `v32mem insert`. A speed warning: the interpreter reads each line from its text every time, so expect about 1,000 to 1,500 simple lines a second; keep the inside of a loop short and without comments.
 
 ## Try it
 

@@ -23,7 +23,7 @@
 #ifndef DOSAPI_H
 #define DOSAPI_H
 
-#define DOSAPI_VERSION     19
+#define DOSAPI_VERSION     20
 #define MOD_MAX_WORDS      524288  /* the loader's limit on a module's image and on its data (it was 65536 up to API 18) */
 #define DOSAPI_MIN_VERSION 15      /* older modules saw another device table or driver struct */
 
@@ -493,7 +493,48 @@ struct dos_api {
      *   A module larger than 65536 words (the limit up to version 18) is a module built for version 19: an older
      *   V32DOS refuses it as "bad module header" or "needs a newer V32DOS". */
     int  (*exec)(char *line);
+
+    /* version 20: games (src/game.c, tutorial chapter 23). DOSAPI_MIN_VERSION stays 15.
+     *   gfx_begin: the screen becomes the program's: the text on it is put away and the screen is black. 1.
+     *   gfx_end: the text screen comes back as it was, the cursor where it was. A program that ends without it
+     *     gets it anyway (and its tones stop).
+     *   gfx_clear, gfx_rect: the whole screen, or a filled rectangle x, y, w, h in pixels (640 x 360, 0,0 top left), in
+     *     a colour: 0..15, the text screen's 16 colours, or DOS_RGB(r, g, b) (negative: its alpha byte is set).
+     *   gfx_text: a string in the BIOS font at pixel x, y; a character is 10 x 20 pixels times scale (1, 2, 3...).
+     *   Drawing goes to the GPU at once and stays on the screen until drawn over; frame() shows the frame and waits for
+     *   the next one, 60 a second. Past the GPU's pixel budget for a frame, a draw is dropped.
+     *   pad: the buttons held on gamepad port 0..3, bit DOS_PAD_* each; -1 when nothing is connected there. The port of
+     *     the v32kbd keyboard reads as the keyboard: arrows or WASD, Space/Z/J = A, X/K = B, Esc/V/I = Y, Enter/P = START (game.c).
+     *   pad_frames: for how many frames button DOS_PAD_* has been held: 0 up, 1 the frame it was pressed.
+     *   sound: a square-wave tone of hz on channel 0..3 for `frames` frames (0: until stopped); hz 0 stops it.
+     *   rnd: a random number from 0 to n-1 (n <= 0: any non-negative number), from the console's generator. */
+    int  (*gfx_begin)(void);
+    void (*gfx_end)(void);
+    void (*gfx_clear)(int color);
+    void (*gfx_rect)(int x, int y, int w, int h, int color);
+    void (*gfx_text)(int x, int y, char *s, int color, int scale);
+    int  (*pad)(int port);
+    int  (*pad_frames)(int port, int button);
+    void (*sound)(int channel, int hz, int frames);
+    int  (*rnd)(int n);
 };
+
+/* os->pad's bits, os->pad_frames's buttons (the numbering of v32basic's PAD and of V32DOS BASIC's) */
+#define DOS_PAD_LEFT     0
+#define DOS_PAD_RIGHT    1
+#define DOS_PAD_UP       2
+#define DOS_PAD_DOWN     3
+#define DOS_PAD_A        4
+#define DOS_PAD_B        5
+#define DOS_PAD_X        6
+#define DOS_PAD_Y        7
+#define DOS_PAD_L        8
+#define DOS_PAD_R        9
+#define DOS_PAD_START    10
+#define DOS_PAD_BUTTONS  11
+
+#define DOS_SCREEN_W     640
+#define DOS_SCREEN_H     360
 
 #define DOS_RGB(r, g, b)   (0xFF000000 + ((b) << 16) + ((g) << 8) + (r))   /* 0-255 each */
 

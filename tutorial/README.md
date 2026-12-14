@@ -7,7 +7,7 @@ The series takes you from "I have a cartridge file" to writing your own commands
 This series is part of the V32DOS project. The other documents are the *reference*: [USAGE.md](../USAGE.md) (a short tour), [BUILD.md](../BUILD.md) (building and maintaining), and the documents in [docs/](../docs) (every command, driver and file format). The tutorial teaches; when a detail here disagrees with the system or those documents, trust the system and report it.
 
 > [!NOTE]
-> **Status:** the series is complete: chapters 1 to 28 and the quick reference, for V32DOS `20261206-dev`. Every `text` block was produced by running the system.
+> **Status:** the series is complete: chapters 1 to 32 and the quick reference, for V32DOS `20261213-dev`. Every `text` block was produced by running the system.
 
 ## Contents
 
@@ -65,14 +65,18 @@ Everyone reads Part I. After that, follow your track; the parts are written so t
 | 20 | [ASM: files, keys and the system calls](20-asm-files-keys-and-system-calls.md) | programmer | `CAT` (reading a file), failing with an exit status, filters and pipes, the keyboard and its codes, the families of system calls |
 | 21 | [Modules and the system API](21-modules-and-the-system-api.md) | programmer, advanced | `mod/dosapi.h`, writing a command in C, `v32mod`, drivers, the API version |
 | 22 | [CC: compiling C on the console](22-cc-compiling-c-on-the-console.md) | programmer | where `CC` lives and why, `CC -o`, the options, error messages, the small C library, separate compilation, `-S`, what it cannot do |
-| 23 | [ZM: Zork and the Z-machine](23-zm-zork-and-the-z-machine.md) | programmer, newcomer | Story files, getting Zork I with `tools/getzork.sh`, playing, `SAVE` and `RESTORE`, what `ZM` does not do |
+| 23 | [Games: the screen, the pads and the frame](23-games-the-screen-the-pads-and-the-frame.md) | programmer | The game calls (`gfx_begin`, `gfx_rect`, `gfx_text`, `pad`, `sound`, `frame`) from ASM and C, BASIC's `VSYNC` `PAD` `STICK` `STRIG`, the frame loop, the keyboard as a pad |
+| 24 | [Tutorial: Pong](24-tutorial-pong.md) | programmer | One game three times: `PONG.BAS`, `PONG.ASM` and `PONG.C`, side by side |
+| 25 | [Tutorial: Snake](25-tutorial-snake.md) | programmer | A grid, a ring of positions, growing and dying, in BASIC, ASM and C |
+| 26 | [Tutorial: a scrolling shooter](26-tutorial-scroller.md) | programmer | Scrolling, many objects, collisions, waves and a score, in BASIC, ASM and C |
+| 27 | [ZM: Zork and the Z-machine](27-zm-zork-and-the-z-machine.md) | programmer, newcomer | Story files, getting Zork I with `tools/getzork.sh`, playing, `SAVE` and `RESTORE`, what `ZM` does not do |
 | | **Part VI: V32DOS as a laboratory** | student, teacher | |
-| 24 | [How V32DOS works](24-how-v32dos-works.md) | student | A guided tour: boot, the file system (V32DFS), the shell, the program loader, drivers, the terminal |
-| 25 | [Labs](25-labs.md) | student | Graded exercises with answers: read a directory by hand, write a filter, add a command, port a program, break and repair a volume |
+| 28 | [How V32DOS works](28-how-v32dos-works.md) | student | A guided tour: boot, the file system (V32DFS), the shell, the program loader, drivers, the terminal |
+| 29 | [Labs](29-labs.md) | student | Graded exercises with answers: read a directory by hand, write a filter, add a command, port a program, break and repair a volume |
 | | **Part VII: The system itself** | maintainer, advanced | |
-| 26 | [V32BIOS](26-v32bios.md) | maintainer, advanced | POST, the boot menu and order, SETUP, settings on the card, the `B:` install disk, boot images, when nothing boots |
-| 27 | [Building and changing V32DOS](27-building-and-changing-v32dos.md) | maintainer | The bootstrap archive, the targets, what to rebuild after what, adding a command to the system (tried end to end), `C:` and `B:`, versions, cleaning |
-| 28 | [Testing and debugging with v32sim](28-testing-and-debugging-with-v32sim.md) | maintainer, advanced | Typed sessions and golden screens, breakpoints at C level, the profiler |
+| 30 | [V32BIOS](30-v32bios.md) | maintainer, advanced | POST, the boot menu and order, SETUP, settings on the card, the `B:` install disk, boot images, when nothing boots |
+| 31 | [Building and changing V32DOS](31-building-and-changing-v32dos.md) | maintainer | The bootstrap archive, the targets, what to rebuild after what, adding a command to the system (tried end to end), `C:` and `B:`, versions, cleaning |
+| 32 | [Testing and debugging with v32sim](32-testing-and-debugging-with-v32sim.md) | maintainer, advanced | Typed sessions and golden screens, breakpoints at C level, the profiler |
 | | [Quick reference](quick-reference.md) | everyone | Drives and files, every command, redirection, keys, batch files, `CONFIG.SYS`, the system calls most used, the host tools, messages |
 
 ## How to read the examples
@@ -99,7 +103,7 @@ Every chapter ends with a line of links: previous chapter, this index, next chap
 ```text
 tutorial/
     README.md          this index
-    01-introduction.md ... 28-testing-and-debugging-with-v32sim.md   the numbered chapters
+    01-introduction.md ... 32-testing-and-debugging-with-v32sim.md   the numbered chapters
     quick-reference.md   the one-page lookup
     img/                 the screenshots
 ```

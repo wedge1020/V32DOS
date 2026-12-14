@@ -546,6 +546,8 @@ static void dos_getline(char *buf)
 }
 
 
+#include "src/game.c"    /* the system calls for games: the screen, the pads, tones (DOSAPI 20) */
+
 /* The prompt: the PROMPT variable's text (src/shell.c: PROMPT, SET PROMPT=), $P$G when it is not set. As in MS-DOS:
  * $P device and directory, $N device, $G >, $L <, $B |, $Q =, $S space, $$ $, $_ new line, $T time, $D date,
  * $V version, $A &, $C (, $F ), $H a backspace, $E nothing (there are no escape sequences). */

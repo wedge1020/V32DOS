@@ -229,7 +229,14 @@
 #define KW_WRITE      94
 #define KW_EOF        95
 #define KW_AS         96
-#define KW_COUNT      96
+#define KW_VSYNC      97
+#define KW_FRAMES     98
+#define KW_PAD        99
+#define KW_PADPRESSED 100
+#define KW_PADHELD    101
+#define KW_STICK      102
+#define KW_STRIG      103
+#define KW_COUNT      103
 
 /* statement block constructs, as seen when scanning lines */
 #define BC_OTHER    0
@@ -300,7 +307,8 @@ static char *bas_kwnames[KW_COUNT + 1] = {
     "TIMER", "SCREEN", "COLOR", "PALETTE", "LINE", "CIRCLE", "PAINT", "PSET", "POINT", "GET", "PUT", "PLAY", "SOUND", "BEEP",
     "LTRIM$", "RTRIM$", "HEX$", "OCT$", "CINT", "CLNG", "SLEEP",
     "DATA", "READ", "RESTORE", "INPUT$", "CONST",
-    "OPEN", "CLOSE", "WRITE", "EOF", "AS"
+    "OPEN", "CLOSE", "WRITE", "EOF", "AS",
+    "VSYNC", "FRAMES", "PAD", "PADPRESSED", "PADHELD", "STICK", "STRIG"
 };
 
 /* keywords by first letter: bas_kwhead[c] is the first keyword starting with
@@ -1675,6 +1683,94 @@ static int bas_numarg(int *tp, struct bas_val *a1)
     return 1;
 }
 
+/* ---- the gamepads (DOSAPI 20: os->pad_frames) ---------------------------------------
+ *
+ *   PAD(button[, port])         -1 while the button is down, else 0          (v32basic's names and numbers:
+ *   PADPRESSED(button[, port])  -1 only on the frame it went down             0 left 1 right 2 up 3 down 4 A 5 B
+ *   PADHELD(button[, port])     frames it has been down, 0 while up           6 X 7 Y 8 L 9 R 10 START; port 0-3)
+ *   STICK(n)                    QBasic's joystick: n 0/1 x/y of pad 0, 2/3 of pad 1: 1, 100 or 200
+ *   STRIG(n)                    QBasic's triggers: n 0 A of pad 0 pressed since the last STRIG(0), 1 A down now;
+ *                               2/3 the same for pad 1; 4/5 B of pad 0; 6/7 B of pad 1
+ * The v32kbd keyboard's port reads as the keyboard (arrows or WASD, Space = A, X = B, Enter = START: src/game.c). */
+static int bas_strig_at[8];             /* frame of the last STRIG(n), per n */
+
+static void bas_padfn(int k, int *tp, struct bas_val *out)
+{
+    struct bas_val a, b;
+    int n, port = 0, f, x, now;
+
+    bas_val_init(&a);
+    if (!bas_expect(tp, '('))
+        return;
+    bas_expr(tp, &a);
+    if (bas_errmsg)
+        return;
+    if (!bas_isnum(&a)) {
+        bas_error("Type mismatch");
+        return;
+    }
+    n = (int)a.f;
+    if ((k == KW_PAD || k == KW_PADPRESSED || k == KW_PADHELD) && bas_tok_isop(*tp, ',')) {
+        (*tp)++;
+        bas_val_init(&b);
+        bas_expr(tp, &b);
+        if (bas_errmsg)
+            return;
+        if (!bas_isnum(&b)) {
+            bas_error("Type mismatch");
+            return;
+        }
+        port = (int)b.f;
+    }
+    if (!bas_expect(tp, ')'))
+        return;
+    if (os->version < 20) {
+        bas_error("Needs a newer V32DOS");
+        return;
+    }
+    out->type = BT_INT;
+    if (k == KW_STICK) {
+        if (n < 0 || n > 3) {
+            bas_error("Illegal function call");
+            return;
+        }
+        port = n / 2;
+        if (n % 2 == 0)
+            x = (os->pad_frames(port, 1) > 0) - (os->pad_frames(port, 0) > 0);   /* right - left */
+        else
+            x = (os->pad_frames(port, 3) > 0) - (os->pad_frames(port, 2) > 0);   /* down - up */
+        out->f = x < 0 ? 1 : x > 0 ? 200 : 100;
+        return;
+    }
+    if (k == KW_STRIG) {
+        if (n < 0 || n > 7) {
+            bas_error("Illegal function call");
+            return;
+        }
+        port = (n / 2) % 2;
+        f = os->pad_frames(port, n < 4 ? 4 : 5);
+        if (n % 2 == 1) {
+            out->f = f > 0 ? -1 : 0;
+            return;
+        }
+        now = os->ticks();              /* pressed since the last STRIG(n): it went down after that call */
+        out->f = f > 0 && (bas_strig_at[n] == 0 || f <= now - bas_strig_at[n]) ? -1 : 0;
+        bas_strig_at[n] = now;
+        return;
+    }
+    if (n < 0 || n > 10 || port < 0 || port > 3) {
+        bas_error("Illegal function call");
+        return;
+    }
+    f = os->pad_frames(port, n);
+    if (k == KW_PAD)
+        out->f = f > 0 ? -1 : 0;
+    else if (k == KW_PADPRESSED)
+        out->f = f == 1 ? -1 : 0;
+    else
+        out->f = f;
+}
+
 /* out is a new string of the first n characters of src */
 static int bas_retstr(struct bas_val *out, char *src, int n)
 {
@@ -1784,7 +1880,13 @@ static void bas_expr_atom(int *tp, struct bas_val *out)
             *tp = p;
         return;
     }
-    if (k == KW_RND || k == KW_TIMER || k == KW_INKEYS) {
+    if (k == KW_PAD || k == KW_PADPRESSED || k == KW_PADHELD || k == KW_STICK || k == KW_STRIG) {
+        bas_padfn(k, &p, out);
+        if (!bas_errmsg)
+            *tp = p;
+        return;
+    }
+    if (k == KW_RND || k == KW_TIMER || k == KW_INKEYS || k == KW_FRAMES) {
         if (bas_tok_isop(p, '(')) {
             p++;
             if (k == KW_RND && !bas_tok_isop(p, ')')) {
@@ -1807,6 +1909,9 @@ static void bas_expr_atom(int *tp, struct bas_val *out)
         } else if (k == KW_TIMER) {
             out->type = BT_FLT;
             out->f = (kbd_frame_counter() - bas_frame0) / 60.0;
+        } else if (k == KW_FRAMES) {
+            out->type = BT_INT;             /* frames since power on, 60 a second (v32basic's FRAMES) */
+            out->f = os->ticks();
         } else
             bas_inkey(out);
         *tp = p;
@@ -4701,6 +4806,14 @@ static int bas_exec_stmt(int *tp)
         return bas_st_restore(tp);
     case KW_SLEEP:
         return bas_st_sleep(tp);
+    case KW_VSYNC:                      /* show the frame, wait for the next one (v32basic's VSYNC) */
+        (*tp)++;
+        v32term_frame();
+        if (os->breakhit()) {
+            bas_error("Break");
+            return BR_ERR;
+        }
+        return BR_CONT;
     case KW_MIDS:
         return bas_st_mids(tp);
     case KW_STOP:
@@ -4734,10 +4847,12 @@ static int bas_exec_list(int pos)
 static void bas_run(void)
 {
     char nbuf[24];
-    int r, start, kbd_on;
+    int r, start, kbd_on, i;
 
     bas_pc = 0;
     bas_frame0 = kbd_frame_counter();
+    for (i = 0; i < 8; i++)
+        bas_strig_at[i] = 0;
     start = 0;
     kbd_on = kbd_connected();
     for (;;) {

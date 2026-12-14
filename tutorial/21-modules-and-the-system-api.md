@@ -80,7 +80,7 @@ The same module is built on the host with `v32mod`, the tool that built every co
 v32mod -p -o LINES.COM mod/lines.c
 ```
 
-`v32mod` runs the C compiler (`v32cc`) and the assembler (`v32as`) on your computer, which must have both on its path (they are in the bootstrap; chapter 27 covers building). Its options:
+`v32mod` runs the C compiler (`v32cc`) and the assembler (`v32as`) on your computer, which must have both on its path (they are in the bootstrap; chapter 31 covers building). Its options:
 
 | option | does |
 |---|---|

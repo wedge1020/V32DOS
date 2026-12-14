@@ -161,7 +161,7 @@ Blocks (`IF`, `FOR`, `WHILE`, `DO`, `SELECT`) nest to a limited depth, and each 
 
 ### Graphics, sound
 
-See [Graphics](#graphics) and [Sound](#sound): `SCREEN`, `COLOR`, `PALETTE`, `PSET`, `LINE`, `CIRCLE`, `PAINT`, `GET`, `PUT`, `PLAY`, `SOUND`, `BEEP`.
+See [Graphics](#graphics) and [Sound](#sound): `SCREEN`, `COLOR`, `PALETTE`, `PSET`, `LINE`, `CIRCLE`, `PAINT`, `GET`, `PUT`, `PLAY`, `SOUND`, `BEEP`; and [Gamepads and frames](#gamepads-and-frames): `VSYNC`.
 
 ---
 
@@ -189,7 +189,7 @@ See [Graphics](#graphics) and [Sound](#sound): `SCREEN`, `COLOR`, `PALETTE`, `PS
 
 `LSET`, `CSNG` and `LOG`/`EXP` are not available.
 
-**Other:** `TIMER` (seconds since the program started; it counts in 1/60 s steps) · `INKEY$` · `POINT(x, y)` (see [Graphics](#graphics)).
+**Other:** `TIMER` (seconds since the program started; it counts in 1/60 s steps) · `FRAMES` · `INKEY$` · `POINT(x, y)` (see [Graphics](#graphics)) · `PAD` `PADPRESSED` `PADHELD` `STICK` `STRIG` (see [Gamepads and frames](#gamepads-and-frames)).
 
 ---
 
@@ -358,6 +358,26 @@ LOOP UNTIL TIMER > T
 ```
 
 (A waiting loop like this is fine at 0.04 s or more. Below that, the interpreter is already slower than the wait.)
+
+### Gamepads and frames
+
+For games (tutorial chapter 23). They need V32DOS `20261213-dev` (API version 20): an older system stops with "Needs a newer
+V32DOS". The names and button numbers are those of the v32basic cartridge BASIC.
+
+| | |
+|---|---|
+| `VSYNC` | Show the frame and wait for the next one (60 a second): the end of a game loop. Ctrl-C stops the program here ("Break"). |
+| `FRAMES` | Frames since power on, an integer, 60 a second: for timers, blinking, `RANDOMIZE FRAMES`. |
+| `PAD(b[, port])` | -1 while button `b` is held on gamepad `port` (default 0), else 0. |
+| `PADPRESSED(b[, port])` | -1 only on the frame `b` went down. |
+| `PADHELD(b[, port])` | The frames `b` has been held; 0 while it is up. |
+| `STICK(n)` | QBasic's joystick from the d-pad: `n` 0 and 1 are x and y of pad 0, 2 and 3 of pad 1; 1 (left or up), 100 (centre) or 200 (right or down). |
+| `STRIG(n)` | QBasic's triggers: `n` 1 is -1 while A of pad 0 is down, 0 is -1 if A was pressed since the last `STRIG(0)`; 2 and 3 the same for pad 1; 4 to 7 the same with B. |
+
+Buttons: 0 left, 1 right, 2 up, 3 down, 4 A, 5 B, 6 X, 7 Y, 8 L, 9 R, 10 START (name them with `CONST`; beware that
+names ignore case, so `CONST BY = 7` and a variable `by` clash). A port of 0 to 3 that has the v32kbd keyboard reads the
+keyboard as a pad (arrows or WASD, Space = A, X = B, Esc = Y, Enter = START). A key that is down when the program starts
+(the Enter that started it) counts as up until it is released and pressed again.
 
 ---
 

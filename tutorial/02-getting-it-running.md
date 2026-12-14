@@ -121,7 +121,7 @@ Without a `v32kbd` you can still type with a gamepad and an on-screen keyboard, 
 With the stock BIOS you will see its logo for a few seconds, and then the first screen of V32DOS. With a blank card it asks whether to run SETUP; with a card that has been prepared it shows the boot report and the prompt. Both are the subject of [chapter 3](03-first-boot-and-setup.md).
 
 > [!NOTE]
-> **Advanced:** to start with V32BIOS instead, copy `V32BIOS.v32` where the emulator looks for BIOSes and select it. The BIOS then shows its own power-on screen (memory count, the devices it found); `DEL` or `Ctrl+S` opens its SETUP, `F8` or `Ctrl+B` the boot menu. With the default boot order the cartridge starts first. See [chapter 26](README.md#reading-order).
+> **Advanced:** to start with V32BIOS instead, copy `V32BIOS.v32` where the emulator looks for BIOSes and select it. The BIOS then shows its own power-on screen (memory count, the devices it found); `DEL` or `Ctrl+S` opens its SETUP, `F8` or `Ctrl+B` the boot menu. With the default boot order the cartridge starts first. See [chapter 30](README.md#reading-order).
 
 ## Running headless in v32sim
 
@@ -174,7 +174,7 @@ MEM:\>
 
 (v32sim also prints two `[breakpoint]` lines on its error stream; they say it reached the prompt.) The first screen is what the cartridge printed at boot; the second is after `ver`. `--prompt-symbol dos_print_prompt` tells the helper to wait until the kernel reaches its prompt routine rather than guess a time.
 
-The syntax of a session (`{TEXT}` to wait for a question, `~keys` to type without ENTER, `@run N` to let frames pass, `=TEXT` to check the screen) is in the header of `v32sim-session.py`, and [chapter 28](README.md#reading-order) uses it properly. The project's regression test, `tests/run.sh`, is the same thing with 18 session files and their saved screens in `tests/golden/`.
+The syntax of a session (`{TEXT}` to wait for a question, `~keys` to type without ENTER, `@run N` to let frames pass, `=TEXT` to check the screen) is in the header of `v32sim-session.py`, and [chapter 32](README.md#reading-order) uses it properly. The project's regression test, `tests/run.sh`, is the same thing with 18 session files and their saved screens in `tests/golden/`.
 
 > [!NOTE]
 > **Students and teachers:** a session file is a good way to hand in a lab. It is plain text, it runs without a window, and its output is the grade: part VI's labs are written that way.

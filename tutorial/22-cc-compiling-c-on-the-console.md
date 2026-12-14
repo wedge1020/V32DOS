@@ -127,7 +127,7 @@ Chapter 21's module used only `os->`. For most programs that is clumsy, so `C:\I
 | `<stdlib.h>` | `malloc` `free` `calloc` `realloc` `atoi` `strtol` `abs` `rand` `qsort` `bsearch` |
 | `<assert.h>`, `<stdarg.h>`, `<stddef.h>`, `<limits.h>`, `<stdbool.h>`, `<stdint.h>` | the usual |
 
-`printf` knows `%d %i %u %x %X %o %c %s %p %%`, flags, width and precision, but **no `%f`**. Output goes through `os->putc`, so it follows `>` and `|`; `getchar` and `fgets` read the keyboard, or the redirected input when the program was started with `<` or after a `|` (so `UPPER`, the filter of [chapter 25](25-labs.md), is a few lines).
+`printf` knows `%d %i %u %x %X %o %c %s %p %%`, flags, width and precision, but **no `%f`**. Output goes through `os->putc`, so it follows `>` and `|`; `getchar` and `fgets` read the keyboard, or the redirected input when the program was started with `<` or after a `|` (so `UPPER`, the filter of [chapter 29](29-labs.md), is a few lines).
 
 `LINES` again, written the way a C programmer would:
 
@@ -227,8 +227,8 @@ The language itself is all of v32cc's C; the limits above are about libraries an
 6. **Students.** A compile error is on line N, but the missing `;` is on line N-1. Why does the compiler not complain sooner?
 7. **Advanced.** Write a driver as C (`CC -d`) that does nothing but register itself; read `mod/byteaddr.c` for the shape. How would you test that it loaded?
 
-Next: [ZM: Zork and the Z-machine](23-zm-zork-and-the-z-machine.md).
+Next: [ZM: Zork and the Z-machine](27-zm-zork-and-the-z-machine.md).
 
 ---
 
-← [21. Modules and the system API](21-modules-and-the-system-api.md) · [Index](README.md) · [23. ZM: Zork and the Z-machine](23-zm-zork-and-the-z-machine.md) →
+← [21. Modules and the system API](21-modules-and-the-system-api.md) · [Index](README.md) · [23. Games: the screen, the pads and the frame](23-games-the-screen-the-pads-and-the-frame.md) →

@@ -24,7 +24,7 @@
 | `B:` `BIOS:` | the BIOS ROM disk | read-only; only with V32BIOS |
 | `D:` `DISK:` | a host disk | `DISK2:` to `DISK8:` too; needs `V32DEV.SYS` |
 
-A device name typed alone switches to it. A path is `DRIVE:\DIR\NAME.EXT`, at most 63 characters, up to 192 files and directories in a volume. ([Chapter 4](04-the-prompt-drives-and-files.md), [24](24-how-v32dos-works.md))
+A device name typed alone switches to it. A path is `DRIVE:\DIR\NAME.EXT`, at most 63 characters, up to 192 files and directories in a volume. ([Chapter 4](04-the-prompt-drives-and-files.md), [28](28-how-v32dos-works.md))
 
 | extension | is |
 |---|---|
@@ -76,7 +76,7 @@ Every command except `CD`, `PATH`, `SET`, `EXIT` and a bare device name is a fil
 | `V32AS` | the real `v32as`, from the cartridge |
 | `ZM story.z3` | play a Z-machine story |
 
-Chapters [4](04-the-prompt-drives-and-files.md), [5](05-working-with-many-files.md), [6](06-redirection-pipes-and-filters.md), [7](07-writing-text-with-edit.md), [13](13-partitions-volumes-and-care.md), [14](14-byte-addressing-and-spacesave.md), [15](15-ram-disks-and-host-disks.md), [16](16-basic-a-first-program.md), [19](19-asm-your-first-command.md), [22](22-cc-compiling-c-on-the-console.md), [23](23-zm-zork-and-the-z-machine.md).
+Chapters [4](04-the-prompt-drives-and-files.md), [5](05-working-with-many-files.md), [6](06-redirection-pipes-and-filters.md), [7](07-writing-text-with-edit.md), [13](13-partitions-volumes-and-care.md), [14](14-byte-addressing-and-spacesave.md), [15](15-ram-disks-and-host-disks.md), [16](16-basic-a-first-program.md), [19](19-asm-your-first-command.md), [22](22-cc-compiling-c-on-the-console.md), [27](27-zm-zork-and-the-z-machine.md).
 
 ## Redirection and pipes
 
@@ -197,7 +197,7 @@ Registers other than `SP` and `BP` do not survive a call. Compare with `ilt R0, 
 | `sh tests/run.sh [N ...]`, `-u` | the golden-screen tests; write goldens |
 | `sh tools/getzork.sh [--cart\|--bios\|--file PATH\|--remove]` | get Zork I |
 
-([Chapters 27](27-building-and-changing-v32dos.md), [28](28-testing-and-debugging-with-v32sim.md))
+([Chapters 31](31-building-and-changing-v32dos.md), [32](32-testing-and-debugging-with-v32sim.md))
 
 ## Messages and what they mean
 
@@ -220,4 +220,4 @@ Registers other than `SP` and `BP` do not survive a call. Compare with `ilt R0, 
 
 ---
 
-← [28. Testing and debugging with v32sim](28-testing-and-debugging-with-v32sim.md) · [Index](README.md)
+← [32. Testing and debugging with v32sim](32-testing-and-debugging-with-v32sim.md) · [Index](README.md)

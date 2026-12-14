@@ -300,9 +300,23 @@ static int api_getline(char *buf, int max)
     return dos_read_line(buf, max);
 }
 
+/* the games' calls (src/game.c, included after the line editor) */
+static int api_gfx_begin(void);
+static void api_gfx_end(void);
+static void api_gfx_clear(int color);
+static void api_gfx_rect(int x, int y, int w, int h, int color);
+static void api_gfx_text(int x, int y, char *s, int color, int scale);
+static int api_pad(int port);
+static int api_pad_frames(int port, int button);
+static void api_sound(int channel, int hz, int frames);
+static int api_rnd(int n);
+static void game_program_done(void);
+static void game_pump(void);
+
 static void api_frame(void)
 {
     v32term_frame();
+    game_pump();
 }
 
 static int api_ticks(void)
@@ -669,6 +683,15 @@ static void mod_api_init(void)
     mod_api.volume_sync = api_volume_sync;
     mod_api.hdd_sound = api_hdd_sound;
     mod_api.exec = api_exec;
+    mod_api.gfx_begin = api_gfx_begin;
+    mod_api.gfx_end = api_gfx_end;
+    mod_api.gfx_clear = api_gfx_clear;
+    mod_api.gfx_rect = api_gfx_rect;
+    mod_api.gfx_text = api_gfx_text;
+    mod_api.pad = api_pad;
+    mod_api.pad_frames = api_pad_frames;
+    mod_api.sound = api_sound;
+    mod_api.rnd = api_rnd;
 }
 
 /* ---- reading a module file ---------------------------------------------------- */
@@ -831,6 +854,8 @@ static int mod_run(char *path, int kind, char *tail)
 
     mod_api.args = tail;
     mod_last_driver = 0;
+    kbd_update();                       /* the key that started it (Enter) is down: not a fresh press for the program */
+    kbd_down_stale();
     paper = v32term_paper;
     fn = (void (*)(void))code[1];       /* the global initializer */
     fn();
@@ -839,6 +864,8 @@ static int mod_run(char *path, int kind, char *tail)
     fn();
     mod_api.args = "";
     dos_pump = 0;                       /* a program that forgot its pump hook */
+    if (kind == MOD_KIND_PROGRAM)
+        game_program_done();            /* a game that forgot gfx_end, its tones still sounding */
     if (v32term_paper != paper) {       /* a program that changed the paper puts it back */
         v32term_paper = paper;
         v32term_redraw();
