@@ -49,6 +49,7 @@ static char *text[] = {
     "  VER     Show the V32DOS version",
     "  PATH    Show or set where commands are looked for",
     "  SET     Show or set variables for batch files:  SET NAME=value",
+    "  PROMPT  Change the prompt:  PROMPT $N$G   PROMPT (back to $P$G)",
     "  EXIT    Restart the cartridge",
     "",
     "Each command is a file: DIR C:\\DOS lists them.",
@@ -60,7 +61,7 @@ static char *text[] = {
     "  B:   BIOS:       the BIOS ROM disk (read-only; with V32BIOS)",
     "  D:   DISK:       a host disk, DISK2:..DISK8: too (V32DEV.SYS)",
     "A device name typed alone switches devices.",
-    "The up arrow recalls the previous command.",
+    "Up/Down: the last commands; Left/Right edit; Tab completes a name.",
     0
 };
 

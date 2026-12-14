@@ -317,6 +317,7 @@ static void api_term_goto(int row, int col)
 
 static void api_term_attr(int attr)
 {
+    dos_term_attr = attr;
     v32term_attr(attr);
 }
 

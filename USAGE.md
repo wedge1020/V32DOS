@@ -79,7 +79,7 @@ SETUP asks:
    from volume 2 on, **SpaceSave compression** (2:1 to 6:1). Volume 1 is the boot volume: it cannot be compressed.
 3. Which volume gets the commands (`\DOS`). On a two-volume card, choosing the second one leaves `MEM:` as a small boot-only volume
    (the "trampoline", [docs/COMMAND.md](docs/COMMAND.md)).
-4. Which of the big programs to copy: `BASIC` (about 144,000 words), `ZM` (43,000) and `ASM` (94,000), each only if it fits.
+4. Which of the big programs to copy: `BASIC` (about 176,000 words), `ZM` (43,000) and `ASM` (94,000), each only if it fits.
 
 It  then  **erases   the  card**,  partitions  and   formats  it,  writes
 `CONFIG.SYS`  and  `AUTOEXEC.BAT`  on  `MEM:` and  copies  the  commands.
@@ -104,12 +104,14 @@ C:\CONFIG.SYS MEM:`, edit them with `EDIT MEM:\AUTOEXEC.BAT`, restart.
     MEM:\>
 ```
 
-The prompt is  the current drive and directory. Type  a command and press
-ENTER.
+The prompt is  the current drive and directory (`PROMPT` changes it: `PROMPT $N$G`; docs/COMMAND.md). Type  a command and press
+ENTER. On the gamepad's on-screen keyboard, R then P, N, B, F, A, E or I does what Up, Down, Left, Right, start, end and Tab do.
 
 | key | does |
 |-----|------|
-| **Up arrow** | recall the previous command |
+| **Up** / **Down** arrow | the previous / next of the last 32 commands (F3: as Up) |
+| **Left** / **Right** arrow | move in the line; typing inserts, **Backspace** / **Delete** delete before / under the cursor |
+| **Tab** | complete a command, file or directory name; a second Tab lists the choices |
 | **ESC** | clear the line you are typing |
 | **Ctrl-C** | stop a running program (BASIC between two lines, `TYPE` at the end of a line); at the prompt it clears the line |
 | **F1** / **ESC** in `EDIT` | save / the save-and-quit menu |

@@ -94,7 +94,10 @@ Chapters [4](04-the-prompt-drives-and-files.md), [5](05-working-with-many-files.
 
 | key | at the prompt | in `EDIT` |
 |---|---|---|
-| Up arrow | the previous command | move |
+| Up / Down arrow | the previous / next command (the last 32) | move |
+| Left / Right arrow | move in the line (typing inserts) | move |
+| Tab | complete a command or file name (twice: list them) | |
+| Delete | delete under the cursor | delete |
 | Backspace | delete a character | delete |
 | Enter | run the line | new line |
 | Esc | clear the line | the save and quit menu |
@@ -117,7 +120,7 @@ The key codes a program sees from `os->getkey()`: Up, Down, Left, Right = 1 to 4
 | `IF [/I] [NOT] a==b cmd` | `/I` ignores case |
 | `FOR %%v IN (set) DO cmd` | for each item; `%v` at the prompt |
 | `FOR /L %%v IN (start,step,end) DO cmd` | for each number |
-| `SET NAME=value`, `SET /P NAME=prompt` | a variable (16, names to 11 characters); read a line |
+| `SET NAME=value`, `SET /P NAME=prompt` | a variable (64, names to 31 characters); read a line |
 | `PAUSE` | wait for a key |
 | `%1` to `%9`, `%0`, `%*` | the arguments |
 | `%NAME%`, `%ERRORLEVEL%`, `%PATH%`, `%CD%`, `%%` | variables; a percent sign |

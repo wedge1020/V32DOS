@@ -1,5 +1,47 @@
 # V32DOS changes
 
+## V32BASIC: DATA/READ, LINE INPUT, CONST, file I/O and more (20261213-dev)
+
+- **New functions:** `LTRIM$`, `RTRIM$`, `HEX$`, `OCT$` (a negative number is its 16-bit two's complement down to -32768, else 32-bit), `CINT` and `CLNG`
+  (QBasic rounding: halves go to the even number, `CINT(2.5)` is 2; "Overflow" outside 16 or 32 bits), `INPUT$(n)` (n keys, no echo) and `INPUT$(n, #f)`, `EOF(f)`.
+  **New statements:** `SLEEP [seconds]` (0 or none: wait for a key; a key also ends a timed sleep), `MID$(a$, start[, n]) = b$`, `CONST name = expr[, ...]` (numeric or
+  string; assigning to it is "Duplicate definition"), `DATA` / `READ` / `RESTORE [line]` (items numbers or quoted/unquoted strings, empty items, `'` comments, "Out of DATA";
+  a `DATA` line is kept as one string by the lexer and READ scans the text of the lines, so it never lexes a line the program has not reached), `LINE INPUT ["prompt";] v$`.
+- **Sequential files on V32DOS drives:** `OPEN name$ FOR INPUT|OUTPUT|APPEND AS [#]n`, `CLOSE [[#]n...]`, `PRINT #n, ...` (the screen's `PRINT` with the output redirected, so
+  `;` `,` `TAB` `SPC` and number formats are the same), `WRITE #n, ...`, `INPUT #n, v...`, `LINE INPUT #n, v$`, `EOF(n)`. File numbers 1 to 8 (V32DOS has 8 open files in all). Done with the
+  existing `os->fopen/fgetc/fputc/fclose/fsize` calls, one character at a time, so word-addressed, byte-addressed and compressed volumes all work the same; no API change
+  (os-> API 19 as is). `APPEND` copies the old text into the new file. Files left open are closed (and written) when the program ends, stops or fails. Lines are written with LF.
+  Errors: "File not found", "Bad file number", "Bad file mode", "File already open" (a used number, or the same file under two numbers), "Input past end of file", "Path not found",
+  "Permission denied" (a read-only drive), "Disk full", "Disk not ready", "Too many files", "Device I/O error". The lexer also splits `PRINT#1` and `AS#1` into keyword and `#`.
+- **Size** (BASIC.COM, characters = words on a word-addressed volume): 143,596 before; 150,304 after the functions, `SLEEP` and `MID$=` (+6,708); 155,436 after DATA/READ/RESTORE (+5,132);
+  157,920 after `LINE INPUT` and `INPUT$` (+2,484); 159,560 after `CONST` (+1,640); **176,180 after the file statements (+16,620)**, 32,584 more in all (23%). The optimized module
+  (`make opt`) is 167,564. The file piece is the one that went past the 3,000-word mark: it is eleven statements and functions (the biggest being `OPEN`) and the
+  compiler's code is as verbose for the new lines as for the old ones. What could be dropped for size, if needed: the same-file-twice check in `OPEN`, `WRITE`, `INPUT$(n, #f)`. The commands on a card need about 267,000 words now (234,697 before): `SETUP /D` on a standard card still ends in the two-volume layout it chose, with the commands on the byte-addressed `MEM2:`.
+- **Tests:** `tests/session20.txt` with `tests/files/FEAT.BAS` (functions, `MID$=`, DATA/READ/RESTORE, `LINE INPUT`, `INPUT$`, `CONST`, `SLEEP`: each page waits for a key, which the session types),
+  `FILEIO.BAS` (a file written then read back on `RAM:` and `MEM:`: `PRINT #` zones, `WRITE #`, `APPEND`, `INPUT #` fields, `LINE INPUT #`, `EOF`, `INPUT$(n, #f)`, four files at once, a file left open at the end) and
+  `LINES.TXT` (CR LF and no final line end), plus the error cases of each as one-line programs. Goldens in `tests/golden/`, `golden-rom/` and `golden-v32bios/`; every other golden changed only in
+  the `DIR` listings of the card (FEAT.BAS, FILEIO.BAS, LINES.TXT: 8 files to 11) and the screens they push up. `tests/leak.sh -- "basic feat.bas < lines.txt" "basic fileio.bas < lines.txt"`
+  (the keys come from the redirected file) shows no leak, and all 20 sessions pass with `HEAPCHECK=1` and with the optimized cartridge. The docs: docs/V32BASIC.md (statements, functions, a Files section, errors, limits, differences), the tutorial's chapter 16.
+## The prompt: line editing, Tab completion, PROMPT, a bigger environment (20261213-dev)
+
+- **The prompt's line editor** (`V32DOS.c`, `dos_getline`): Left/Right move in the line and typing inserts there; Delete
+  deletes under the cursor; this works across the 80-column wrap (the line is drawn from a known screen cell, found with a
+  probe since v32term keeps its cursor private, and redrawn from the edit on; scrolling is accounted for). The history holds
+  32 commands (was 16); F3 is Up. Before, Backspace on a line that had wrapped could not go back to the first row.
+- **Tab completion** (`src/shell.c`, `sh_complete`): the command word completes to an internal command, a `.COM`/`.BAT` on the
+  `PATH`, in `C:\DOS` (`B:\DOS` in V32BIOS) or here, or a directory; other words to files and directories (`\` after a
+  directory, a blank after a file). Several matches: the shared part; a second Tab lists them under the line and redraws.
+- **The on-screen keyboard can reach all of it**: R (Ctrl) then P/N (Up/Down), B/F (Left/Right), A/E (start/end), I (Tab).
+  With a v32kbd keyboard the arrows do it (Ctrl-C and the left arrow both arrive as 3; `dos_key_break` in `src/io.c` now
+  tells them apart).
+- **`PROMPT`** (internal, like MS-DOS: it sets the variable `PROMPT`): `$P $N $G $L $B $Q $S $$ $_ $T $D $V $A $C $F $H $E`;
+  `PROMPT` alone is `$P$G` again.
+- **`SET`: 64 variables, names to 31 characters** (were 16 and 11).
+- `tests/session21.txt` (editing mid-line and across the wrap, history, Tab: common part, list, unique, command, directory;
+  PROMPT; 40 variables and a long name), with its goldens in `golden/`, `golden-rom/`, `golden-v32bios/`. No other golden
+  changed. Docs: docs/COMMAND.md ("The prompt"), USAGE.md, HELP, the cartridge's HELP.TXT, tutorial chapters 4 and 8 and the
+  quick reference.
+
 ## TREE, FC, XCOPY, a heap audit and a leak check (20261213-dev)
 
 - **New commands `TREE`, `FC` and `XCOPY`** (programs: `mod/tree.c`, `mod/fc.c`, `mod/xcopy.c`; `C:\DOS\TREE.COM`, `FC.COM`, `XCOPY.COM`, also on `B:\DOS`).

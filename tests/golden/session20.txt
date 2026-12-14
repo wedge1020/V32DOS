@@ -1,0 +1,1715 @@
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    not present (no V32BIOS)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>basic feat.bas
+page 1: functions
+[hi  ][  hi][]
+FF 0 FFFF 1000 FFFF0000 2
+10 0 177777 100 303240
+ 2 4-2-4 3 0 0
+ 100000 2-2 7 32767
+Jello World
+Jello Earth
+Jablo Earth
+abcdXY 6
+sleeping 1 second
+press a key
+page 2: DATA READ RESTORE
+ 10 20.5[hello, world][unquoted text]-7
+ 100 0[q]
+[][]
+ 10 20.5
+first 12last one
+[]
+end of page 2
+page 3: LINE INPUT, INPUT$
+Say something:
+page 3: LINE INPUT, INPUT$
+Say something: hello, "world"
+got [hello, "world"]
+page 3: LINE INPUT, INPUT$
+Say something: hello, "world"
+got [hello, "world"]
+  a,b
+three keys, none shown:
+page 3: LINE INPUT, INPUT$
+Say something: hello, "world"
+got [hello, "world"]
+  a,b
+three keys, none shown:
+keys [xyz] 120 5
+end of page 3
+page 4: CONST
+ 3.5 10V32|hello V32
+ 20 7
+end of page 4
+page 4: CONST
+ 3.5 10V32|hello V32
+ 20 7
+end of page 4
+MEM:\>
+page 4: CONST
+ 3.5 10V32|hello V32
+ 20 7
+end of page 4
+MEM:\>echo 10 PRINT CINT(40000) > e1.bas
+MEM:\>
+page 4: CONST
+ 3.5 10V32|hello V32
+ 20 7
+end of page 4
+MEM:\>echo 10 PRINT CINT(40000) > e1.bas
+MEM:\>basic e1.bas
+
+BASIC error: Overflow in line 10
+MEM:\>
+page 4: CONST
+ 3.5 10V32|hello V32
+ 20 7
+end of page 4
+MEM:\>echo 10 PRINT CINT(40000) > e1.bas
+MEM:\>basic e1.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 PRINT HEX$(3E9) > e2.bas
+MEM:\>
+page 4: CONST
+ 3.5 10V32|hello V32
+ 20 7
+end of page 4
+MEM:\>echo 10 PRINT CINT(40000) > e1.bas
+MEM:\>basic e1.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 PRINT HEX$(3E9) > e2.bas
+MEM:\>basic e2.bas
+
+BASIC error: Overflow in line 10
+MEM:\>
+page 4: CONST
+ 3.5 10V32|hello V32
+ 20 7
+end of page 4
+MEM:\>echo 10 PRINT CINT(40000) > e1.bas
+MEM:\>basic e1.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 PRINT HEX$(3E9) > e2.bas
+MEM:\>basic e2.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 READ A > e3.bas
+MEM:\>
+page 4: CONST
+ 3.5 10V32|hello V32
+ 20 7
+end of page 4
+MEM:\>echo 10 PRINT CINT(40000) > e1.bas
+MEM:\>basic e1.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 PRINT HEX$(3E9) > e2.bas
+MEM:\>basic e2.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 READ A > e3.bas
+MEM:\>basic e3.bas
+
+BASIC error: Out of DATA in line 10
+MEM:\>
+page 4: CONST
+ 3.5 10V32|hello V32
+ 20 7
+end of page 4
+MEM:\>echo 10 PRINT CINT(40000) > e1.bas
+MEM:\>basic e1.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 PRINT HEX$(3E9) > e2.bas
+MEM:\>basic e2.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 READ A > e3.bas
+MEM:\>basic e3.bas
+
+BASIC error: Out of DATA in line 10
+MEM:\>echo 10 DATA abc, 4 > e4.bas
+MEM:\>
+page 4: CONST
+ 3.5 10V32|hello V32
+ 20 7
+end of page 4
+MEM:\>echo 10 PRINT CINT(40000) > e1.bas
+MEM:\>basic e1.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 PRINT HEX$(3E9) > e2.bas
+MEM:\>basic e2.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 READ A > e3.bas
+MEM:\>basic e3.bas
+
+BASIC error: Out of DATA in line 10
+MEM:\>echo 10 DATA abc, 4 > e4.bas
+MEM:\>echo 20 READ A >> e4.bas
+MEM:\>
+page 4: CONST
+ 3.5 10V32|hello V32
+ 20 7
+end of page 4
+MEM:\>echo 10 PRINT CINT(40000) > e1.bas
+MEM:\>basic e1.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 PRINT HEX$(3E9) > e2.bas
+MEM:\>basic e2.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 READ A > e3.bas
+MEM:\>basic e3.bas
+
+BASIC error: Out of DATA in line 10
+MEM:\>echo 10 DATA abc, 4 > e4.bas
+MEM:\>echo 20 READ A >> e4.bas
+MEM:\>basic e4.bas
+
+BASIC error: Syntax error in line 20
+MEM:\>
+page 4: CONST
+ 3.5 10V32|hello V32
+ 20 7
+end of page 4
+MEM:\>echo 10 PRINT CINT(40000) > e1.bas
+MEM:\>basic e1.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 PRINT HEX$(3E9) > e2.bas
+MEM:\>basic e2.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 READ A > e3.bas
+MEM:\>basic e3.bas
+
+BASIC error: Out of DATA in line 10
+MEM:\>echo 10 DATA abc, 4 > e4.bas
+MEM:\>echo 20 READ A >> e4.bas
+MEM:\>basic e4.bas
+
+BASIC error: Syntax error in line 20
+MEM:\>echo 10 RESTORE 99 > e5.bas
+MEM:\>
+ 20 7
+end of page 4
+MEM:\>echo 10 PRINT CINT(40000) > e1.bas
+MEM:\>basic e1.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 PRINT HEX$(3E9) > e2.bas
+MEM:\>basic e2.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 READ A > e3.bas
+MEM:\>basic e3.bas
+
+BASIC error: Out of DATA in line 10
+MEM:\>echo 10 DATA abc, 4 > e4.bas
+MEM:\>echo 20 READ A >> e4.bas
+MEM:\>basic e4.bas
+
+BASIC error: Syntax error in line 20
+MEM:\>echo 10 RESTORE 99 > e5.bas
+MEM:\>basic e5.bas
+
+BASIC error: Undefined line number in line 10
+MEM:\>
+end of page 4
+MEM:\>echo 10 PRINT CINT(40000) > e1.bas
+MEM:\>basic e1.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 PRINT HEX$(3E9) > e2.bas
+MEM:\>basic e2.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 READ A > e3.bas
+MEM:\>basic e3.bas
+
+BASIC error: Out of DATA in line 10
+MEM:\>echo 10 DATA abc, 4 > e4.bas
+MEM:\>echo 20 READ A >> e4.bas
+MEM:\>basic e4.bas
+
+BASIC error: Syntax error in line 20
+MEM:\>echo 10 RESTORE 99 > e5.bas
+MEM:\>basic e5.bas
+
+BASIC error: Undefined line number in line 10
+MEM:\>echo 10 A$ = "abc" : MID$(A$, 5) = "x" > e6.bas
+MEM:\>
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 PRINT HEX$(3E9) > e2.bas
+MEM:\>basic e2.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 READ A > e3.bas
+MEM:\>basic e3.bas
+
+BASIC error: Out of DATA in line 10
+MEM:\>echo 10 DATA abc, 4 > e4.bas
+MEM:\>echo 20 READ A >> e4.bas
+MEM:\>basic e4.bas
+
+BASIC error: Syntax error in line 20
+MEM:\>echo 10 RESTORE 99 > e5.bas
+MEM:\>basic e5.bas
+
+BASIC error: Undefined line number in line 10
+MEM:\>echo 10 A$ = "abc" : MID$(A$, 5) = "x" > e6.bas
+MEM:\>basic e6.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>
+BASIC error: Overflow in line 10
+MEM:\>echo 10 PRINT HEX$(3E9) > e2.bas
+MEM:\>basic e2.bas
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 READ A > e3.bas
+MEM:\>basic e3.bas
+
+BASIC error: Out of DATA in line 10
+MEM:\>echo 10 DATA abc, 4 > e4.bas
+MEM:\>echo 20 READ A >> e4.bas
+MEM:\>basic e4.bas
+
+BASIC error: Syntax error in line 20
+MEM:\>echo 10 RESTORE 99 > e5.bas
+MEM:\>basic e5.bas
+
+BASIC error: Undefined line number in line 10
+MEM:\>echo 10 A$ = "abc" : MID$(A$, 5) = "x" > e6.bas
+MEM:\>basic e6.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 X$ = INPUT$(0) > e7.bas
+MEM:\>
+
+BASIC error: Overflow in line 10
+MEM:\>echo 10 READ A > e3.bas
+MEM:\>basic e3.bas
+
+BASIC error: Out of DATA in line 10
+MEM:\>echo 10 DATA abc, 4 > e4.bas
+MEM:\>echo 20 READ A >> e4.bas
+MEM:\>basic e4.bas
+
+BASIC error: Syntax error in line 20
+MEM:\>echo 10 RESTORE 99 > e5.bas
+MEM:\>basic e5.bas
+
+BASIC error: Undefined line number in line 10
+MEM:\>echo 10 A$ = "abc" : MID$(A$, 5) = "x" > e6.bas
+MEM:\>basic e6.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 X$ = INPUT$(0) > e7.bas
+MEM:\>basic e7.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>
+BASIC error: Overflow in line 10
+MEM:\>echo 10 READ A > e3.bas
+MEM:\>basic e3.bas
+
+BASIC error: Out of DATA in line 10
+MEM:\>echo 10 DATA abc, 4 > e4.bas
+MEM:\>echo 20 READ A >> e4.bas
+MEM:\>basic e4.bas
+
+BASIC error: Syntax error in line 20
+MEM:\>echo 10 RESTORE 99 > e5.bas
+MEM:\>basic e5.bas
+
+BASIC error: Undefined line number in line 10
+MEM:\>echo 10 A$ = "abc" : MID$(A$, 5) = "x" > e6.bas
+MEM:\>basic e6.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 X$ = INPUT$(0) > e7.bas
+MEM:\>basic e7.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 LINE INPUT N > e8.bas
+MEM:\>
+
+BASIC error: Out of DATA in line 10
+MEM:\>echo 10 DATA abc, 4 > e4.bas
+MEM:\>echo 20 READ A >> e4.bas
+MEM:\>basic e4.bas
+
+BASIC error: Syntax error in line 20
+MEM:\>echo 10 RESTORE 99 > e5.bas
+MEM:\>basic e5.bas
+
+BASIC error: Undefined line number in line 10
+MEM:\>echo 10 A$ = "abc" : MID$(A$, 5) = "x" > e6.bas
+MEM:\>basic e6.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 X$ = INPUT$(0) > e7.bas
+MEM:\>basic e7.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 LINE INPUT N > e8.bas
+MEM:\>basic e8.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>
+BASIC error: Out of DATA in line 10
+MEM:\>echo 10 DATA abc, 4 > e4.bas
+MEM:\>echo 20 READ A >> e4.bas
+MEM:\>basic e4.bas
+
+BASIC error: Syntax error in line 20
+MEM:\>echo 10 RESTORE 99 > e5.bas
+MEM:\>basic e5.bas
+
+BASIC error: Undefined line number in line 10
+MEM:\>echo 10 A$ = "abc" : MID$(A$, 5) = "x" > e6.bas
+MEM:\>basic e6.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 X$ = INPUT$(0) > e7.bas
+MEM:\>basic e7.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 LINE INPUT N > e8.bas
+MEM:\>basic e8.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 SLEEP "x" > e9.bas
+MEM:\>
+MEM:\>basic e4.bas
+
+BASIC error: Syntax error in line 20
+MEM:\>echo 10 RESTORE 99 > e5.bas
+MEM:\>basic e5.bas
+
+BASIC error: Undefined line number in line 10
+MEM:\>echo 10 A$ = "abc" : MID$(A$, 5) = "x" > e6.bas
+MEM:\>basic e6.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 X$ = INPUT$(0) > e7.bas
+MEM:\>basic e7.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 LINE INPUT N > e8.bas
+MEM:\>basic e8.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 SLEEP "x" > e9.bas
+MEM:\>basic e9.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>
+
+BASIC error: Syntax error in line 20
+MEM:\>echo 10 RESTORE 99 > e5.bas
+MEM:\>basic e5.bas
+
+BASIC error: Undefined line number in line 10
+MEM:\>echo 10 A$ = "abc" : MID$(A$, 5) = "x" > e6.bas
+MEM:\>basic e6.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 X$ = INPUT$(0) > e7.bas
+MEM:\>basic e7.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 LINE INPUT N > e8.bas
+MEM:\>basic e8.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 SLEEP "x" > e9.bas
+MEM:\>basic e9.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 CONST A = 5 > e10.bas
+MEM:\>
+BASIC error: Syntax error in line 20
+MEM:\>echo 10 RESTORE 99 > e5.bas
+MEM:\>basic e5.bas
+
+BASIC error: Undefined line number in line 10
+MEM:\>echo 10 A$ = "abc" : MID$(A$, 5) = "x" > e6.bas
+MEM:\>basic e6.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 X$ = INPUT$(0) > e7.bas
+MEM:\>basic e7.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 LINE INPUT N > e8.bas
+MEM:\>basic e8.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 SLEEP "x" > e9.bas
+MEM:\>basic e9.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 CONST A = 5 > e10.bas
+MEM:\>echo 20 A = 6 >> e10.bas
+MEM:\>
+
+BASIC error: Undefined line number in line 10
+MEM:\>echo 10 A$ = "abc" : MID$(A$, 5) = "x" > e6.bas
+MEM:\>basic e6.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 X$ = INPUT$(0) > e7.bas
+MEM:\>basic e7.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 LINE INPUT N > e8.bas
+MEM:\>basic e8.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 SLEEP "x" > e9.bas
+MEM:\>basic e9.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 CONST A = 5 > e10.bas
+MEM:\>echo 20 A = 6 >> e10.bas
+MEM:\>basic e10.bas
+
+BASIC error: Duplicate definition in line 20
+MEM:\>
+BASIC error: Undefined line number in line 10
+MEM:\>echo 10 A$ = "abc" : MID$(A$, 5) = "x" > e6.bas
+MEM:\>basic e6.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 X$ = INPUT$(0) > e7.bas
+MEM:\>basic e7.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 LINE INPUT N > e8.bas
+MEM:\>basic e8.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 SLEEP "x" > e9.bas
+MEM:\>basic e9.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 CONST A = 5 > e10.bas
+MEM:\>echo 20 A = 6 >> e10.bas
+MEM:\>basic e10.bas
+
+BASIC error: Duplicate definition in line 20
+MEM:\>echo 10 CONST A = 5 > e11.bas
+MEM:\>
+MEM:\>echo 10 A$ = "abc" : MID$(A$, 5) = "x" > e6.bas
+MEM:\>basic e6.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 X$ = INPUT$(0) > e7.bas
+MEM:\>basic e7.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 LINE INPUT N > e8.bas
+MEM:\>basic e8.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 SLEEP "x" > e9.bas
+MEM:\>basic e9.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 CONST A = 5 > e10.bas
+MEM:\>echo 20 A = 6 >> e10.bas
+MEM:\>basic e10.bas
+
+BASIC error: Duplicate definition in line 20
+MEM:\>echo 10 CONST A = 5 > e11.bas
+MEM:\>echo 20 CONST A = 6 >> e11.bas
+MEM:\>
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 X$ = INPUT$(0) > e7.bas
+MEM:\>basic e7.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 LINE INPUT N > e8.bas
+MEM:\>basic e8.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 SLEEP "x" > e9.bas
+MEM:\>basic e9.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 CONST A = 5 > e10.bas
+MEM:\>echo 20 A = 6 >> e10.bas
+MEM:\>basic e10.bas
+
+BASIC error: Duplicate definition in line 20
+MEM:\>echo 10 CONST A = 5 > e11.bas
+MEM:\>echo 20 CONST A = 6 >> e11.bas
+MEM:\>basic e11.bas
+
+BASIC error: Duplicate definition in line 20
+MEM:\>
+MEM:\>echo 10 X$ = INPUT$(0) > e7.bas
+MEM:\>basic e7.bas
+
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 LINE INPUT N > e8.bas
+MEM:\>basic e8.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 SLEEP "x" > e9.bas
+MEM:\>basic e9.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 CONST A = 5 > e10.bas
+MEM:\>echo 20 A = 6 >> e10.bas
+MEM:\>basic e10.bas
+
+BASIC error: Duplicate definition in line 20
+MEM:\>echo 10 CONST A = 5 > e11.bas
+MEM:\>echo 20 CONST A = 6 >> e11.bas
+MEM:\>basic e11.bas
+
+BASIC error: Duplicate definition in line 20
+MEM:\>echo 10 CONST A% = "x" > e12.bas
+MEM:\>
+BASIC error: Illegal function call in line 10
+MEM:\>echo 10 LINE INPUT N > e8.bas
+MEM:\>basic e8.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 SLEEP "x" > e9.bas
+MEM:\>basic e9.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 CONST A = 5 > e10.bas
+MEM:\>echo 20 A = 6 >> e10.bas
+MEM:\>basic e10.bas
+
+BASIC error: Duplicate definition in line 20
+MEM:\>echo 10 CONST A = 5 > e11.bas
+MEM:\>echo 20 CONST A = 6 >> e11.bas
+MEM:\>basic e11.bas
+
+BASIC error: Duplicate definition in line 20
+MEM:\>echo 10 CONST A% = "x" > e12.bas
+MEM:\>basic e12.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>
+MEM:\>echo 10 LINE INPUT N > e8.bas
+MEM:\>basic e8.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 SLEEP "x" > e9.bas
+MEM:\>basic e9.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 CONST A = 5 > e10.bas
+MEM:\>echo 20 A = 6 >> e10.bas
+MEM:\>basic e10.bas
+
+BASIC error: Duplicate definition in line 20
+MEM:\>echo 10 CONST A = 5 > e11.bas
+MEM:\>echo 20 CONST A = 6 >> e11.bas
+MEM:\>basic e11.bas
+
+BASIC error: Duplicate definition in line 20
+MEM:\>echo 10 CONST A% = "x" > e12.bas
+MEM:\>basic e12.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 CONST A = 5 > e13.bas
+MEM:\>
+MEM:\>basic e8.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 SLEEP "x" > e9.bas
+MEM:\>basic e9.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 CONST A = 5 > e10.bas
+MEM:\>echo 20 A = 6 >> e10.bas
+MEM:\>basic e10.bas
+
+BASIC error: Duplicate definition in line 20
+MEM:\>echo 10 CONST A = 5 > e11.bas
+MEM:\>echo 20 CONST A = 6 >> e11.bas
+MEM:\>basic e11.bas
+
+BASIC error: Duplicate definition in line 20
+MEM:\>echo 10 CONST A% = "x" > e12.bas
+MEM:\>basic e12.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 CONST A = 5 > e13.bas
+MEM:\>echo 20 FOR A = 1 TO 2 : NEXT A >> e13.bas
+MEM:\>
+MEM:\>echo 10 SLEEP "x" > e9.bas
+MEM:\>basic e9.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 CONST A = 5 > e10.bas
+MEM:\>echo 20 A = 6 >> e10.bas
+MEM:\>basic e10.bas
+
+BASIC error: Duplicate definition in line 20
+MEM:\>echo 10 CONST A = 5 > e11.bas
+MEM:\>echo 20 CONST A = 6 >> e11.bas
+MEM:\>basic e11.bas
+
+BASIC error: Duplicate definition in line 20
+MEM:\>echo 10 CONST A% = "x" > e12.bas
+MEM:\>basic e12.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 CONST A = 5 > e13.bas
+MEM:\>echo 20 FOR A = 1 TO 2 : NEXT A >> e13.bas
+MEM:\>basic e13.bas
+
+BASIC error: Duplicate definition in line 20
+MEM:\>
+
+BASIC error: Duplicate definition in line 20
+MEM:\>echo 10 CONST A% = "x" > e12.bas
+MEM:\>basic e12.bas
+
+BASIC error: Type mismatch in line 10
+MEM:\>echo 10 CONST A = 5 > e13.bas
+MEM:\>echo 20 FOR A = 1 TO 2 : NEXT A >> e13.bas
+MEM:\>basic e13.bas
+
+BASIC error: Duplicate definition in line 20
+MEM:\>basic fileio.bas
+file I/O: write
+ 1[first line]
+ 2[numbers: 1 2.5-3]
+ 3[a             b]
+ 4["quoted",42,-1.5,"x,y"]
+ 5[]
+ 6[last part]
+eof reached, lines: 6
+[abc] 12[d e] 3.25
+[second] 99[] 0-1
+end of file I/O: write
+file I/O: more
+first| li
+first line
+[second][with a comma]
+[quoted] 42 3.5
+[last line without CR]
+eof2:-1
+file 1/file 2/file 3/file 4/
+end of file I/O: more
+MEM:\>
+file I/O: more
+first| li
+first line
+[second][with a comma]
+[quoted] 42 3.5
+[last line without CR]
+eof2:-1
+file 1/file 2/file 3/file 4/
+end of file I/O: more
+MEM:\>type fileio.out
+written on the card          tab
+x             y
+MEM:\>
+file I/O: more
+first| li
+first line
+[second][with a comma]
+[quoted] 42 3.5
+[last line without CR]
+eof2:-1
+file 1/file 2/file 3/file 4/
+end of file I/O: more
+MEM:\>type fileio.out
+written on the card          tab
+x             y
+MEM:\>type ram:\t1.txt
+first line
+numbers: 1 2.5-3
+a             b
+"quoted",42,-1.5,"x,y"
+
+last part
+"more",7
+MEM:\>
+file I/O: more
+first| li
+first line
+[second][with a comma]
+[quoted] 42 3.5
+[last line without CR]
+eof2:-1
+file 1/file 2/file 3/file 4/
+end of file I/O: more
+MEM:\>type fileio.out
+written on the card          tab
+x             y
+MEM:\>type ram:\t1.txt
+first line
+numbers: 1 2.5-3
+a             b
+"quoted",42,-1.5,"x,y"
+
+last part
+"more",7
+MEM:\>type ram:\t2.txt
+"abc",12,"d e",3.25
+"second",99,"",0
+MEM:\>
+
+last part
+"more",7
+MEM:\>type ram:\t2.txt
+"abc",12,"d e",3.25
+"second",99,"",0
+MEM:\>dir ram:\
+
+ Volume in RAM: is V32DOS RAM DISK
+ Directory of RAM:\
+
+.                   <DIR>
+..                  <DIR>
+F1 N words
+F2 N words
+F3 N words
+F4 N words
+T1.TXT N words
+T2.TXT N words
+
+     6 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>
+last part
+"more",7
+MEM:\>type ram:\t2.txt
+"abc",12,"d e",3.25
+"second",99,"",0
+MEM:\>dir ram:\
+
+ Volume in RAM: is V32DOS RAM DISK
+ Directory of RAM:\
+
+.                   <DIR>
+..                  <DIR>
+F1 N words
+F2 N words
+F3 N words
+F4 N words
+T1.TXT N words
+T2.TXT N words
+
+     6 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>del fileio.out
+MEM:\>
+"more",7
+MEM:\>type ram:\t2.txt
+"abc",12,"d e",3.25
+"second",99,"",0
+MEM:\>dir ram:\
+
+ Volume in RAM: is V32DOS RAM DISK
+ Directory of RAM:\
+
+.                   <DIR>
+..                  <DIR>
+F1 N words
+F2 N words
+F3 N words
+F4 N words
+T1.TXT N words
+T2.TXT N words
+
+     6 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>del fileio.out
+MEM:\>echo 10 OPEN "nosuch.txt" FOR INPUT AS #1 > f1.bas
+MEM:\>
+"second",99,"",0
+MEM:\>dir ram:\
+
+ Volume in RAM: is V32DOS RAM DISK
+ Directory of RAM:\
+
+.                   <DIR>
+..                  <DIR>
+F1 N words
+F2 N words
+F3 N words
+F4 N words
+T1.TXT N words
+T2.TXT N words
+
+     6 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>del fileio.out
+MEM:\>echo 10 OPEN "nosuch.txt" FOR INPUT AS #1 > f1.bas
+MEM:\>basic f1.bas
+
+BASIC error: File not found in line 10
+MEM:\>
+MEM:\>dir ram:\
+
+ Volume in RAM: is V32DOS RAM DISK
+ Directory of RAM:\
+
+.                   <DIR>
+..                  <DIR>
+F1 N words
+F2 N words
+F3 N words
+F4 N words
+T1.TXT N words
+T2.TXT N words
+
+     6 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>del fileio.out
+MEM:\>echo 10 OPEN "nosuch.txt" FOR INPUT AS #1 > f1.bas
+MEM:\>basic f1.bas
+
+BASIC error: File not found in line 10
+MEM:\>echo 10 OPEN "x.txt" FOR OUTPUT AS #9 > f2.bas
+MEM:\>
+ Directory of RAM:\
+
+.                   <DIR>
+..                  <DIR>
+F1 N words
+F2 N words
+F3 N words
+F4 N words
+T1.TXT N words
+T2.TXT N words
+
+     6 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>del fileio.out
+MEM:\>echo 10 OPEN "nosuch.txt" FOR INPUT AS #1 > f1.bas
+MEM:\>basic f1.bas
+
+BASIC error: File not found in line 10
+MEM:\>echo 10 OPEN "x.txt" FOR OUTPUT AS #9 > f2.bas
+MEM:\>basic f2.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>
+
+.                   <DIR>
+..                  <DIR>
+F1 N words
+F2 N words
+F3 N words
+F4 N words
+T1.TXT N words
+T2.TXT N words
+
+     6 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>del fileio.out
+MEM:\>echo 10 OPEN "nosuch.txt" FOR INPUT AS #1 > f1.bas
+MEM:\>basic f1.bas
+
+BASIC error: File not found in line 10
+MEM:\>echo 10 OPEN "x.txt" FOR OUTPUT AS #9 > f2.bas
+MEM:\>basic f2.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 PRINT #3, "x" > f3.bas
+MEM:\>
+F1 N words
+F2 N words
+F3 N words
+F4 N words
+T1.TXT N words
+T2.TXT N words
+
+     6 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>del fileio.out
+MEM:\>echo 10 OPEN "nosuch.txt" FOR INPUT AS #1 > f1.bas
+MEM:\>basic f1.bas
+
+BASIC error: File not found in line 10
+MEM:\>echo 10 OPEN "x.txt" FOR OUTPUT AS #9 > f2.bas
+MEM:\>basic f2.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 PRINT #3, "x" > f3.bas
+MEM:\>basic f3.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>
+F2 N words
+F3 N words
+F4 N words
+T1.TXT N words
+T2.TXT N words
+
+     6 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>del fileio.out
+MEM:\>echo 10 OPEN "nosuch.txt" FOR INPUT AS #1 > f1.bas
+MEM:\>basic f1.bas
+
+BASIC error: File not found in line 10
+MEM:\>echo 10 OPEN "x.txt" FOR OUTPUT AS #9 > f2.bas
+MEM:\>basic f2.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 PRINT #3, "x" > f3.bas
+MEM:\>basic f3.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f4.bas
+MEM:\>
+F3 N words
+F4 N words
+T1.TXT N words
+T2.TXT N words
+
+     6 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>del fileio.out
+MEM:\>echo 10 OPEN "nosuch.txt" FOR INPUT AS #1 > f1.bas
+MEM:\>basic f1.bas
+
+BASIC error: File not found in line 10
+MEM:\>echo 10 OPEN "x.txt" FOR OUTPUT AS #9 > f2.bas
+MEM:\>basic f2.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 PRINT #3, "x" > f3.bas
+MEM:\>basic f3.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f4.bas
+MEM:\>echo 20 OPEN "ram:\b.txt" FOR OUTPUT AS #1 >> f4.bas
+MEM:\>
+T2.TXT N words
+
+     6 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>del fileio.out
+MEM:\>echo 10 OPEN "nosuch.txt" FOR INPUT AS #1 > f1.bas
+MEM:\>basic f1.bas
+
+BASIC error: File not found in line 10
+MEM:\>echo 10 OPEN "x.txt" FOR OUTPUT AS #9 > f2.bas
+MEM:\>basic f2.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 PRINT #3, "x" > f3.bas
+MEM:\>basic f3.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f4.bas
+MEM:\>echo 20 OPEN "ram:\b.txt" FOR OUTPUT AS #1 >> f4.bas
+MEM:\>basic f4.bas
+
+BASIC error: File already open in line 20
+MEM:\>
+
+     6 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>del fileio.out
+MEM:\>echo 10 OPEN "nosuch.txt" FOR INPUT AS #1 > f1.bas
+MEM:\>basic f1.bas
+
+BASIC error: File not found in line 10
+MEM:\>echo 10 OPEN "x.txt" FOR OUTPUT AS #9 > f2.bas
+MEM:\>basic f2.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 PRINT #3, "x" > f3.bas
+MEM:\>basic f3.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f4.bas
+MEM:\>echo 20 OPEN "ram:\b.txt" FOR OUTPUT AS #1 >> f4.bas
+MEM:\>basic f4.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f5.bas
+MEM:\>
+     6 file(s) N words
+     2 dir(s)
+ N words free
+MEM:\>del fileio.out
+MEM:\>echo 10 OPEN "nosuch.txt" FOR INPUT AS #1 > f1.bas
+MEM:\>basic f1.bas
+
+BASIC error: File not found in line 10
+MEM:\>echo 10 OPEN "x.txt" FOR OUTPUT AS #9 > f2.bas
+MEM:\>basic f2.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 PRINT #3, "x" > f3.bas
+MEM:\>basic f3.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f4.bas
+MEM:\>echo 20 OPEN "ram:\b.txt" FOR OUTPUT AS #1 >> f4.bas
+MEM:\>basic f4.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f5.bas
+MEM:\>echo 20 OPEN "RAM:\A.TXT" FOR INPUT AS #2 >> f5.bas
+MEM:\>
+MEM:\>del fileio.out
+MEM:\>echo 10 OPEN "nosuch.txt" FOR INPUT AS #1 > f1.bas
+MEM:\>basic f1.bas
+
+BASIC error: File not found in line 10
+MEM:\>echo 10 OPEN "x.txt" FOR OUTPUT AS #9 > f2.bas
+MEM:\>basic f2.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 PRINT #3, "x" > f3.bas
+MEM:\>basic f3.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f4.bas
+MEM:\>echo 20 OPEN "ram:\b.txt" FOR OUTPUT AS #1 >> f4.bas
+MEM:\>basic f4.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f5.bas
+MEM:\>echo 20 OPEN "RAM:\A.TXT" FOR INPUT AS #2 >> f5.bas
+MEM:\>basic f5.bas
+
+BASIC error: File already open in line 20
+MEM:\>
+MEM:\>echo 10 OPEN "nosuch.txt" FOR INPUT AS #1 > f1.bas
+MEM:\>basic f1.bas
+
+BASIC error: File not found in line 10
+MEM:\>echo 10 OPEN "x.txt" FOR OUTPUT AS #9 > f2.bas
+MEM:\>basic f2.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 PRINT #3, "x" > f3.bas
+MEM:\>basic f3.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f4.bas
+MEM:\>echo 20 OPEN "ram:\b.txt" FOR OUTPUT AS #1 >> f4.bas
+MEM:\>basic f4.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f5.bas
+MEM:\>echo 20 OPEN "RAM:\A.TXT" FOR INPUT AS #2 >> f5.bas
+MEM:\>basic f5.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f6.bas
+MEM:\>
+MEM:\>basic f1.bas
+
+BASIC error: File not found in line 10
+MEM:\>echo 10 OPEN "x.txt" FOR OUTPUT AS #9 > f2.bas
+MEM:\>basic f2.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 PRINT #3, "x" > f3.bas
+MEM:\>basic f3.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f4.bas
+MEM:\>echo 20 OPEN "ram:\b.txt" FOR OUTPUT AS #1 >> f4.bas
+MEM:\>basic f4.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f5.bas
+MEM:\>echo 20 OPEN "RAM:\A.TXT" FOR INPUT AS #2 >> f5.bas
+MEM:\>basic f5.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f6.bas
+MEM:\>echo 20 INPUT #1, A$ >> f6.bas
+MEM:\>
+MEM:\>echo 10 OPEN "x.txt" FOR OUTPUT AS #9 > f2.bas
+MEM:\>basic f2.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 PRINT #3, "x" > f3.bas
+MEM:\>basic f3.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f4.bas
+MEM:\>echo 20 OPEN "ram:\b.txt" FOR OUTPUT AS #1 >> f4.bas
+MEM:\>basic f4.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f5.bas
+MEM:\>echo 20 OPEN "RAM:\A.TXT" FOR INPUT AS #2 >> f5.bas
+MEM:\>basic f5.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f6.bas
+MEM:\>echo 20 INPUT #1, A$ >> f6.bas
+MEM:\>basic f6.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>
+MEM:\>basic f2.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 PRINT #3, "x" > f3.bas
+MEM:\>basic f3.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f4.bas
+MEM:\>echo 20 OPEN "ram:\b.txt" FOR OUTPUT AS #1 >> f4.bas
+MEM:\>basic f4.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f5.bas
+MEM:\>echo 20 OPEN "RAM:\A.TXT" FOR INPUT AS #2 >> f5.bas
+MEM:\>basic f5.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f6.bas
+MEM:\>echo 20 INPUT #1, A$ >> f6.bas
+MEM:\>basic f6.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f7.bas
+MEM:\>
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 PRINT #3, "x" > f3.bas
+MEM:\>basic f3.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f4.bas
+MEM:\>echo 20 OPEN "ram:\b.txt" FOR OUTPUT AS #1 >> f4.bas
+MEM:\>basic f4.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f5.bas
+MEM:\>echo 20 OPEN "RAM:\A.TXT" FOR INPUT AS #2 >> f5.bas
+MEM:\>basic f5.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f6.bas
+MEM:\>echo 20 INPUT #1, A$ >> f6.bas
+MEM:\>basic f6.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f7.bas
+MEM:\>echo 20 LINE INPUT #1, A$ >> f7.bas
+MEM:\>
+MEM:\>basic f3.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f4.bas
+MEM:\>echo 20 OPEN "ram:\b.txt" FOR OUTPUT AS #1 >> f4.bas
+MEM:\>basic f4.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f5.bas
+MEM:\>echo 20 OPEN "RAM:\A.TXT" FOR INPUT AS #2 >> f5.bas
+MEM:\>basic f5.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f6.bas
+MEM:\>echo 20 INPUT #1, A$ >> f6.bas
+MEM:\>basic f6.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f7.bas
+MEM:\>echo 20 LINE INPUT #1, A$ >> f7.bas
+MEM:\>basic f7.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f4.bas
+MEM:\>echo 20 OPEN "ram:\b.txt" FOR OUTPUT AS #1 >> f4.bas
+MEM:\>basic f4.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f5.bas
+MEM:\>echo 20 OPEN "RAM:\A.TXT" FOR INPUT AS #2 >> f5.bas
+MEM:\>basic f5.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f6.bas
+MEM:\>echo 20 INPUT #1, A$ >> f6.bas
+MEM:\>basic f6.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f7.bas
+MEM:\>echo 20 LINE INPUT #1, A$ >> f7.bas
+MEM:\>basic f7.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #2 > f8.bas
+MEM:\>
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f4.bas
+MEM:\>echo 20 OPEN "ram:\b.txt" FOR OUTPUT AS #1 >> f4.bas
+MEM:\>basic f4.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f5.bas
+MEM:\>echo 20 OPEN "RAM:\A.TXT" FOR INPUT AS #2 >> f5.bas
+MEM:\>basic f5.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f6.bas
+MEM:\>echo 20 INPUT #1, A$ >> f6.bas
+MEM:\>basic f6.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f7.bas
+MEM:\>echo 20 LINE INPUT #1, A$ >> f7.bas
+MEM:\>basic f7.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #2 > f8.bas
+MEM:\>echo 20 INPUT #2, A$ >> f8.bas
+MEM:\>
+MEM:\>basic f4.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f5.bas
+MEM:\>echo 20 OPEN "RAM:\A.TXT" FOR INPUT AS #2 >> f5.bas
+MEM:\>basic f5.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f6.bas
+MEM:\>echo 20 INPUT #1, A$ >> f6.bas
+MEM:\>basic f6.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f7.bas
+MEM:\>echo 20 LINE INPUT #1, A$ >> f7.bas
+MEM:\>basic f7.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #2 > f8.bas
+MEM:\>echo 20 INPUT #2, A$ >> f8.bas
+MEM:\>basic f8.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f5.bas
+MEM:\>echo 20 OPEN "RAM:\A.TXT" FOR INPUT AS #2 >> f5.bas
+MEM:\>basic f5.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f6.bas
+MEM:\>echo 20 INPUT #1, A$ >> f6.bas
+MEM:\>basic f6.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f7.bas
+MEM:\>echo 20 LINE INPUT #1, A$ >> f7.bas
+MEM:\>basic f7.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #2 > f8.bas
+MEM:\>echo 20 INPUT #2, A$ >> f8.bas
+MEM:\>basic f8.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f9.bas
+MEM:\>
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f5.bas
+MEM:\>echo 20 OPEN "RAM:\A.TXT" FOR INPUT AS #2 >> f5.bas
+MEM:\>basic f5.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f6.bas
+MEM:\>echo 20 INPUT #1, A$ >> f6.bas
+MEM:\>basic f6.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f7.bas
+MEM:\>echo 20 LINE INPUT #1, A$ >> f7.bas
+MEM:\>basic f7.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #2 > f8.bas
+MEM:\>echo 20 INPUT #2, A$ >> f8.bas
+MEM:\>basic f8.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f9.bas
+MEM:\>echo 20 PRINT #2, "x" >> f9.bas
+MEM:\>
+MEM:\>basic f5.bas
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f6.bas
+MEM:\>echo 20 INPUT #1, A$ >> f6.bas
+MEM:\>basic f6.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f7.bas
+MEM:\>echo 20 LINE INPUT #1, A$ >> f7.bas
+MEM:\>basic f7.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #2 > f8.bas
+MEM:\>echo 20 INPUT #2, A$ >> f8.bas
+MEM:\>basic f8.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f9.bas
+MEM:\>echo 20 PRINT #2, "x" >> f9.bas
+MEM:\>basic f9.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>
+
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f6.bas
+MEM:\>echo 20 INPUT #1, A$ >> f6.bas
+MEM:\>basic f6.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f7.bas
+MEM:\>echo 20 LINE INPUT #1, A$ >> f7.bas
+MEM:\>basic f7.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #2 > f8.bas
+MEM:\>echo 20 INPUT #2, A$ >> f8.bas
+MEM:\>basic f8.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f9.bas
+MEM:\>echo 20 PRINT #2, "x" >> f9.bas
+MEM:\>basic f9.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f10.bas
+MEM:\>
+BASIC error: File already open in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f6.bas
+MEM:\>echo 20 INPUT #1, A$ >> f6.bas
+MEM:\>basic f6.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f7.bas
+MEM:\>echo 20 LINE INPUT #1, A$ >> f7.bas
+MEM:\>basic f7.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #2 > f8.bas
+MEM:\>echo 20 INPUT #2, A$ >> f8.bas
+MEM:\>basic f8.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f9.bas
+MEM:\>echo 20 PRINT #2, "x" >> f9.bas
+MEM:\>basic f9.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f10.bas
+MEM:\>echo 20 X$ = INPUT$(1, #2) >> f10.bas
+MEM:\>
+MEM:\>basic f6.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f7.bas
+MEM:\>echo 20 LINE INPUT #1, A$ >> f7.bas
+MEM:\>basic f7.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #2 > f8.bas
+MEM:\>echo 20 INPUT #2, A$ >> f8.bas
+MEM:\>basic f8.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f9.bas
+MEM:\>echo 20 PRINT #2, "x" >> f9.bas
+MEM:\>basic f9.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f10.bas
+MEM:\>echo 20 X$ = INPUT$(1, #2) >> f10.bas
+MEM:\>basic f10.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f7.bas
+MEM:\>echo 20 LINE INPUT #1, A$ >> f7.bas
+MEM:\>basic f7.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #2 > f8.bas
+MEM:\>echo 20 INPUT #2, A$ >> f8.bas
+MEM:\>basic f8.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f9.bas
+MEM:\>echo 20 PRINT #2, "x" >> f9.bas
+MEM:\>basic f9.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f10.bas
+MEM:\>echo 20 X$ = INPUT$(1, #2) >> f10.bas
+MEM:\>basic f10.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 PRINT EOF(1) > f11.bas
+MEM:\>
+MEM:\>echo 20 LINE INPUT #1, A$ >> f7.bas
+MEM:\>basic f7.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #2 > f8.bas
+MEM:\>echo 20 INPUT #2, A$ >> f8.bas
+MEM:\>basic f8.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f9.bas
+MEM:\>echo 20 PRINT #2, "x" >> f9.bas
+MEM:\>basic f9.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f10.bas
+MEM:\>echo 20 X$ = INPUT$(1, #2) >> f10.bas
+MEM:\>basic f10.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 PRINT EOF(1) > f11.bas
+MEM:\>basic f11.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>
+MEM:\>basic f7.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #2 > f8.bas
+MEM:\>echo 20 INPUT #2, A$ >> f8.bas
+MEM:\>basic f8.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f9.bas
+MEM:\>echo 20 PRINT #2, "x" >> f9.bas
+MEM:\>basic f9.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f10.bas
+MEM:\>echo 20 X$ = INPUT$(1, #2) >> f10.bas
+MEM:\>basic f10.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 PRINT EOF(1) > f11.bas
+MEM:\>basic f11.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "cart:\x.txt" FOR OUTPUT AS #1 > f12.bas
+MEM:\>
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #2 > f8.bas
+MEM:\>echo 20 INPUT #2, A$ >> f8.bas
+MEM:\>basic f8.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f9.bas
+MEM:\>echo 20 PRINT #2, "x" >> f9.bas
+MEM:\>basic f9.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f10.bas
+MEM:\>echo 20 X$ = INPUT$(1, #2) >> f10.bas
+MEM:\>basic f10.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 PRINT EOF(1) > f11.bas
+MEM:\>basic f11.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "cart:\x.txt" FOR OUTPUT AS #1 > f12.bas
+MEM:\>basic f12.bas
+
+BASIC error: Permission denied in line 10
+MEM:\>
+MEM:\>basic f8.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f9.bas
+MEM:\>echo 20 PRINT #2, "x" >> f9.bas
+MEM:\>basic f9.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f10.bas
+MEM:\>echo 20 X$ = INPUT$(1, #2) >> f10.bas
+MEM:\>basic f10.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 PRINT EOF(1) > f11.bas
+MEM:\>basic f11.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "cart:\x.txt" FOR OUTPUT AS #1 > f12.bas
+MEM:\>basic f12.bas
+
+BASIC error: Permission denied in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR APPEND AS #1 : PRINT #1, "one" : CLOSE #1 >
+f13.bas
+MEM:\>
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f9.bas
+MEM:\>echo 20 PRINT #2, "x" >> f9.bas
+MEM:\>basic f9.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f10.bas
+MEM:\>echo 20 X$ = INPUT$(1, #2) >> f10.bas
+MEM:\>basic f10.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 PRINT EOF(1) > f11.bas
+MEM:\>basic f11.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "cart:\x.txt" FOR OUTPUT AS #1 > f12.bas
+MEM:\>basic f12.bas
+
+BASIC error: Permission denied in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR APPEND AS #1 : PRINT #1, "one" : CLOSE #1 >
+f13.bas
+MEM:\>echo 20 OPEN "ram:\a.txt" FOR APPEND AS #1 : PRINT #1, "two" : CLOSE #1 >>
+ f13.bas
+MEM:\>
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f9.bas
+MEM:\>echo 20 PRINT #2, "x" >> f9.bas
+MEM:\>basic f9.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f10.bas
+MEM:\>echo 20 X$ = INPUT$(1, #2) >> f10.bas
+MEM:\>basic f10.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 PRINT EOF(1) > f11.bas
+MEM:\>basic f11.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "cart:\x.txt" FOR OUTPUT AS #1 > f12.bas
+MEM:\>basic f12.bas
+
+BASIC error: Permission denied in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR APPEND AS #1 : PRINT #1, "one" : CLOSE #1 >
+f13.bas
+MEM:\>echo 20 OPEN "ram:\a.txt" FOR APPEND AS #1 : PRINT #1, "two" : CLOSE #1 >>
+ f13.bas
+MEM:\>echo 30 OPEN "ram:\a.txt" FOR INPUT AS #1 >> f13.bas
+MEM:\>
+MEM:\>echo 20 PRINT #2, "x" >> f9.bas
+MEM:\>basic f9.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f10.bas
+MEM:\>echo 20 X$ = INPUT$(1, #2) >> f10.bas
+MEM:\>basic f10.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 PRINT EOF(1) > f11.bas
+MEM:\>basic f11.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "cart:\x.txt" FOR OUTPUT AS #1 > f12.bas
+MEM:\>basic f12.bas
+
+BASIC error: Permission denied in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR APPEND AS #1 : PRINT #1, "one" : CLOSE #1 >
+f13.bas
+MEM:\>echo 20 OPEN "ram:\a.txt" FOR APPEND AS #1 : PRINT #1, "two" : CLOSE #1 >>
+ f13.bas
+MEM:\>echo 30 OPEN "ram:\a.txt" FOR INPUT AS #1 >> f13.bas
+MEM:\>echo 40 WHILE NOT EOF(1) : LINE INPUT #1, A$ : PRINT A$ : WEND >> f13.bas
+MEM:\>
+MEM:\>basic f9.bas
+
+BASIC error: Bad file mode in line 20
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f10.bas
+MEM:\>echo 20 X$ = INPUT$(1, #2) >> f10.bas
+MEM:\>basic f10.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 PRINT EOF(1) > f11.bas
+MEM:\>basic f11.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "cart:\x.txt" FOR OUTPUT AS #1 > f12.bas
+MEM:\>basic f12.bas
+
+BASIC error: Permission denied in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR APPEND AS #1 : PRINT #1, "one" : CLOSE #1 >
+f13.bas
+MEM:\>echo 20 OPEN "ram:\a.txt" FOR APPEND AS #1 : PRINT #1, "two" : CLOSE #1 >>
+ f13.bas
+MEM:\>echo 30 OPEN "ram:\a.txt" FOR INPUT AS #1 >> f13.bas
+MEM:\>echo 40 WHILE NOT EOF(1) : LINE INPUT #1, A$ : PRINT A$ : WEND >> f13.bas
+MEM:\>echo 50 CLOSE #1 : CLOSE #1 : CLOSE #4 : PRINT "closed" >> f13.bas
+MEM:\>
+MEM:\>echo 20 X$ = INPUT$(1, #2) >> f10.bas
+MEM:\>basic f10.bas
+
+BASIC error: Input past end of file in line 20
+MEM:\>echo 10 PRINT EOF(1) > f11.bas
+MEM:\>basic f11.bas
+
+BASIC error: Bad file number in line 10
+MEM:\>echo 10 OPEN "cart:\x.txt" FOR OUTPUT AS #1 > f12.bas
+MEM:\>basic f12.bas
+
+BASIC error: Permission denied in line 10
+MEM:\>echo 10 OPEN "ram:\a.txt" FOR APPEND AS #1 : PRINT #1, "one" : CLOSE #1 >
+f13.bas
+MEM:\>echo 20 OPEN "ram:\a.txt" FOR APPEND AS #1 : PRINT #1, "two" : CLOSE #1 >>
+ f13.bas
+MEM:\>echo 30 OPEN "ram:\a.txt" FOR INPUT AS #1 >> f13.bas
+MEM:\>echo 40 WHILE NOT EOF(1) : LINE INPUT #1, A$ : PRINT A$ : WEND >> f13.bas
+MEM:\>echo 50 CLOSE #1 : CLOSE #1 : CLOSE #4 : PRINT "closed" >> f13.bas
+MEM:\>basic f13.bas
+one
+two
+closed
+MEM:\>

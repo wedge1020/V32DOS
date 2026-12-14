@@ -1,0 +1,95 @@
+# The prompt's line editor, Tab completion, PROMPT and the bigger environment (20261213)
+
+# --- editing in the middle of the line: insert, Delete, Backspace
+{^MEM:\>dr tokc1.bas$}~dr tokc1.bas
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+{^MEM:\>dir tokc1.bas$}~i
+@hold delete 1
+=^MEM:\>di tokc1.bas$
+{^MEM:\>dir tokc1.bas$}~r
+@hold backspace 1
+=^MEM:\>di tokc1.bas$
+{^MEM:\>dir tokc1.bas$}~r
+@key enter
+=^TOKC1.BAS
+# --- a line longer than the screen is wide (the command limit is 95 characters): the cursor goes back across the wrap and an insert redraws both rows
+{ZZZ$}~echo 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234ZZZ
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+@hold left 1
+{9X0123}~X
+@key enter
+=^0123456789012345678901234567890123456789012345678901234567890123456789X0123
+# --- the history: up brings the long line back (both rows), ESC clears both
+@hold up 1
+=^MEM:\>echo 0123
+@hold escape 1
+=^MEM:\>$
+# --- Tab: the common part of three names, then the list on a second Tab, then a unique name
+{^MEM:\>type tok$}~type tok
+@hold tab 1
+=^MEM:\>type TOKC$
+@hold tab 1
+=TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+{^MEM:\>type TOKC1$}~1
+@hold tab 1
+=^MEM:\>type TOKC1.BAS
+@hold escape 1
+# --- a command name, a directory, then a file in it
+{^MEM:\>xc$}~xc
+@hold tab 1
+=^MEM:\>XCOPY
+@hold escape 1
+md sub
+echo x > sub\inner.txt
+{^MEM:\>dir su$}~dir su
+@hold tab 1
+@hold tab 1
+=^MEM:\>dir SUB\INNER.TXT
+@hold escape 1
+del sub\inner.txt
+rd sub
+# --- PROMPT
+prompt $N$G
+=^MEM:>$
+prompt [$P] $Q$Q$G
+=^[MEM:\] ==>$
+prompt Line one$_$P$G
+=^Line one$
+set
+=PROMPT=Line one$_$P$G
+prompt
+=^MEM:\>$
+# --- more than 16 variables (`set v%i=%i` would not do: %i=% is read as a variable), and names longer than 11 characters
+for /l %i in (1,1,40) do set v%i=n
+set averyveryverylongname=long value
+echo %averyveryverylongname% %V40%
+=^long value n$
+for /l %i in (1,1,40) do set v%i=
+set averyveryverylongname=
+set

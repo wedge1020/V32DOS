@@ -108,8 +108,8 @@ static int sh_exists(char *name);
 
 /* ---- the environment: SET ---------------------------------------------------- */
 
-#define SH_ENV_MAX   16
-#define SH_ENV_NAME  12
+#define SH_ENV_MAX   64                 /* variables (16 until 20261213) */
+#define SH_ENV_NAME  32                 /* name length + 1 (12 until 20261213) */
 #define SH_LABEL     24
 
 static char sh_env_name[SH_ENV_MAX][SH_ENV_NAME];
@@ -123,6 +123,14 @@ static int sh_env_find(char *name)
         if (sh_env_name[i][0] != '\0' && streq(sh_env_name[i], name))
             return i;
     return -1;
+}
+
+/* the value of a variable, or 0 when it is not set */
+static char *sh_env_get(char *name)
+{
+    int i = sh_env_find(name);
+
+    return i < 0 ? 0 : sh_env_val[i];
 }
 
 /* NAME=value; an empty value removes the variable. 0 when the table is full. */
@@ -1302,6 +1310,129 @@ static void sh_exec_file(char *path, char *tail)
     }
 }
 
+/* PROMPT text sets the PROMPT variable (the prompt's look, V32DOS.c dos_print_prompt); PROMPT alone goes back to $P$G. As in
+ * MS-DOS it is only a variable: SET PROMPT=... and %PROMPT% work too. */
+static void sh_cmd_prompt(char *tail)
+{
+    while (*tail == ' ' || *tail == '\t' || *tail == '=')
+        tail++;
+    if (!sh_env_set("PROMPT", tail)) {
+        printf("Environment is full\n");
+        dos_errorlevel = 1;
+    }
+}
+
+/* ---- completing a name at the prompt (Tab, V32DOS.c dos_getline) ------------- */
+
+#define SH_COMP_MAX  64                 /* candidates one Tab collects */
+
+static char sh_comp[SH_COMP_MAX][SH_FOR_NAME];
+static int sh_comp_n;
+
+static void sh_comp_add(char *name)
+{
+    int i;
+
+    for (i = 0; i < sh_comp_n; i++)
+        if (streq(sh_comp[i], name))
+            return;
+    if (sh_comp_n < SH_COMP_MAX && slen(name) < SH_FOR_NAME) {
+        scopy(sh_comp[sh_comp_n], name);
+        sh_comp_n++;
+    }
+}
+
+/* the names in directory dirarg (as typed, "" the current one) that start with comp, into sh_comp.
+ * mode 0: files and directories, with dirarg in front (a directory gets a trailing \);
+ * mode 1: commands: .COM and .BAT files, by their name alone (no directory, no extension);
+ * mode 2: directories only, with dirarg in front and a trailing \. */
+static void sh_comp_dir(char *dirarg, char *comp, int mode)
+{
+    char dirpath[DOS_MAX_PATH];
+    char dname[DOS_MAX_PATH];
+    char full[SH_FOR_NAME + 2];
+    int device, i, n, dir, k = slen(comp);
+
+    if (!dos_parse_path(dirpath, &device, dirarg) || dfs_state[device] != DOS_ST_READY)
+        return;
+    for (i = 0; i < DFS_ENTRIES; i++) {
+        if (dfs_dir[device][i].path[0] == '\0')
+            continue;
+        if (!path_list_child(dfs_dir[device][i].path, dirpath, dname))
+            continue;
+        if (slen(dname) < k || memcmp(dname, comp, k * sizeof(char)) != 0)
+            continue;
+        n = slen(dname);
+        dir = dfs_dir[device][i].size < 0;
+        if (mode == 1) {
+            if (dir || n < 5 || !(streq(dname + n - 4, ".COM") || streq(dname + n - 4, ".BAT")))
+                continue;
+            dname[n - 4] = '\0';
+            sh_comp_add(dname);
+            continue;
+        }
+        if (mode == 2 && !dir)
+            continue;
+        if (slen(dirarg) + n + 1 >= SH_FOR_NAME)
+            continue;
+        scopy(full, dirarg);
+        sappend(full, dname);
+        if (dir)
+            sappend(full, "\\");
+        sh_comp_add(full);
+    }
+}
+
+/* Collect the completions of `word` (upper-cased) into sh_comp; how many. first: it is the command word, so it completes
+ * to an internal command, a command on the PATH, in C:\DOS (B:\DOS in the BIOS), a .COM or .BAT here (all by name alone)
+ * or a directory here; otherwise, and for a word with a path in it, to any file or directory. */
+static int sh_complete(char *word, int first)
+{
+    static char *internal[] = { "CD", "CHDIR", "PATH", "SET", "PROMPT", "EXIT", "FOR", 0 };   /* the batch-only ones are left out */
+    char dirarg[DOS_LINE_MAX];
+    char comp[DOS_LINE_MAX];
+    int i, a, b, sep = -1, k;
+
+    sh_comp_n = 0;
+    for (i = 0; word[i] != '\0'; i++)
+        if (word[i] == '\\' || word[i] == '/' || word[i] == ':')
+            sep = i;
+    for (i = 0; i <= sep; i++)
+        dirarg[i] = word[i];
+    dirarg[i] = '\0';
+    scopy(comp, word + sep + 1);
+    if (!first || sep >= 0) {
+        sh_comp_dir(dirarg, comp, 0);
+        return sh_comp_n;
+    }
+    k = slen(comp);
+    for (i = 0; internal[i] != 0; i++)
+        if (slen(internal[i]) >= k && memcmp(internal[i], comp, k * sizeof(char)) == 0)
+            sh_comp_add(internal[i]);
+    a = 0;
+    while (dos_path[a] != '\0') {
+        b = a;
+        while (dos_path[b] != '\0' && dos_path[b] != ';')
+            b++;
+        if (b > a && b - a < DOS_LINE_MAX - 1) {
+            memcpy(dirarg, dos_path + a, (b - a) * sizeof(char));
+            dirarg[b - a] = '\0';
+            if (dirarg[b - a - 1] != '\\')
+                sappend(dirarg, "\\");
+            sh_comp_dir(dirarg, comp, 1);
+        }
+        a = b;
+        if (dos_path[a] == ';')
+            a++;
+    }
+    sh_comp_dir("C:\\DOS\\", comp, 1);
+    if (dos_in_bios() && dfs_state[DOS_DEV_BIOS] == DOS_ST_READY)
+        sh_comp_dir("B:\\DOS\\", comp, 1);
+    sh_comp_dir("", comp, 1);
+    sh_comp_dir("", comp, 2);
+    return sh_comp_n;
+}
+
 /* ---- the internal commands -------------------------------------------------- */
 
 /* PATH shows the search path; PATH a;b sets it (also PATH=a;b); PATH ;
@@ -1344,6 +1475,10 @@ static int sh_internal(char *cmd, char *tail)
     }
     if (streq(cmd, "SET")) {
         sh_cmd_set(tail);
+        return 1;
+    }
+    if (streq(cmd, "PROMPT")) {
+        sh_cmd_prompt(tail);
         return 1;
     }
     if (streq(cmd, "EXIT")) {

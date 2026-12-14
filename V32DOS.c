@@ -92,7 +92,7 @@
 #define DOS_VERSION        "20261213-dev"
 #define DOS_KBD_PORT       2       /* default v32kbd gamepad port (0-3) */
 #define DOS_KBD_QUEUE      64      /* queued key events */
-#define DOS_HISTORY        16      /* remembered commands */
+#define DOS_HISTORY        32      /* remembered commands (16 until 20261213) */
 #define DOS_MAX_OPEN       8       /* files open at once (a batch file, a redirection, the command's own) */
 #define CFG_MAX            1536    /* longest CONFIG.SYS, in characters */
 #define DOS_RAMDISK_WORDS  131072  /* RAM disk size, in words */
@@ -238,6 +238,7 @@ static int wild_match(char *pat, char *name)
 
 /* ---- the rest of V32DOS, in one translation unit -------------------------- */
 
+static int dos_term_attr = 0;           /* the attribute printing uses (os->term_attr, CLS): the prompt's editor restores it */
 #include "src/io.c"      /* the v32kbd keyboard and the OSK fallback */
 #define v32term_putc(c) dos_out_putc(c)     /* from here on, output can be redirected (io.c) */
 #define v32term_puts(s) dos_out_puts(s)
@@ -264,87 +265,278 @@ static int wild_match(char *pat, char *name)
 #include "src/shell.c"   /* COMMAND.COM: finds and runs the command files */
 #include "src/loader.c"  /* loads modules (drivers, programs) from files */
 
-/* ---- command line reading, with history ---------------------------------- */
+/* ---- command line reading: an editor with history and completion ---------------------
+ *
+ * The line is drawn from a known screen cell (le_y, le_x: where its first character is), so the cursor can move
+ * anywhere in it, across the 80-column wrap, and an edit in the middle redraws only from there. v32term keeps its
+ * cursor to itself, so the origin is found with a probe: a blank printed with an attribute bit nothing else uses, then
+ * looked for on the screen. Scrolling while the line is drawn is worked out from where it must have reached.
+ *
+ *   Left / Right, Ctrl-B / Ctrl-F   move          Up / Down, Ctrl-P / Ctrl-N   the history
+ *   Ctrl-A / Ctrl-E                 start / end   Backspace, Delete            delete before / under the cursor
+ *   Tab (Ctrl-I)                    complete the word; a second Tab that cannot add anything lists the choices
+ *   ESC, Ctrl-C                     clear the line   F3                        the previous command, as Up
+ * The Ctrl- keys are for the on-screen keyboard (R then the letter), which has no arrows; with a v32kbd keyboard the
+ * arrows are the keys (its codes 1-4 are the arrows, so Ctrl-A..D cannot be told from them). */
 
 static char history[DOS_HISTORY][DOS_LINE_MAX];
 static int hist_count = 0;
 static char hist_draft[DOS_LINE_MAX];
 
-static void dos_erase_line(int i)
+#define LE_PROBE 0x10000                /* a cell bit v32term does not use */
+
+static int le_y, le_x;                  /* the screen cell of the line's first character */
+static char *le_buf;
+static int le_len, le_pos;
+
+static void dos_print_prompt(void);
+
+static void le_origin(void)
 {
-    while (i > 0) {
-        i--;
-        v32term_puts("\b \b");
+    int y, x;
+
+    v32term_attr(LE_PROBE | dos_term_attr);
+    v32term_putc(' ');
+    v32term_attr(dos_term_attr);
+    for (y = V32TERM_ROWS - 1; y >= 0; y--)
+        for (x = V32TERM_COLS - 1; x >= 0; x--)
+            if (v32term_get(y, x) & LE_PROBE) {
+                v32term_set(y, x, ' ' | dos_term_attr);
+                le_y = y;
+                le_x = x;
+                v32term_goto(y, x);
+                return;
+            }
+    le_y = V32TERM_ROWS - 1;            /* not reached: the probe is always on the screen */
+    le_x = 0;
+}
+
+/* put the cursor before character k */
+static void le_goto(int k)
+{
+    int t = le_x + k;
+    int y = le_y + t / V32TERM_COLS;
+    int x = t % V32TERM_COLS;
+
+    if (x == 0 && k > 0) {              /* just past a full row: where the wrap is pending, so nothing scrolls yet */
+        y--;
+        x = V32TERM_COLS;
     }
+    v32term_goto(y, x);
+}
+
+/* draw characters from..le_len-1, then `blanks` blanks over what was there, and leave the cursor at le_pos */
+static void le_draw(int from, int blanks)
+{
+    int i, last, row;
+
+    le_goto(from);
+    for (i = from; i < le_len; i++)
+        v32term_putc(le_buf[i]);
+    for (i = 0; i < blanks; i++)
+        v32term_putc(' ');
+    last = le_len + blanks - 1;         /* the last cell written */
+    if (last >= from) {
+        row = le_y + (le_x + last) / V32TERM_COLS;
+        if (row > V32TERM_ROWS - 1)
+            le_y -= row - (V32TERM_ROWS - 1);   /* the screen scrolled under the line */
+    }
+    le_goto(le_pos);
+}
+
+/* replace the whole line with `text` (history, ESC) */
+static void le_set(char *text)
+{
+    int old = le_len;
+
+    scopy(le_buf, text);
+    le_len = slen(le_buf);
+    le_pos = le_len;
+    le_draw(0, old > le_len ? old - le_len : 0);
+}
+
+static int le_insert(char *text)
+{
+    int n = slen(text), i;
+
+    if (le_len + n > DOS_LINE_MAX - 1)
+        return 0;
+    for (i = le_len; i >= le_pos; i--)
+        le_buf[i + n] = le_buf[i];
+    for (i = 0; i < n; i++)
+        le_buf[le_pos + i] = text[i];
+    le_len += n;
+    le_pos += n;
+    le_draw(le_pos - n, 0);
+    return 1;
+}
+
+static void le_delete(int at)
+{
+    int i;
+
+    for (i = at; i < le_len; i++)
+        le_buf[i] = le_buf[i + 1];
+    le_len--;
+    le_pos = at;
+    le_draw(at, 1);
+}
+
+/* Tab: complete the word before the cursor (src/shell.c sh_complete). `again`: the last key was a Tab too, so when this
+ * one cannot add anything it lists the choices and draws the prompt and the line again under them. */
+static int le_complete(int again)
+{
+    char word[DOS_LINE_MAX];
+    char add[DOS_LINE_MAX];
+    int ws = le_pos, i, j, n, k, common, first;
+
+    while (ws > 0 && le_buf[ws - 1] != ' ' && le_buf[ws - 1] != '|' && le_buf[ws - 1] != '<' && le_buf[ws - 1] != '>')
+        ws--;
+    for (i = ws; i < le_pos; i++)
+        word[i - ws] = upch(le_buf[i]);
+    word[le_pos - ws] = '\0';
+    k = le_pos - ws;
+    i = ws;
+    while (i > 0 && le_buf[i - 1] == ' ')
+        i--;
+    first = i == 0 || le_buf[i - 1] == '|';
+    n = sh_complete(word, first);
+    if (n == 0)
+        return 0;
+    common = slen(sh_comp[0]);
+    for (i = 1; i < n; i++) {
+        for (j = 0; j < common && sh_comp[i][j] == sh_comp[0][j]; j++)
+            ;
+        common = j;
+    }
+    if (common > k || n == 1) {
+        for (i = k; i < common; i++)
+            add[i - k] = sh_comp[0][i];
+        add[common - k] = '\0';
+        if (n == 1 && sh_comp[0][common - 1] != '\\')
+            sappend(add, " ");
+        for (i = ws; i < ws + k; i++)   /* what was typed becomes the name's own case */
+            le_buf[i] = sh_comp[0][i - ws];
+        le_draw(ws, 0);
+        le_insert(add);
+        return 1;
+    }
+    if (!again)
+        return 0;
+    le_pos = le_len;                    /* the choices, under the line, then the line again */
+    le_goto(le_len);
+    v32term_putc('\n');
+    for (i = 0; i < n; i++) {
+        j = 0;
+        while (sh_comp[i][j] != '\0')
+            v32term_putc(sh_comp[i][j++]);
+        if (i % 5 == 4 || i == n - 1)
+            v32term_putc('\n');
+        else
+            for (; j < 16; j++)
+                v32term_putc(' ');
+    }
+    dos_print_prompt();
+    le_origin();
+    le_draw(0, 0);
+    return 1;
 }
 
 static void dos_getline(char *buf)
 {
-    int i = 0;
-    int c;
-    int nav;
+    int c, nav, osk, brk, tabs = 0, done;
+
 
     buf[0] = '\0';
     hist_draft[0] = '\0';
     nav = hist_count;
+    le_buf = buf;
+    le_len = 0;
+    le_pos = 0;
+    le_origin();
 
     for (;;) {
+        v32term_flush();
         c = dos_raw_key();
+        brk = dos_key_break;
+        dos_key_break = 0;
+        osk = !kbd_connected();
+        if (osk) {                          /* the on-screen keyboard types control characters: Ctrl-P etc. */
+            if (c == 16)
+                c = 1;
+            else if (c == 14)
+                c = 2;
+            else if (c == 2)
+                c = 3;
+            else if (c == 6)
+                c = 4;
+            else if (c == 1)
+                c = 0x101;                  /* Ctrl-A: start */
+            else if (c == 5)
+                c = 0x105;                  /* Ctrl-E: end */
+            else if (c == 3)
+                brk = 1;
+        } else if (c == 16) {
+            c = 1;                          /* F3: the previous command */
+        }
+        if (c == 3 && brk)
+            c = 27;                         /* Ctrl-C: clear the line, as ESC */
         if (c == 13 || c == 10)
             break;                          /* enter: done */
-        if (c == 8 || c == 127) {           /* backspace / delete */
-            if (i > 0) {
-                i--;
-                v32term_puts("\b \b");
-                buf[i] = '\0';
+        done = 0;
+        if (c == 9) {                       /* tab: complete */
+            done = le_complete(tabs > 0);
+            tabs++;
+            continue;
+        }
+        tabs = 0;
+        if (c == 8 || (c == 127 && le_pos == le_len)) {     /* backspace (and delete at the end) */
+            if (le_pos > 0)
+                le_delete(le_pos - 1);
+        } else if (c == 127) {              /* delete: the character under the cursor */
+            le_delete(le_pos);
+        } else if (c == 27) {               /* escape: clear the line */
+            le_set("");
+        } else if (c == 3) {                /* left */
+            if (le_pos > 0) {
+                le_pos--;
+                le_goto(le_pos);
             }
-            continue;
-        }
-        if (c == 27) {                      /* escape: clear the line */
-            dos_erase_line(i);
-            i = 0;
-            buf[0] = '\0';
-            continue;
-        }
-        if (c == 1) {                       /* up: previous command */
+        } else if (c == 4) {                /* right */
+            if (le_pos < le_len) {
+                le_pos++;
+                le_goto(le_pos);
+            }
+        } else if (c == 0x101) {
+            le_pos = 0;
+            le_goto(0);
+        } else if (c == 0x105) {
+            le_pos = le_len;
+            le_goto(le_len);
+        } else if (c == 1) {                /* up: previous command */
             if (nav > 0) {
                 if (nav == hist_count)
                     scopy(hist_draft, buf);
                 nav--;
-                dos_erase_line(i);
-                if (nav == hist_count)
-                    scopy(buf, hist_draft);
-                else
-                    scopy(buf, history[nav % DOS_HISTORY]);
-                v32term_puts(buf);
-                i = slen(buf);
+                le_set(history[nav % DOS_HISTORY]);
             }
-            continue;
-        }
-        if (c == 2) {                       /* down: next command */
+        } else if (c == 2) {                /* down: next command */
             if (nav < hist_count) {
                 nav++;
-                dos_erase_line(i);
-                if (nav == hist_count)
-                    scopy(buf, hist_draft);
-                else
-                    scopy(buf, history[nav % DOS_HISTORY]);
-                v32term_puts(buf);
-                i = slen(buf);
+                le_set(nav == hist_count ? hist_draft : history[nav % DOS_HISTORY]);
             }
-            continue;
-        }
-        if (c == 9)
-            c = ' ';                        /* tab: a space */
-        if (c >= 32 && c < 127 && i < DOS_LINE_MAX - 1) {
-            buf[i] = c;
-            i++;
-            buf[i] = '\0';
-            v32term_putc(c);
+        } else if (c >= 32 && c < 127) {
+            char one[2];
+
+            one[0] = c;
+            one[1] = '\0';
+            le_insert(one);
         }
     }
-    buf[i] = '\0';
-    if (i > 0) {
+    le_pos = le_len;
+    le_goto(le_len);
+    buf[le_len] = '\0';
+    if (le_len > 0) {
         if (hist_count == 0 ||
             !streq(history[(hist_count - 1) % DOS_HISTORY], buf)) {
             scopy(history[hist_count % DOS_HISTORY], buf);
@@ -353,13 +545,67 @@ static void dos_getline(char *buf)
     }
 }
 
+
+/* The prompt: the PROMPT variable's text (src/shell.c: PROMPT, SET PROMPT=), $P$G when it is not set. As in MS-DOS:
+ * $P device and directory, $N device, $G >, $L <, $B |, $Q =, $S space, $$ $, $_ new line, $T time, $D date,
+ * $V version, $A &, $C (, $F ), $H a backspace, $E nothing (there are no escape sequences). */
 static void dos_print_prompt(void)
 {
     char cwd[DOS_MAX_PATH + 12];
+    char *p = sh_env_get("PROMPT");
+    time_t t;
+    struct tm *now;
+    int c;
 
-    dos_show_cwd(cwd);
-    v32term_puts(cwd);
-    v32term_puts(">");
+    if (p == 0)
+        p = "$P$G";
+    for (; *p != '\0'; p++) {
+        if (*p != '$' || p[1] == '\0') {
+            v32term_putc(*p);
+            continue;
+        }
+        p++;
+        c = upch(*p);
+        if (c == 'P') {
+            dos_show_cwd(cwd);
+            v32term_puts(cwd);
+        } else if (c == 'N') {
+            v32term_puts(dfs_devname(dos_drive));
+        } else if (c == 'G') {
+            v32term_putc('>');
+        } else if (c == 'L') {
+            v32term_putc('<');
+        } else if (c == 'B') {
+            v32term_putc('|');
+        } else if (c == 'Q') {
+            v32term_putc('=');
+        } else if (c == 'S') {
+            v32term_putc(' ');
+        } else if (c == '$') {
+            v32term_putc('$');
+        } else if (c == '_') {
+            v32term_putc('\n');
+        } else if (c == 'A') {
+            v32term_putc('&');
+        } else if (c == 'C') {
+            v32term_putc('(');
+        } else if (c == 'F') {
+            v32term_putc(')');
+        } else if (c == 'H') {
+            v32term_putc('\b');
+        } else if (c == 'V') {
+            v32term_puts("V32DOS Version ");
+            v32term_puts(DOS_VERSION);
+        } else if (c == 'T' || c == 'D') {
+            t = time(NULL);
+            now = localtime(&t);
+            if (c == 'T')
+                sprintf(cwd, "%02d:%02d:%02d", now->tm_hour, now->tm_min, now->tm_sec);
+            else
+                sprintf(cwd, "%02d-%02d-%d", now->tm_mon + 1, now->tm_mday, now->tm_year + 1900);
+            v32term_puts(cwd);
+        }
+    }
 }
 
 /* AUTOEXEC.BAT in the root of the boot device is run at boot by the

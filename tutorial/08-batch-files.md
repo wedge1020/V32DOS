@@ -84,7 +84,7 @@ MEM2:\>echo %COLOR% sky
 blue sky
 ```
 
-`SET` alone lists them all. `SET NAME=` with nothing after the `=` removes one. The limits are 16 variables, names of up to 11 letters, and names are made upper case. `%PATH%`, `%CD%` (the current directory as the prompt shows it) and `%ERRORLEVEL%` are always there.
+`SET` alone lists them all. `SET NAME=` with nothing after the `=` removes one. The limits are 64 variables and names of up to 31 letters, and names are made upper case. `%PATH%`, `%CD%` (the current directory as the prompt shows it) and `%ERRORLEVEL%` are always there.
 
 A literal percent sign is written `%%`.
 
@@ -239,7 +239,7 @@ dir *.TXT | find /c "TXT"
 
 ## Limits
 
-- 16 variables, names up to 11 characters.
+- 64 variables, names up to 31 characters.
 - Batch files can call each other **eight** levels deep (`CALL :label` uses one too).
 - A `FOR` over a wildcard sees at most 32 files; `FOR /L` runs at most 100,000 times.
 - There are no arrays, no arithmetic and no string functions. For those, the next step is BASIC (chapter 16).

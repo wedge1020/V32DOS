@@ -1,0 +1,1515 @@
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dr tokc1.bas
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dr tokc1.bas
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dr tokc1.bas
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dr tokc1.bas
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dr tokc1.bas
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dr tokc1.bas
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dr tokc1.bas
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dr tokc1.bas
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dr tokc1.bas
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dr tokc1.bas
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dr tokc1.bas
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dr tokc1.bas
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>di tokc1.bas
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>di tokc1.bas
+
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+V32DOS Version VER
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9012345678901234ZZZ
+A DOS for the Vircon32 fantasy console
+Boot device: MEM:
+
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+MEM:     memory card, N words free
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type tok
+RAM:     RAM disk, N words free, lost at power off
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>type TOKC
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>type TOKC1
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>type TOKC1.BAS
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>xc
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>XCOPY
+CART:    cartridge, read-only, 79 file(s)
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>
+BIOS:    BIOS ROM, read-only, 61 file(s)
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>echo x > sub\inner.txt
+MEM:\>
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>echo x > sub\inner.txt
+MEM:\>dir su
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>echo x > sub\inner.txt
+MEM:\>dir SUB\
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>echo x > sub\inner.txt
+MEM:\>dir SUB\INNER.TXT
+
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>echo x > sub\inner.txt
+MEM:\>
+Keyboard: v32kbd device on gamepad port 2
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>echo x > sub\inner.txt
+MEM:\>del sub\inner.txt
+MEM:\>
+Command interpreter: C:\COMMAND.COM
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>echo x > sub\inner.txt
+MEM:\>del sub\inner.txt
+MEM:\>rd sub
+MEM:\>
+
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>echo x > sub\inner.txt
+MEM:\>del sub\inner.txt
+MEM:\>rd sub
+MEM:\>prompt $N$G
+MEM:>
+MEM:\>
+MEM:\>dir tokc1.bas
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>echo x > sub\inner.txt
+MEM:\>del sub\inner.txt
+MEM:\>rd sub
+MEM:\>prompt $N$G
+MEM:>prompt [$P] $Q$Q$G
+[MEM:\] ==>
+
+ Volume in MEM: is V32DOS DISK V1
+ Directory of MEM:\
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>echo x > sub\inner.txt
+MEM:\>del sub\inner.txt
+MEM:\>rd sub
+MEM:\>prompt $N$G
+MEM:>prompt [$P] $Q$Q$G
+[MEM:\] ==>prompt Line one$_$P$G
+Line one
+MEM:\>
+
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>echo x > sub\inner.txt
+MEM:\>del sub\inner.txt
+MEM:\>rd sub
+MEM:\>prompt $N$G
+MEM:>prompt [$P] $Q$Q$G
+[MEM:\] ==>prompt Line one$_$P$G
+Line one
+MEM:\>set
+PROMPT=Line one$_$P$G
+Line one
+MEM:\>
+TOKC1.BAS N words
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>echo x > sub\inner.txt
+MEM:\>del sub\inner.txt
+MEM:\>rd sub
+MEM:\>prompt $N$G
+MEM:>prompt [$P] $Q$Q$G
+[MEM:\] ==>prompt Line one$_$P$G
+Line one
+MEM:\>set
+PROMPT=Line one$_$P$G
+Line one
+MEM:\>prompt
+MEM:\>
+
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>echo x > sub\inner.txt
+MEM:\>del sub\inner.txt
+MEM:\>rd sub
+MEM:\>prompt $N$G
+MEM:>prompt [$P] $Q$Q$G
+[MEM:\] ==>prompt Line one$_$P$G
+Line one
+MEM:\>set
+PROMPT=Line one$_$P$G
+Line one
+MEM:\>prompt
+MEM:\>for /l %i in (1,1,40) do set v%i=n
+MEM:\>
+     1 file(s) N words
+     0 dir(s)
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>echo x > sub\inner.txt
+MEM:\>del sub\inner.txt
+MEM:\>rd sub
+MEM:\>prompt $N$G
+MEM:>prompt [$P] $Q$Q$G
+[MEM:\] ==>prompt Line one$_$P$G
+Line one
+MEM:\>set
+PROMPT=Line one$_$P$G
+Line one
+MEM:\>prompt
+MEM:\>for /l %i in (1,1,40) do set v%i=n
+MEM:\>set averyveryverylongname=long value
+MEM:\>
+ N words free
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>echo x > sub\inner.txt
+MEM:\>del sub\inner.txt
+MEM:\>rd sub
+MEM:\>prompt $N$G
+MEM:>prompt [$P] $Q$Q$G
+[MEM:\] ==>prompt Line one$_$P$G
+Line one
+MEM:\>set
+PROMPT=Line one$_$P$G
+Line one
+MEM:\>prompt
+MEM:\>for /l %i in (1,1,40) do set v%i=n
+MEM:\>set averyveryverylongname=long value
+MEM:\>echo %averyveryverylongname% %V40%
+long value n
+MEM:\>
+MEM:\>echo 012345678901234567890123456789012345678901234567890123456789012345678
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>echo x > sub\inner.txt
+MEM:\>del sub\inner.txt
+MEM:\>rd sub
+MEM:\>prompt $N$G
+MEM:>prompt [$P] $Q$Q$G
+[MEM:\] ==>prompt Line one$_$P$G
+Line one
+MEM:\>set
+PROMPT=Line one$_$P$G
+Line one
+MEM:\>prompt
+MEM:\>for /l %i in (1,1,40) do set v%i=n
+MEM:\>set averyveryverylongname=long value
+MEM:\>echo %averyveryverylongname% %V40%
+long value n
+MEM:\>for /l %i in (1,1,40) do set v%i=
+MEM:\>
+9X012345678901234ZZZ
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>echo x > sub\inner.txt
+MEM:\>del sub\inner.txt
+MEM:\>rd sub
+MEM:\>prompt $N$G
+MEM:>prompt [$P] $Q$Q$G
+[MEM:\] ==>prompt Line one$_$P$G
+Line one
+MEM:\>set
+PROMPT=Line one$_$P$G
+Line one
+MEM:\>prompt
+MEM:\>for /l %i in (1,1,40) do set v%i=n
+MEM:\>set averyveryverylongname=long value
+MEM:\>echo %averyveryverylongname% %V40%
+long value n
+MEM:\>for /l %i in (1,1,40) do set v%i=
+MEM:\>set averyveryverylongname=
+MEM:\>
+0123456789012345678901234567890123456789012345678901234567890123456789X012345678
+901234ZZZ
+MEM:\>type TOKC
+TOKC1.BAS       TOKC2.BAS       TOKC3.BAS
+MEM:\>md sub
+MEM:\>echo x > sub\inner.txt
+MEM:\>del sub\inner.txt
+MEM:\>rd sub
+MEM:\>prompt $N$G
+MEM:>prompt [$P] $Q$Q$G
+[MEM:\] ==>prompt Line one$_$P$G
+Line one
+MEM:\>set
+PROMPT=Line one$_$P$G
+Line one
+MEM:\>prompt
+MEM:\>for /l %i in (1,1,40) do set v%i=n
+MEM:\>set averyveryverylongname=long value
+MEM:\>echo %averyveryverylongname% %V40%
+long value n
+MEM:\>for /l %i in (1,1,40) do set v%i=
+MEM:\>set averyveryverylongname=
+MEM:\>set
+MEM:\>

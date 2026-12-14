@@ -258,10 +258,10 @@ Folder tree of MEM:\
 |   \---D
 \---E
 MEM:\>
-|   BATCH1.BAT
-|   BATCH2.BAT
-|   BATCH3.BAT
+|   FEAT.BAS
+|   FILEIO.BAS
 |   HELLO.ASM
+|   LINES.TXT
 |   T.BAS
 |   TOKC1.BAS
 |   TOKC2.BAS

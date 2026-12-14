@@ -1124,11 +1124,12 @@ static char *cart_helptxt =
     "KBD     Show or set the keyboard's gamepad port\n"
     "VER     Show the V32DOS version\n"
     "PATH    Show or set the directories searched for commands\n"
+    "PROMPT  Change the prompt:  PROMPT $N$G   PROMPT alone: $P$G\n"
     "EXIT    Restart the cartridge\n"
     "\n"
-    "Every command but CD, PATH and EXIT is a file in C:\\DOS (DIR C:\\DOS).\n"
+    "Every command but CD, PATH, SET, PROMPT and EXIT is a file in C:\\DOS (DIR C:\\DOS).\n"
     "A device name typed alone switches devices.\n"
-    "The up arrow recalls the previous command.\n";
+    "Up/Down recall commands, Left/Right edit the line, Tab completes a name.\n";
 
 static char *cart_configsys =
     "REM V32DOS configuration, read at every boot from the boot device.\n"

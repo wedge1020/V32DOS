@@ -244,7 +244,6 @@ File not found
 MEM:\>echo %ERRORLEVEL%
 2
 MEM:\>
-
 ---------- A.TXT: 2
 
 ---------- B.TXT: 0
@@ -265,10 +264,10 @@ File not found
 MEM:\>echo %ERRORLEVEL%
 2
 MEM:\>for %f in (*.txt) do find /c "hello" %f
+0
 2
 0
 MEM:\>
----------- A.TXT: 2
 
 ---------- B.TXT: 0
 MEM:\>find /i "HELLO" a.txt
@@ -288,11 +287,11 @@ File not found
 MEM:\>echo %ERRORLEVEL%
 2
 MEM:\>for %f in (*.txt) do find /c "hello" %f
+0
 2
 0
 MEM:\>echo if /i "ABC"=="abc" echo same > ift.bat
 MEM:\>
-
 ---------- B.TXT: 0
 MEM:\>find /i "HELLO" a.txt
 hello world
@@ -311,12 +310,12 @@ File not found
 MEM:\>echo %ERRORLEVEL%
 2
 MEM:\>for %f in (*.txt) do find /c "hello" %f
+0
 2
 0
 MEM:\>echo if /i "ABC"=="abc" echo same > ift.bat
 MEM:\>echo if not /i "ABC"=="abd" echo differ >> ift.bat
 MEM:\>
----------- B.TXT: 0
 MEM:\>find /i "HELLO" a.txt
 hello world
 second line hello
@@ -334,13 +333,13 @@ File not found
 MEM:\>echo %ERRORLEVEL%
 2
 MEM:\>for %f in (*.txt) do find /c "hello" %f
+0
 2
 0
 MEM:\>echo if /i "ABC"=="abc" echo same > ift.bat
 MEM:\>echo if not /i "ABC"=="abd" echo differ >> ift.bat
 MEM:\>echo if /i not abc==ABC echo bad >> ift.bat
 MEM:\>
-MEM:\>find /i "HELLO" a.txt
 hello world
 second line hello
 MEM:\>echo %ERRORLEVEL%
@@ -357,6 +356,7 @@ File not found
 MEM:\>echo %ERRORLEVEL%
 2
 MEM:\>for %f in (*.txt) do find /c "hello" %f
+0
 2
 0
 MEM:\>echo if /i "ABC"=="abc" echo same > ift.bat
@@ -364,7 +364,6 @@ MEM:\>echo if not /i "ABC"=="abd" echo differ >> ift.bat
 MEM:\>echo if /i not abc==ABC echo bad >> ift.bat
 MEM:\>echo if "ABC"=="abc" echo exact >> ift.bat
 MEM:\>
-hello world
 second line hello
 MEM:\>echo %ERRORLEVEL%
 0
@@ -380,6 +379,7 @@ File not found
 MEM:\>echo %ERRORLEVEL%
 2
 MEM:\>for %f in (*.txt) do find /c "hello" %f
+0
 2
 0
 MEM:\>echo if /i "ABC"=="abc" echo same > ift.bat
@@ -388,7 +388,6 @@ MEM:\>echo if /i not abc==ABC echo bad >> ift.bat
 MEM:\>echo if "ABC"=="abc" echo exact >> ift.bat
 MEM:\>echo if not "ABC"=="abc" echo not-exact >> ift.bat
 MEM:\>
-second line hello
 MEM:\>echo %ERRORLEVEL%
 0
 MEM:\>find "zzz" a.txt b.txt
@@ -403,6 +402,7 @@ File not found
 MEM:\>echo %ERRORLEVEL%
 2
 MEM:\>for %f in (*.txt) do find /c "hello" %f
+0
 2
 0
 MEM:\>echo if /i "ABC"=="abc" echo same > ift.bat
@@ -412,11 +412,11 @@ MEM:\>echo if "ABC"=="abc" echo exact >> ift.bat
 MEM:\>echo if not "ABC"=="abc" echo not-exact >> ift.bat
 MEM:\>echo if /i "%%1"=="YES" echo asked %%1 >> ift.bat
 MEM:\>
-MEM:\>find "x" nosuch.txt
 File not found
 MEM:\>echo %ERRORLEVEL%
 2
 MEM:\>for %f in (*.txt) do find /c "hello" %f
+0
 2
 0
 MEM:\>echo if /i "ABC"=="abc" echo same > ift.bat

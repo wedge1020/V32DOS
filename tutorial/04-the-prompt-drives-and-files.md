@@ -28,7 +28,7 @@ MEM2:\>
 
 The prompt says *where you are*: the **drive** (`MEM2:`), then a backslash `\` that stands for the **root** (the top directory of the drive), then `>`, where your typing goes. After you enter a directory the path grows (`MEM2:\NOTES>`). Whatever you type is run when you press ENTER; case does not matter (`dir`, `DIR`, `Dir` are the same).
 
-Two editing keys, to start with: **Up arrow** brings back the last line you typed, and **ESC** clears the line you are typing.
+A few editing keys, to start with: **Up arrow** brings back the last line you typed (press it again for older ones, **Down** to come back), **Left** and **Right** move in the line so you can fix a typo where it is, **Tab** finishes a command or file name for you (`TY` Tab gives `TYPE`; press it twice when several names fit to see them), and **ESC** clears the line you are typing. On the gamepad's on-screen keyboard, which has no arrows, **R** then **P**, **N**, **B**, **F** or **I** does the same.
 
 ## Asking the system about itself
 
@@ -98,6 +98,7 @@ lists every command with one line of use, the devices, and a reminder: *"Each co
   VER     Show the V32DOS version
   PATH    Show or set where commands are looked for
   SET     Show or set variables for batch files:  SET NAME=value
+  PROMPT  Change the prompt:  PROMPT $N$G   PROMPT (back to $P$G)
   EXIT    Restart the cartridge
 
 Each command is a file: DIR C:\DOS lists them.
@@ -109,7 +110,7 @@ Devices:
   B:   BIOS:       the BIOS ROM disk (read-only; with V32BIOS)
   D:   DISK:       a host disk, DISK2:..DISK8: too (V32DEV.SYS)
 A device name typed alone switches devices.
-The up arrow recalls the previous command.
+Up/Down: the last commands; Left/Right edit; Tab completes a name.
 ```
 
 It is longer than a screen; the first part scrolls past. `HELP | MORE` shows it a page at a time ([chapter 7](README.md#reading-order)).

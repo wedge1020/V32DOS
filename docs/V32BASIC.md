@@ -43,7 +43,7 @@ MEM:\>BASIC GORILLA.BAS
 - Keep each line under 160 characters. There is no separate token limit: a token is at least one character, so any line that fits is lexed whole.
 - `?` is a shortcut for `PRINT`.
 
-Structured control flow (block `IF`, `SELECT CASE`, `DO`, `WHILE`, `FOR`) works without line numbers. `SUB`, `FUNCTION`, `DEF FN`, `TYPE`, `CONST` and `DECLARE` do not exist. Use `GOSUB` routines and global variables (see [`GORILLA.BAS`](#examples), which uses a two-letter prefix per routine for its parameters and results).
+Structured control flow (block `IF`, `SELECT CASE`, `DO`, `WHILE`, `FOR`) works without line numbers. `SUB`, `FUNCTION`, `DEF FN`, `TYPE` and `DECLARE` do not exist (`CONST` does). Use `GOSUB` routines and global variables (see [`GORILLA.BAS`](#examples), which uses a two-letter prefix per routine for its parameters and results).
 
 ---
 
@@ -116,6 +116,11 @@ Syntax: `[ ]` means optional, `...` means more of the same.
 | `[LET] v = expr` | Assign. `LET` is optional. `v` may be an array element. |
 | `DIM v(n)[, ...]` | Create arrays. See [Arrays](#arrays). |
 | `SWAP a, b` | Exchange two variables of the same type. |
+| `CONST name = expr[, name = expr ...]` | A named constant, numeric or string. The name cannot be assigned to afterwards (`INPUT`, `READ`, `FOR`, `SWAP`, `MID$` and `=` all give "Duplicate definition", as does a second `CONST` of the same name). A name with no suffix takes the type of its value: `CONST GREETING = "hi"` is a string. Later constants may use earlier ones (`CONST B = A + 1`). |
+| `MID$(a$, start[, n]) = b$` | Overwrite part of `a$` with the start of `b$`, from character `start` (1-based), at most `n` characters, and never beyond the end of `a$` (its length does not change). `a$` may be an array element. A `start` below 1 or past the end of `a$` is "Illegal function call". |
+| `DATA item[, item ...]` | Data for `READ`. The *whole rest of the line* is the data, so `DATA` must be the first statement on its line (it may have a line number). Items are numbers, quoted strings (`"a, b"`) or unquoted strings (blanks around them are dropped; they end at a comma). An empty item (`DATA 1,,3`) reads as 0 or `""`. A `'` outside quotes starts a comment. `DATA` lines may be anywhere in the program, also after `END`. |
+| `READ v[, v ...]` | Assign the next DATA items in program order, across DATA lines. A number variable needs a number item ("Syntax error" otherwise); a string variable takes any item. Past the last item: "Out of DATA". |
+| `RESTORE [line]` | Start `READ` again at the first `DATA` line (or the first one at or after line number `line`: "Undefined line number" if there is no such line). |
 | `DEFINT / DEFSNG / DEFDBL / DEFSTR letter[-letter], ...` | Default types by first letter. |
 | `RANDOMIZE [seed]` | Seed `RND`. With no seed it uses the frame counter. Note that `RANDOMIZE TIMER` as the *first* statement seeds with 0 (the timer has not started yet), so the first `RND` is exactly 0. Call `RANDOMIZE` with no argument instead. |
 
@@ -132,8 +137,11 @@ Syntax: `[ ]` means optional, `...` means more of the same.
 | Statement | |
 |---|---|
 | `INPUT ["prompt"; \| ,] v[, v ...]` | Read a line from the keyboard and split on commas into the variables. `;` after the prompt adds `? `, `,` does not. A bad number prints "Redo from start" and asks again. At most 16 variables. ESC aborts the program. |
+| `LINE INPUT ["prompt";] v$` | Read a whole line from the keyboard, commas and all, into a string variable. No `? `; the prompt must be a string literal. Up to 159 characters. ESC aborts the program. |
+| `SLEEP [seconds]` | Wait that many seconds, or until a key is pressed. With 0 or no argument, wait for a key. Ctrl-C stops a timed `SLEEP` ("Break"). The key is used up. |
 
-`LINE INPUT`, `INPUT$` and file input do not exist. Use `INKEY$` for single keys.
+`INPUT$(n)` (see below) reads single keys without echo, and `INKEY$` polls for one.
+Input can also come from a file: see [Files](#files).
 
 ### Control flow
 
@@ -159,7 +167,7 @@ See [Graphics](#graphics) and [Sound](#sound): `SCREEN`, `COLOR`, `PALETTE`, `PS
 
 ## Function reference
 
-**Math:** `ABS(x)` `SGN(x)` `INT(x)` (floor) `FIX(x)` (truncate) `SQR(x)` `SIN(x)` `COS(x)` `TAN(x)` `ATN(x)` (radians) `RND` · `RND(n)` (a number in 0 to <1; the argument is ignored).
+**Math:** `ABS(x)` `SGN(x)` `INT(x)` (floor) `FIX(x)` (truncate) `CINT(x)` `CLNG(x)` (round to the nearest whole number, **halves to the even one**: `CINT(2.5)` is 2, `CINT(3.5)` is 4, `CINT(-2.5)` is -2; `CINT` gives "Overflow" outside -32768 to 32767, `CLNG` outside 32 bits) `SQR(x)` `SIN(x)` `COS(x)` `TAN(x)` `ATN(x)` (radians) `RND` · `RND(n)` (a number in 0 to <1; the argument is ignored).
 
 **Strings:**
 
@@ -172,11 +180,44 @@ See [Graphics](#graphics) and [Sound](#sound): `SCREEN`, `COLOR`, `PALETTE`, `PS
 | `CHR$(n)` `ASC(s$)` | character code conversion |
 | `STR$(n)` `VAL(s$)` | number ↔ string (`VAL("12abc")` is 12) |
 | `UCASE$(s$)` `LCASE$(s$)` | case conversion |
+| `LTRIM$(s$)` `RTRIM$(s$)` | `s$` without its leading or trailing blanks (spaces only) |
+| `HEX$(n)` `OCT$(n)` | the number, rounded to a whole one, in hexadecimal (capitals) or octal. A negative number gives its two's complement: 16 bits from -1 to -32768 (`HEX$(-1)` is `FFFF`), else 32 bits. Beyond 32 bits: "Overflow". |
+| `INPUT$(n)` | `n` keys (1 to 255), waiting for each, with no echo. Keys come as `INKEY$` gives them (arrows as control characters, Enter as `CHR$(13)`); the function keys are skipped. Ctrl-C does not stop it (the keyboard sends the same code as the left arrow). |
+| `INPUT$(n, [#]f)` | `n` characters from input file `f` ("Input past end of file" if there are fewer) |
+| `EOF(f)` | -1 if every character of input file `f` has been read, else 0 |
 | `SPACE$(n)` `STRING$(n, c)` | repeated characters; `c` is a code or a one-character string |
 
-`MID$` as an assignment target (`MID$(a$, 3, 2) = "xy"`), `LTRIM$`, `RTRIM$`, `HEX$`, `OCT$`, `LSET`, `CINT`, `CLNG`, `CSNG` and `LOG`/`EXP` are not available.
+`LSET`, `CSNG` and `LOG`/`EXP` are not available.
 
 **Other:** `TIMER` (seconds since the program started; it counts in 1/60 s steps) · `INKEY$` · `POINT(x, y)` (see [Graphics](#graphics)).
+
+---
+
+## Files
+
+A program can read and write text files on any V32DOS drive (`MEM:`, `RAM:`, `CART:` for reading, `C:`, the current directory when no drive is given). The files are plain text: a line ends with LF (output writes LF; input also takes CR or CR LF).
+
+| Statement | |
+|---|---|
+| `OPEN name$ FOR INPUT \| OUTPUT \| APPEND AS [#]n` | Open a file as file number `n` (1 to 8). `INPUT` reads (the file must exist: "File not found"); `OUTPUT` creates it or empties it; `APPEND` keeps the old text and adds to the end (the file is made if it does not exist). `name$` is any string expression with a V32DOS path (`"ram:\work\data.txt"`). |
+| `CLOSE [[#]n [, [#]n ...]]` | Close those files, or every file with no number. Closing a number that is not open does nothing. An output file reaches the disk when it is closed (a disk that is full is reported here: "Disk full"). Files still open when the program ends, stops or fails are closed by the interpreter. |
+| `PRINT #n, ...` | `PRINT` into the file: the same formats, `;` `,` `TAB` and `SPC`, and the zones count from the start of the file's line. `PRINT #n` alone writes an empty line. |
+| `WRITE #n, a, b$, ...` | One line with the items separated by commas, strings in quotes and numbers with no leading blank, so that `INPUT #` can read them back. `WRITE` with no `#` writes to the screen in the same form. |
+| `INPUT #n, v[, v ...]` | Read fields from the file into variables. A field ends at a comma or the end of a line; a field that starts with a quote ends at the closing quote (so it may hold commas). Blanks and empty lines before a field are skipped. An empty field is 0 or `""`. A number variable needs a number ("Syntax error" otherwise). At the end of the file: "Input past end of file". |
+| `LINE INPUT #n, v$` | The next line, whole, without its line end. At the end of the file: "Input past end of file". Lines are cut at 255 characters. |
+
+Functions: `EOF(n)` (true when nothing is left to read) and `INPUT$(count, #n)`. The usual loop:
+
+```basic
+OPEN "ram:\notes.txt" FOR INPUT AS #1
+WHILE NOT EOF(1)
+  LINE INPUT #1, L$
+  PRINT L$
+WEND
+CLOSE #1
+```
+
+A file is read into memory when it is opened (and an output file is written out when it is closed), one character at a time through the V32DOS file calls, so it makes no difference whether the volume is word- or byte-addressed or compressed. There are at most 8 files open at once, and V32DOS itself has 8 handles in all (a redirection or batch file running `BASIC` uses one of them): "Too many files" when they run out. Opening a file that is already open under another number is "File already open", as is reusing a number. Errors: "File not found", "Bad file number" (number outside 1 to 8, or not open), "Bad file mode" (`PRINT #` or `WRITE #` on an input file, `INPUT #`, `LINE INPUT #`, `EOF` or `INPUT$` on an output file), "File already open", "Input past end of file", "Path not found" (a bad drive or directory), "Permission denied" (a read-only drive such as `CART:`), "Disk full", "Disk not ready" (no card), "Too many files", "Device I/O error". Random-access files (`FOR RANDOM`, `GET #`, `PUT #`, `LOF`, `SEEK`) and binary files do not exist.
 
 ---
 
@@ -340,6 +381,9 @@ A runtime error stops the program and prints `BASIC error: <message> in line <n>
 | Out of memory | No heap left (arrays and strings). |
 | Unexpected character · Unterminated string · Name too long · Too much text in one line | Lexical problems. |
 | GET array too small · PUT of an empty picture · PUT action expected · PAINT area too complex · B or BF expected | Graphics problems. |
+| Out of DATA · Overflow | `READ` with no DATA left; `CINT`, `CLNG`, `HEX$`, `OCT$` of a number that does not fit. |
+| File not found · Path not found · Permission denied · Disk full · Disk not ready · Too many files · Device I/O error | A file could not be opened, written or closed. |
+| Bad file number · Bad file mode · File already open · Input past end of file | File statements, see [Files](#files). |
 | Break | Ctrl-C while running, ESC or Ctrl-C during `INPUT`. |
 
 ---
@@ -354,6 +398,10 @@ A runtime error stops the program and prints `BASIC error: <message> in line <n>
 | Nesting (GOSUB, FOR, WHILE, DO, IF, SELECT) | 64 |
 | String literals in one line | 512 characters |
 | Variables in one `INPUT` | 16 |
+| Characters in a `LINE INPUT` from the keyboard | 159 (255 from a file) |
+| Characters in one `INPUT #` field | 159 |
+| Open files | 8 (file numbers 1 to 8) |
+| `DATA` line | 159 characters, like any line |
 | Name length | 15 characters |
 | Array dimensions | 1 |
 | Printed number | 6 decimals, whole part below 2,000,000,000 |
@@ -364,9 +412,15 @@ A runtime error stops the program and prints `BASIC error: <message> in line <n>
 
 ## Differences from QBasic
 
-Not supported: `SUB`/`FUNCTION`/`DECLARE`, `CONST`, `TYPE`, `DEF FN`, `ON ERROR`, `DATA`/`READ`/`RESTORE`, `PRINT USING`, `LINE INPUT`, labels, `CALL`, file I/O statements (`OPEN`, `CLOSE`, `PRINT #`), `PEEK`/`POKE`/`DEF SEG`, `VIEW`, `WINDOW`, `DRAW`, `SLEEP`, `LTRIM$`/`RTRIM$`, `MID$` assignment, `CINT`, `HEX$`, multi-dimensional arrays, `SHARED`, `STATIC`, and screen modes other than 0 and 9.
+Not supported: `SUB`/`FUNCTION`/`DECLARE`, `TYPE`, `DEF FN`, `ON ERROR`, `PRINT USING`, labels, `CALL`, random-access and binary files (`FOR RANDOM`/`BINARY`, `GET #`, `PUT #`, `SEEK`, `LOF`), `PEEK`/`POKE`/`DEF SEG`, `VIEW`, `WINDOW`, `DRAW`, `LSET`, `CSNG`, `LOG`/`EXP`, multi-dimensional arrays, `SHARED`, `STATIC`, and screen modes other than 0 and 9.
 
 Different behaviour:
+
+- `CINT` and `CLNG` round halves to even, as QBasic does, but plain assignment to a `%` variable still rounds halves away from zero (`A% = 2.5` gives 3).
+- `DATA` is only recognized as the first statement of a line, and takes the rest of the line. A `'` outside quotes in a `DATA` line starts a comment.
+- `INPUT$(n)` has no Ctrl-C (see above); `INPUT #` into a number variable stops with "Syntax error" on a bad number where QBasic stores 0.
+- Files are text only, written with LF line ends (QBasic writes CR LF), and a file is held whole in memory while it is open.
+- A name written with `CONST` and no suffix takes the type of its value.
 
 - `*`, `/`, `\` and `MOD` have the same precedence (QBasic ranks `\` below `*` and `/`, and `MOD` below `\`). Parenthesize mixed expressions.
 - `#` and `&` types are not extra precision: everything is single precision.
@@ -397,10 +451,10 @@ V32BASIC re-reads each line from its source text every time it runs (see below),
 
 ### Overall design
 
-The interpreter is one C file of about 3,600 lines plus the graphics and sound modules, built with v32c++ into the V32DOS cart. It is a plain *tree-less* interpreter:
+The interpreter is one C file of about 5,000 lines plus the graphics and sound modules, built with v32c++ into the V32DOS cart. It is a plain *tree-less* interpreter:
 
 1. **Loading** (`bas_load`). The file is read into one block. Each line is split off, an optional leading number is stored as the line's number, and the text is kept as is.
-2. **Lexing** (`bas_lex`). A line is turned into an array of tokens (number, string, identifier, keyword, operator) the first time it is reached, and the tokens are kept in a heap block of their own (`bas_lines[n].toks`, with the line's strings and names after them), so every later pass through the line costs nothing. Keywords are found through a first-letter index and the search stops at the first match. A line with a lexical error is not cached (the program stops there anyway), and neither is a line that would take the program's cache past `BAS_CACHE_MAX` (262,144 words) or that `malloc` cannot hold: those are lexed again on every pass, as they all were before. The cached tokens are never changed while the program runs (apart from a variable pointer each identifier token remembers, below). In a line with a single-line `IF`, the lexer turns the `ELSE` tokens that belong to it (or to an `IF` nested in its branch) into `TK_EOL` tokens whose `ival` is `KW_ELSE` (`bas_mark_else`), so a statement in the branch ends at its `ELSE` exactly as at the end of the line, however the statement was reached: a `FOR` loop in the branch jumps back into the line, a `GOSUB` returns into it. `bas_st_if` finds its `ELSE` by that mark and runs the `ELSE` branch by stepping over it. Token positions are the same indexes as before, so the `{line, pos}` pairs on the control stacks do not change. The cache is freed with the program (`bas_cleanup`). On `examples/BENCH.BAS` this took the run from 524 M instructions to 94 M (`python3 tools/profile.py basic`).
+2. **Lexing** (`bas_lex`). A line is turned into an array of tokens (number, string, identifier, keyword, operator) the first time it is reached, and the tokens are kept in a heap block of their own (`bas_lines[n].toks`, with the line's strings and names after them), so every later pass through the line costs nothing. Keywords are found through a first-letter index and the search stops at the first match. A line with a lexical error is not cached (the program stops there anyway), and neither is a line that would take the program's cache past `BAS_CACHE_MAX` (262,144 words) or that `malloc` cannot hold: those are lexed again on every pass, as they all were before. The cached tokens are never changed while the program runs (apart from a variable pointer each identifier token remembers, below). A `DATA` line is the exception: the lexer (`bas_lex_raw`, through `bas_data_text`) keeps everything after the word as one string token, and `READ` finds its items by scanning the lines' text for `DATA` (`bas_data_next`), with a line index and an offset as its pointer, so it never lexes a line the program has not reached. Files (`bas_st_open` and friends) keep a small table of the open ones, `bas_files[]`; `PRINT #` and `WRITE #` run the screen-printing code with `bas_ofile` set, which makes `bas_outc` write to the file instead. In a line with a single-line `IF`, the lexer turns the `ELSE` tokens that belong to it (or to an `IF` nested in its branch) into `TK_EOL` tokens whose `ival` is `KW_ELSE` (`bas_mark_else`), so a statement in the branch ends at its `ELSE` exactly as at the end of the line, however the statement was reached: a `FOR` loop in the branch jumps back into the line, a `GOSUB` returns into it. `bas_st_if` finds its `ELSE` by that mark and runs the `ELSE` branch by stepping over it. Token positions are the same indexes as before, so the `{line, pos}` pairs on the control stacks do not change. The cache is freed with the program (`bas_cleanup`). On `examples/BENCH.BAS` this took the run from 524 M instructions to 94 M (`python3 tools/profile.py basic`).
 3. **Parsing and running.** A recursive-descent parser evaluates expressions directly while it parses them (`bas_expr_or` → `and` → `not` → comparison → `add` → `mul` → `unary` → `pow` → `atom`). Statements are executed as they are parsed (`bas_exec_stmt` dispatches on the keyword). There is no syntax tree and no bytecode.
 4. **Control flow** uses a stack of frames for `FOR`, `WHILE`, `DO`, `IF`, `SELECT` and `GOSUB`. A statement returns one of a few codes (continue, jump, next line, end, error) to the run loop in `bas_run`.
 5. **Variables** are a flat table of up to 512 entries, searched by name (with a quick first-characters test) only the first time a token is run: the token then keeps a pointer to its entry (`bas_tok_var`), which stays valid because entries are only ever added. `NEXT I` compares those pointers instead of names. An array keeps its bounds and a pointer to a heap block of floats or strings.

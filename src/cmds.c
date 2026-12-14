@@ -113,6 +113,7 @@ static int dos_drive_usable(int device)
 
 static void cmd_cls(void)
 {
+    dos_term_attr = 0;
     v32term_attr(0);
     v32term_clear();
     v32term_redraw();

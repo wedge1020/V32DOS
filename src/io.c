@@ -299,6 +299,8 @@ static void dos_out_puts(const char *s)
     }
 }
 
+static int dos_key_break = 0;           /* the last 3 from dos_raw_key was Ctrl-C, not the left arrow */
+
 static int dos_raw_key(void)
 {
     int c;
@@ -318,6 +320,7 @@ static int dos_raw_key(void)
         kbd_update();
         if (dos_break) {                    /* Ctrl-C at a prompt or an INPUT: ETX, which a line reader takes like ESC */
             dos_break = 0;
+            dos_key_break = 1;              /* ...and says so: the left arrow is a 3 too (the prompt's editor tells them apart) */
             return 3;
         }
         c = kbd_next_key();

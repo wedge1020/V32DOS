@@ -11,7 +11,7 @@ VER.COM    BASIC.COM  MOVE.COM   FIND.COM   SORT.COM   MORE.COM
 CHKDSK.COM DEFRAG.COM TREE.COM   FC.COM     XCOPY.COM
 ```
 
-Only `CD`, `PATH`, `SET`, `EXIT` and a bare device name (`M:`) are **internal**: they
+Only `CD`, `PATH`, `SET`, `PROMPT`, `EXIT` and a bare device name (`M:`) are **internal**: they
 change the shell's own state, so they have no file.
 
 ## How a line is run
@@ -62,6 +62,31 @@ MD M:\DOS
 COPY C:\DOS\DIR.COM M:\DOS\LS.COM        LS now does what DIR does
 EDIT M:\DOS\LL.BAT                       a batch file as a command
 ```
+
+## The prompt: editing, history, completion, PROMPT
+
+The line being typed can be edited anywhere, also past the 80-column wrap (a command is at most 95 characters):
+
+| key | does |
+|-----|------|
+| Left, Right | move the cursor; what is typed is inserted there |
+| Backspace / Delete | delete the character before / under the cursor |
+| Up, Down (F3 is Up) | the last 32 commands (16 until 20261213) |
+| Tab | complete the word before the cursor (below) |
+| ESC, Ctrl-C | clear the line |
+| Ctrl-B Ctrl-F, Ctrl-P Ctrl-N, Ctrl-A Ctrl-E, Ctrl-I | on the gamepad's on-screen keyboard (R, then the letter), which has no arrows: left and right, up and down, start and end of the line, Tab |
+
+**Tab** completes the word the cursor is after. The first word of the line (or the first after `|`) is a command: an
+internal one, a `.COM` or `.BAT` on the `PATH`, in `C:\DOS` or here (by its name, without the extension), or a directory
+here. Any other word, or one with a path in it (`M:\DOC\RE`), is a file or directory name. A unique match is filled in,
+with a blank after a file and a `\` after a directory; several matches fill in the part they share, and a second Tab lists
+them under the line (up to 64) and draws the prompt again. Names come out the way they are stored: in capitals.
+
+**PROMPT** sets what the prompt shows: `PROMPT $N$G` is `MEM:>`, `PROMPT` alone goes back to `$P$G` (`MEM:\DIR>`).
+As in MS-DOS it is just the variable `PROMPT` (`SET PROMPT=...`, `%PROMPT%`, `SET` lists it), so a batch file can change and
+restore it. Codes: `$P` device and directory, `$N` device, `$G` `>`, `$L` `<`, `$B` `|`, `$Q` `=`, `$S` blank, `$$` `$`,
+`$_` new line, `$T` time, `$D` date, `$V` version, `$A` `&`, `$C` `(`, `$F` `)`, `$H` backspace, `$E` nothing (V32DOS has no
+escape sequences). `PROMPT $P$G` in `AUTOEXEC.BAT` is the default spelled out.
 
 ## Replacing, aliasing, hiding
 
@@ -299,7 +324,7 @@ other line (`RAMDISK=`, `SHELL=`, `REM`) kept -- and writes `AUTOEXEC.BAT` if it
 replaces yours). The commands go first so a small file cannot take the hole a big one needs on a full card.
 
 The installer tells what it is about to copy (files and sizes in the volume's own units) and, before it erases
-anything, how much the first volume will hold. **BASIC** (about 144,000 words), **ZM** (43,000) and **ASM** (94,000) are
+anything, how much the first volume will hold. **BASIC** (about 176,000 words), **ZM** (43,000) and **ASM** (94,000) are
 offered one at a time, in that order, each when it fits in what the other commands leave (a byte-addressed volume holds four times as much).
 SETUP says which ones do not fit and leaves them out; with `/D` every one that fits goes in; a repair keeps exactly the ones already
 on the volume and asks nothing about them. `CC` is never offered (see *ASM and CC*). A command on the card is read as it is, while one from `C:` is unpacked from the cartridge first. A file that
@@ -333,7 +358,7 @@ control always returns to the caller).
 | `FOR %%v IN (set) DO cmd` | run `cmd` once for each item of the set, `%%v` replaced by it (`%v` at the prompt). Items are separated by blanks, commas or semicolons; an item with `*` or `?` is the files that match (up to 32, in directory order, with the directory part as written): `FOR %%f IN (*.TXT M:\DOC\*.BAK) DO TYPE %%f` |
 | `PAUSE` | "Press any key to continue . . ." |
 | `ECHO OFF`, `ECHO ON`, `@cmd` | echo of the lines; `ECHO.` prints a blank line (ON again when the outermost file ends) |
-| `SET NAME=value` | a variable (16 at most, names to 11 characters, upper-cased; `SET NAME=` removes it); `SET` lists them; `SET /P NAME=prompt` reads a line into one |
+| `SET NAME=value` | a variable (64 at most, names to 31 characters, upper-cased -- 16 and 11 until 20261213; `SET NAME=` removes it); `SET` lists them; `SET /P NAME=prompt` reads a line into one |
 | `%1`..`%9`, `%0`, `%*` | the arguments, the file's name, all the arguments |
 | `%NAME%`, `%%` | a variable; a percent sign. `%ERRORLEVEL%` is the last command's exit status (`%PATH%` the search path, `%CD%` the current directory as the prompt shows it: `MEM:\DIR`) |
 

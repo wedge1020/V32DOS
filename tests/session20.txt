@@ -1,0 +1,86 @@
+# V32BASIC 20261213: LTRIM$ RTRIM$ HEX$ OCT$ CINT CLNG SLEEP MID$ statement (tests/files/FEAT.BAS), DATA/READ/RESTORE, LINE INPUT, INPUT$, CONST, sequential files
+{^press a key$}basic feat.bas
+{^end of page 2$}~x
+{Say something}~y
+{got}hello, "world"
+{three keys}  a,b
+{end of page 3}~xyz
+{end of page 4}~k
+~k
+# the errors of the new functions and statements
+echo 10 PRINT CINT(40000) > e1.bas
+basic e1.bas
+echo 10 PRINT HEX$(3E9) > e2.bas
+basic e2.bas
+echo 10 READ A > e3.bas
+basic e3.bas
+echo 10 DATA abc, 4 > e4.bas
+echo 20 READ A >> e4.bas
+basic e4.bas
+echo 10 RESTORE 99 > e5.bas
+basic e5.bas
+echo 10 A$ = "abc" : MID$(A$, 5) = "x" > e6.bas
+basic e6.bas
+echo 10 X$ = INPUT$(0) > e7.bas
+basic e7.bas
+echo 10 LINE INPUT N > e8.bas
+basic e8.bas
+echo 10 SLEEP "x" > e9.bas
+basic e9.bas
+echo 10 CONST A = 5 > e10.bas
+echo 20 A = 6 >> e10.bas
+basic e10.bas
+echo 10 CONST A = 5 > e11.bas
+echo 20 CONST A = 6 >> e11.bas
+basic e11.bas
+echo 10 CONST A% = "x" > e12.bas
+basic e12.bas
+echo 10 CONST A = 5 > e13.bas
+echo 20 FOR A = 1 TO 2 : NEXT A >> e13.bas
+basic e13.bas
+# sequential files (tests/files/FILEIO.BAS, LINES.TXT): written on RAM: and MEM:, read back, the files left behind
+{^end of file I/O: write$}basic fileio.bas
+{^end of file I/O: more$}~x
+type fileio.out
+type ram:\t1.txt
+type ram:\t2.txt
+dir ram:\
+del fileio.out
+# file errors
+echo 10 OPEN "nosuch.txt" FOR INPUT AS #1 > f1.bas
+basic f1.bas
+echo 10 OPEN "x.txt" FOR OUTPUT AS #9 > f2.bas
+basic f2.bas
+echo 10 PRINT #3, "x" > f3.bas
+basic f3.bas
+echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f4.bas
+echo 20 OPEN "ram:\b.txt" FOR OUTPUT AS #1 >> f4.bas
+basic f4.bas
+echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #1 > f5.bas
+echo 20 OPEN "RAM:\A.TXT" FOR INPUT AS #2 >> f5.bas
+basic f5.bas
+echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f6.bas
+echo 20 INPUT #1, A$ >> f6.bas
+basic f6.bas
+echo 10 OPEN "ram:\a.txt" FOR INPUT AS #1 > f7.bas
+echo 20 LINE INPUT #1, A$ >> f7.bas
+basic f7.bas
+echo 10 OPEN "ram:\a.txt" FOR OUTPUT AS #2 > f8.bas
+echo 20 INPUT #2, A$ >> f8.bas
+basic f8.bas
+echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f9.bas
+echo 20 PRINT #2, "x" >> f9.bas
+basic f9.bas
+echo 10 OPEN "ram:\a.txt" FOR INPUT AS #2 > f10.bas
+echo 20 X$ = INPUT$(1, #2) >> f10.bas
+basic f10.bas
+echo 10 PRINT EOF(1) > f11.bas
+basic f11.bas
+echo 10 OPEN "cart:\x.txt" FOR OUTPUT AS #1 > f12.bas
+basic f12.bas
+echo 10 OPEN "ram:\a.txt" FOR APPEND AS #1 : PRINT #1, "one" : CLOSE #1 > f13.bas
+echo 20 OPEN "ram:\a.txt" FOR APPEND AS #1 : PRINT #1, "two" : CLOSE #1 >> f13.bas
+echo 30 OPEN "ram:\a.txt" FOR INPUT AS #1 >> f13.bas
+echo 40 WHILE NOT EOF(1) : LINE INPUT #1, A$ : PRINT A$ : WEND >> f13.bas
+echo 50 CLOSE #1 : CLOSE #1 : CLOSE #4 : PRINT "closed" >> f13.bas
+basic f13.bas

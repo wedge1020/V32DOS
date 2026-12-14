@@ -1,0 +1,4 @@
+first line
+  second, with a comma
+"quoted", 42, 3.5
+last line without CR

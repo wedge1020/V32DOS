@@ -29,8 +29,6 @@ Command interpreter: C:\COMMAND.COM
 MEM:\>
 MEM:\>mem:
 MEM:\>
-BIOS:    not present (no V32BIOS)
-
 Keyboard: v32kbd device on gamepad port 2
 Command interpreter: C:\COMMAND.COM
 
@@ -43,6 +41,8 @@ item a
 item b
 item c
 file HELLO.ASM
+file FEAT.BAS
+file FILEIO.BAS
 file T.BAS
 file TOKC1.BAS
 file TOKC2.BAS
@@ -53,10 +53,10 @@ then: two
 back from sub, errorlevel=0
 in sub:
 MEM:\>
-item a
-item b
 item c
 file HELLO.ASM
+file FEAT.BAS
+file FILEIO.BAS
 file T.BAS
 file TOKC1.BAS
 file TOKC2.BAS

@@ -22,11 +22,13 @@
  *    line or block, with ELSEIF and END IF) FOR/TO/STEP/NEXT WHILE/WEND
  *    DO/LOOP (top or bottom test, EXIT DO) SELECT CASE (values, TO
  *    ranges, IS relations, CASE ELSE) GOTO GOSUB/RETURN DIM SWAP
- *    RANDOMIZE CLS LOCATE EXIT FOR STOP END
+ *    RANDOMIZE CLS LOCATE EXIT FOR STOP END, and (20261213) CONST DATA READ
+ *    RESTORE SLEEP MID$ (as a statement) LINE INPUT, and the file statements OPEN
+ *    CLOSE PRINT# WRITE# INPUT# LINE INPUT#
  *
  *  and the functions RND INT ABS SGN SIN COS TAN SQR ATN FIX LEN LEFT$
  *  RIGHT$ MID$ CHR$ ASC VAL STR$ UCASE$ LCASE$ SPACE$ STRING$ INSTR
- *  INKEY$ TIMER. INKEY$ returns one character for each arrow key (up
+ *  INKEY$ TIMER LTRIM$ RTRIM$ HEX$ OCT$ CINT CLNG INPUT$ EOF. INKEY$ returns one character for each arrow key (up
  *  CHR$(30), down 31, left 29, right 28: a string cannot hold the NUL of
  *  QBasic's CHR$(0)+CHR$(72)) and paces the program to
  *  the frame rate, like the games expect. TIMER counts seconds from
@@ -36,7 +38,7 @@
  *  POINT(), LINE (B, BF), CIRCLE (arcs, aspect), PAINT, GET, PUT.
  *  Sound (snd.h): PLAY (the whole QBasic music language), SOUND, BEEP.
  *
- *  Not yet (the later phases): SUB/FUNCTION, file statements. The known divergences from QBasic:
+ *  Not yet (the later phases): SUB/FUNCTION, random-access files. The known divergences from QBasic:
  *
  *    - arrays have ONE dimension for now; a second is an error,
  *    - ^ only takes whole number exponents,
@@ -109,6 +111,8 @@
 #define BAS_CACHE_MAX   262144  /* words of cached tokens for a whole program */
 #define BAS_TAB_ZONE    14      /* PRINT ',' column zone width */
 #define BAS_MAX_INPUTS  16      /* variables in one INPUT */
+#define BAS_MAX_FILES   8       /* file numbers 1 to 8 (V32DOS itself has 8 open files in all) */
+#define BAS_FLINE       256     /* longest line LINE INPUT # reads */
 
 /* value types */
 #define BT_INT   0
@@ -208,7 +212,24 @@
 #define KW_PLAY      77
 #define KW_SOUND     78
 #define KW_BEEP      79
-#define KW_COUNT      79
+#define KW_LTRIMS     80
+#define KW_RTRIMS     81
+#define KW_HEXS       82
+#define KW_OCTS       83
+#define KW_CINT       84
+#define KW_CLNG       85
+#define KW_SLEEP      86
+#define KW_DATA       87
+#define KW_READ       88
+#define KW_RESTORE    89
+#define KW_INPUTS     90
+#define KW_CONST      91
+#define KW_OPEN       92
+#define KW_CLOSE      93
+#define KW_WRITE      94
+#define KW_EOF        95
+#define KW_AS         96
+#define KW_COUNT      96
 
 /* statement block constructs, as seen when scanning lines */
 #define BC_OTHER    0
@@ -276,7 +297,10 @@ static char *bas_kwnames[KW_COUNT + 1] = {
     "RND", "INT", "ABS", "SGN", "SIN", "COS", "TAN", "SQR", "ATN",
     "FIX", "LEN", "LEFT$", "RIGHT$", "MID$", "CHR$", "ASC", "VAL",
     "STR$", "UCASE$", "LCASE$", "SPACE$", "STRING$", "INSTR", "INKEY$",
-    "TIMER", "SCREEN", "COLOR", "PALETTE", "LINE", "CIRCLE", "PAINT", "PSET", "POINT", "GET", "PUT", "PLAY", "SOUND", "BEEP"
+    "TIMER", "SCREEN", "COLOR", "PALETTE", "LINE", "CIRCLE", "PAINT", "PSET", "POINT", "GET", "PUT", "PLAY", "SOUND", "BEEP",
+    "LTRIM$", "RTRIM$", "HEX$", "OCT$", "CINT", "CLNG", "SLEEP",
+    "DATA", "READ", "RESTORE", "INPUT$", "CONST",
+    "OPEN", "CLOSE", "WRITE", "EOF", "AS"
 };
 
 /* keywords by first letter: bas_kwhead[c] is the first keyword starting with
@@ -313,6 +337,7 @@ struct basic_var {
     char name[BAS_NAME_MAX];
     int type;               /* BT_* */
     int is_array;
+    int is_const;           /* made by CONST: it cannot be assigned to */
     float f;                /* scalar numeric */
     char *s;                /* scalar string, malloc'd */
     int lo, hi;             /* array bounds */
@@ -354,6 +379,24 @@ static int bas_seed = 12345;
 
 /* tracked text cursor (v32term's is private), 0 based */
 static int bas_col, bas_row;
+
+/* READ: the DATA line it is in (an index into bas_lines) and the offset of the next item in that
+ * line's text, or -1 when the line has not been entered yet */
+static int bas_dline;
+static int bas_dpos = -1;
+
+/* the files OPEN made, by file number */
+struct bas_file {
+    int used;
+    int mode;               /* 1: input, 2: output (or append) */
+    int h;                  /* the V32DOS handle */
+    int pos, size;          /* input: characters read so far, and in the file */
+    int pk;                 /* input: a character read ahead and put back (-2: none) */
+    int col;                /* output: the print column (PRINT # zones, TAB) */
+    char name[DOS_MAX_PATH + 1];
+};
+static struct bas_file bas_files[BAS_MAX_FILES + 1];
+static int bas_ofile;       /* PRINT # and WRITE # run with this file as the screen (0: the real screen) */
 
 /* INPUT targets */
 static struct basic_var *bas_ivars[BAS_MAX_INPUTS];
@@ -399,6 +442,25 @@ static int bas_round(float f)
     return (int)(f + 0.5);
 }
 
+/* QBasic's CINT and CLNG round halves to the even whole number (2.5 is 2, 3.5 is 4).
+ * 0 when f does not fit in an int. */
+static int bas_round_even(float f, int *n)
+{
+    int i;
+    float d;
+
+    if (f >= 2147483648.0f || f < -2147483648.0f)
+        return 0;
+    i = (int)f;                         /* truncates: make it the floor */
+    if (f < 0 && f != i)
+        i--;
+    d = f - i;
+    if (d > 0.5f || (d == 0.5f && (i & 1)))
+        i++;
+    *n = i;
+    return 1;
+}
+
 static char *bas_clone(char *s)
 {
     char *p;
@@ -416,8 +478,43 @@ static char *bas_clone(char *s)
 
 /* ---- text output, with cursor tracking ------------------------------------ */
 
+/* why the last file call of V32DOS failed, in QBasic's words */
+static char *bas_ioerr(void)
+{
+    switch (os->last_error()) {
+    case DOS_ERR_NOTFOUND:
+        return "File not found";
+    case DOS_ERR_PATH:
+    case DOS_ERR_NODEV:
+    case DOS_ERR_ISDIR:
+    case DOS_ERR_NOTDIR:
+        return "Path not found";
+    case DOS_ERR_DISKFULL:
+    case DOS_ERR_DIRFULL:
+        return "Disk full";
+    case DOS_ERR_RDONLY:
+        return "Permission denied";
+    case DOS_ERR_ABSENT:
+    case DOS_ERR_NOCARD:
+    case DOS_ERR_FOREIGN:
+        return "Disk not ready";
+    case DOS_ERR_OPEN:
+        return "Too many files";
+    }
+    return "Device I/O error";
+}
+
 static void bas_outc(int c)
 {
+    if (bas_ofile > 0) {                /* into a file */
+        if (os->fputc(bas_files[bas_ofile].h, c) < 0)
+            bas_error(bas_ioerr());
+        if (c == '\n')
+            bas_col = 0;
+        else
+            bas_col++;
+        return;
+    }
     v32term_putc(c);
     if (c == '\n') {
         bas_col = 0;
@@ -634,15 +731,51 @@ static void bas_mark_else(void)
     }
 }
 
+/* A DATA line (DATA is the first statement of a line, and takes the rest of it): the text after the
+ * word, else NULL. The lexer and READ both use it, so READ needs no lexing of the lines it passes. */
+static char *bas_data_text(char *s)
+{
+    int c;
+
+    while (*s == ' ' || *s == '\t')
+        s++;
+    if (upch(s[0]) != 'D' || upch(s[1]) != 'A' || upch(s[2]) != 'T' || upch(s[3]) != 'A')
+        return NULL;
+    c = upch(s[4]);
+    if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '%' || c == '&' ||
+        c == '!' || c == '#' || c == '$')
+        return NULL;
+    return s + 4;
+}
+
 /* Lex text into bas_lx_toks / bas_pool. Returns 1, or 0 when it hit an
  * error (bas_error was called; what was lexed up to there is still in place). */
 static int bas_lex_raw(char *text)
 {
     char word[BAS_NAME_MAX + 2];
-    int i = 0, t = 0, j, c, n, isflt, en, eneg, ok = 1;
+    int i = 0, t = 0, j, k, i0, c, n, isflt, en, eneg, ok = 1;
     float v, x;
 
     bas_pool_used = 0;
+    en = 0;
+    if (bas_data_text(text) != NULL) {
+        /* DATA: the keyword and the rest of the line as one string, for READ to take apart */
+        text = bas_data_text(text);
+        en = slen(text);
+        if (en + 1 > BAS_STR_POOL) {
+            bas_error("Too much text in one line");
+            ok = 0;
+        } else {
+            bas_lx_toks[0].kind = TK_KW;
+            bas_lx_toks[0].ival = KW_DATA;
+            bas_lx_toks[1].kind = TK_STR;
+            bas_lx_toks[1].sval = &bas_pool[0];
+            scopy(bas_pool, text);
+            bas_pool_used = en + 1;
+            t = 2;
+        }
+        text = "";
+    }
     while (t < BAS_MAX_TOKS - 1) {
         c = text[i];
         if (c == '\0')
@@ -752,6 +885,7 @@ static int bas_lex_raw(char *text)
 
         /* word: identifier or keyword */
         if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) {
+            i0 = i;
             j = 0;
             while (((text[i] >= 'A' && text[i] <= 'Z') ||
                     (text[i] >= 'a' && text[i] <= 'z') ||
@@ -780,6 +914,21 @@ static int bas_lex_raw(char *text)
                     n = j;
                     break;
                 }
+            if (n == 0) {                   /* PRINT#1 and AS#1: a keyword that ends at a '#' */
+                for (j = 1; word[j] != '\0' && word[j] != '#'; j++)
+                    ;
+                if (word[j] == '#') {
+                    word[j] = '\0';
+                    for (k = bas_kwhead[(int)word[0]]; k != 0; k = bas_kwnext[k])
+                        if (streq(bas_kwnames[k], word)) {
+                            n = k;
+                            i = i0 + j;
+                            break;
+                        }
+                    if (n == 0)
+                        word[j] = '#';
+                }
+            }
             if (n > 0) {
                 bas_lx_toks[t].kind = TK_KW;
                 bas_lx_toks[t].ival = n;
@@ -833,7 +982,7 @@ static int bas_lex_raw(char *text)
         }
         if (c == '=' || c == '<' || c == '>' || c == '+' || c == '-' ||
             c == '*' || c == '/' || c == '\\' || c == '^' || c == '(' || c == ')' ||
-            c == ',' || c == ';' || c == ':') {
+            c == ',' || c == ';' || c == ':' || c == '#') {
             bas_lx_toks[t].kind = TK_OP;
             bas_lx_toks[t].ival = c;
             t++;
@@ -962,6 +1111,7 @@ static struct basic_var *bas_var_get(char *name)
     scopy(v->name, name);
     v->type = bas_type_of(name);
     v->is_array = 0;
+    v->is_const = 0;
     v->f = 0;
     v->s = NULL;
     v->lo = 0;
@@ -1114,6 +1264,10 @@ static void bas_expr_unary(int *tp, struct bas_val *out);
 static void bas_expr_pow(int *tp, struct bas_val *out);
 static void bas_expr_atom(int *tp, struct bas_val *out);
 static void bas_gpointfn(int *tp, struct bas_val *out);   /* basgfx.c */
+static int bas_filenum(int *tp, int *n);
+static struct bas_file *bas_getfile(int n, int mode);
+static int bas_fgetc(struct bas_file *f);
+static int bas_feof(struct bas_file *f);
 
 /* a macro: it is tested all over the parser, and a call costs more than the test.
  * (p and op are evaluated more than once: no side effects in them) */
@@ -1521,6 +1675,26 @@ static int bas_numarg(int *tp, struct bas_val *a1)
     return 1;
 }
 
+/* out is a new string of the first n characters of src */
+static int bas_retstr(struct bas_val *out, char *src, int n)
+{
+    char *nu;
+    int i;
+
+    nu = (char *)malloc(n + 1);
+    if (nu == NULL) {
+        bas_error("Out of memory");
+        return 0;
+    }
+    for (i = 0; i < n; i++)
+        nu[i] = src[i];
+    nu[n] = '\0';
+    out->type = BT_STR;
+    out->s = nu;
+    out->owned = 1;
+    return 1;
+}
+
 static void bas_expr_atom(int *tp, struct bas_val *out)
 {
     struct basic_var *v;
@@ -1775,6 +1949,142 @@ static void bas_expr_atom(int *tp, struct bas_val *out)
             }
             bas_val_free(&a1);
         }
+        *tp = p;
+        return;
+    }
+
+    if (k == KW_LTRIMS || k == KW_RTRIMS) {
+        if (!bas_strarg(&p, &a1))
+            return;
+        start = 0;
+        n = slen(a1.s);
+        if (k == KW_LTRIMS) {
+            while (a1.s[start] == ' ')
+                start++;
+        } else {
+            while (n > 0 && a1.s[n - 1] == ' ')
+                n--;
+        }
+        if (bas_retstr(out, a1.s + start, n - start))
+            *tp = p;
+        bas_val_free(&a1);
+        return;
+    }
+
+    if (k == KW_HEXS || k == KW_OCTS) {
+        /* the number is rounded; a negative one shows its two's complement: 16 bits down to -32768
+         * (HEX$(-1) is FFFF), else 32 */
+        if (!bas_numarg(&p, &a1))
+            return;
+        if (!bas_round_even(a1.f, &n)) {
+            bas_error("Overflow");
+            return;
+        }
+        if (n < 0 && n >= -32768)
+            n = n & 65535;
+        len = 0;
+        if (k == KW_HEXS) {
+            for (i = 7; i >= 0; i--) {
+                start = (n >> (4 * i)) & 15;
+                if (start != 0 || len > 0 || i == 0) {
+                    buf[len] = start < 10 ? '0' + start : 'A' + start - 10;
+                    len++;
+                }
+            }
+        } else {
+            for (i = 10; i >= 0; i--) {
+                start = (n >> (3 * i)) & (i == 10 ? 3 : 7);
+                if (start != 0 || len > 0 || i == 0) {
+                    buf[len] = '0' + start;
+                    len++;
+                }
+            }
+        }
+        if (bas_retstr(out, buf, len))
+            *tp = p;
+        return;
+    }
+
+    if (k == KW_EOF) {
+        if (!bas_expect(&p, '(') || !bas_filenum(&p, &n) || !bas_expect(&p, ')'))
+            return;
+        if (bas_getfile(n, 1) == NULL)
+            return;
+        out->type = BT_INT;
+        out->f = bas_feof(&bas_files[n]) ? -1 : 0;
+        *tp = p;
+        return;
+    }
+
+    if (k == KW_INPUTS) {
+        /* INPUT$(n[, [#]f]): n characters of a file, or n keys, not echoed (the arrows come as INKEY$
+         * gives them; Ctrl-C and the left arrow are the same code from the keyboard, so Ctrl-C does not stop it) */
+        if (!bas_expect(&p, '('))
+            return;
+        bas_val_init(&a1);
+        bas_expr(&p, &a1);
+        if (bas_errmsg)
+            return;
+        if (!bas_isnum(&a1)) {
+            bas_error("Type mismatch");
+            return;
+        }
+        n = (int)a1.f;
+        start = 0;
+        if (bas_tok_isop(p, ',')) {
+            p++;
+            if (!bas_filenum(&p, &start) || bas_getfile(start, 1) == NULL)
+                return;
+        }
+        if (!bas_expect(&p, ')'))
+            return;
+        if (n < 1 || n > 255) {
+            bas_error("Illegal function call");
+            return;
+        }
+        nu = (char *)malloc(n + 1);
+        if (nu == NULL) {
+            bas_error("Out of memory");
+            return;
+        }
+        v32term_flush();
+        for (len = 0; len < n;) {
+            if (start > 0) {
+                i = bas_fgetc(&bas_files[start]);
+                if (i < 0) {
+                    bas_error("Input past end of file");
+                    free(nu);
+                    return;
+                }
+                nu[len] = i;
+                len++;
+                continue;
+            }
+            i = dos_raw_key();
+            if (i >= 1 && i <= 4)
+                i = i == 1 ? 30 : i == 2 ? 31 : i == 3 ? 29 : 28;
+            else if (!((i >= 32 && i <= 126) || i == 13 || i == 27 || i == 8 || i == 9))
+                continue;
+            nu[len] = i;
+            len++;
+        }
+        nu[n] = '\0';
+        out->type = BT_STR;
+        out->s = nu;
+        out->owned = 1;
+        *tp = p;
+        return;
+    }
+
+    if (k == KW_CINT || k == KW_CLNG) {
+        if (!bas_numarg(&p, &a1))
+            return;
+        if (!bas_round_even(a1.f, &n) || (k == KW_CINT && (n < -32768 || n > 32767))) {
+            bas_error("Overflow");
+            return;
+        }
+        out->type = BT_INT;
+        out->f = n;
         *tp = p;
         return;
     }
@@ -2059,6 +2369,10 @@ static int bas_lvalue(int *tp, struct basic_var **var, int *hasidx, int *idx)
     v = bas_tok_var(p, 1);
     if (v == NULL)
         return 0;
+    if (v->is_const) {
+        bas_error("Duplicate definition");
+        return 0;
+    }
     p++;
     *hasidx = 0;
     *idx = 0;
@@ -2284,12 +2598,11 @@ static int bas_st_assign(int *tp)
     return BR_CONT;
 }
 
-static int bas_st_print(int *tp)
+static int bas_print_body(int *tp)
 {
     struct bas_val v;
     int newline = 1, target, n;
 
-    (*tp)++;
     for (;;) {
         if (*tp >= bas_ntoks || bas_toks[*tp].kind == TK_EOL ||
             bas_tok_isop(*tp, ':'))
@@ -2384,6 +2697,472 @@ static int bas_st_print(int *tp)
     return BR_CONT;
 }
 
+
+/* ---- files: OPEN, CLOSE, PRINT #, WRITE #, INPUT #, LINE INPUT #, EOF, INPUT$(n, #f) ----------------
+ * A V32DOS file is read or written whole in memory by the system (os->fopen, fgetc, fputc, fclose), one
+ * character at a time whatever the volume's addressing; an output file reaches its volume at CLOSE. */
+
+static int bas_at_end(int p)
+{
+    return p >= bas_ntoks || bas_toks[p].kind == TK_EOL || bas_tok_isop(p, ':');
+}
+
+/* [#]n: a file number */
+static int bas_filenum(int *tp, int *n)
+{
+    struct bas_val e;
+
+    if (bas_tok_isop(*tp, '#'))
+        (*tp)++;
+    bas_val_init(&e);
+    bas_expr(tp, &e);
+    if (bas_errmsg)
+        return 0;
+    if (!bas_isnum(&e)) {
+        bas_error("Type mismatch");
+        return 0;
+    }
+    *n = (int)e.f;
+    return 1;
+}
+
+/* file n, which must be open in this mode (1 input, 2 output); NULL with an error if not */
+static struct bas_file *bas_getfile(int n, int mode)
+{
+    if (n < 1 || n > BAS_MAX_FILES || !bas_files[n].used) {
+        bas_error("Bad file number");
+        return NULL;
+    }
+    if (bas_files[n].mode != mode) {
+        bas_error("Bad file mode");
+        return NULL;
+    }
+    return &bas_files[n];
+}
+
+/* the next character of an input file, or -1 at its end */
+static int bas_fgetc(struct bas_file *f)
+{
+    int c;
+
+    if (f->pk >= 0) {
+        c = f->pk;
+        f->pk = -2;
+        return c;
+    }
+    if (f->pos >= f->size)
+        return -1;
+    c = dos_fgetc(f->h);
+    if (c < 0) {
+        f->pos = f->size;
+        return -1;
+    }
+    f->pos++;
+    return c & 255;
+}
+
+static int bas_feof(struct bas_file *f)
+{
+    return f->pk < 0 && f->pos >= f->size;
+}
+
+/* the end of a line was read as c ('\r' or '\n'): a CR LF pair is one end */
+static void bas_eol(struct bas_file *f, int c)
+{
+    if (c == '\r') {
+        c = bas_fgetc(f);
+        if (c != '\n' && c >= 0)
+            f->pk = c;
+    }
+}
+
+/* the next line of an input file into buf (BAS_FLINE - 1 characters at most; the rest of a longer line is dropped):
+ * 0 at the end of the file */
+static int bas_file_line(struct bas_file *f, char *buf)
+{
+    int c, n = 0;
+
+    if (bas_feof(f))
+        return 0;
+    for (;;) {
+        c = bas_fgetc(f);
+        if (c < 0)
+            break;
+        if (c == '\n' || c == '\r') {
+            bas_eol(f, c);
+            break;
+        }
+        if (n < BAS_FLINE - 1)
+            buf[n++] = c;
+    }
+    buf[n] = '\0';
+    return 1;
+}
+
+/* the next field of an INPUT # into buf (a quoted one without its quotes): fields end at a comma or a line
+ * end, and blanks and blank lines before one are skipped. 0 at the end of the file. */
+static int bas_file_field(struct bas_file *f, char *buf, int *quoted)
+{
+    int c, n = 0;
+
+    do
+        c = bas_fgetc(f);
+    while (c == ' ' || c == '\t' || c == '\r' || c == '\n');
+    if (c < 0)
+        return 0;
+    *quoted = 0;
+    if (c == '"') {
+        *quoted = 1;
+        for (;;) {
+            c = bas_fgetc(f);
+            if (c < 0 || c == '"')
+                break;
+            if (n < BAS_LINE_MAX - 1)
+                buf[n++] = c;
+        }
+        do
+            c = bas_fgetc(f);
+        while (c == ' ' || c == '\t');
+        if (c != ',' && c != '\r' && c != '\n' && c >= 0)
+            f->pk = c;                  /* not a separator: it begins the next field */
+        else
+            bas_eol(f, c);
+    } else {
+        while (c >= 0 && c != ',' && c != '\r' && c != '\n') {
+            if (n < BAS_LINE_MAX - 1)
+                buf[n++] = c;
+            c = bas_fgetc(f);
+        }
+        bas_eol(f, c);
+        while (n > 0 && (buf[n - 1] == ' ' || buf[n - 1] == '\t'))
+            n--;
+    }
+    buf[n] = '\0';
+    return 1;
+}
+
+/* store an item (READ's DATA, INPUT #'s field) in a variable: a number needs a number */
+static int bas_assign_item(struct basic_var *v, int hasidx, int idx, char *buf, int quoted)
+{
+    struct bas_val e;
+    char *end;
+
+    bas_val_init(&e);
+    if (v->type == BT_STR) {
+        e.type = BT_STR;
+        e.s = buf;
+    } else {
+        e.type = BT_FLT;
+        if (quoted) {
+            bas_error("Syntax error");
+            return 0;
+        }
+        if (buf[0] != '\0') {
+            e.f = bas_atof(buf, &end);
+            if (*end != '\0') {
+                bas_error("Syntax error");
+                return 0;
+            }
+        }
+    }
+    bas_assign(v, hasidx, idx, &e);
+    return bas_errmsg == NULL;
+}
+
+/* INPUT #n, v[, v ...]: *tp is at the '#' */
+static int bas_st_finput(int *tp)
+{
+    char buf[BAS_LINE_MAX];
+    struct bas_file *f;
+    struct basic_var *v;
+    int n, hasidx, idx, quoted;
+
+    if (!bas_filenum(tp, &n))
+        return BR_ERR;
+    f = bas_getfile(n, 1);
+    if (f == NULL || !bas_expect(tp, ','))
+        return BR_ERR;
+    for (;;) {
+        if (!bas_lvalue(tp, &v, &hasidx, &idx))
+            return BR_ERR;
+        if (!bas_file_field(f, buf, &quoted)) {
+            bas_error("Input past end of file");
+            return BR_ERR;
+        }
+        if (!bas_assign_item(v, hasidx, idx, buf, quoted))
+            return BR_ERR;
+        if (bas_tok_isop(*tp, ',')) {
+            (*tp)++;
+            continue;
+        }
+        return BR_CONT;
+    }
+}
+
+/* LINE INPUT #n, v$: *tp is at the '#' */
+static int bas_st_flineinput(int *tp)
+{
+    char buf[BAS_FLINE];
+    struct bas_file *f;
+    struct basic_var *v;
+    struct bas_val e;
+    int n, hasidx, idx;
+
+    if (!bas_filenum(tp, &n))
+        return BR_ERR;
+    f = bas_getfile(n, 1);
+    if (f == NULL || !bas_expect(tp, ','))
+        return BR_ERR;
+    if (!bas_lvalue(tp, &v, &hasidx, &idx))
+        return BR_ERR;
+    if (v->type != BT_STR) {
+        bas_error("Type mismatch");
+        return BR_ERR;
+    }
+    if (!bas_file_line(f, buf)) {
+        bas_error("Input past end of file");
+        return BR_ERR;
+    }
+    bas_val_init(&e);
+    e.type = BT_STR;
+    e.s = buf;
+    bas_assign(v, hasidx, idx, &e);
+    return bas_errmsg ? BR_ERR : BR_CONT;
+}
+
+/* close file n (the entry is free afterwards, whatever happened) */
+static void bas_file_close(int n)
+{
+    struct bas_file *f = &bas_files[n];
+
+    if (!f->used)
+        return;
+    f->used = 0;
+    if (dos_fclose(f->h) < 0)
+        bas_error(bas_ioerr());
+}
+
+/* OPEN name$ FOR INPUT | OUTPUT | APPEND AS [#]n */
+static int bas_st_open(int *tp)
+{
+    struct bas_val nm;
+    struct bas_file *f;
+    int mode, n, h, h0, c, i;
+
+    (*tp)++;
+    bas_val_init(&nm);
+    bas_expr(tp, &nm);
+    if (bas_errmsg)
+        return BR_ERR;
+    if (nm.type != BT_STR) {
+        bas_error("Type mismatch");
+        return BR_ERR;
+    }
+    if (!(*tp < bas_ntoks && bas_toks[*tp].kind == TK_KW && bas_toks[*tp].ival == KW_FOR)) {
+        bas_error("Syntax error");
+        bas_val_free(&nm);
+        return BR_ERR;
+    }
+    (*tp)++;
+    mode = 0;
+    if (*tp < bas_ntoks && bas_toks[*tp].kind == TK_KW && bas_toks[*tp].ival == KW_INPUT)
+        mode = 1;
+    else if (*tp < bas_ntoks && bas_toks[*tp].kind == TK_ID && streq(bas_toks[*tp].name, "OUTPUT"))
+        mode = 2;
+    else if (*tp < bas_ntoks && bas_toks[*tp].kind == TK_ID && streq(bas_toks[*tp].name, "APPEND"))
+        mode = 3;
+    (*tp)++;
+    if (mode == 0 || !(*tp < bas_ntoks && bas_toks[*tp].kind == TK_KW && bas_toks[*tp].ival == KW_AS)) {
+        bas_error("Syntax error");
+        bas_val_free(&nm);
+        return BR_ERR;
+    }
+    (*tp)++;
+    if (!bas_filenum(tp, &n)) {
+        bas_val_free(&nm);
+        return BR_ERR;
+    }
+    if (n < 1 || n > BAS_MAX_FILES)
+        bas_error("Bad file number");
+    else if (bas_files[n].used)
+        bas_error("File already open");
+    else if (slen(nm.s) > DOS_MAX_PATH)
+        bas_error("Path not found");
+    else
+        for (i = 1; i <= BAS_MAX_FILES; i++) {      /* the same file twice */
+            if (!bas_files[i].used)
+                continue;
+            for (c = 0; upch(bas_files[i].name[c]) == upch(nm.s[c]) && nm.s[c] != '\0'; c++)
+                ;
+            if (bas_files[i].name[c] == '\0' && nm.s[c] == '\0')
+                bas_error("File already open");
+        }
+    if (bas_errmsg) {
+        bas_val_free(&nm);
+        return BR_ERR;
+    }
+    f = &bas_files[n];
+    f->pos = 0;
+    f->size = 0;
+    f->pk = -2;
+    f->col = 0;
+    if (mode == 1) {
+        h = dos_fopen(nm.s, 0);
+        if (h >= 0)
+            f->size = os->fsize(h);
+    } else {
+        h0 = -1;
+        if (mode == 3)                  /* APPEND: the old text comes first */
+            h0 = dos_fopen(nm.s, 0);
+        h = dos_fopen(nm.s, 1);
+        if (h < 0 && h0 >= 0)
+            dos_fclose(h0);
+        else if (h0 >= 0) {
+            while ((c = dos_fgetc(h0)) >= 0)
+                if (os->fputc(h, c & 255) < 0) {
+                    dos_fclose(h0);
+                    dos_fclose(h);
+                    bas_error(bas_ioerr());
+                    bas_val_free(&nm);
+                    return BR_ERR;
+                }
+            dos_fclose(h0);
+        }
+    }
+    if (h < 0) {
+        bas_error(bas_ioerr());
+        bas_val_free(&nm);
+        return BR_ERR;
+    }
+    f->used = 1;
+    f->mode = mode == 1 ? 1 : 2;
+    f->h = h;
+    scopy(f->name, nm.s);
+    bas_val_free(&nm);
+    return BR_CONT;
+}
+
+/* CLOSE [[#]n [, [#]n ...]]: no number closes every file */
+static int bas_st_close(int *tp)
+{
+    int n;
+
+    (*tp)++;
+    if (bas_at_end(*tp)) {
+        for (n = 1; n <= BAS_MAX_FILES; n++)
+            bas_file_close(n);
+        return bas_errmsg ? BR_ERR : BR_CONT;
+    }
+    for (;;) {
+        if (!bas_filenum(tp, &n))
+            return BR_ERR;
+        if (n < 1 || n > BAS_MAX_FILES) {
+            bas_error("Bad file number");
+            return BR_ERR;
+        }
+        bas_file_close(n);              /* a number that is not open is ignored, as in QBasic */
+        if (bas_errmsg)
+            return BR_ERR;
+        if (bas_tok_isop(*tp, ',')) {
+            (*tp)++;
+            continue;
+        }
+        return BR_CONT;
+    }
+}
+
+/* PRINT [#n,] ... : a file takes the text the screen would */
+static int bas_st_print(int *tp)
+{
+    struct bas_file *f;
+    int n, r, sc;
+
+    (*tp)++;
+    if (!bas_tok_isop(*tp, '#'))
+        return bas_print_body(tp);
+    if (!bas_filenum(tp, &n))
+        return BR_ERR;
+    f = bas_getfile(n, 2);
+    if (f == NULL)
+        return BR_ERR;
+    if (bas_tok_isop(*tp, ','))
+        (*tp)++;
+    else if (!bas_at_end(*tp)) {
+        bas_error("Syntax error");
+        return BR_ERR;
+    }
+    sc = bas_col;
+    bas_col = f->col;
+    bas_ofile = n;
+    r = bas_print_body(tp);
+    f->col = bas_col;
+    bas_col = sc;
+    bas_ofile = 0;
+    return r;
+}
+
+/* WRITE [#n,] a, b$ ... : items with commas between, strings in quotes, numbers with no blank */
+static int bas_st_write(int *tp)
+{
+    char buf[40];
+    struct bas_file *f = NULL;
+    struct bas_val v;
+    int n, sc = 0, r = BR_CONT, first = 1;
+
+    (*tp)++;
+    if (bas_tok_isop(*tp, '#')) {
+        if (!bas_filenum(tp, &n))
+            return BR_ERR;
+        f = bas_getfile(n, 2);
+        if (f == NULL)
+            return BR_ERR;
+        if (bas_tok_isop(*tp, ','))
+            (*tp)++;
+        sc = bas_col;
+        bas_col = f->col;
+        bas_ofile = n;
+    }
+    while (!bas_at_end(*tp)) {
+        if (!first) {
+            if (!bas_tok_isop(*tp, ',')) {
+                bas_error("Syntax error");
+                r = BR_ERR;
+                break;
+            }
+            (*tp)++;
+            bas_outc(',');
+        }
+        first = 0;
+        bas_val_init(&v);
+        bas_expr(tp, &v);
+        if (bas_errmsg) {
+            r = BR_ERR;
+            break;
+        }
+        if (v.type == BT_STR) {
+            bas_outc('"');
+            bas_outs(v.s);
+            bas_outc('"');
+        } else {
+            if (v.type == BT_INT)
+                bas_itoa((int)v.f, buf, 0);
+            else
+                bas_ftoa(v.f, buf, 0);
+            bas_outs(buf);
+        }
+        bas_val_free(&v);
+    }
+    if (r == BR_CONT)
+        bas_outc('\n');
+    if (f != NULL) {
+        f->col = bas_col;
+        bas_col = sc;
+        bas_ofile = 0;
+    }
+    v32term_flush();
+    return bas_errmsg ? BR_ERR : r;
+}
+
 /* erase the last character on the screen (not written as the string "\b \b": a control code in a literal
  * makes v32c++ put a hidden array before `os`, which a module cannot have) */
 static void bas_rubout(void)
@@ -2436,6 +3215,8 @@ static int bas_st_input(int *tp)
     int n = 0, i, ok, c, done;
 
     (*tp)++;
+    if (bas_tok_isop(*tp, '#'))
+        return bas_st_finput(tp);
     if (*tp < bas_ntoks && bas_toks[*tp].kind == TK_STR) {
         bas_outs(bas_toks[*tp].sval);
         (*tp)++;
@@ -2528,6 +3309,44 @@ static int bas_st_input(int *tp)
         bas_outs("Redo from start\n");
     }
     return BR_CONT;
+}
+
+/* LINE INPUT ["prompt";] v$: the whole line, commas and all, no "? " */
+static int bas_st_lineinput(int *tp)
+{
+    char buf[BAS_LINE_MAX];
+    struct basic_var *v;
+    struct bas_val e;
+    int hasidx, idx;
+
+    (*tp) += 2;                         /* LINE INPUT */
+    if (bas_tok_isop(*tp, '#'))
+        return bas_st_flineinput(tp);
+    if (*tp < bas_ntoks && bas_toks[*tp].kind == TK_STR) {
+        bas_outs(bas_toks[*tp].sval);
+        (*tp)++;
+        if (!bas_tok_isop(*tp, ';') && !bas_tok_isop(*tp, ',')) {
+            bas_error("Syntax error");
+            return BR_ERR;
+        }
+        (*tp)++;
+    }
+    if (!bas_lvalue(tp, &v, &hasidx, &idx))
+        return BR_ERR;
+    if (v->type != BT_STR) {
+        bas_error("Type mismatch");
+        return BR_ERR;
+    }
+    v32term_flush();
+    if (bas_readline(buf)) {
+        bas_error("Break");
+        return BR_ERR;
+    }
+    bas_val_init(&e);
+    e.type = BT_STR;
+    e.s = buf;
+    bas_assign(v, hasidx, idx, &e);
+    return bas_errmsg ? BR_ERR : BR_CONT;
 }
 
 static int bas_st_if(int *tp)
@@ -2731,6 +3550,10 @@ static int bas_st_for(int *tp)
         return BR_ERR;
     if (v->type == BT_STR) {
         bas_error("Type mismatch");
+        return BR_ERR;
+    }
+    if (v->is_const) {
+        bas_error("Duplicate definition");
         return BR_ERR;
     }
     (*tp)++;
@@ -3361,6 +4184,273 @@ static int bas_st_cls(int *tp)
     return BR_CONT;
 }
 
+/* CONST name = expr[, name = expr ...]: a name that cannot be assigned to afterwards. A name with
+ * no suffix takes the type of its value (CONST GREETING = "hi" is a string). */
+static int bas_st_const(int *tp)
+{
+    struct basic_var *v;
+    struct bas_val e;
+    char *name;
+    int c;
+
+    (*tp)++;
+    for (;;) {
+        if (!(*tp < bas_ntoks && bas_toks[*tp].kind == TK_ID)) {
+            bas_error("Syntax error");
+            return BR_ERR;
+        }
+        name = bas_toks[*tp].name;
+        v = bas_tok_var(*tp, 1);
+        if (v == NULL)
+            return BR_ERR;
+        if (v->is_const || v->is_array) {
+            bas_error("Duplicate definition");
+            return BR_ERR;
+        }
+        (*tp)++;
+        if (!bas_expect(tp, '='))
+            return BR_ERR;
+        bas_val_init(&e);
+        bas_expr(tp, &e);
+        if (bas_errmsg)
+            return BR_ERR;
+        c = name[slen(name) - 1];
+        if (e.type == BT_STR && !(c == '%' || c == '&' || c == '!' || c == '#' || c == '$'))
+            v->type = BT_STR;
+        bas_assign(v, 0, 0, &e);
+        bas_val_free(&e);
+        if (bas_errmsg)
+            return BR_ERR;
+        v->is_const = 1;
+        if (bas_tok_isop(*tp, ',')) {
+            (*tp)++;
+            continue;
+        }
+        return BR_CONT;
+    }
+}
+
+/* SLEEP [seconds]: wait that long, or for a key press (0 or no argument: until one) */
+static int bas_st_sleep(int *tp)
+{
+    struct bas_val e;
+    int end = 0, secs = 0;
+
+    (*tp)++;
+    if (*tp < bas_ntoks && bas_toks[*tp].kind != TK_EOL &&
+        !bas_tok_isop(*tp, ':') && bas_toks[*tp].kind != TK_EOL) {
+        bas_val_init(&e);
+        bas_expr(tp, &e);
+        if (bas_errmsg)
+            return BR_ERR;
+        if (!bas_isnum(&e)) {
+            bas_error("Type mismatch");
+            return BR_ERR;
+        }
+        if (e.f < 0 || e.f > 32767) {
+            bas_error("Illegal function call");
+            return BR_ERR;
+        }
+        secs = (int)e.f;
+    }
+    v32term_flush();
+    if (secs == 0) {
+        dos_raw_key();
+        return BR_CONT;
+    }
+    end = kbd_frame_counter() + secs * 60;
+    while (kbd_frame_counter() < end) {
+        v32term_frame();
+        if (os->breakhit()) {
+            bas_error("Break");
+            return BR_ERR;
+        }
+        if (os->keyhit() >= 0)
+            break;
+    }
+    return BR_CONT;
+}
+
+/* MID$(a$, start[, len]) = b$: overwrite part of a$ in place, never changing its length */
+static int bas_st_mids(int *tp)
+{
+    struct basic_var *v;
+    struct bas_val e, b;
+    char **tgt;
+    int hasidx, idx, start, len = 32000, i, n;
+
+    (*tp)++;
+    if (!bas_expect(tp, '('))
+        return BR_ERR;
+    if (!bas_lvalue(tp, &v, &hasidx, &idx))
+        return BR_ERR;
+    if (v->type != BT_STR) {
+        bas_error("Type mismatch");
+        return BR_ERR;
+    }
+    if (!bas_expect(tp, ','))
+        return BR_ERR;
+    bas_val_init(&e);
+    bas_expr(tp, &e);
+    if (bas_errmsg)
+        return BR_ERR;
+    if (!bas_isnum(&e)) {
+        bas_error("Type mismatch");
+        return BR_ERR;
+    }
+    start = (int)e.f;
+    if (bas_tok_isop(*tp, ',')) {
+        (*tp)++;
+        bas_val_init(&e);
+        bas_expr(tp, &e);
+        if (bas_errmsg)
+            return BR_ERR;
+        if (!bas_isnum(&e)) {
+            bas_error("Type mismatch");
+            return BR_ERR;
+        }
+        len = (int)e.f;
+    }
+    if (!bas_expect(tp, ')') || !bas_expect(tp, '='))
+        return BR_ERR;
+    bas_val_init(&b);
+    bas_expr(tp, &b);
+    if (bas_errmsg)
+        return BR_ERR;
+    if (b.type != BT_STR) {
+        bas_error("Type mismatch");
+        return BR_ERR;
+    }
+    if (hasidx) {
+        i = bas_idx(v, idx);
+        if (i < 0) {
+            bas_val_free(&b);
+            return BR_ERR;
+        }
+        tgt = &v->sa[i];
+    } else
+        tgt = &v->s;
+    n = *tgt == NULL ? 0 : slen(*tgt);
+    if (start < 1 || len < 0 || start > n) {
+        bas_error("Illegal function call");
+        bas_val_free(&b);
+        return BR_ERR;
+    }
+    for (i = 0; i < len && b.s[i] != '\0' && start - 1 + i < n; i++)
+        (*tgt)[start - 1 + i] = b.s[i];
+    bas_val_free(&b);
+    return BR_CONT;
+}
+
+/* The next DATA item into buf (a quoted one without its quotes): 1, or 0 when the DATA is used up.
+ * An item is up to the next comma; blanks around it are not part of it. */
+static int bas_data_next(char *buf, int *quoted)
+{
+    char *t;
+    int i, n;
+
+    for (;;) {
+        if (bas_dline >= bas_nlines)
+            return 0;
+        t = bas_data_text(bas_lines[bas_dline].text);
+        if (t == NULL) {
+            bas_dline++;
+            bas_dpos = -1;
+            continue;
+        }
+        if (bas_dpos < 0)
+            bas_dpos = 0;
+        i = bas_dpos;
+        n = 0;
+        while (t[i] == ' ' || t[i] == '\t')
+            i++;
+        *quoted = 0;
+        if (t[i] == '"') {
+            *quoted = 1;
+            i++;
+            while (t[i] != '\0' && t[i] != '"' && n < BAS_LINE_MAX - 1)
+                buf[n++] = t[i++];
+            if (t[i] == '"')
+                i++;
+            while (t[i] != '\0' && t[i] != ',') {
+                if (t[i] == '\'') {
+                    while (t[i] != '\0')
+                        i++;
+                    break;
+                }
+                i++;
+            }
+        } else {
+            while (t[i] != '\0' && t[i] != ',' && t[i] != '\'' && n < BAS_LINE_MAX - 1)
+                buf[n++] = t[i++];
+            while (n > 0 && (buf[n - 1] == ' ' || buf[n - 1] == '\t'))
+                n--;
+            if (t[i] == '\'')
+                while (t[i] != '\0')
+                    i++;
+        }
+        buf[n] = '\0';
+        if (t[i] == ',')
+            bas_dpos = i + 1;
+        else {
+            bas_dline++;                /* that was the last item of the line */
+            bas_dpos = -1;
+        }
+        return 1;
+    }
+}
+
+static int bas_st_read(int *tp)
+{
+    char buf[BAS_LINE_MAX];
+    struct basic_var *v;
+    int hasidx, idx, quoted;
+
+    (*tp)++;
+    for (;;) {
+        if (!bas_lvalue(tp, &v, &hasidx, &idx))
+            return BR_ERR;
+        if (!bas_data_next(buf, &quoted)) {
+            bas_error("Out of DATA");
+            return BR_ERR;
+        }
+        if (!bas_assign_item(v, hasidx, idx, buf, quoted))
+            return BR_ERR;
+        if (bas_tok_isop(*tp, ',')) {
+            (*tp)++;
+            continue;
+        }
+        return BR_CONT;
+    }
+}
+
+/* RESTORE [line]: READ starts again at the first DATA line (at or after the given one) */
+static int bas_st_restore(int *tp)
+{
+    struct bas_val e;
+    int i = 0;
+
+    (*tp)++;
+    if (*tp < bas_ntoks && bas_toks[*tp].kind != TK_EOL && !bas_tok_isop(*tp, ':')) {
+        bas_val_init(&e);
+        bas_expr(tp, &e);
+        if (bas_errmsg)
+            return BR_ERR;
+        if (!bas_isnum(&e)) {
+            bas_error("Type mismatch");
+            return BR_ERR;
+        }
+        i = bas_find_line((int)e.f);
+        if (i < 0) {
+            bas_error("Undefined line number");
+            return BR_ERR;
+        }
+    }
+    bas_dline = i;
+    bas_dpos = -1;
+    return BR_CONT;
+}
+
 static int bas_st_locate(int *tp)
 {
     struct bas_val e;
@@ -3517,6 +4607,9 @@ static int bas_exec_stmt(int *tp)
         return BR_ERR;
     }
     k = bas_toks[*tp].ival;
+    if (k == KW_LINE && *tp + 1 < bas_ntoks && bas_toks[*tp + 1].kind == TK_KW &&
+        bas_toks[*tp + 1].ival == KW_INPUT)
+        return bas_st_lineinput(tp);
     switch (k) {
     case KW_SCREEN:
     case KW_COLOR:
@@ -3592,6 +4685,24 @@ static int bas_exec_stmt(int *tp)
             return BR_ERR;
         }
         return bas_st_assign(tp);
+    case KW_CONST:
+        return bas_st_const(tp);
+    case KW_OPEN:
+        return bas_st_open(tp);
+    case KW_CLOSE:
+        return bas_st_close(tp);
+    case KW_WRITE:
+        return bas_st_write(tp);
+    case KW_DATA:
+        return BR_LINE;                 /* only READ looks at it */
+    case KW_READ:
+        return bas_st_read(tp);
+    case KW_RESTORE:
+        return bas_st_restore(tp);
+    case KW_SLEEP:
+        return bas_st_sleep(tp);
+    case KW_MIDS:
+        return bas_st_mids(tp);
     case KW_STOP:
         bas_outs("\nStopped\n");
         v32term_flush();
@@ -3709,6 +4820,11 @@ static void bas_cleanup(void)
     bas_ngos = 0;
     bas_nif = 0;
     bas_nsel = 0;
+    for (i = 1; i <= BAS_MAX_FILES; i++)    /* a file still open at the end is closed, and written */
+        bas_file_close(i);
+    bas_ofile = 0;
+    bas_dline = 0;
+    bas_dpos = -1;
     bas_errmsg = NULL;
     bas_eline = -1;
     bas_col = 0;

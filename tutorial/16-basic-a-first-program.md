@@ -24,7 +24,7 @@ It is a QBasic-flavoured BASIC: text input and output, structured `IF`, `FOR`, `
 
 It is **not** an interactive BASIC. There is no `>` prompt where you type `PRINT 2+2` and no `RUN`, `LIST`, `SAVE` or `NEW`. The editor and the DOS commands do those jobs: `EDIT` writes the program, `BASIC FILE.BAS` runs it, and the file is the saved program. When it ends (or fails) you are back at the DOS prompt.
 
-Things it does not have, which matter when you port a program: no `SUB` or `FUNCTION` (use `GOSUB`), no `DATA`/`READ`, no `PRINT USING`, no `LINE INPUT`, and **no file I/O** (`OPEN`, `CLOSE`, `PRINT #`): a BASIC program cannot read or write data files. Arrays have one dimension. The full list, with the limits, is in `docs/V32BASIC.md`.
+Things it does not have, which matter when you port a program: no `SUB` or `FUNCTION` (use `GOSUB`), no `PRINT USING`, no random-access or binary files (text files with `OPEN`, `PRINT #`, `INPUT #` and `LINE INPUT #` do work, and so do `DATA`/`READ`, `LINE INPUT` and `CONST`). Arrays have one dimension. The full list, with the limits, is in `docs/V32BASIC.md`.
 
 ## Your first program
 

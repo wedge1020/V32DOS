@@ -279,9 +279,6 @@ MEM:\>dir ram:\work
 MEM:\>rd ram:\work
 MEM:\>mem:
 MEM:\>
-     2 dir(s)
- N words free
-MEM:\>rd ram:\work
 MEM:\>mem:
 MEM:\>dir
 
@@ -293,19 +290,19 @@ MEM:\>dir
 BATCH1.BAT N words
 BATCH2.BAT N words
 BATCH3.BAT N words
+FEAT.BAS N words
+FILEIO.BAS N words
 HELLO.ASM N words
+LINES.TXT N words
 T.BAS N words
 TOKC1.BAS N words
 TOKC2.BAS N words
 TOKC3.BAS N words
 
-     8 file(s) N words
+     11 file(s) N words
      2 dir(s)
  N words free
 MEM:\>
-MEM:\>rd ram:\work
-MEM:\>mem:
-MEM:\>dir
 
  Volume in MEM: is V32DOS DISK V1
  Directory of MEM:\
@@ -315,21 +312,21 @@ MEM:\>dir
 BATCH1.BAT N words
 BATCH2.BAT N words
 BATCH3.BAT N words
+FEAT.BAS N words
+FILEIO.BAS N words
 HELLO.ASM N words
+LINES.TXT N words
 T.BAS N words
 TOKC1.BAS N words
 TOKC2.BAS N words
 TOKC3.BAS N words
 
-     8 file(s) N words
+     11 file(s) N words
      2 dir(s)
  N words free
 MEM:\>asm hello.asm
 N words, 7 code and 4 data relocations -> hello.COM
 MEM:\>
-MEM:\>dir
-
- Volume in MEM: is V32DOS DISK V1
  Directory of MEM:\
 
 .                   <DIR>
@@ -337,13 +334,16 @@ MEM:\>dir
 BATCH1.BAT N words
 BATCH2.BAT N words
 BATCH3.BAT N words
+FEAT.BAS N words
+FILEIO.BAS N words
 HELLO.ASM N words
+LINES.TXT N words
 T.BAS N words
 TOKC1.BAS N words
 TOKC2.BAS N words
 TOKC3.BAS N words
 
-     8 file(s) N words
+     11 file(s) N words
      2 dir(s)
  N words free
 MEM:\>asm hello.asm
@@ -351,20 +351,20 @@ N words, 7 code and 4 data relocations -> hello.COM
 MEM:\>hello
 Hello from assembly! Counting down: 5 4 3 2 1
 MEM:\>
- Directory of MEM:\
-
-.                   <DIR>
 ..                  <DIR>
 BATCH1.BAT N words
 BATCH2.BAT N words
 BATCH3.BAT N words
+FEAT.BAS N words
+FILEIO.BAS N words
 HELLO.ASM N words
+LINES.TXT N words
 T.BAS N words
 TOKC1.BAS N words
 TOKC2.BAS N words
 TOKC3.BAS N words
 
-     8 file(s) N words
+     11 file(s) N words
      2 dir(s)
  N words free
 MEM:\>asm hello.asm
@@ -375,17 +375,17 @@ MEM:\>basic t.bas
 HI  14
  1 4 9
 MEM:\>
-..                  <DIR>
-BATCH1.BAT N words
-BATCH2.BAT N words
 BATCH3.BAT N words
+FEAT.BAS N words
+FILEIO.BAS N words
 HELLO.ASM N words
+LINES.TXT N words
 T.BAS N words
 TOKC1.BAS N words
 TOKC2.BAS N words
 TOKC3.BAS N words
 
-     8 file(s) N words
+     11 file(s) N words
      2 dir(s)
  N words free
 MEM:\>asm hello.asm
@@ -399,13 +399,13 @@ MEM:\>format ram:
 
 All data on RAM: will be lost!
 Proceed with format (Y/N)?
-HELLO.ASM N words
+LINES.TXT N words
 T.BAS N words
 TOKC1.BAS N words
 TOKC2.BAS N words
 TOKC3.BAS N words
 
-     8 file(s) N words
+     11 file(s) N words
      2 dir(s)
  N words free
 MEM:\>asm hello.asm
@@ -427,7 +427,7 @@ TOKC1.BAS N words
 TOKC2.BAS N words
 TOKC3.BAS N words
 
-     8 file(s) N words
+     11 file(s) N words
      2 dir(s)
  N words free
 MEM:\>asm hello.asm
@@ -450,7 +450,7 @@ MEM:\>
 TOKC2.BAS N words
 TOKC3.BAS N words
 
-     8 file(s) N words
+     11 file(s) N words
      2 dir(s)
  N words free
 MEM:\>asm hello.asm
